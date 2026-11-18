@@ -6,10 +6,7 @@ import { Navbar } from '@/components/Navbar';
 import {
   VibeFarsiHero,
   VibeFarsiMarquee,
-  VibeFarsiFAQ,
   CourseCategoryCarousel,
-  MethodologyGuarantees,
-  RoadmapBannerSection,
   LatestArticlesHomeSection,
 } from '@/components/home';
 import { CourseCatalogBento } from '@/components/CourseCatalogBento';
@@ -70,19 +67,10 @@ export default function HomePage() {
           onAddToCart={handleAddToBag}
         />
 
-        {/* SECTION 5: 6 Core Pillars of Instruction & Guarantees */}
-        <MethodologyGuarantees />
-
-        {/* SECTION 6: Comprehensive Learning Roadmap Banner */}
-        <RoadmapBannerSection />
-
-        {/* SECTION 7: Scholar Latest Research Articles & Treatises */}
+        {/* SECTION 5: Scholar Latest Research Articles & Treatises */}
         <LatestArticlesHomeSection />
 
-        {/* SECTION 8: Clean RTL FAQ Accordion */}
-        <VibeFarsiFAQ />
-
-        {/* SECTION 9: Scholar Dispatch Newsletter Banner */}
+        {/* SECTION 6: Scholar Dispatch Newsletter Banner */}
         <ScholarDispatchBento />
       </main>
 

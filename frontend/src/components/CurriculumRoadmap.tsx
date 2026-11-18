@@ -23,9 +23,16 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
 }) => {
   const { toLocale, dict, currentLang, localizeHref } = useLanguage();
   const [completedStages, setCompletedStages] = useState<number[]>([1]);
-  const [expandedStageIds, setExpandedStageIds] = useState<string[]>(['stage-1', 'stage-2']);
+  const [expandedStageIds, setExpandedStageIds] = useState<string[]>(['stage-1', 'stage-2', 'stage-3', 'stage-6']);
+  const [selectedBranch, setSelectedBranch] = useState<'rational' | 'traditional'>('rational');
 
   const activeStages = stages && stages.length > 0 ? stages : roadmapStagesData;
+  const filteredStages = React.useMemo(() => {
+    return activeStages.filter((s) => {
+      const b = s.branch || (s.category_fa === 'اصول' || s.category_fa === 'فقه' ? 'traditional' : 'rational');
+      return b === selectedBranch;
+    });
+  }, [activeStages, selectedBranch]);
 
   const toggleStage = (id: string) => {
     setExpandedStageIds((prev) =>
@@ -57,12 +64,49 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
 
   return (
     <div className="w-full space-y-6 text-start">
+      {/* 2-Way Branch Selector: Rational (عقلی: منطق/فلسفه/عرفان) vs Traditional (نقلی: اصول/فقه) */}
+      <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-2xl bg-zinc-100/80 dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800">
+        <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-[#0C0D0E] rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+          <button
+            type="button"
+            onClick={() => setSelectedBranch('rational')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer flex items-center gap-2 ${
+              selectedBranch === 'rational'
+                ? 'bg-[#8A532B] text-white shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+            }`}
+          >
+            <span>سیر علوم عقلی</span>
+            <span className="text-[11px] opacity-80">(منطق • فلسفه • عرفان)</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => setSelectedBranch('traditional')}
+            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer flex items-center gap-2 ${
+              selectedBranch === 'traditional'
+                ? 'bg-[#8A532B] text-white shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+            }`}
+          >
+            <span>سیر علوم نقلی</span>
+            <span className="text-[11px] opacity-80">(اصول فقه • فقه استدلالی)</span>
+          </button>
+        </div>
+
+        <div className="text-xs text-zinc-500 dark:text-zinc-400 px-2 font-medium">
+          {selectedBranch === 'rational'
+            ? 'سیر ترتیبی از مبادی اندیشه تا شهود برهانی'
+            : 'سیر روش‌شناسی استنباط و اجتهاد در معاملات'}
+        </div>
+      </div>
+
       {/* Quick Navigation Anchor Bar */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-zinc-200 dark:border-zinc-800 scrollbar-none">
         <span className="text-xs font-bold text-zinc-500 shrink-0">
           {dict.roadmap_quick_jump}
         </span>
-        {activeStages.map((stage) => {
+        {filteredStages.map((stage) => {
           const loc = getLocalizedStage(stage);
           return (
             <a
@@ -78,7 +122,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
 
       {/* Continuous Vertical Timeline Stepper */}
       <div className="relative border-s-2 border-zinc-100 dark:border-zinc-800 ms-4 sm:ms-6 ps-6 sm:ps-8 space-y-8 pt-2 pb-6">
-        {activeStages.map((rawStage) => {
+        {filteredStages.map((rawStage) => {
           const stage = getLocalizedStage(rawStage);
           const isCompleted = completedStages.includes(rawStage.stepNumber);
           const isCurrent = rawStage.stepNumber === 2;

@@ -8,6 +8,15 @@ import {
   Radio,
   ArrowLeft,
   ArrowRight,
+  Video,
+  Headphones,
+  Brain,
+  ShieldCheck,
+  Sparkles,
+  Scroll,
+  Scale,
+  BookOpen,
+  Compass,
 } from 'lucide-react';
 import { AudioCourse } from '@/lib/data';
 import { getLocalizedCourse } from '@/lib/localization';
@@ -32,6 +41,7 @@ function getDisciplineBanner(subject: string = '', dict: Record<string, string>)
       gradient: 'bg-gradient-to-br from-[#1E2D4A] via-[#152035] to-[#0D1422]',
       accent: '#7EB0EA',
       label: dict.discipline_mantiq,
+      icon: Brain,
     };
   }
   if (s.includes('کلام') || s.includes('theology')) {
@@ -39,6 +49,7 @@ function getDisciplineBanner(subject: string = '', dict: Record<string, string>)
       gradient: 'bg-gradient-to-br from-[#163326] via-[#0F231A] to-[#08140E]',
       accent: '#5EEAD4',
       label: dict.discipline_kalam,
+      icon: ShieldCheck,
     };
   }
   if (s.includes('عرفان') || s.includes('mysticism')) {
@@ -46,13 +57,23 @@ function getDisciplineBanner(subject: string = '', dict: Record<string, string>)
       gradient: 'bg-gradient-to-br from-[#3B1824] via-[#281018] to-[#14080C]',
       accent: '#F472B6',
       label: dict.discipline_irfan,
+      icon: Sparkles,
     };
   }
-  if (s.includes('اصول') || s.includes('فقه') || s.includes('jurisprudence')) {
+  if (s.includes('اصول') || s.includes('usul')) {
     return {
       gradient: 'bg-gradient-to-br from-[#382818] via-[#251A10] to-[#150F09]',
       accent: '#E0A96D',
       label: dict.discipline_usul,
+      icon: Scroll,
+    };
+  }
+  if (s.includes('فقه') || s.includes('jurisprudence')) {
+    return {
+      gradient: 'bg-gradient-to-br from-[#2E2015] via-[#1F150D] to-[#120C08]',
+      accent: '#D4975A',
+      label: 'فقه استدلالی',
+      icon: Scale,
     };
   }
   if (s.includes('تفسیر') || s.includes('tafsir') || s.includes('quran')) {
@@ -60,12 +81,14 @@ function getDisciplineBanner(subject: string = '', dict: Record<string, string>)
       gradient: 'bg-gradient-to-br from-[#143038] via-[#0D2026] to-[#071317]',
       accent: '#2DD4BF',
       label: dict.discipline_exegesis,
+      icon: BookOpen,
     };
   }
   return {
     gradient: 'bg-gradient-to-br from-[#3D2314] via-[#2A180E] to-[#170C06]',
     accent: '#C58B43',
     label: dict.discipline_hikmat,
+    icon: Compass,
   };
 }
 
@@ -150,25 +173,41 @@ export function CourseCard({
             <div className="absolute inset-1.5 rounded-lg border border-white/10 pointer-events-none" />
             <div className="absolute inset-2 rounded-md border border-dashed border-white/5 pointer-events-none" />
 
-            {/* Center Calligraphic Title */}
-            <div className="relative z-1 text-center px-4 space-y-1.5">
+            {/* Center Icon & Calligraphic Title */}
+            <div className="relative z-1 text-center px-4 space-y-2 flex flex-col items-center">
+              <div className="w-8 h-8 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xs">
+                <discipline.icon className="w-4 h-4 text-[#E6CA85]" />
+              </div>
               <span className="block text-xs sm:text-[13px] font-bold text-white/95 line-clamp-2 leading-relaxed font-sans">
                 {title}
               </span>
               <div className="flex items-center justify-center gap-1.5 text-[11px] text-amber-200/70 font-mono">
                 <span>•</span>
-                <span>{dict.ui_official_lecture}</span>
+                <span>{discipline.label}</span>
                 <span>•</span>
               </div>
             </div>
           </div>
         )}
 
-        {/* Top-Start: Course Status Capsule (Online / Offline) */}
-        <div className="absolute top-2.5 start-2.5 z-10">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/60 backdrop-blur-md text-stone-100 border border-white/15 shadow-xs">
+        {/* Top-Start: Course Status Capsule (Online / Offline) & Format */}
+        <div className="absolute top-2.5 start-2.5 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-48px)]">
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/65 backdrop-blur-md text-stone-100 border border-white/15 shadow-xs">
             <Radio className={`w-2.5 h-2.5 ${isOnline ? 'text-amber-400' : 'text-stone-300'}`} />
-            <span>{modeLabel}</span>
+            <span>{isOnline ? 'درس آنلاین' : 'درس آفلاین'}</span>
+          </span>
+          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/65 backdrop-blur-md text-amber-200 border border-white/15 shadow-xs">
+            {course.media_type === 'video' ? (
+              <>
+                <Video className="w-2.5 h-2.5 text-amber-400" />
+                <span>ویدیویی</span>
+              </>
+            ) : (
+              <>
+                <Headphones className="w-2.5 h-2.5 text-amber-400" />
+                <span>صوت و پرسش‌وپاسخ</span>
+              </>
+            )}
           </span>
         </div>
 

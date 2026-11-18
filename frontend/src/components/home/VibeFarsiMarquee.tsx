@@ -8,10 +8,10 @@ export function VibeFarsiMarquee() {
   const { toLocale } = useLanguage();
 
   const stats = [
-    { num: `+${toLocale(25)} سال`, label: 'سابقه تدریس تخصصی علوم عقلی', icon: <BookOpen className="w-4 h-4" /> },
-    { num: `+${toLocale('1,200')} جلسه`, label: 'درس‌گفتار صوتی و تصویری ضبط‌شده', icon: <Headphones className="w-4 h-4" /> },
-    { num: `${toLocale(8)} شاخه`, label: 'حکمت، منطق، کلام، اصول و عرفان', icon: <Layers className="w-4 h-4" /> },
-    { num: `${toLocale(100)}٪ متون`, label: 'تقریرات منقح همراه با نمودار استدلال', icon: <Award className="w-4 h-4" /> },
+    { num: `+${toLocale('2,000')}`, label: 'فایل‌های صوتی و تصویری دروس', icon: <Headphones className="w-4 h-4" /> },
+    { num: `${toLocale(100)}٪`, label: 'متون منقح و تقریرات مکتوب جلسات', icon: <BookOpen className="w-4 h-4" /> },
+    { num: `${toLocale(8)} رشته`, label: 'رشته‌های تخصصی علوم عقلی و نقلی', icon: <Layers className="w-4 h-4" /> },
+    { num: `+${toLocale(25)} سال`, label: 'کرسی تدریس دروس خارج و سطوح عالی', icon: <Award className="w-4 h-4" /> },
   ];
 
   return (
