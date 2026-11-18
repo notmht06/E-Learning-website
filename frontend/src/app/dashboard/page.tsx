@@ -167,22 +167,26 @@ export default function UserDashboardPage() {
       onTabChange={(tabId) => setActiveTab(tabId as DashboardTab)}
       headerTitle={titles[activeTab]}
       userName={user.name}
+      userRole={dict.ui_student}
+      userAvatar={user.avatar || user.avatar_url}
       onLogout={logout}
     >
-      {activeTab === 'overview' && <DashboardOverviewTab />}
-      {activeTab === 'courses' && <DashboardCoursesTab />}
-      {activeTab === 'ai' && (
-        <CourseScopedAITutor
-          courseId={firstEnrolledCourse}
-          courseTitle={dict.ai_tutor_enrolled_courses_title}
-          subject="همه"
-        />
-      )}
-      {activeTab === 'notes' && <DashboardNotesTab />}
-      {activeTab === 'orders' && <DashboardOrdersTab />}
-      {activeTab === 'certificates' && <DashboardCertificatesTab />}
-      {activeTab === 'security' && <DashboardSecurityTab />}
-      {activeTab === 'settings' && <DashboardSettingsTab />}
+      <div key={activeTab} className="animate-in fade-in-0 duration-200 ease-out">
+        {activeTab === 'overview' && <DashboardOverviewTab />}
+        {activeTab === 'courses' && <DashboardCoursesTab />}
+        {activeTab === 'ai' && (
+          <CourseScopedAITutor
+            courseId={firstEnrolledCourse}
+            courseTitle={dict.ai_tutor_enrolled_courses_title}
+            subject="همه"
+          />
+        )}
+        {activeTab === 'notes' && <DashboardNotesTab />}
+        {activeTab === 'orders' && <DashboardOrdersTab />}
+        {activeTab === 'certificates' && <DashboardCertificatesTab />}
+        {activeTab === 'security' && <DashboardSecurityTab />}
+        {activeTab === 'settings' && <DashboardSettingsTab />}
+      </div>
     </ShellLayout>
   );
 }

@@ -1,33 +1,88 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import {
   UserCheck,
   Mail,
   Phone,
-  Lock,
   KeyRound,
   Award,
   CheckCircle2,
   AlertCircle,
   Loader2,
-  ShieldCheck,
   FileBadge,
+  Camera,
+  GraduationCap,
+  BookOpen,
+  MapPin,
+  Plus,
+  Trash2,
+  Check,
+  Building,
+  Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
 
+export interface UserAddress {
+  id: string;
+  recipientName: string;
+  phone: string;
+  province: string;
+  city: string;
+  postalCode: string;
+  address: string;
+  isDefault: boolean;
+}
+
 export function DashboardSettingsTab() {
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, uploadAvatar } = useAuth();
   const { dict, toLocale } = useLanguage();
+
+  // Active section tabs: 'identity' | 'education' | 'addresses' | 'security'
+  const [activeSection, setActiveSection] = useState<'identity' | 'education' | 'addresses' | 'security'>('identity');
+
+  // Education sub-tab: 'academic' | 'hawzah'
+  const [eduSubTab, setEduSubTab] = useState<'academic' | 'hawzah'>('academic');
 
   // Profile fields state
   const [fullName, setFullName] = useState(user?.full_name || user?.name || '');
   const [email, setEmail] = useState(user?.email || '');
+  const [nationalCode, setNationalCode] = useState('');
+  const [gender, setGender] = useState<'male' | 'female'>('male');
+  const [fatherName, setFatherName] = useState('');
+  const [birthDay, setBirthDay] = useState('۱');
+  const [birthMonth, setBirthMonth] = useState('فروردین');
+  const [birthYear, setBirthYear] = useState('۱۳۷۰');
   const [isSavingProfile, setIsSavingProfile] = useState(false);
   const [profileSuccessMsg, setProfileSuccessMsg] = useState<string | null>(null);
+
+  // Avatar upload state
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+
+  // Education state
+  const [academicDegree, setAcademicDegree] = useState('کارشناسی');
+  const [academicMajor, setAcademicMajor] = useState('');
+  const [academicUniversity, setAcademicUniversity] = useState('');
+  const [academicDocName, setAcademicDocName] = useState<string | null>(null);
+
+  const [hawzahLevel, setHawzahLevel] = useState('سطح ۲');
+  const [hawzahSchool, setHawzahSchool] = useState('');
+  const [hawzahDocName, setHawzahDocName] = useState<string | null>(null);
+
+  // Addresses state
+  const [addresses, setAddresses] = useState<UserAddress[]>([]);
+  const [isAddressModalOpen, setIsAddressModalOpen] = useState(false);
+  const [newAddrRecipient, setNewAddrRecipient] = useState('');
+  const [newAddrPhone, setNewAddrPhone] = useState('');
+  const [newAddrProvince, setNewAddrProvince] = useState('تهران');
+  const [newAddrCity, setNewAddrCity] = useState('تهران');
+  const [newAddrPostalCode, setNewAddrPostalCode] = useState('');
+  const [newAddrDetail, setNewAddrDetail] = useState('');
+  const [newAddrIsDefault, setNewAddrIsDefault] = useState(false);
 
   // Password fields state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -36,13 +91,74 @@ export function DashboardSettingsTab() {
   const [isSavingPassword, setIsSavingPassword] = useState(false);
   const [passwordError, setPasswordError] = useState<string | null>(null);
 
+  // Hydrate local state from user and localStorage
   useEffect(() => {
     if (user) {
       setFullName(user.full_name || user.name || '');
       setEmail(user.email || '');
     }
+    if (typeof window !== 'undefined') {
+      try {
+        const savedMeta = localStorage.getItem('zan_profile_meta');
+        if (savedMeta) {
+          const m = JSON.parse(savedMeta);
+          if (m.nationalCode) setNationalCode(m.nationalCode);
+          if (m.gender) setGender(m.gender);
+          if (m.fatherName) setFatherName(m.fatherName);
+          if (m.birthDay) setBirthDay(m.birthDay);
+          if (m.birthMonth) setBirthMonth(m.birthMonth);
+          if (m.birthYear) setBirthYear(m.birthYear);
+          if (m.academicDegree) setAcademicDegree(m.academicDegree);
+          if (m.academicMajor) setAcademicMajor(m.academicMajor);
+          if (m.academicUniversity) setAcademicUniversity(m.academicUniversity);
+          if (m.academicDocName) setAcademicDocName(m.academicDocName);
+          if (m.hawzahLevel) setHawzahLevel(m.hawzahLevel);
+          if (m.hawzahSchool) setHawzahSchool(m.hawzahSchool);
+          if (m.hawzahDocName) setHawzahDocName(m.hawzahDocName);
+        }
+
+        const savedAddrs = localStorage.getItem('zan_user_addresses');
+        if (savedAddrs) {
+          const parsed = JSON.parse(savedAddrs);
+          if (Array.isArray(parsed) && parsed.length > 0) {
+            setAddresses(parsed);
+          }
+        }
+      } catch (err) {
+        console.debug('Failed to read profile meta:', err);
+      }
+    }
   }, [user]);
 
+  // Handle Avatar Upload
+  const handleAvatarSelect = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    const file = e.target.files?.[0];
+    if (!file) return;
+
+    if (!file.type.startsWith('image/')) {
+      toast.error('لطفاً یک فایل تصویری (JPG, PNG یا WEBP) انتخاب کنید.');
+      return;
+    }
+    if (file.size > 5 * 1024 * 1024) {
+      toast.error('حجم تصویر نباید بیشتر از ۵ مگابایت باشد.');
+      return;
+    }
+
+    setIsUploadingAvatar(true);
+    triggerTactileHaptic('tick');
+
+    try {
+      await uploadAvatar(file);
+      toast.success('تصویر نمایه با موفقیت بارگذاری و ذخیره شد.');
+    } catch (err: any) {
+      toast.error(err?.message || 'خطا در بارگذاری تصویر نمایه');
+    } finally {
+      setIsUploadingAvatar(false);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
+
+  // Save Identity Details
   const handleSaveProfile = async (e: React.FormEvent) => {
     e.preventDefault();
     if (!fullName.trim()) {
@@ -59,7 +175,27 @@ export function DashboardSettingsTab() {
         full_name: fullName.trim(),
         email: email.trim() || undefined,
       });
-      setProfileSuccessMsg('مشخصات هویتی در سامانه ذخیره شد و در مدارک رسمی درج می‌شود.');
+
+      if (typeof window !== 'undefined') {
+        const meta = {
+          nationalCode: nationalCode.trim(),
+          gender,
+          fatherName: fatherName.trim(),
+          birthDay,
+          birthMonth,
+          birthYear,
+          academicDegree,
+          academicMajor: academicMajor.trim(),
+          academicUniversity: academicUniversity.trim(),
+          academicDocName,
+          hawzahLevel,
+          hawzahSchool: hawzahSchool.trim(),
+          hawzahDocName,
+        };
+        localStorage.setItem('zan_profile_meta', JSON.stringify(meta));
+      }
+
+      setProfileSuccessMsg('مشخصات هویتی و سجلی در سامانه ذخیره شد و در صدور دانشنامه درج خواهد شد.');
       toast.success('مشخصات هویتی به‌روزرسانی شد');
     } catch (err: any) {
       const msg = err?.message || 'خطا در ذخیره مشخصات کاربری';
@@ -69,6 +205,95 @@ export function DashboardSettingsTab() {
     }
   };
 
+  // Save Education Details
+  const handleSaveEducation = (e: React.FormEvent) => {
+    e.preventDefault();
+    triggerTactileHaptic('tick');
+
+    if (typeof window !== 'undefined') {
+      const existing = localStorage.getItem('zan_profile_meta');
+      const prev = existing ? JSON.parse(existing) : {};
+      const updated = {
+        ...prev,
+        academicDegree,
+        academicMajor: academicMajor.trim(),
+        academicUniversity: academicUniversity.trim(),
+        academicDocName,
+        hawzahLevel,
+        hawzahSchool: hawzahSchool.trim(),
+        hawzahDocName,
+      };
+      localStorage.setItem('zan_profile_meta', JSON.stringify(updated));
+    }
+    toast.success('سوابق و مدارک تحصیلی ذخیره شد.');
+  };
+
+  // Add Address
+  const handleAddAddress = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!newAddrRecipient.trim() || !newAddrPostalCode.trim() || !newAddrDetail.trim()) {
+      toast.error('تکمیل گیرنده، کد پستی ۱۰ رقمی و نشانی الزامی است.');
+      return;
+    }
+
+    const newAddr: UserAddress = {
+      id: `addr-${Date.now()}`,
+      recipientName: newAddrRecipient.trim(),
+      phone: newAddrPhone.trim() || user?.phone || '',
+      province: newAddrProvince,
+      city: newAddrCity,
+      postalCode: newAddrPostalCode.trim(),
+      address: newAddrDetail.trim(),
+      isDefault: addresses.length === 0 ? true : newAddrIsDefault,
+    };
+
+    let updated = addresses;
+    if (newAddr.isDefault) {
+      updated = updated.map((a) => ({ ...a, isDefault: false }));
+    }
+    updated = [...updated, newAddr];
+
+    setAddresses(updated);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('zan_user_addresses', JSON.stringify(updated));
+    }
+
+    toast.success('نشانی پستی جدید ثبت شد.');
+    setIsAddressModalOpen(false);
+    setNewAddrRecipient('');
+    setNewAddrPhone('');
+    setNewAddrPostalCode('');
+    setNewAddrDetail('');
+    setNewAddrIsDefault(false);
+  };
+
+  // Set Address as Default
+  const handleSetDefaultAddress = (id: string) => {
+    const updated = addresses.map((a) => ({
+      ...a,
+      isDefault: a.id === id,
+    }));
+    setAddresses(updated);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('zan_user_addresses', JSON.stringify(updated));
+    }
+    toast.success('آدرس پیش‌فرض ارسال تنظیم شد.');
+  };
+
+  // Delete Address
+  const handleDeleteAddress = (id: string) => {
+    const updated = addresses.filter((a) => a.id !== id);
+    if (updated.length > 0 && !updated.some((a) => a.isDefault)) {
+      updated[0].isDefault = true;
+    }
+    setAddresses(updated);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('zan_user_addresses', JSON.stringify(updated));
+    }
+    toast.success('نشانی پستی حذف شد.');
+  };
+
+  // Save Password
   const handleSavePassword = async (e: React.FormEvent) => {
     e.preventDefault();
     setPasswordError(null);
@@ -105,19 +330,52 @@ export function DashboardSettingsTab() {
   };
 
   return (
-    <div className="space-y-8 text-start max-w-4xl mx-auto">
-      {/* 1. Header Banner */}
+    <div className="space-y-8 text-start max-w-5xl mx-auto">
+      {/* 1. Header Banner with Avatar & Basic Identity */}
       <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
-        <div className="flex items-center gap-3.5">
-          <div className="w-12 h-12 rounded-2xl bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center shrink-0 border border-[#8A532B]/20">
-            <UserCheck className="w-6 h-6" />
+        <div className="flex items-center gap-4">
+          {/* Avatar Upload Bubble */}
+          <div className="relative group shrink-0">
+            <div className="w-16 h-16 rounded-2xl bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center border border-[#8A532B]/20 overflow-hidden shadow-xs">
+              {user?.avatar || user?.avatar_url ? (
+                <img
+                  src={user.avatar || user.avatar_url}
+                  alt={fullName}
+                  className="w-full h-full object-cover"
+                />
+              ) : (
+                <UserCheck className="w-8 h-8" />
+              )}
+            </div>
+
+            <button
+              type="button"
+              disabled={isUploadingAvatar}
+              onClick={() => fileInputRef.current?.click()}
+              className="absolute -bottom-1 -left-1 w-7 h-7 rounded-xl bg-[#8A532B] dark:bg-[#C58B43] text-white flex items-center justify-center hover:opacity-90 transition shadow-md cursor-pointer disabled:opacity-50"
+              title="بارگذاری تصویر نمایه"
+            >
+              {isUploadingAvatar ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Camera className="w-3.5 h-3.5" />
+              )}
+            </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              accept="image/jpeg,image/png,image/webp"
+              onChange={handleAvatarSelect}
+              className="hidden"
+            />
           </div>
+
           <div>
             <h2 className="text-base font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
-              تنظیمات حساب کاربری و مشخصات مدرک
+              {fullName.trim() || 'دانشجوی حکمت و معارف عقلی'}
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
-              نام و مشخصات واردشده در این بخش، مستقیماً بر روی گواهی‌نامه‌های رسمی پایان دوره چاپ خواهد شد.
+              شماره شناسه حساب: <span className="font-mono">{user?.phone || '—'}</span>
             </p>
           </div>
         </div>
@@ -128,29 +386,86 @@ export function DashboardSettingsTab() {
         </div>
       </div>
 
+      {/* 2. Primary Sub-Navigation Tabs */}
+      <div className="flex items-center gap-2 border-b border-[#E6E1D8] dark:border-[#22242A] pb-1 overflow-x-auto">
+        <button
+          type="button"
+          onClick={() => setActiveSection('identity')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
+            activeSection === 'identity'
+              ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] shadow-xs'
+              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
+          }`}
+        >
+          <Award className="w-4 h-4" />
+          <span>مشخصات فردی و سجلی</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSection('education')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
+            activeSection === 'education'
+              ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] shadow-xs'
+              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
+          }`}
+        >
+          <GraduationCap className="w-4 h-4" />
+          <span>مدارک و سوابق تحصیلی</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSection('addresses')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
+            activeSection === 'addresses'
+              ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] shadow-xs'
+              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
+          }`}
+        >
+          <MapPin className="w-4 h-4" />
+          <span>دفترچه نشانی‌های پستی</span>
+        </button>
+
+        <button
+          type="button"
+          onClick={() => setActiveSection('security')}
+          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
+            activeSection === 'security'
+              ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] shadow-xs'
+              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
+          }`}
+        >
+          <KeyRound className="w-4 h-4" />
+          <span>کلمه عبور و امنیت</span>
+        </button>
+      </div>
+
+      {/* 3. Tab Contents */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
-        {/* Left/Main Column: Forms (7 cols) */}
+        {/* Main Column (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
-          {/* Identity Form Card */}
-          <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs">
-            <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 mb-4">
-              <Award className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
-              <span>مشخصات هویتی برای درج در مدارک علمی</span>
-            </h3>
+          {/* TAB 1: IDENTITY & CIVIL REGISTRATION */}
+          {activeSection === 'identity' && (
+            <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+              <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <Award className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+                <span>مشخصات هویتی جهت درج بر روی مدارک رسمی کرسی</span>
+              </h3>
 
-            {profileSuccessMsg && (
-              <div className="mb-4 p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
-                <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
-                <span>{profileSuccessMsg}</span>
-              </div>
-            )}
+              {profileSuccessMsg && (
+                <div className="p-3 rounded-xl bg-emerald-50 dark:bg-emerald-950/30 border border-emerald-200 dark:border-emerald-800/40 text-emerald-800 dark:text-emerald-300 text-xs flex items-center gap-2">
+                  <CheckCircle2 className="w-4 h-4 shrink-0 text-emerald-600 dark:text-emerald-400" />
+                  <span>{profileSuccessMsg}</span>
+                </div>
+              )}
 
-            <form onSubmit={handleSaveProfile} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                  نام و نام خانوادگی رسمی (دقیق جهت صدور گواهی‌نامه) *
-                </label>
-                <div className="relative">
+              <form onSubmit={handleSaveProfile} className="space-y-4">
+                {/* Full Name */}
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                    نام و نام خانوادگی رسمی (دقیق مطابق با شناسنامه) *
+                  </label>
                   <input
                     type="text"
                     value={fullName}
@@ -159,17 +474,121 @@ export function DashboardSettingsTab() {
                     required
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
                   />
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    از درج پیشوندها و پسوندهای غیررسمی خودداری نمایید تا مدرک استعلام‌پذیر باشد.
+                  </p>
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">
-                  لطفاً از درج پسوندهای غیررسمی خودداری نمایید تا مدرک استعلام‌پذیر باشد.
-                </p>
-              </div>
 
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                  رایانامه (ایمیل)
-                </label>
-                <div className="relative">
+                {/* National Code & Father Name */}
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                      کد ملی (۱۰ رقم)
+                    </label>
+                    <input
+                      type="text"
+                      maxLength={10}
+                      value={nationalCode}
+                      onChange={(e) => setNationalCode(e.target.value)}
+                      placeholder="۰۰۱۲۳۴۵۶۷۸"
+                      dir="ltr"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors font-mono"
+                    />
+                  </div>
+
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                      نام پدر
+                    </label>
+                    <input
+                      type="text"
+                      value={fatherName}
+                      onChange={(e) => setFatherName(e.target.value)}
+                      placeholder="مثال: علی"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
+                    />
+                  </div>
+                </div>
+
+                {/* Gender Radio */}
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-2">
+                    جنسیت
+                  </label>
+                  <div className="flex items-center gap-6">
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-700 dark:text-zinc-300">
+                      <input
+                        type="radio"
+                        name="gender"
+                        checked={gender === 'male'}
+                        onChange={() => setGender('male')}
+                        className="accent-[#8A532B] dark:accent-[#C58B43]"
+                      />
+                      <span>برادر (مرد)</span>
+                    </label>
+
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-700 dark:text-zinc-300">
+                      <input
+                        type="radio"
+                        name="gender"
+                        checked={gender === 'female'}
+                        onChange={() => setGender('female')}
+                        className="accent-[#8A532B] dark:accent-[#C58B43]"
+                      />
+                      <span>خواهر (زن)</span>
+                    </label>
+                  </div>
+                </div>
+
+                {/* Birth Date (Day / Month / Year Dropdowns) */}
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                    تاریخ تولد (شمسی)
+                  </label>
+                  <div className="grid grid-cols-3 gap-3">
+                    <select
+                      value={birthDay}
+                      onChange={(e) => setBirthDay(e.target.value)}
+                      className="px-3 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                    >
+                      {Array.from({ length: 31 }, (_, i) => String(i + 1)).map((d) => (
+                        <option key={d} value={d}>
+                          {toLocale(d)}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={birthMonth}
+                      onChange={(e) => setBirthMonth(e.target.value)}
+                      className="px-3 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                    >
+                      {['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'].map((m) => (
+                        <option key={m} value={m}>
+                          {m}
+                        </option>
+                      ))}
+                    </select>
+
+                    <select
+                      value={birthYear}
+                      onChange={(e) => setBirthYear(e.target.value)}
+                      className="px-3 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
+                    >
+                      {Array.from({ length: 70 }, (_, i) => String(1335 + i)).map((y) => (
+                        <option key={y} value={y}>
+                          {toLocale(y)}
+                        </option>
+                      ))}
+                    </select>
+                  </div>
+                </div>
+
+                {/* Email */}
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                    رایانامه (ایمیل)
+                  </label>
                   <input
                     type="email"
                     value={email}
@@ -178,108 +597,517 @@ export function DashboardSettingsTab() {
                     dir="ltr"
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors font-mono"
                   />
+                  <p className="text-[11px] text-zinc-500 mt-1">
+                    نسخه الکترونیک گواهی‌نامه پایان دوره به این نشانی نیز ارسال می‌شود.
+                  </p>
                 </div>
-                <p className="text-[11px] text-zinc-500 mt-1">
-                  نسخه الکترونیک گواهی‌نامه پایان دوره به این نشانی نیز ارسال می‌شود.
-                </p>
-              </div>
 
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                  شماره تلفن همراه (شناسه یکتای حساب)
-                </label>
-                <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-100/70 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-500 font-mono" dir="ltr">
-                  <Phone className="w-4 h-4 text-zinc-400" />
-                  <span>{user?.phone || '—'}</span>
-                  <span className="ms-auto text-[11px] text-emerald-600 dark:text-emerald-400 font-sans font-medium">
-                    تاییدشده
-                  </span>
-                </div>
-              </div>
-
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={isSavingProfile}
-                  className="w-full py-2.5 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724423] dark:bg-[#C58B43] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {isSavingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>ذخیره تغییرات مشخصات هویتی</span>
-                </button>
-              </div>
-            </form>
-          </div>
-
-          {/* Password Security Form Card */}
-          <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs">
-            <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 mb-4">
-              <KeyRound className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
-              <span>تغییر کلمه عبور</span>
-            </h3>
-
-            {passwordError && (
-              <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/40 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
-                <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
-                <span>{passwordError}</span>
-              </div>
-            )}
-
-            <form onSubmit={handleSavePassword} className="space-y-4">
-              <div>
-                <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                  کلمه عبور فعلی
-                </label>
-                <input
-                  type="password"
-                  value={currentPassword}
-                  onChange={(e) => setCurrentPassword(e.target.value)}
-                  placeholder="••••••••"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
-                />
-              </div>
-
-              <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                {/* Phone Read-Only */}
                 <div>
                   <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                    کلمه عبور جدید (حداقل ۶ نویسه) *
+                    شماره تلفن همراه (شناسه یکتای حساب)
+                  </label>
+                  <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-100/70 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-500 font-mono" dir="ltr">
+                    <Phone className="w-4 h-4 text-zinc-400" />
+                    <span>{user?.phone || '—'}</span>
+                    <span className="ms-auto text-[11px] text-emerald-600 dark:text-emerald-400 font-sans font-medium">
+                      تاییدشده
+                    </span>
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={isSavingProfile}
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724423] dark:bg-[#C58B43] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>ذخیره تغییرات مشخصات هویتی</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* TAB 2: EDUCATION (ACADEMIC & HAWZAH) */}
+          {activeSection === 'education' && (
+            <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+              <div className="flex items-center justify-between border-b border-[#E6E1D8] dark:border-[#22242A] pb-3">
+                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                  <GraduationCap className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+                  <span>تنظیمات و مدارک تحصیلی</span>
+                </h3>
+
+                {/* Sub Tab Switcher: دانشگاهی / حوزوی */}
+                <div className="flex items-center bg-[#FAF8F5] dark:bg-[#18191D] p-1 rounded-xl border border-[#E6E1D8] dark:border-[#22242A]">
+                  <button
+                    type="button"
+                    onClick={() => setEduSubTab('academic')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      eduSubTab === 'academic'
+                        ? 'bg-[#8A532B] text-white dark:bg-[#C58B43]'
+                        : 'text-zinc-600 dark:text-zinc-400'
+                    }`}
+                  >
+                    تحصیلات دانشگاهی
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setEduSubTab('hawzah')}
+                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
+                      eduSubTab === 'hawzah'
+                        ? 'bg-[#8A532B] text-white dark:bg-[#C58B43]'
+                        : 'text-zinc-600 dark:text-zinc-400'
+                    }`}
+                  >
+                    تحصیلات حوزوی
+                  </button>
+                </div>
+              </div>
+
+              <form onSubmit={handleSaveEducation} className="space-y-4">
+                {eduSubTab === 'academic' ? (
+                  <>
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                        مقطع تحصیلی دانشگاهی
+                      </label>
+                      <select
+                        value={academicDegree}
+                        onChange={(e) => setAcademicDegree(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                      >
+                        <option value="دیپلم">دیپلم متوسطه</option>
+                        <option value="کاردانی">کاردانی (فوق دیپلم)</option>
+                        <option value="کارشناسی">کارشناسی (لیسانس)</option>
+                        <option value="کارشناسی ارشد">کارشناسی ارشد (فوق لیسانس)</option>
+                        <option value="دکتری">دکتری تخصصی (PhD)</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                        رشته تحصیلی
+                      </label>
+                      <input
+                        type="text"
+                        value={academicMajor}
+                        onChange={(e) => setAcademicMajor(e.target.value)}
+                        placeholder="مثال: فلسفه و کلام اسلامی / الهیات / فیزیک"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                        نام دانشگاه یا پژوهشگاه
+                      </label>
+                      <input
+                        type="text"
+                        value={academicUniversity}
+                        onChange={(e) => setAcademicUniversity(e.target.value)}
+                        placeholder="مثال: دانشگاه تهران / دانشگاه باقرالعلوم"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                        تصویر آخرین مدرک یا کارت دانشجویی
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <label className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-dashed border-[#8A532B]/40 dark:border-[#C58B43]/40 text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/5 transition cursor-pointer">
+                          <Upload className="w-4 h-4" />
+                          <span>انتخاب فایل مدرک</span>
+                          <input
+                            type="file"
+                            accept="image/*,.pdf"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) setAcademicDocName(f.name);
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                        {academicDocName && (
+                          <span className="text-xs text-zinc-500 font-mono truncate max-w-[200px]">
+                            {academicDocName}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                ) : (
+                  <>
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                        مقطع و رتبه حوزوی
+                      </label>
+                      <select
+                        value={hawzahLevel}
+                        onChange={(e) => setHawzahLevel(e.target.value)}
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                      >
+                        <option value="مقدمات">مقدمات (پایه‌های ۱ تا ۳)</option>
+                        <option value="سطح ۱">سطح ۱ (پایه‌های ۴ تا ۶ - اتمام لمعه و اصول فقه)</option>
+                        <option value="سطح ۲">سطح ۲ (پایه‌های ۷ و ۸ - رسائل و مکاسب)</option>
+                        <option value="سطح ۳">سطح ۳ (پایه‌های ۹ و ۱۰ - کفایة الاصول)</option>
+                        <option value="سطح ۴">سطح ۴ (رساله علمی و پایان‌نامه سطح ۴)</option>
+                        <option value="خارج">حاضر در درس خارج فقه، اصول یا حکمت</option>
+                      </select>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                        نام حوزه علمیه یا مدرسه فقهی
+                      </label>
+                      <input
+                        type="text"
+                        value={hawzahSchool}
+                        onChange={(e) => setHawzahSchool(e.target.value)}
+                        placeholder="مثال: حوزه علمیه قم / مدرسه فیضیه / حوزه علمیه مشهد"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43]"
+                      />
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                        تصویر ارزیابی تحصیلی یا کارت تحصیلی حوزه
+                      </label>
+                      <div className="flex items-center gap-3">
+                        <label className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-dashed border-[#8A532B]/40 dark:border-[#C58B43]/40 text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/5 transition cursor-pointer">
+                          <Upload className="w-4 h-4" />
+                          <span>انتخاب فایل مدرک حوزوی</span>
+                          <input
+                            type="file"
+                            accept="image/*,.pdf"
+                            onChange={(e) => {
+                              const f = e.target.files?.[0];
+                              if (f) setHawzahDocName(f.name);
+                            }}
+                            className="hidden"
+                          />
+                        </label>
+                        {hawzahDocName && (
+                          <span className="text-xs text-zinc-500 font-mono truncate max-w-[200px]">
+                            {hawzahDocName}
+                          </span>
+                        )}
+                      </div>
+                    </div>
+                  </>
+                )}
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724423] dark:bg-[#C58B43] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                  >
+                    <span>ثبت و تأیید سوابق تحصیلی</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
+
+          {/* TAB 3: POSTAL ADDRESSES (دفترچه نشانی‌ها) */}
+          {activeSection === 'addresses' && (
+            <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+              <div className="flex items-center justify-between border-b border-[#E6E1D8] dark:border-[#22242A] pb-3">
+                <div>
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                    <MapPin className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+                    <span>آدرس‌های ارسال پستی کتب و اسناد</span>
+                  </h3>
+                  <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
+                    جهت ارسال کتب چاپی استاد، جزوات و دانشنامه‌های رسمی با پست پیشتاز
+                  </p>
+                </div>
+
+                <button
+                  type="button"
+                  onClick={() => setIsAddressModalOpen(true)}
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#8A532B] text-white dark:bg-[#C58B43] text-xs font-bold transition shadow-xs cursor-pointer"
+                >
+                  <Plus className="w-3.5 h-3.5" />
+                  <span>افزودن نشانی جدید</span>
+                </button>
+              </div>
+
+              {/* Addresses List */}
+              {addresses.length === 0 ? (
+                <div className="text-center py-8 px-4 rounded-xl border border-dashed border-zinc-200 dark:border-zinc-800 space-y-2">
+                  <MapPin className="w-8 h-8 text-zinc-400 mx-auto opacity-40" />
+                  <p className="text-xs text-zinc-500">
+                    تاکنون هیچ نشانی پستی ثبت نکرده‌اید.
+                  </p>
+                  <button
+                    type="button"
+                    onClick={() => setIsAddressModalOpen(true)}
+                    className="text-xs text-[#8A532B] dark:text-[#C58B43] font-bold underline cursor-pointer"
+                  >
+                    ثبت نخستین آدرس پستی
+                  </button>
+                </div>
+              ) : (
+                <div className="space-y-3">
+                  {addresses.map((addr) => (
+                    <div
+                      key={addr.id}
+                      className={`p-4 rounded-xl border transition-all ${
+                        addr.isDefault
+                          ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B]/5 dark:bg-[#C58B43]/5'
+                          : 'border-zinc-200 dark:border-zinc-800 bg-[#FAF8F5] dark:bg-[#18191D]'
+                      }`}
+                    >
+                      <div className="flex items-start justify-between gap-3 mb-2">
+                        <div className="flex items-center gap-2">
+                          <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                            {addr.recipientName}
+                          </span>
+                          <span className="text-xs font-mono text-zinc-500">
+                            ({addr.phone})
+                          </span>
+                          {addr.isDefault && (
+                            <span className="text-[10px] px-2 py-0.5 rounded-md bg-emerald-500/10 text-emerald-600 dark:text-emerald-400 font-bold border border-emerald-500/20">
+                              آدرس پیش‌فرض ارسال
+                            </span>
+                          )}
+                        </div>
+
+                        <div className="flex items-center gap-1">
+                          {!addr.isDefault && (
+                            <button
+                              type="button"
+                              onClick={() => handleSetDefaultAddress(addr.id)}
+                              className="text-[11px] text-[#8A532B] dark:text-[#C58B43] font-bold px-2 py-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer"
+                            >
+                              انتخاب به عنوان پیش‌فرض
+                            </button>
+                          )}
+                          <button
+                            type="button"
+                            onClick={() => handleDeleteAddress(addr.id)}
+                            className="p-1 text-rose-500 hover:bg-rose-50 dark:hover:bg-rose-950/30 rounded-lg transition cursor-pointer"
+                            title="حذف نشانی"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
+                      </div>
+
+                      <p className="text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
+                        استان {addr.province}، شهر {addr.city}، {addr.address}
+                      </p>
+                      <p className="text-[11px] text-zinc-500 mt-1.5 font-mono">
+                        کد پستی ۱۰ رقمی: {toLocale(addr.postalCode)}
+                      </p>
+                    </div>
+                  ))}
+                </div>
+              )}
+
+              {/* Add Address Modal */}
+              {isAddressModalOpen && (
+                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
+                  <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
+                    <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                      <Plus className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+                      <span>ثبت نشانی پستی جدید</span>
+                    </h4>
+
+                    <form onSubmit={handleAddAddress} className="space-y-3">
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                            نام و نام خانوادگی گیرنده *
+                          </label>
+                          <input
+                            type="text"
+                            value={newAddrRecipient}
+                            onChange={(e) => setNewAddrRecipient(e.target.value)}
+                            placeholder="مثال: سید محمد موسوی"
+                            required
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                            شماره تماس گیرنده
+                          </label>
+                          <input
+                            type="text"
+                            value={newAddrPhone}
+                            onChange={(e) => setNewAddrPhone(e.target.value)}
+                            placeholder={user?.phone || '۰۹۱۲...'}
+                            dir="ltr"
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                        <div>
+                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                            استان
+                          </label>
+                          <input
+                            type="text"
+                            value={newAddrProvince}
+                            onChange={(e) => setNewAddrProvince(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                            شهر
+                          </label>
+                          <input
+                            type="text"
+                            value={newAddrCity}
+                            onChange={(e) => setNewAddrCity(e.target.value)}
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                          />
+                        </div>
+
+                        <div>
+                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                            کد پستی (۱۰ رقم) *
+                          </label>
+                          <input
+                            type="text"
+                            maxLength={10}
+                            value={newAddrPostalCode}
+                            onChange={(e) => setNewAddrPostalCode(e.target.value)}
+                            placeholder="۱۲۳۴۵۶۷۸۹۰"
+                            dir="ltr"
+                            required
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
+                          />
+                        </div>
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                          نشانی دقیق، خیابان، کوچه، پلاک و واحد *
+                        </label>
+                        <textarea
+                          rows={2}
+                          value={newAddrDetail}
+                          onChange={(e) => setNewAddrDetail(e.target.value)}
+                          placeholder="خیابان اصلی، کوچه فرعی، پلاک، زنگ یا واحد"
+                          required
+                          className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                        />
+                      </div>
+
+                      <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-700 dark:text-zinc-300">
+                        <input
+                          type="checkbox"
+                          checked={newAddrIsDefault}
+                          onChange={(e) => setNewAddrIsDefault(e.target.checked)}
+                          className="accent-[#8A532B] dark:accent-[#C58B43]"
+                        />
+                        <span>تنظیم به عنوان آدرس پیش‌فرض جهت ارسال مرسولات</span>
+                      </label>
+
+                      <div className="flex items-center justify-end gap-2 pt-3">
+                        <button
+                          type="button"
+                          onClick={() => setIsAddressModalOpen(false)}
+                          className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                        >
+                          انصراف
+                        </button>
+                        <button
+                          type="submit"
+                          className="px-4 py-2 rounded-xl bg-[#8A532B] dark:bg-[#C58B43] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                        >
+                          ثبت آدرس
+                        </button>
+                      </div>
+                    </form>
+                  </div>
+                </div>
+              )}
+            </div>
+          )}
+
+          {/* TAB 4: PASSWORD & SECURITY */}
+          {activeSection === 'security' && (
+            <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-4">
+              <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 mb-2">
+                <KeyRound className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+                <span>تغییر کلمه عبور حساب کاربری</span>
+              </h3>
+
+              {passwordError && (
+                <div className="mb-4 p-3 rounded-xl bg-rose-50 dark:bg-rose-950/30 border border-rose-200 dark:border-rose-800/40 text-rose-800 dark:text-rose-300 text-xs flex items-center gap-2">
+                  <AlertCircle className="w-4 h-4 shrink-0 text-rose-600 dark:text-rose-400" />
+                  <span>{passwordError}</span>
+                </div>
+              )}
+
+              <form onSubmit={handleSavePassword} className="space-y-4">
+                <div>
+                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                    کلمه عبور فعلی
                   </label>
                   <input
                     type="password"
-                    value={newPassword}
-                    onChange={(e) => setNewPassword(e.target.value)}
+                    value={currentPassword}
+                    onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="••••••••"
-                    required
                     className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
                   />
                 </div>
 
-                <div>
-                  <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
-                    تکرار کلمه عبور جدید *
-                  </label>
-                  <input
-                    type="password"
-                    value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
-                    placeholder="••••••••"
-                    required
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
-                  />
-                </div>
-              </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                      کلمه عبور جدید (حداقل ۶ نویسه) *
+                    </label>
+                    <input
+                      type="password"
+                      value={newPassword}
+                      onChange={(e) => setNewPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
+                    />
+                  </div>
 
-              <div className="pt-2">
-                <button
-                  type="submit"
-                  disabled={isSavingPassword}
-                  className="w-full py-2.5 px-4 rounded-xl border border-[#8A532B] dark:border-[#C58B43] text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/10 dark:hover:bg-[#C58B43]/10 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
-                >
-                  {isSavingPassword && <Loader2 className="w-4 h-4 animate-spin" />}
-                  <span>به‌روزرسانی کلمه عبور</span>
-                </button>
-              </div>
-            </form>
-          </div>
+                  <div>
+                    <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
+                      تکرار کلمه عبور جدید *
+                    </label>
+                    <input
+                      type="password"
+                      value={confirmPassword}
+                      onChange={(e) => setConfirmPassword(e.target.value)}
+                      placeholder="••••••••"
+                      required
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
+                    />
+                  </div>
+                </div>
+
+                <div className="pt-2">
+                  <button
+                    type="submit"
+                    disabled={isSavingPassword}
+                    className="w-full py-2.5 px-4 rounded-xl border border-[#8A532B] dark:border-[#C58B43] text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/10 dark:hover:bg-[#C58B43]/10 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                  >
+                    {isSavingPassword && <Loader2 className="w-4 h-4 animate-spin" />}
+                    <span>به‌روزرسانی کلمه عبور</span>
+                  </button>
+                </div>
+              </form>
+            </div>
+          )}
         </div>
 
         {/* Right Column: Live Certificate Card Preview (5 cols) */}
@@ -316,6 +1144,16 @@ export function DashboardSettingsTab() {
                 <p className="text-base font-extrabold text-[#0C0D0E] dark:text-[#FAF8F5]">
                   {fullName.trim() || 'دانشجوی گرامی'}
                 </p>
+                {fatherName.trim() && (
+                  <p className="text-[11px] text-zinc-500 mt-0.5">
+                    فرزند: {fatherName.trim()}
+                  </p>
+                )}
+                {nationalCode.trim() && (
+                  <p className="text-[10px] text-zinc-400 font-mono mt-0.5">
+                    کد ملی: {toLocale(nationalCode.trim())}
+                  </p>
+                )}
               </div>
 
               <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed text-justify px-1">

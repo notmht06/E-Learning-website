@@ -201,7 +201,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           <button
             type="button"
             onClick={handleOpenSearch}
-            className="p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-colors flex items-center justify-center cursor-pointer shrink-0"
+            className="p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-all duration-200 ease-out active:scale-90 flex items-center justify-center cursor-pointer shrink-0"
             aria-label={dict.nav_search_aria}
             title={dict.nav_search_aria}
           >
@@ -212,7 +212,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           <button
             type="button"
             onClick={toggleTheme}
-            className="p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+            className="p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-all duration-200 ease-out active:scale-90 cursor-pointer shrink-0"
             aria-label={dict.pill_nav_theme_aria}
             title={dict.pill_nav_theme_aria}
           >
@@ -229,13 +229,13 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           <button
             type="button"
             onClick={handleCartClick}
-            className="relative p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-colors cursor-pointer shrink-0"
+            className="relative p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-all duration-200 ease-out active:scale-90 cursor-pointer shrink-0"
             aria-label={dict.nav_bag}
             title={dict.nav_bag}
           >
             <ShoppingBag className="w-4 h-4 shrink-0" />
             {totalCartCount > 0 && (
-              <span className="absolute top-0.5 end-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#8A532B] text-white text-[11px] font-bold flex items-center justify-center leading-none font-num">
+              <span className="absolute top-0.5 end-0.5 min-w-[16px] h-4 px-1 rounded-full bg-[#8A532B] text-white text-[11px] font-bold flex items-center justify-center leading-none font-num animate-in zoom-in-75 duration-150">
                 {toLocale(totalCartCount)}
               </span>
             )}
@@ -249,7 +249,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
               {isAdmin && (
                 <Link
                   href={localizeHref('/admin')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8A532B]/10 hover:bg-[#8A532B]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8A532B]/10 hover:bg-[#8A532B]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 text-xs font-bold transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0"
                   title={dict.nav_admin}
                 >
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -258,7 +258,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
               )}
               <Link
                 href={localizeHref('/dashboard')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8A532B]/10 hover:bg-[#8A532B]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 text-xs font-bold transition-colors whitespace-nowrap shrink-0"
+                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#8A532B]/10 hover:bg-[#8A532B]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 text-xs font-bold transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0"
                 title={dict.nav_dashboard}
               >
                 <GraduationCap className="w-3.5 h-3.5 shrink-0" />
@@ -268,7 +268,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           ) : (
             <Link
               href={localizeHref('/login')}
-              className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold shadow-xs transition-colors whitespace-nowrap shrink-0"
+              className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold shadow-xs transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0"
               title={dict.pill_nav_portal || dict.nav_login}
             >
               <LogIn className="w-3.5 h-3.5 shrink-0" />

@@ -2,7 +2,9 @@
 Authentication & User Identity API Endpoints with Live DB Transactions.
 Complies with BACKEND_SYSTEM_DESIGN.md (Performance Engine & Security Guardian).
 """
-from fastapi import APIRouter, HTTPException, Depends, Request
+from fastapi import APIRouter, HTTPException, Depends, Request, UploadFile, File
+import os
+import uuid
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
 import logging
@@ -154,6 +156,76 @@ async def update_profile(
         raise HTTPException(status_code=e.status_code, detail=e.message)
     except IntegrityError:
         raise HTTPException(status_code=400, detail="ایمیل یا مشخصات وارد شده تکراری است.")
+
+ALLOWED_IMAGE_EXTENSIONS = {".jpg", ".jpeg", ".png", ".webp"}
+
+
+@router.post("/avatar", summary="Upload student profile avatar image")
+async def upload_avatar(
+    file: UploadFile = File(...),
+    user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Allows authenticated students to upload and set their personal profile avatar.
+    """
+    ext = os.path.splitext(file.filename)[1].lower() if file.filename else ""
+    if ext not in ALLOWED_IMAGE_EXTENSIONS:
+        raise AppException(
+            "فرمت تصویر نامعتبر است. تنها فایل‌های JPG، PNG و WEBP پشتیبانی می‌شوند.",
+            status_code=400,
+        )
+
+    safe_name = f"avatar_{user['id']}_{uuid.uuid4().hex[:8]}{ext}"
+    max_bytes = 5 * 1024 * 1024
+    chunk_size = 1024 * 1024
+    chunks = []
+    total_bytes = 0
+
+    try:
+        while True:
+            chunk = await file.read(chunk_size)
+            if not chunk:
+                break
+            total_bytes += len(chunk)
+            if total_bytes > max_bytes:
+                raise AppException(
+                    "حجم تصویر نمایه بیش از سقف مجاز (۵ مگابایت) است.",
+                    code="PAYLOAD_TOO_LARGE",
+                    status_code=413,
+                )
+            chunks.append(chunk)
+
+        file_bytes = b"".join(chunks)
+        content_type = file.content_type or "image/jpeg"
+
+        from backend.app.services.storage_service import storage_service
+        file_url = storage_service.upload_file(
+            file_bytes=file_bytes,
+            filename=safe_name,
+            content_type=content_type,
+        )
+
+        updated_user = await auth_service.update_profile(
+            user_id=user["id"],
+            avatar_url=file_url,
+            db=db,
+        )
+
+        return {
+            "success": True,
+            "avatar_url": file_url,
+            "user": updated_user,
+        }
+    except AppException:
+        raise
+    except Exception as exc:
+        raise AppException(
+            f"خطا در بارگذاری تصویر نمایه: {str(exc)}",
+            code="AVATAR_UPLOAD_ERROR",
+            status_code=500,
+        )
+
 
 
 import uuid

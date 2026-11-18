@@ -81,7 +81,7 @@ export function ShellSidebar({
           <button
             type="button"
             onClick={onToggleCollapse}
-            className="hidden lg:flex w-8 h-8 rounded-lg items-center justify-center text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer shrink-0"
+            className="hidden lg:flex w-8 h-8 rounded-lg items-center justify-center text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200 ease-out active:scale-90 cursor-pointer shrink-0"
             title={collapseTooltip}
             aria-label={collapseTooltip}
           >
@@ -97,7 +97,7 @@ export function ShellSidebar({
             <button
               type="button"
               onClick={onCloseMobile}
-              className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+              className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200 ease-out active:scale-90 cursor-pointer"
               aria-label="Close Mobile Menu"
             >
               <X className="w-4 h-4" />
@@ -120,7 +120,7 @@ export function ShellSidebar({
                   onTabChange(item.id);
                   if (onCloseMobile) onCloseMobile();
                 }}
-                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-xs font-medium transition cursor-pointer ${
+                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-xs font-medium transition-all duration-200 ease-out active:scale-[0.98] cursor-pointer ${
                   isActive
                     ? 'bg-[#8A532B] text-white shadow-xs font-semibold'
                     : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100'

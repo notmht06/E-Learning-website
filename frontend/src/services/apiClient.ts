@@ -131,6 +131,22 @@ class ApiClient {
         body: JSON.stringify(data),
       }),
 
+    uploadAvatar: async (file: File): Promise<{ success: boolean; avatar_url: string; user: User }> => {
+      const token = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
+      const formData = new FormData();
+      formData.append('file', file);
+      const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
+        method: 'POST',
+        headers: token ? { Authorization: `Bearer ${token}` } : {},
+        body: formData,
+      });
+      if (!res.ok) {
+        const err = await res.json().catch(() => ({}));
+        throw new Error(err.detail || err.message || 'خطا در بارگذاری تصویر نمایه');
+      }
+      return await res.json();
+    },
+
     getSessions: () =>
       this.request<{
         max_concurrent_devices: number;

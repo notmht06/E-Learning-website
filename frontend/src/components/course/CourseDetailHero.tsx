@@ -203,14 +203,14 @@ export function CourseDetailHero({
           )}
 
           {/* Official Scholar Bio & Rating Strip */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex flex-col sm:flex-row sm:items-center justify-between gap-4 shadow-xs">
-            <div className="flex items-center gap-3">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex flex-col xl:flex-row xl:items-center justify-between gap-4 shadow-xs overflow-hidden">
+            <div className="flex items-center gap-3 min-w-0 flex-1">
               <img
                 src="/images/ostad_zanjirzan.jpg"
                 alt={scholarName}
                 className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#8A532B]/40 dark:border-[#C58B43]/50 shadow-xs"
               />
-              <div className="min-w-0">
+              <div className="min-w-0 flex-1">
                 <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
                   {scholarName}
                 </h3>
@@ -222,7 +222,7 @@ export function CourseDetailHero({
 
             <a
               href="#course-reviews"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0 self-start sm:self-auto transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0 self-start xl:self-auto transition cursor-pointer"
               title="مشاهده نظرات و ارزیابی‌های علمی دوره"
             >
               <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />

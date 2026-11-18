@@ -14,6 +14,7 @@ export interface ShellLayoutProps {
   headerTitle: string;
   userName?: string;
   userRole?: string;
+  userAvatar?: string;
   onLogout: () => void;
   children: React.ReactNode;
 }
@@ -28,6 +29,7 @@ export function ShellLayout({
   headerTitle,
   userName,
   userRole,
+  userAvatar,
   onLogout,
   children,
 }: ShellLayoutProps) {
@@ -60,6 +62,7 @@ export function ShellLayout({
           activeTabTitle={headerTitle}
           userName={userName}
           userRole={userRole}
+          userAvatar={userAvatar}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
         />
 

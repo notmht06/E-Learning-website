@@ -62,23 +62,29 @@ export function VibeFarsiFAQ() {
               <button
                 type="button"
                 onClick={() => setOpenIndex(isOpen ? null : idx)}
-                className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-start cursor-pointer hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 transition"
+                className="w-full p-4 sm:p-5 flex items-center justify-between gap-4 text-start cursor-pointer hover:bg-zinc-50/60 dark:hover:bg-zinc-800/40 transition-all duration-200 ease-out active:scale-[0.99]"
               >
                 <span className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
                   {faq.q}
                 </span>
                 <ChevronDown
-                  className={`w-4 h-4 text-zinc-500 shrink-0 transition-transform duration-200 ${
+                  className={`w-4 h-4 text-zinc-500 shrink-0 transition-transform duration-300 ease-out ${
                     isOpen ? 'rotate-180 text-[#8A532B] dark:text-[#C58B43]' : ''
                   }`}
                 />
               </button>
 
-              {isOpen && (
-                <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-0 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed border-t border-zinc-100 dark:border-zinc-800/60 pt-3">
-                  {faq.a}
+              <div
+                className={`grid transition-all duration-300 ease-out ${
+                  isOpen ? 'grid-rows-[1fr] opacity-100' : 'grid-rows-[0fr] opacity-0'
+                }`}
+              >
+                <div className="overflow-hidden">
+                  <div className="px-4 pb-4 sm:px-5 sm:pb-5 pt-3 text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed border-t border-zinc-100 dark:border-zinc-800/60">
+                    {faq.a}
+                  </div>
                 </div>
-              )}
+              </div>
             </div>
           );
         })}

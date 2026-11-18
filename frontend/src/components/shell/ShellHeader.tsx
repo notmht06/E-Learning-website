@@ -17,6 +17,7 @@ export interface ShellHeaderProps {
   activeTabTitle: string;
   userName?: string;
   userRole?: string;
+  userAvatar?: string;
   onOpenMobileNav?: () => void;
 }
 
@@ -26,6 +27,7 @@ export function ShellHeader({
   activeTabTitle,
   userName,
   userRole,
+  userAvatar,
   onOpenMobileNav,
 }: ShellHeaderProps) {
   const { dict, currentLang, localizeHref } = useLanguage();
@@ -92,8 +94,19 @@ export function ShellHeader({
 
         {/* User Profile Trigger */}
         <div className="flex items-center gap-2 ps-2 sm:ps-3 border-s border-zinc-200 dark:border-zinc-800">
-          <div className="w-8 h-8 rounded-full bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center font-bold shrink-0">
-            <User className="w-4 h-4" />
+          <div className="w-8 h-8 rounded-full bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center font-bold shrink-0 overflow-hidden border border-[#8A532B]/20">
+            {userAvatar ? (
+              <img
+                src={userAvatar}
+                alt={defaultUserName}
+                className="w-full h-full object-cover"
+                onError={(e) => {
+                  (e.currentTarget as HTMLElement).style.display = 'none';
+                }}
+              />
+            ) : (
+              <User className="w-4 h-4" />
+            )}
           </div>
           <div className="hidden sm:block text-start leading-tight">
             <span className="text-zinc-800 dark:text-zinc-200 font-medium block truncate max-w-[130px]">

@@ -85,3 +85,33 @@ def test_change_password_validation(client: TestClient):
     })
     assert res_success.status_code == 200
     assert res_success.json()["access_token"]
+
+
+def test_student_avatar_upload(client: TestClient, student_token: str):
+    """
+    Verifies that authenticated students can upload an avatar image:
+    - Valid image returns 200 and sets avatar_url
+    - Unsupported file extension returns 400
+    """
+    headers = {"Authorization": f"Bearer {student_token}"}
+
+    # 1. Valid avatar upload
+    sample_img = ("avatar.jpg", b"\xff\xd8\xff\xe0sample_jpg_bytes", "image/jpeg")
+    res_ok = client.post("/api/v1/auth/avatar", files={"file": sample_img}, headers=headers)
+    assert res_ok.status_code == 200, f"Upload avatar failed: {res_ok.text}"
+    data = res_ok.json()
+    assert data["success"] is True
+    assert "avatar_url" in data
+    assert data["avatar_url"].startswith("/static/uploads/")
+    assert data["user"]["avatar_url"] == data["avatar_url"]
+
+    # Verify /auth/me reflects the new avatar_url
+    me_res = client.get("/api/v1/auth/me", headers=headers)
+    assert me_res.status_code == 200
+    assert me_res.json()["avatar_url"] == data["avatar_url"]
+
+    # 2. Unsupported extension rejection (.exe)
+    bad_file = ("script.exe", b"binary_data", "application/octet-stream")
+    res_bad = client.post("/api/v1/auth/avatar", files={"file": bad_file}, headers=headers)
+    assert res_bad.status_code == 400
+    assert "فرمت تصویر نامعتبر است" in res_bad.text

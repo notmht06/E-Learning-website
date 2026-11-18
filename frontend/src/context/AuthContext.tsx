@@ -33,7 +33,8 @@ interface AuthContextType {
   logout: () => void;
   enrollCourse: (courseId: string) => Promise<boolean>;
   purchaseBook: (bookId: string) => void;
-  updateProfile: (data: { full_name?: string; email?: string; password?: string; current_password?: string }) => Promise<UserProfile>;
+  updateProfile: (data: { full_name?: string; email?: string; avatar_url?: string; password?: string; current_password?: string }) => Promise<UserProfile>;
+  uploadAvatar: (file: File) => Promise<{ avatar_url: string; user: UserProfile }>;
 }
 
 const normalizeWalletBalance = (b?: string): string => {
@@ -227,6 +228,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   const updateProfile = async (data: {
     full_name?: string;
     email?: string;
+    avatar_url?: string;
     password?: string;
     current_password?: string;
   }): Promise<UserProfile> => {
@@ -237,6 +239,16 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
       localStorage.setItem('zanjirzan_user', JSON.stringify(profile));
     }
     return profile;
+  };
+
+  const uploadAvatar = async (file: File): Promise<{ avatar_url: string; user: UserProfile }> => {
+    const res = await apiClient.auth.uploadAvatar(file);
+    const profile = mapUserResponseToProfile(res.user);
+    setUser(profile);
+    if (typeof window !== 'undefined') {
+      localStorage.setItem('zanjirzan_user', JSON.stringify(profile));
+    }
+    return { avatar_url: res.avatar_url, user: profile };
   };
 
   const purchaseBook = (bookId: string) => {
@@ -261,6 +273,7 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
         enrollCourse,
         purchaseBook,
         updateProfile,
+        uploadAvatar,
       }}
     >
       {children}
