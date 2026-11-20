@@ -15,6 +15,9 @@ interface AuthModalProps {
   onClose: () => void;
   onSuccess?: (user?: UserProfile) => void;
   defaultTab?: 'login' | 'register';
+  title?: string;
+  subtitle?: string;
+  redirectUrl?: string;
 }
 
 export function AuthModal({
@@ -22,8 +25,19 @@ export function AuthModal({
   onClose,
   onSuccess,
   defaultTab = 'login',
+  title,
+  subtitle,
+  redirectUrl,
 }: AuthModalProps) {
   const { dict } = useLanguage();
+
+  const handleAuthSuccess = (user?: UserProfile) => {
+    if (onSuccess) {
+      onSuccess(user);
+    }
+    onClose();
+  };
+
   const {
     activeTab,
     switchTab,
@@ -48,7 +62,7 @@ export function AuthModal({
     handleDirectPasswordRegister,
     handleVerifyOtpCode,
     handleResendOtp,
-  } = useAuthForm();
+  } = useAuthForm({ onSuccess: handleAuthSuccess, redirectUrl });
 
   // Reset tab when defaultTab changes or modal opens
   useEffect(() => {
@@ -110,14 +124,14 @@ export function AuthModal({
             <BookOpen className="w-5 h-5" />
           </div>
           <h2 id="auth-modal-title" className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-50 leading-tight">
-            پایگاه آثار حجت الاسلام دکتر زنجیرزن حسینی
+            {title || 'پایگاه آثار حجت الاسلام دکتر زنجیرزن حسینی'}
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400">
-            {step === 'otp_verify'
+            {subtitle || (step === 'otp_verify'
               ? dict.auth_step_otp_verify_desc
               : activeTab === 'login'
               ? dict.auth_step_login_desc
-              : dict.auth_step_register_desc}
+              : dict.auth_step_register_desc)}
           </p>
         </div>
 

@@ -31,6 +31,7 @@ interface CourseDetailHeroProps {
   isEnrolled: boolean;
   isLoading: boolean;
   onEnroll: () => void;
+  onRequestLogin?: () => void;
   dict: Record<string, string>;
   currentLang: string;
   toLocale: (val: number | string) => string;
@@ -91,6 +92,7 @@ export function CourseDetailHero({
   isEnrolled,
   isLoading,
   onEnroll,
+  onRequestLogin,
   dict,
   currentLang,
   toLocale,
@@ -293,7 +295,13 @@ export function CourseDetailHero({
             <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
               <Link
                 href={targetLearnHref}
-                onClick={() => triggerTactileHaptic('thump')}
+                onClick={(e) => {
+                  triggerTactileHaptic('thump');
+                  if ((!user || !isAuthenticated) && onRequestLogin) {
+                    e.preventDefault();
+                    onRequestLogin();
+                  }
+                }}
                 className="group relative flex flex-col items-center pointer-events-auto cursor-pointer focus:outline-none"
                 aria-label={t.preview_btn}
               >

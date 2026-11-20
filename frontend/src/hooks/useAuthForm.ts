@@ -2,7 +2,7 @@
 
 import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
-import { useAuth } from '@/context/AuthContext';
+import { useAuth, UserProfile } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 
 export type AuthTab = 'login' | 'register';
@@ -18,7 +18,10 @@ export interface AuthFieldErrors {
   general?: string;
 }
 
-export function useAuthForm() {
+export function useAuthForm(options?: {
+  onSuccess?: (user?: UserProfile) => void;
+  redirectUrl?: string;
+}) {
   const router = useRouter();
   const searchParams = useSearchParams();
   const { login, register, sendOtp, verifyOtp } = useAuth();
@@ -26,6 +29,16 @@ export function useAuthForm() {
 
   const redirectParam = searchParams.get('redirect');
   const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null;
+  const targetRedirect = options?.redirectUrl || safeRedirect;
+
+  const triggerSuccess = (user?: UserProfile) => {
+    if (options?.onSuccess) {
+      options.onSuccess(user);
+    } else {
+      const defaultTarget = user?.role === 'ADMIN' ? '/admin' : '/dashboard';
+      router.push(localizeHref(targetRedirect || defaultTarget));
+    }
+  };
 
   const [activeTab, setActiveTab] = useState<AuthTab>('login');
   const [authMode, setAuthMode] = useState<AuthMode>('password');
@@ -97,8 +110,7 @@ export function useAuthForm() {
     setErrors({});
     try {
       const user = await login(phone.trim(), password);
-      const defaultTarget = user.role === 'ADMIN' ? '/admin' : '/dashboard';
-      router.push(localizeHref(safeRedirect || defaultTarget));
+      triggerSuccess(user);
     } catch (err: any) {
       const msg = err?.message || 'خطا در برقراری ارتباط با سامانه.';
       if (msg.includes('شماره تماس یا کلمه عبور') || msg.includes('نادرست') || msg.includes('401')) {
@@ -146,8 +158,7 @@ export function useAuthForm() {
     setErrors({});
     try {
       const user = await register(fullName.trim(), phone.trim(), password);
-      const defaultTarget = user.role === 'ADMIN' ? '/admin' : '/dashboard';
-      router.push(localizeHref(safeRedirect || defaultTarget));
+      triggerSuccess(user);
     } catch (err: any) {
       const msg = err?.message || 'خطا در ثبت‌نام.';
       if (msg.includes('قبلاً در سامانه ثبت شده') || msg.includes('USER_ALREADY_EXISTS') || msg.includes('تکراری')) {
@@ -225,8 +236,7 @@ export function useAuthForm() {
         isRegistering ? (fullName.trim() || undefined) : undefined,
         isRegistering && password ? password : undefined,
       );
-      const defaultTarget = user.role === 'ADMIN' ? '/admin' : '/dashboard';
-      router.push(localizeHref(safeRedirect || defaultTarget));
+      triggerSuccess(user);
       return user;
     } catch (err: any) {
       const msg = err?.message || 'کد تأیید واردشده نادرست یا منقضی شده است.';

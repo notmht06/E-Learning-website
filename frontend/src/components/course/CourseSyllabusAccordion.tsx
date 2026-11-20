@@ -19,6 +19,7 @@ interface CourseSyllabusAccordionProps {
   chapters: any[];
   locChapters?: any[];
   isEnrolled: boolean;
+  onRequestLogin?: (chapterIndex: number) => void;
   className?: string;
 }
 
@@ -27,6 +28,7 @@ export function CourseSyllabusAccordion({
   chapters,
   locChapters,
   isEnrolled,
+  onRequestLogin,
   className = '',
 }: CourseSyllabusAccordionProps) {
   const { currentLang, dict, toLocale, localizeHref } = useLanguage();
@@ -80,7 +82,13 @@ export function CourseSyllabusAccordion({
                 {canPlay ? (
                   <Link
                     href={sessionTargetHref}
-                    onClick={() => triggerTactileHaptic('tick')}
+                    onClick={(e) => {
+                      triggerTactileHaptic('tick');
+                      if ((!user || !isAuthenticated) && onRequestLogin) {
+                        e.preventDefault();
+                        onRequestLogin(idx);
+                      }
+                    }}
                     className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition shadow-xs cursor-pointer bg-zinc-100 dark:bg-[#1E2024] hover:bg-[#8A532B] hover:text-white dark:hover:bg-[#C58B43] text-zinc-700 dark:text-zinc-300"
                     title={isSample ? (dict.btn_sample_lecture_play || 'مشاهده جلسه رایگان') : (dict.course_sticky_enter_btn || 'مشاهده جلسه')}
                     aria-label={`مشاهده جلسه ${idx + 1}`}
@@ -120,7 +128,13 @@ export function CourseSyllabusAccordion({
                   {canPlay ? (
                     <Link
                       href={sessionTargetHref}
-                      onClick={() => triggerTactileHaptic('tick')}
+                      onClick={(e) => {
+                        triggerTactileHaptic('tick');
+                        if ((!user || !isAuthenticated) && onRequestLogin) {
+                          e.preventDefault();
+                          onRequestLogin(idx);
+                        }
+                      }}
                       className="block text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-0.5 hover:text-[#8A532B] dark:hover:text-[#C58B43] transition-colors"
                     >
                       {chTitle}

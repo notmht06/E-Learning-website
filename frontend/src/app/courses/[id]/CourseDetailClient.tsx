@@ -1,12 +1,15 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
+import { useRouter } from 'next/navigation';
 import { Navbar } from '@/components/Navbar';
 import { CartModal } from '@/components/CartModal';
+import { AuthModal } from '@/components/auth/AuthModal';
 import { coursesDatabase } from '@/lib/data';
 import { getLocalizedCourse } from '@/lib/localization';
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
 import { CourseDetailHero } from '@/components/course/CourseDetailHero';
 import { CourseSyllabusAccordion } from '@/components/course/CourseSyllabusAccordion';
 import { CourseInstructorCard } from '@/components/course/CourseInstructorCard';
@@ -17,13 +20,29 @@ import { StickyEnrollmentBar } from '@/components/course/StickyEnrollmentBar';
 import { useCourseEnrollment } from '@/components/course/useCourseEnrollment';
 
 export function CourseDetailClient({ courseId }: { courseId: string }) {
+  const router = useRouter();
+  const { user, isAuthenticated } = useAuth();
   const { courses } = useData();
   const course = courses[courseId] || courses['course-mantiq-mabadi'] || Object.values(coursesDatabase)[0];
-  const { currentLang, dict, toLocale } = useLanguage();
+  const { currentLang, dict, toLocale, localizeHref } = useLanguage();
+
+  const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
+  const [targetChapterOnLogin, setTargetChapterOnLogin] = useState<number | undefined>(undefined);
 
   const locCourse = getLocalizedCourse(course, currentLang);
   const title = locCourse?.title || course.title_fa;
   const price = locCourse?.price || course.price_fa || (currentLang === 'en' ? 'Free (Endowment)' : 'رایگان (وقف عام)');
+
+  const handleRequestLogin = (chapterIndex?: number) => {
+    setTargetChapterOnLogin(chapterIndex);
+    setIsAuthModalOpen(true);
+  };
+
+  const handleAuthSuccess = () => {
+    setIsAuthModalOpen(false);
+    const chapterQuery = targetChapterOnLogin !== undefined ? `?chapter=${targetChapterOnLogin}` : '';
+    router.push(localizeHref(`/courses/${course.id}/learn${chapterQuery}`));
+  };
 
   const {
     isEnrolled,
@@ -54,6 +73,7 @@ export function CourseDetailClient({ courseId }: { courseId: string }) {
           isEnrolled={isEnrolled}
           isLoading={isLoading}
           onEnroll={() => handleEnroll(title, price)}
+          onRequestLogin={() => handleRequestLogin(0)}
           dict={dict}
           currentLang={currentLang}
           toLocale={toLocale}
@@ -68,6 +88,7 @@ export function CourseDetailClient({ courseId }: { courseId: string }) {
               chapters={course.chapters || []}
               locChapters={locCourse?.chapters}
               isEnrolled={isEnrolled}
+              onRequestLogin={handleRequestLogin}
             />
 
             <CourseInstructorCard />
@@ -116,6 +137,14 @@ export function CourseDetailClient({ courseId }: { courseId: string }) {
         currentLang={currentLang}
         onClose={closeCart}
         onRemoveItem={removeItem}
+      />
+
+      <AuthModal
+        isOpen={isAuthModalOpen}
+        onClose={() => setIsAuthModalOpen(false)}
+        onSuccess={handleAuthSuccess}
+        title="برای مشاهده این جلسه وارد شوید"
+        subtitle="این جلسه به‌صورت رایگان در دسترس است. برای تماشای آن کافی است وارد حساب کاربری خود شوید یا یک حساب جدید بسازید."
       />
     </div>
   );
