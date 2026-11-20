@@ -4,6 +4,7 @@ import React from 'react';
 import Link from 'next/link';
 import {
   Play,
+  Pause,
   Clock,
   BookOpen,
   Headphones,
@@ -15,10 +16,12 @@ import {
   Sparkles,
   ArrowRight,
   ArrowLeft,
+  Volume2,
 } from 'lucide-react';
-import { AudioCourse } from '@/lib/data';
+import { AudioCourse, toLocaleDigits } from '@/lib/data';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
+import { usePlayer } from '@/context/PlayerContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
 
 interface CourseDetailHeroProps {
@@ -98,6 +101,16 @@ export function CourseDetailHero({
 }: CourseDetailHeroProps) {
   const { localizeHref } = useLanguage();
   const { user, isAuthenticated } = useAuth();
+  const {
+    currentCourse,
+    currentChapterIndex,
+    isPlaying,
+    currentTime,
+    duration: playerDuration,
+    togglePlay,
+    playTrack,
+    seek,
+  } = usePlayer();
   const disciplineBanner = getDisciplineBanner(course.subject, dict);
 
   const targetLearnHref = !user || !isAuthenticated
@@ -108,6 +121,42 @@ export function CourseDetailHero({
 
   const scholarRole =
     dict.course_scholar_title_desc;
+
+  const isThisCourse = currentCourse?.id === course.id;
+  const isPreviewActive = isThisCourse && currentChapterIndex === 0;
+  const isPreviewPlaying = isPreviewActive && isPlaying;
+
+  const handleTogglePreview = (e: React.MouseEvent) => {
+    e.preventDefault();
+    triggerTactileHaptic('thump');
+    if (isPreviewActive) {
+      togglePlay();
+    } else {
+      playTrack(course, 0);
+    }
+  };
+
+  const formatTime = (sec: number) => {
+    if (isNaN(sec) || sec < 0) return '۰۰:۰۰';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    const str = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
+    return toLocaleDigits(str, currentLang as any);
+  };
+
+  const progressPercent =
+    playerDuration > 0
+      ? Math.min(100, Math.max(0, (currentTime / playerDuration) * 100))
+      : 0;
+
+  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
+    e.stopPropagation();
+    const rect = e.currentTarget.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const ratio = Math.max(0, Math.min(1, clickX / rect.width));
+    const targetTime = ratio * (playerDuration || 180);
+    seek(targetTime);
+  };
 
   const t = {
     home: dict.nav_home,
@@ -162,7 +211,7 @@ export function CourseDetailHero({
       {/* 2-Column Responsive Hero Section */}
       <section className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
         {/* Right Column: Title, Description, Scholar Card & 4 Key Bento Boxes */}
-        <div className="lg:col-span-7 xl:col-span-7 space-y-6 text-start">
+        <div className="lg:col-span-7 xl:col-span-8 min-w-0 space-y-6 text-start">
           {/* Top Badges Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
@@ -203,7 +252,7 @@ export function CourseDetailHero({
           )}
 
           {/* Official Scholar Bio & Rating Strip */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex flex-wrap items-center justify-between gap-3 shadow-xs">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 shadow-xs min-w-0">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <img
                 src="/images/ostad_zanjirzan.jpg"
@@ -222,7 +271,7 @@ export function CourseDetailHero({
 
             <a
               href="#course-reviews"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0 transition cursor-pointer active:scale-95"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0 transition cursor-pointer active:scale-95 whitespace-nowrap"
               title="مشاهده نظرات و ارزیابی‌های علمی دوره"
             >
               <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
@@ -233,7 +282,7 @@ export function CourseDetailHero({
           {/* 4-Item Key Info Bento Grid (Responsive 2-col on compact/lg, 4-col on xl) */}
           <div className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-4 gap-3 pt-2">
             {/* Box 1: Status */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition min-w-0">
               <div className="flex items-center gap-1.5 text-zinc-400">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.status_label}</span>
@@ -244,7 +293,7 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 2: Duration */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition min-w-0">
               <div className="flex items-center gap-1.5 text-zinc-400">
                 <Clock className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.duration_label}</span>
@@ -255,7 +304,7 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 3: Sessions */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition min-w-0">
               <div className="flex items-center gap-1.5 text-zinc-400">
                 <BookOpen className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.sessions_label}</span>
@@ -266,7 +315,7 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 4: Delivery */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition min-w-0">
               <div className="flex items-center gap-1.5 text-zinc-400">
                 <Headphones className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.delivery_label}</span>
@@ -279,10 +328,10 @@ export function CourseDetailHero({
         </div>
 
         {/* Left Column: Interactive Media Preview Frame & Tuition CTA Box */}
-        <div className="lg:col-span-5 xl:col-span-5 space-y-4">
+        <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-4">
           {/* 16:9 Media Preview Player Frame */}
           <div
-            className={`w-full aspect-video rounded-3xl ${disciplineBanner.gradient} border border-white/10 relative overflow-hidden shadow-xl flex flex-col justify-between p-5 text-white select-none`}
+            className={`w-full aspect-video rounded-3xl ${disciplineBanner.gradient} border border-white/10 relative overflow-hidden shadow-xl flex flex-col justify-between p-4 sm:p-5 text-white select-none`}
           >
             {/* Top Frame Accents */}
             <div className="flex items-center justify-between z-10">
@@ -294,32 +343,96 @@ export function CourseDetailHero({
                 <span>{disciplineBanner.label}</span>
               </span>
 
-              <span className="text-[11px] font-mono text-zinc-400 bg-black/30 px-2 py-0.5 rounded-md">
-                [{course.id.slice(-6).toUpperCase()}]
-              </span>
+              {isPreviewActive ? (
+                <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-500/30 text-[11px] font-mono flex items-center gap-1.5">
+                  <span className="flex gap-0.5 items-end h-2.5">
+                    <span
+                      className={`w-0.5 bg-amber-400 rounded-full ${
+                        isPreviewPlaying ? 'animate-pulse' : ''
+                      }`}
+                      style={{ height: isPreviewPlaying ? '10px' : '4px' }}
+                    />
+                    <span
+                      className={`w-0.5 bg-amber-400 rounded-full ${
+                        isPreviewPlaying ? 'animate-pulse delay-75' : ''
+                      }`}
+                      style={{ height: isPreviewPlaying ? '12px' : '8px' }}
+                    />
+                    <span
+                      className={`w-0.5 bg-amber-400 rounded-full ${
+                        isPreviewPlaying ? 'animate-pulse delay-150' : ''
+                      }`}
+                      style={{ height: isPreviewPlaying ? '8px' : '6px' }}
+                    />
+                  </span>
+                  <span>{isPreviewPlaying ? 'در حال پخش صوتی' : 'متوقف شده'}</span>
+                </span>
+              ) : (
+                <span className="text-[11px] font-mono text-zinc-400 bg-black/30 px-2 py-0.5 rounded-md">
+                  [{course.id.slice(-6).toUpperCase()}]
+                </span>
+              )}
             </div>
 
-            {/* Center Play Button & Direct Learn Navigation (Centered in 16:9 Frame) */}
+            {/* Center Play/Pause Button & Direct In-Place Audio Trigger */}
             <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-              <Link
-                href={targetLearnHref}
-                onClick={() => triggerTactileHaptic("thump")}
-                className="group relative flex flex-col items-center pointer-events-auto cursor-pointer"
-                aria-label={t.preview_btn}
+              <button
+                type="button"
+                onClick={handleTogglePreview}
+                className="group relative flex flex-col items-center pointer-events-auto cursor-pointer focus:outline-none"
+                aria-label={isPreviewPlaying ? 'توقف پخش پیش‌نمایش' : t.preview_btn}
               >
                 <div className="w-16 h-16 rounded-full bg-white/20 group-hover:bg-white/30 active:scale-95 backdrop-blur-md border border-white/40 text-white flex items-center justify-center transition shadow-2xl">
-                  <Play className="w-7 h-7 fill-white translate-x-0.5 transition-transform group-hover:scale-110" />
+                  {isPreviewPlaying ? (
+                    <Pause className="w-7 h-7 fill-white" />
+                  ) : (
+                    <Play className="w-7 h-7 fill-white translate-x-0.5 transition-transform group-hover:scale-110" />
+                  )}
                 </div>
                 <span className="absolute top-full mt-2.5 whitespace-nowrap text-xs font-medium text-white/95 drop-shadow-md group-hover:text-amber-200 transition-colors">
-                  {t.preview_btn}
+                  {isPreviewPlaying
+                    ? 'توقف پخش پیش‌نمایش جلسه اول'
+                    : isPreviewActive
+                    ? 'ادامه پخش پیش‌نمایش جلسه اول'
+                    : t.preview_btn}
                 </span>
-              </Link>
+              </button>
             </div>
 
-            {/* Bottom Scholar Subtle Motif */}
-            <div className="flex items-center justify-between text-[11px] font-mono text-white/60 z-10">
-              <span>{scholarName}</span>
-              <span>{duration}</span>
+            {/* Bottom Scrubber & Metadata Bar */}
+            <div className="z-10 space-y-2">
+              {isPreviewActive ? (
+                <div className="space-y-1.5 bg-black/40 backdrop-blur-md p-2 rounded-xl border border-white/10">
+                  {/* Progress scrubber */}
+                  <div
+                    onClick={handleSeek}
+                    className="w-full h-1.5 bg-white/20 rounded-full cursor-pointer overflow-hidden relative group/seek"
+                  >
+                    <div
+                      className="h-full bg-amber-400 rounded-full transition-[width] duration-150"
+                      style={{ width: `${progressPercent}%` }}
+                    />
+                  </div>
+                  <div className="flex items-center justify-between text-[10px] font-mono text-zinc-300">
+                    <span className="font-num">
+                      {formatTime(currentTime)} / {formatTime(playerDuration || 180)}
+                    </span>
+                    <Link
+                      href={targetLearnHref}
+                      className="text-amber-300 hover:text-white flex items-center gap-1 transition cursor-pointer"
+                      title="ورود به سامانه آموزش کامل"
+                    >
+                      <span>سامانه آموزش</span>
+                      <ArrowLeft className="w-3 h-3 rtl:rotate-180" />
+                    </Link>
+                  </div>
+                </div>
+              ) : (
+                <div className="flex items-center justify-between text-[11px] font-mono text-white/70">
+                  <span className="truncate max-w-[60%]">{scholarName}</span>
+                  <span className="font-num">{duration}</span>
+                </div>
+              )}
             </div>
 
             {/* Background subtle radial glow (Anti-Slop compliant: contained strictly in player frame) */}

@@ -353,7 +353,7 @@ async def _seed_cms_data_tx(session: AsyncSession):
             "announcement_bar_active": True,
             "bio_fa": "حجت الاسلام دکتر زنجیرزن حسینی، استاد خارج فقه، اصول، فلسفه و کلام اسلامی، با بیش از دو دهه تدریس در حوزه‌های علمیه و دانشگاه‌های برجسته، به تبیین برهانی معارف الهی اهتمام دارند.",
             "stat_years": "+۱۵ سال",
-            "stat_sessions": "+۴۵۰ جلسه",
+            "stat_sessions": "+۲۰۰۰ فایل",
             "stat_books": "۲۱ دوره",
             "stat_students": "+۱,۴۰۰",
             "telegram_support": "https://t.me/Hekkmat7",
