@@ -302,6 +302,13 @@ export const scholarlyArticlesDatabase: ScholarlyArticle[] = [
   },
 ];
 
+export interface CourseSeason {
+  id: string;
+  title: string;
+  order: number;
+  description?: string;
+}
+
 export interface AudioCourse {
   id: string;
   title_fa: string;
@@ -342,6 +349,7 @@ export interface AudioCourse {
   telegramUrl?: string;
   cloudStreamUrl?: string;
   driveFolderId?: string;
+  seasons?: CourseSeason[];
   chapters: {
     id: number;
     title_fa: string;
@@ -353,6 +361,8 @@ export interface AudioCourse {
     videoUrl?: string;
     cloudUrl?: string;
     media_type?: 'audio' | 'video';
+    season_id?: string;
+    season_title?: string;
   }[];
 }
 

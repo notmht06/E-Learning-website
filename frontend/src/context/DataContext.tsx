@@ -45,6 +45,13 @@ export const defaultRoadmapFaqs: RoadmapFaqItem[] = [
   },
 ];
 
+export interface CourseSeason {
+  id: string;
+  title: string;
+  order: number;
+  description?: string;
+}
+
 export interface AudioChapter {
   id: number;
   title_fa: string;
@@ -55,6 +62,8 @@ export interface AudioChapter {
   audioUrl?: string;
   videoUrl?: string;
   media_type?: 'audio' | 'video';
+  season_id?: string;
+  season_title?: string;
 }
 
 export interface ExtendedBook extends Book {
@@ -142,6 +151,9 @@ interface DataContextType {
   addEpisode: (courseId: string, chapter: AudioChapter) => Promise<void>;
   updateEpisode: (courseId: string, chapterId: number, partial: Partial<AudioChapter>) => Promise<void>;
   deleteEpisode: (courseId: string, chapterId: number) => Promise<void>;
+  addSeason: (courseId: string, season: CourseSeason) => Promise<void>;
+  updateSeason: (courseId: string, seasonId: string, partial: Partial<CourseSeason>) => Promise<void>;
+  deleteSeason: (courseId: string, seasonId: string) => Promise<void>;
 
   // Article actions
   addArticle: (article: ScholarlyArticle) => Promise<void>;
@@ -644,6 +656,30 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     }
   };
 
+  const addSeason = async (courseId: string, season: CourseSeason) => {
+    const course = courses[courseId];
+    if (!course) return;
+    const currentSeasons = course.seasons || [];
+    const newSeasons = [...currentSeasons, season].sort((a, b) => a.order - b.order);
+    await updateCourse(courseId, { seasons: newSeasons });
+  };
+
+  const updateSeason = async (courseId: string, seasonId: string, partial: Partial<CourseSeason>) => {
+    const course = courses[courseId];
+    if (!course || !course.seasons) return;
+    const newSeasons = course.seasons.map(s => (s.id === seasonId ? { ...s, ...partial } : s)).sort((a, b) => a.order - b.order);
+    await updateCourse(courseId, { seasons: newSeasons });
+  };
+
+  const deleteSeason = async (courseId: string, seasonId: string) => {
+    const course = courses[courseId];
+    if (!course) return;
+    const currentSeasons = course.seasons || [];
+    const newSeasons = currentSeasons.filter(s => s.id !== seasonId);
+    const newChapters = (course.chapters || []).map(ch => (ch.season_id === seasonId ? { ...ch, season_id: undefined, season_title: undefined } : ch));
+    await updateCourse(courseId, { seasons: newSeasons, chapters: newChapters });
+  };
+
   // Site Config Actions
   const updateSiteConfig = async (newConfig: any) => {
     setSiteConfig(prev => {
@@ -1040,6 +1076,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         addEpisode,
         updateEpisode,
         deleteEpisode,
+        addSeason,
+        updateSeason,
+        deleteSeason,
         addBook,
         updateBook,
         deleteBook,

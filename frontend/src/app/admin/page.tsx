@@ -128,6 +128,29 @@ export default function AdminPage() {
   const { dict, currentLang, t, localizeHref } = useLanguage();
   const [activeTab, setActiveTab] = useState<AdminTab>('stats');
 
+  // Support ?tab= deep linking from URL
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab') as AdminTab | null;
+      const validTabs: AdminTab[] = [
+        'stats',
+        'courses',
+        'roadmap',
+        'categories',
+        'articles',
+        'orders',
+        'drm',
+        'coupons',
+        'reviews',
+        'settings',
+      ];
+      if (tabParam && validTabs.includes(tabParam)) {
+        setActiveTab(tabParam);
+      }
+    }
+  }, []);
+
   const langKey = currentLang === 'ar' || currentLang === 'en' ? currentLang : 'fa';
   const titles = tabLocalization[langKey];
   const labels = navLabels[langKey];

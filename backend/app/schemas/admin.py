@@ -276,6 +276,10 @@ def to_chapter_dict(data: Any, chapter_id: Optional[int] = None) -> Dict[str, An
     # 7. Media type
     media_type = raw.get("media_type") or ("video" if video_link else "audio")
 
+    # 8. Season metadata
+    season_id = raw.get("season_id")
+    season_title = raw.get("season_title")
+
     return {
         "id": ch_id,
         "title": title,
@@ -287,6 +291,8 @@ def to_chapter_dict(data: Any, chapter_id: Optional[int] = None) -> Dict[str, An
         "audio_url": audio_link,
         "video_stream_url": video_link,
         "media_type": media_type,
+        "season_id": season_id,
+        "season_title": season_title,
     }
 
 
@@ -298,6 +304,8 @@ class ChapterCreateRequest(BaseModel):
     audio_stream_url: Optional[str] = "/audio/sample_lecture.wav"
     video_stream_url: Optional[str] = None
     media_type: Optional[str] = "audio"
+    season_id: Optional[str] = None
+    season_title: Optional[str] = None
 
     @model_validator(mode="before")
     @classmethod
@@ -325,6 +333,8 @@ class ChapterUpdateRequest(BaseModel):
     audio_stream_url: Optional[str] = None
     video_stream_url: Optional[str] = None
     media_type: Optional[str] = None
+    season_id: Optional[str] = None
+    season_title: Optional[str] = None
 
     @model_validator(mode="before")
     @classmethod

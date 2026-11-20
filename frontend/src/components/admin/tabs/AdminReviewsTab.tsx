@@ -15,6 +15,8 @@ import {
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
 import { CourseReview } from '@/types';
+import { toast } from 'sonner';
+import { AdminConfirmDialog } from '../AdminConfirmDialog';
 
 export function AdminReviewsTab() {
   const { dict, toLocale } = useLanguage();
@@ -23,6 +25,9 @@ export function AdminReviewsTab() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
+  const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
+  const [userToToggleBan, setUserToToggleBan] = useState<{ userId: string; isBanned: boolean } | null>(null);
+  const [isProcessingAction, setIsProcessingAction] = useState(false);
 
   const fetchReviews = useCallback(async () => {
     try {
@@ -39,31 +44,33 @@ export function AdminReviewsTab() {
     fetchReviews();
   }, [fetchReviews]);
 
-  const handleDelete = async (reviewId: string) => {
-    if (!window.confirm(dict.course_reviews_delete_confirm)) return;
-
-    setActionLoadingId(reviewId);
+  const confirmDeleteReview = async () => {
+    if (!reviewToDelete) return;
+    setIsProcessingAction(true);
     try {
-      await apiClient.admin.deleteReview(reviewId);
+      await apiClient.admin.deleteReview(reviewToDelete);
+      toast.success('دیدگاه با موفقیت حذف شد.');
+      setReviewToDelete(null);
       await fetchReviews();
     } catch (err: any) {
-      alert(err?.response?.data?.detail || 'خطا در حذف دیدگاه');
+      toast.error(err?.response?.data?.detail || 'خطا در حذف دیدگاه');
     } finally {
-      setActionLoadingId(null);
+      setIsProcessingAction(false);
     }
   };
 
-  const handleToggleBan = async (userId: string, isBanned: boolean) => {
-    if (!window.confirm(dict.course_reviews_ban_confirm)) return;
-
-    setActionLoadingId(userId);
+  const confirmToggleBanUser = async () => {
+    if (!userToToggleBan) return;
+    setIsProcessingAction(true);
     try {
-      await apiClient.admin.banUserComments(userId, !isBanned);
+      await apiClient.admin.banUserComments(userToToggleBan.userId, !userToToggleBan.isBanned);
+      toast.success(userToToggleBan.isBanned ? 'دسترسی ارسال دیدگاه برای کاربر بازگردانده شد.' : 'ارسال دیدگاه توسط این کاربر مسدود شد.');
+      setUserToToggleBan(null);
       await fetchReviews();
     } catch (err: any) {
-      alert(err?.response?.data?.detail || 'خطا در تغییر وضعیت دسترسی کاربر');
+      toast.error(err?.response?.data?.detail || 'خطا در تغییر وضعیت دسترسی کاربر');
     } finally {
-      setActionLoadingId(null);
+      setIsProcessingAction(false);
     }
   };
 
@@ -224,7 +231,7 @@ export function AdminReviewsTab() {
                         <button
                           type="button"
                           disabled={actionLoadingId === rev.user_id}
-                          onClick={() => handleToggleBan(rev.user_id, Boolean(rev.is_user_banned))}
+                          onClick={() => setUserToToggleBan({ userId: rev.user_id, isBanned: Boolean(rev.is_user_banned) })}
                           className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer flex items-center gap-1 ${
                             rev.is_user_banned
                               ? 'border-emerald-500/30 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20'
@@ -239,7 +246,7 @@ export function AdminReviewsTab() {
                         <button
                           type="button"
                           disabled={actionLoadingId === rev.id}
-                          onClick={() => handleDelete(rev.id)}
+                          onClick={() => setReviewToDelete(rev.id)}
                           className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-[11px] font-medium transition cursor-pointer flex items-center gap-1"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -254,6 +261,34 @@ export function AdminReviewsTab() {
           </div>
         )}
       </div>
+
+      {/* Confirmation Dialog for Deleting Review */}
+      <AdminConfirmDialog
+        isOpen={Boolean(reviewToDelete)}
+        title="حذف دیدگاه دانشجو"
+        description="آیا از حذف دائمی این دیدگاه از سامانه اطمینان دارید؟ این عملیات غیرقابل بازگشت است."
+        confirmLabel="حذف دیدگاه"
+        variant="danger"
+        isLoading={isProcessingAction}
+        onConfirm={confirmDeleteReview}
+        onClose={() => setReviewToDelete(null)}
+      />
+
+      {/* Confirmation Dialog for Toggling User Ban */}
+      <AdminConfirmDialog
+        isOpen={Boolean(userToToggleBan)}
+        title={userToToggleBan?.isBanned ? 'لغو مسدودیت ارسال دیدگاه' : 'مسدودسازی دسترسی کاربر'}
+        description={
+          userToToggleBan?.isBanned
+            ? 'آیا مایل به بازگرداندن دسترسی این دانشجو برای ارسال دیدگاه‌ها و مباحثات هستید؟'
+            : 'آیا از مسدود کردن این کاربر برای ارسال نظرات و دیدگاه‌های جدید اطمینان دارید؟'
+        }
+        confirmLabel={userToToggleBan?.isBanned ? 'لغو مسدودیت' : 'مسدود کردن کاربر'}
+        variant={userToToggleBan?.isBanned ? 'primary' : 'warning'}
+        isLoading={isProcessingAction}
+        onConfirm={confirmToggleBanUser}
+        onClose={() => setUserToToggleBan(null)}
+      />
     </div>
   );
 }

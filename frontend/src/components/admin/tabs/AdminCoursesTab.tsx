@@ -16,8 +16,10 @@ import {
   Headphones,
   Check,
   FileText,
+  Layers,
+  FolderPlus,
 } from 'lucide-react';
-import { useData, AudioChapter } from '@/context/DataContext';
+import { useData, AudioChapter, CourseSeason } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { AudioCourse, coursesDatabase } from '@/lib/data';
 import { AudioUploaderModal } from '@/components/AudioUploaderModal';
@@ -34,7 +36,11 @@ export function AdminCoursesTab() {
     updateCourse,
     deleteCourse,
     addEpisode,
+    updateEpisode,
     deleteEpisode,
+    addSeason,
+    updateSeason,
+    deleteSeason,
     categories,
   } = useData();
   const { toLocale, dict } = useLanguage();
@@ -48,6 +54,10 @@ export function AdminCoursesTab() {
   const handoutFileInputRef = useRef<HTMLInputElement | null>(null);
   const [isUploadingHandout, setIsUploadingHandout] = useState(false);
   const [selectedChapterForHandout, setSelectedChapterForHandout] = useState<{ id: number; title: string } | null>(null);
+  const [isAddingSeason, setIsAddingSeason] = useState(false);
+  const [newSeasonTitle, setNewSeasonTitle] = useState('');
+  const [seasonToDelete, setSeasonToDelete] = useState<{ courseId: string; seasonId: string; title: string } | null>(null);
+  const [targetSeasonForUpload, setTargetSeasonForUpload] = useState<string | null>(null);
 
   const handleHandoutUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -405,10 +415,26 @@ export function AdminCoursesTab() {
             </div>
 
             <div className="flex flex-wrap items-center justify-between gap-2">
-              <h4 className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
-                {dict.admin_courses_studio_episodes_list} ({toLocale(activeStudioCourse.chapters?.length || 0)})
-              </h4>
               <div className="flex items-center gap-2">
+                <h4 className="text-xs font-bold text-zinc-600 dark:text-zinc-300">
+                  {dict.admin_courses_studio_episodes_list} ({toLocale(activeStudioCourse.chapters?.length || 0)})
+                </h4>
+                {activeStudioCourse.seasons && activeStudioCourse.seasons.length > 0 && (
+                  <span className="px-2 py-0.5 rounded-md bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] text-[11px] font-bold">
+                    {toLocale(activeStudioCourse.seasons.length)} سرفصل
+                  </span>
+                )}
+              </div>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  onClick={() => setIsAddingSeason(true)}
+                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition"
+                  title="افزودن سرفصل جدید برای گروه‌بندی فصلی جلسات (مانند سبزلرن)"
+                >
+                  <FolderPlus className="w-3.5 h-3.5 text-[#8A532B]" />
+                  <span>+ افزودن سرفصل جدید</span>
+                </button>
                 <button
                   type="button"
                   onClick={() => {
@@ -424,7 +450,10 @@ export function AdminCoursesTab() {
                 </button>
                 <button
                   type="button"
-                  onClick={() => setIsMediaUploaderOpen(true)}
+                  onClick={() => {
+                    setTargetSeasonForUpload(null);
+                    setIsMediaUploaderOpen(true);
+                  }}
                   className="px-4 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs active:scale-95 transition"
                 >
                   <Upload className="w-3.5 h-3.5" />
@@ -432,6 +461,47 @@ export function AdminCoursesTab() {
                 </button>
               </div>
             </div>
+
+            {/* Inline Add Season Input */}
+            {isAddingSeason && (
+              <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-[#8A532B]/40 flex items-center gap-3">
+                <input
+                  type="text"
+                  placeholder="عنوان سرفصل یا فصل جدید (مثلاً: فصل اول: مبادی تصوریه علم اصول)..."
+                  value={newSeasonTitle}
+                  onChange={(e) => setNewSeasonTitle(e.target.value)}
+                  className="flex-1 bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B]"
+                />
+                <button
+                  type="button"
+                  onClick={async () => {
+                    if (!newSeasonTitle.trim()) return;
+                    const newSeason: CourseSeason = {
+                      id: `season-${Date.now()}`,
+                      title: newSeasonTitle.trim(),
+                      order: (activeStudioCourse.seasons?.length || 0) + 1,
+                    };
+                    await addSeason(activeStudioCourse.id, newSeason);
+                    setNewSeasonTitle('');
+                    setIsAddingSeason(false);
+                  }}
+                  className="px-4 py-2 rounded-xl bg-[#8A532B] text-white text-xs font-bold transition active:scale-95 cursor-pointer"
+                >
+                  ثبت سرفصل
+                </button>
+                <button
+                  type="button"
+                  onClick={() => {
+                    setNewSeasonTitle('');
+                    setIsAddingSeason(false);
+                  }}
+                  className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-500 text-xs transition active:scale-95 cursor-pointer"
+                >
+                  انصراف
+                </button>
+              </div>
+            )}
+
             <input
               ref={handoutFileInputRef}
               type="file"
@@ -440,71 +510,198 @@ export function AdminCoursesTab() {
               onChange={handleHandoutUpload}
             />
 
-            <div className="space-y-2.5 max-h-80 overflow-y-auto pe-1">
-              {activeStudioCourse.chapters?.length === 0 ? (
-                <div className="p-6 text-center text-xs text-zinc-400 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
-                  هنوز جلسه‌ای برای این دوره ثبت نشده است.
-                </div>
-              ) : (
-                activeStudioCourse.chapters?.map((ch, idx) => {
-                  const hasVideo = Boolean(ch.videoUrl || ch.media_type === 'video');
+            {/* Episodes List: Grouped by Season if seasons exist */}
+            {activeStudioCourse.seasons && activeStudioCourse.seasons.length > 0 ? (
+              <div className="space-y-4 max-h-[55vh] overflow-y-auto pe-1">
+                {activeStudioCourse.seasons.map((season, sIdx) => {
+                  const seasonEpisodes = (activeStudioCourse.chapters || []).filter(
+                    (ch) => ch.season_id === season.id || (!ch.season_id && sIdx === 0)
+                  );
                   return (
                     <div
-                      key={ch.id}
-                      className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs hover:border-[#8A532B]/40 transition"
+                      key={season.id}
+                      className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-3"
                     >
-                      <div className="flex items-center gap-2.5 min-w-0">
-                        <span className="font-mono text-zinc-400 font-num">[{toLocale(idx + 1)}]</span>
-                        {hasVideo ? (
-                          <FileVideo className="w-4 h-4 text-[#8A532B] shrink-0" />
-                        ) : (
-                          <FileAudio className="w-4 h-4 text-[#8A532B] shrink-0" />
-                        )}
-                        <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
-                          {ch.title_fa}
-                        </span>
-                        <span className="px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800 text-[10px] font-bold">
-                          {hasVideo ? 'ویدیو' : 'صوت'}
-                        </span>
-                        {ch.isFreePreview && (
-                          <span className="px-2 py-0.5 rounded-md bg-[#8A532B]/15 text-[#8A532B] text-[10px] font-bold">
-                            رایگان
+                      {/* Season Header */}
+                      <div className="flex items-center justify-between pb-2 border-b border-zinc-200/60 dark:border-zinc-800/60">
+                        <div className="flex items-center gap-2">
+                          <span className="w-6 h-6 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center font-bold text-xs font-num">
+                            {toLocale(sIdx + 1)}
                           </span>
-                        )}
+                          <span className="font-bold text-xs text-zinc-900 dark:text-zinc-100">
+                            {season.title}
+                          </span>
+                          <span className="text-[11px] text-zinc-400 font-num">
+                            ({toLocale(seasonEpisodes.length)} جلسه)
+                          </span>
+                        </div>
+                        <div className="flex items-center gap-2">
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setTargetSeasonForUpload(season.id);
+                              setIsMediaUploaderOpen(true);
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#8A532B]/10 hover:bg-[#8A532B]/20 text-[#8A532B] dark:text-[#C58B43] text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                            title="افزودن جلسه به این فصل"
+                          >
+                            <Plus className="w-3 h-3" />
+                            <span>افزودن جلسه</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setSeasonToDelete({
+                                courseId: activeStudioCourse.id,
+                                seasonId: season.id,
+                                title: season.title,
+                              })
+                            }
+                            className="p-1 text-zinc-400 hover:text-rose-600 transition cursor-pointer"
+                            title="حذف سرفصل"
+                          >
+                            <Trash2 className="w-3.5 h-3.5" />
+                          </button>
+                        </div>
                       </div>
-                      <div className="flex items-center gap-2.5 shrink-0">
-                        <span className="font-num text-zinc-500">{ch.duration}</span>
-                        <button
-                          type="button"
-                          onClick={() => {
-                            setSelectedChapterForHandout({ id: ch.id, title: ch.title_fa });
-                            handoutFileInputRef.current?.click();
-                          }}
-                          className="p-1.5 rounded-lg text-zinc-500 hover:text-[#8A532B] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
-                          title="آپلود جزوه PDF این جلسه"
-                        >
-                          <FileText className="w-4 h-4" />
-                        </button>
-                        <button
-                          type="button"
-                          onClick={() =>
-                            setEpisodeToDelete({
-                              courseId: activeStudioCourse.id,
-                              episodeId: ch.id,
-                              title: ch.title_fa,
-                            })
-                          }
-                          className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition cursor-pointer"
-                          title={dict.admin_courses_studio_delete_ep_tooltip}
-                        >
-                          <Trash2 className="w-4 h-4" />
-                        </button>
+
+                      {/* Season Episodes */}
+                      <div className="space-y-2">
+                        {seasonEpisodes.length === 0 ? (
+                          <p className="text-[11px] text-zinc-400 py-2 text-center">
+                            هنوز جلسه‌ای برای این سرفصل ثبت نشده است.
+                          </p>
+                        ) : (
+                          seasonEpisodes.map((ch, idx) => {
+                            const hasVideo = Boolean(ch.videoUrl || ch.media_type === 'video');
+                            return (
+                              <div
+                                key={ch.id}
+                                className="p-3 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs hover:border-[#8A532B]/40 transition"
+                              >
+                                <div className="flex items-center gap-2.5 min-w-0">
+                                  <span className="font-mono text-zinc-400 font-num">[{toLocale(idx + 1)}]</span>
+                                  {hasVideo ? (
+                                    <FileVideo className="w-4 h-4 text-[#8A532B] shrink-0" />
+                                  ) : (
+                                    <FileAudio className="w-4 h-4 text-[#8A532B] shrink-0" />
+                                  )}
+                                  <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                                    {ch.title_fa}
+                                  </span>
+                                  <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">
+                                    {hasVideo ? 'ویدیو' : 'صوت'}
+                                  </span>
+                                  {ch.isFreePreview && (
+                                    <span className="px-2 py-0.5 rounded-md bg-[#8A532B]/15 text-[#8A532B] text-[10px] font-bold">
+                                      رایگان
+                                    </span>
+                                  )}
+                                </div>
+                                <div className="flex items-center gap-2.5 shrink-0">
+                                  <span className="font-num text-zinc-500">{ch.duration}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => {
+                                      setSelectedChapterForHandout({ id: ch.id, title: ch.title_fa });
+                                      handoutFileInputRef.current?.click();
+                                    }}
+                                    className="p-1.5 rounded-lg text-zinc-500 hover:text-[#8A532B] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
+                                    title="آپلود جزوه PDF این جلسه"
+                                  >
+                                    <FileText className="w-4 h-4" />
+                                  </button>
+                                  <button
+                                    type="button"
+                                    onClick={() =>
+                                      setEpisodeToDelete({
+                                        courseId: activeStudioCourse.id,
+                                        episodeId: ch.id,
+                                        title: ch.title_fa,
+                                      })
+                                    }
+                                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition cursor-pointer"
+                                    title={dict.admin_courses_studio_delete_ep_tooltip}
+                                  >
+                                    <Trash2 className="w-4 h-4" />
+                                  </button>
+                                </div>
+                              </div>
+                            );
+                          })
+                        )}
                       </div>
                     </div>
                   );
-                })
-              )}
-            </div>
+                })}
+              </div>
+            ) : (
+              <div className="space-y-2.5 max-h-80 overflow-y-auto pe-1">
+                {activeStudioCourse.chapters?.length === 0 ? (
+                  <div className="p-6 text-center text-xs text-zinc-400 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
+                    هنوز جلسه‌ای برای این دوره ثبت نشده است. برای گروه‌بندی مانند سبزلرن ابتدا «+ افزودن سرفصل جدید» را بزنید.
+                  </div>
+                ) : (
+                  activeStudioCourse.chapters?.map((ch, idx) => {
+                    const hasVideo = Boolean(ch.videoUrl || ch.media_type === 'video');
+                    return (
+                      <div
+                        key={ch.id}
+                        className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs hover:border-[#8A532B]/40 transition"
+                      >
+                        <div className="flex items-center gap-2.5 min-w-0">
+                          <span className="font-mono text-zinc-400 font-num">[{toLocale(idx + 1)}]</span>
+                          {hasVideo ? (
+                            <FileVideo className="w-4 h-4 text-[#8A532B] shrink-0" />
+                          ) : (
+                            <FileAudio className="w-4 h-4 text-[#8A532B] shrink-0" />
+                          )}
+                          <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
+                            {ch.title_fa}
+                          </span>
+                          <span className="px-2 py-0.5 rounded-md bg-zinc-200/70 dark:bg-zinc-800 text-[10px] font-bold">
+                            {hasVideo ? 'ویدیو' : 'صوت'}
+                          </span>
+                          {ch.isFreePreview && (
+                            <span className="px-2 py-0.5 rounded-md bg-[#8A532B]/15 text-[#8A532B] text-[10px] font-bold">
+                              رایگان
+                            </span>
+                          )}
+                        </div>
+                        <div className="flex items-center gap-2.5 shrink-0">
+                          <span className="font-num text-zinc-500">{ch.duration}</span>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setSelectedChapterForHandout({ id: ch.id, title: ch.title_fa });
+                              handoutFileInputRef.current?.click();
+                            }}
+                            className="p-1.5 rounded-lg text-zinc-500 hover:text-[#8A532B] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
+                            title="آپلود جزوه PDF این جلسه"
+                          >
+                            <FileText className="w-4 h-4" />
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() =>
+                              setEpisodeToDelete({
+                                courseId: activeStudioCourse.id,
+                                episodeId: ch.id,
+                                title: ch.title_fa,
+                              })
+                            }
+                            className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition cursor-pointer"
+                            title={dict.admin_courses_studio_delete_ep_tooltip}
+                          >
+                            <Trash2 className="w-4 h-4" />
+                          </button>
+                        </div>
+                      </div>
+                    );
+                  })
+                )}
+              </div>
+            )}
           </div>
         </div>
       )}
@@ -731,12 +928,42 @@ export function AdminCoursesTab() {
               audioUrl: data.audioUrl,
               videoUrl: data.videoUrl,
               media_type: data.media_type || (data.videoUrl ? 'video' : 'audio'),
+              season_id: targetSeasonForUpload || undefined,
             };
             await addEpisode(activeStudioCourse.id, ch);
+            setTargetSeasonForUpload(null);
             setIsMediaUploaderOpen(false);
           }}
         />
       )}
+
+      {/* Season Deletion Confirmation Dialog */}
+      <AdminConfirmDialog
+        isOpen={Boolean(seasonToDelete)}
+        title="تأیید حذف سرفصل دوره"
+        description={
+          seasonToDelete ? (
+            <span>
+              آیا از حذف سرفصل «<strong>{seasonToDelete.title}</strong>» اطمینان دارید؟ جلسات این سرفصل حفظ شده و به بخش عمومی منتقل می‌شوند.
+            </span>
+          ) : null
+        }
+        confirmLabel="حذف سرفصل"
+        cancelLabel="انصراف"
+        variant="danger"
+        isLoading={isDeleting}
+        onConfirm={async () => {
+          if (!seasonToDelete) return;
+          setIsDeleting(true);
+          try {
+            await deleteSeason(seasonToDelete.courseId, seasonToDelete.seasonId);
+            setSeasonToDelete(null);
+          } finally {
+            setIsDeleting(false);
+          }
+        }}
+        onClose={() => setSeasonToDelete(null)}
+      />
 
       {/* Course Deletion Confirmation Dialog */}
       <AdminConfirmDialog
