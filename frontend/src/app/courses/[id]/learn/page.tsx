@@ -42,6 +42,30 @@ export default function CourseLearnTheaterPage({
   const [completedChapters, setCompletedChapters] = useState<number[]>([]);
   const [chapterPositions, setChapterPositions] = useState<Record<number, number>>({});
 
+  // Auth guard: Enforce login even for free preview sessions
+  useEffect(() => {
+    if (!isLoading && (!isAuthenticated || !user)) {
+      const chapterQuery = activeChapterIndex > 0 ? `?chapter=${activeChapterIndex}` : '';
+      router.replace(
+        localizeHref(`/login?redirect=${encodeURIComponent(`/courses/${courseId}/learn${chapterQuery}`)}`)
+      );
+    }
+  }, [isLoading, isAuthenticated, user, router, courseId, activeChapterIndex, localizeHref]);
+
+  // Support ?chapter=X deep linking from syllabus or preview buttons
+  useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const chParam = params.get('chapter');
+      if (chParam !== null) {
+        const idx = parseInt(chParam, 10);
+        if (!isNaN(idx) && idx >= 0 && idx < (course.chapters?.length || 1)) {
+          setActiveChapterIndex(idx);
+        }
+      }
+    }
+  }, [course.chapters?.length]);
+
   // Hydrate saved progress from backend database on mount
   useEffect(() => {
     let mounted = true;
@@ -112,7 +136,7 @@ export default function CourseLearnTheaterPage({
     });
   };
 
-  if (isLoading && !course) {
+  if (isLoading || !isAuthenticated || !user) {
     return (
       <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors pb-8">
         <Navbar />

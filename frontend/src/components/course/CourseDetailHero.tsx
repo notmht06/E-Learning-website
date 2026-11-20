@@ -17,6 +17,7 @@ import {
 } from 'lucide-react';
 import { AudioCourse, toLocaleDigits } from '@/lib/data';
 import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
 
 interface CourseDetailHeroProps {
@@ -95,10 +96,14 @@ export function CourseDetailHero({
   toLocale,
 }: CourseDetailHeroProps) {
   const { localizeHref } = useLanguage();
+  const { user, isAuthenticated } = useAuth();
   const disciplineBanner = getDisciplineBanner(course.subject, dict);
 
-  // Directly navigate to full theater player without login barrier
-  const targetLearnHref = localizeHref(`/courses/${course.id}/learn`);
+  // Enforce login even for free preview: unauthenticated users are directed to login first
+  const targetLearnHref =
+    !user || !isAuthenticated
+      ? localizeHref(`/login?redirect=${encodeURIComponent(`/courses/${course.id}/learn`)}`)
+      : localizeHref(`/courses/${course.id}/learn`);
 
   const scholarName = dict.scholar_name;
 

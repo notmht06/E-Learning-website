@@ -5,16 +5,13 @@ import Link from 'next/link';
 import {
   Disc,
   Play,
-  Pause,
   Lock,
   Clock,
-  ArrowRight,
-  ArrowLeft,
   Eye,
 } from 'lucide-react';
 import { AudioCourse, toLocaleDigits } from '@/lib/data';
-import { usePlayer } from '@/context/PlayerContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
 
 interface CourseSyllabusAccordionProps {
@@ -32,8 +29,8 @@ export function CourseSyllabusAccordion({
   isEnrolled,
   className = '',
 }: CourseSyllabusAccordionProps) {
-  const { currentLang, dict, toLocale } = useLanguage();
-  const { playTrack, currentCourse, currentChapterIndex, isPlaying, togglePlay } = usePlayer();
+  const { currentLang, dict, toLocale, localizeHref } = useLanguage();
+  const { user, isAuthenticated } = useAuth();
 
   const t = {
     title: dict.dash_courses_sessions_ready,
@@ -64,48 +61,32 @@ export function CourseSyllabusAccordion({
       {/* Chapters / Sessions List */}
       <div className="space-y-2.5">
         {chapters.map((ch, idx) => {
-          const isCurrent =
-            currentCourse?.id === course.id && currentChapterIndex === idx && isPlaying;
           const chTitle = locChapters?.[idx]?.title || ch.title_fa || ch.title || `جلسه ${idx + 1}`;
           const isSample = idx === 0 || ch.is_preview || ch.isFreePreview;
           const canPlay = isEnrolled || isSample;
 
+          const sessionTargetHref =
+            !user || !isAuthenticated
+              ? localizeHref(`/login?redirect=${encodeURIComponent(`/courses/${course.id}/learn?chapter=${idx}`)}`)
+              : localizeHref(`/courses/${course.id}/learn?chapter=${idx}`);
+
           return (
             <div
               key={ch.id || idx}
-              className={`p-3.5 sm:p-4 rounded-2xl border transition duration-200 flex items-center justify-between gap-4 ${
-                isCurrent
-                  ? 'bg-[#8A532B]/10 dark:bg-[#C58B43]/15 border-[#8A532B] dark:border-[#C58B43] shadow-xs'
-                  : 'bg-white dark:bg-[#141518] border-[#E6E1D8] dark:border-[#24262D] hover:border-[#8A532B]/40 dark:hover:border-[#C58B43]/40'
-              }`}
+              className="p-3.5 sm:p-4 rounded-2xl border transition duration-200 flex items-center justify-between gap-4 bg-white dark:bg-[#141518] border-[#E6E1D8] dark:border-[#24262D] hover:border-[#8A532B]/40 dark:hover:border-[#C58B43]/40"
             >
               <div className="flex items-center gap-3.5 min-w-0">
                 {/* Play / Lock Action Button */}
                 {canPlay ? (
-                  <button
-                    type="button"
-                    onClick={() => {
-                      triggerTactileHaptic('tick');
-                      if (currentCourse?.id === course.id && currentChapterIndex === idx) {
-                        togglePlay();
-                      } else {
-                        playTrack(course, idx);
-                      }
-                    }}
-                    className={`w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition shadow-xs cursor-pointer ${
-                      isCurrent
-                        ? 'bg-[#8A532B] dark:bg-[#C58B43] text-white'
-                        : 'bg-zinc-100 dark:bg-[#1E2024] hover:bg-[#8A532B] hover:text-white dark:hover:bg-[#C58B43] text-zinc-700 dark:text-zinc-300'
-                    }`}
-                    title={isCurrent ? 'توقف پخش' : 'پخش صوت جلسه'}
-                    aria-label={`پخش صوت جلسه ${idx + 1}`}
+                  <Link
+                    href={sessionTargetHref}
+                    onClick={() => triggerTactileHaptic('tick')}
+                    className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition shadow-xs cursor-pointer bg-zinc-100 dark:bg-[#1E2024] hover:bg-[#8A532B] hover:text-white dark:hover:bg-[#C58B43] text-zinc-700 dark:text-zinc-300"
+                    title={isSample ? (dict.btn_sample_lecture_play || 'مشاهده جلسه رایگان') : (dict.course_sticky_enter_btn || 'مشاهده جلسه')}
+                    aria-label={`مشاهده جلسه ${idx + 1}`}
                   >
-                    {isCurrent ? (
-                      <Pause className="w-4 h-4 fill-current" />
-                    ) : (
-                      <Play className="w-4 h-4 fill-current translate-x-0.5 rtl:-translate-x-0.5" />
-                    )}
-                  </button>
+                    <Play className="w-4 h-4 fill-current translate-x-0.5 rtl:-translate-x-0.5" />
+                  </Link>
                 ) : (
                   <div
                     className="w-9 h-9 sm:w-10 sm:h-10 rounded-full bg-zinc-100 dark:bg-[#1E2024] border border-zinc-200 dark:border-zinc-800 text-zinc-400 flex items-center justify-center shrink-0 select-none"
@@ -136,22 +117,24 @@ export function CourseSyllabusAccordion({
                     )}
                   </div>
 
-                  <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-0.5">
-                    {chTitle}
-                  </h3>
+                  {canPlay ? (
+                    <Link
+                      href={sessionTargetHref}
+                      onClick={() => triggerTactileHaptic('tick')}
+                      className="block text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-0.5 hover:text-[#8A532B] dark:hover:text-[#C58B43] transition-colors"
+                    >
+                      {chTitle}
+                    </Link>
+                  ) : (
+                    <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-0.5">
+                      {chTitle}
+                    </h3>
+                  )}
                 </div>
               </div>
 
-              {/* Duration & Waveform Status */}
+              {/* Duration */}
               <div className="flex items-center gap-3 shrink-0">
-                {isCurrent && (
-                  <div className="hidden sm:flex items-center gap-0.5 h-3">
-                    <span className="w-0.5 h-3 bg-[#8A532B] dark:bg-[#C58B43] rounded-full animate-equalizer origin-bottom motion-reduce:animate-none [animation-delay:-0.3s]" />
-                    <span className="w-0.5 h-2 bg-[#8A532B] dark:bg-[#C58B43] rounded-full animate-equalizer origin-bottom motion-reduce:animate-none [animation-delay:-0.15s]" />
-                    <span className="w-0.5 h-3.5 bg-[#8A532B] dark:bg-[#C58B43] rounded-full animate-equalizer origin-bottom motion-reduce:animate-none" />
-                  </div>
-                )}
-
                 <div className="flex items-center gap-1.5 text-xs font-mono text-zinc-400">
                   <Clock className="w-3.5 h-3.5 text-zinc-400" />
                   <span>{toLocaleDigits(ch.duration, currentLang)}</span>
