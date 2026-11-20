@@ -206,7 +206,7 @@ function parseSolarDate(str: string): Date | null {
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-3 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold shadow-xs transition flex items-center gap-2 cursor-pointer shrink-0"
+          className="px-4 py-3 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold shadow-xs transition-all flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.dash_notes_add_btn}</span>
@@ -225,7 +225,7 @@ function parseSolarDate(str: string): Date | null {
           {notes.map((note) => (
             <div
               key={note.id}
-              className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 transition"
+              className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
@@ -235,7 +235,7 @@ function parseSolarDate(str: string): Date | null {
                   <button
                     type="button"
                     onClick={() => handleDeleteNote(note.id)}
-                    className="text-zinc-400 hover:text-[#8A532B] transition cursor-pointer"
+                    className="text-zinc-400 hover:text-[#8A532B] transition-colors cursor-pointer p-1 active:scale-90"
                     title={
                       dict.dash_notes_del_title
                     }
@@ -261,8 +261,8 @@ function parseSolarDate(str: string): Date | null {
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl max-w-md w-full p-6 space-y-4 text-start shadow-xl">
+        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in-0 duration-200">
+          <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl max-w-md w-full p-6 space-y-4 text-start shadow-xl animate-in zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-[#E6E1D8] dark:border-[#22242A] pb-3">
               <h3 className="text-base font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
                 {dict.ui_add_new_study_note}

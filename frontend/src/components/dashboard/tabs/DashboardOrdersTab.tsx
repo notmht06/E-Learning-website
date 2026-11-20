@@ -87,7 +87,7 @@ export function DashboardOrdersTab() {
                 </tr>
               ) : (
                 courseOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
+                  <tr key={ord.id} className="hover:bg-[#8A532B]/5 dark:hover:bg-[#C58B43]/5 transition-colors cursor-default">
                     <td className="py-3 px-4 font-mono text-zinc-500">{toLocaleDigits(ord.id, currentLang)}</td>
                     <td className="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100">{ord.item}</td>
                     <td className="py-3 px-4 font-bold text-[#8A532B] dark:text-[#C58B43]">{formatTotal(ord.total)}</td>

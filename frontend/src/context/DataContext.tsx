@@ -271,6 +271,11 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
           try { setRoadmapFaqs(JSON.parse(savedRoadmapFaqs)); } catch(e) {}
         }
 
+        const savedSiteConfig = localStorage.getItem('zan_site_config');
+        if (savedSiteConfig) {
+          try { setSiteConfig(prev => ({ ...prev, ...JSON.parse(savedSiteConfig) })); } catch(e) {}
+        }
+
         // دریافت همگام فهرست دروس از API بک‌اند بدون خفه‌سازی خاموش
         import('@/services/apiClient').then(({ apiClient }) => {
           apiClient.courses.getAll()
@@ -641,7 +646,13 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
   // Site Config Actions
   const updateSiteConfig = async (newConfig: any) => {
-    setSiteConfig(prev => ({ ...prev, ...newConfig }));
+    setSiteConfig(prev => {
+      const merged = { ...prev, ...newConfig };
+      if (typeof window !== 'undefined') {
+        try { localStorage.setItem('zan_site_config', JSON.stringify(merged)); } catch(e) {}
+      }
+      return merged;
+    });
     try {
       const { apiClient } = await import('@/services/apiClient');
       await apiClient.admin.updateConfig(newConfig);

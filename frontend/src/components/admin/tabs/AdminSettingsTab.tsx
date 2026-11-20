@@ -69,7 +69,6 @@ export function AdminSettingsTab() {
         scholar_name_en: 'Hojjat al-Islam Dr. Zanjirzan Hosseini',
       };
       await updateSiteConfig(payload);
-      toast.success('تنظیمات پایگاه با موفقیت در سرور ذخیره شد.');
     } catch (err) {
       console.error('Failed to save settings:', err);
       toast.error('خطا در ذخیره تنظیمات');

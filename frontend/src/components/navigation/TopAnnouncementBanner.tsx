@@ -32,24 +32,24 @@ export function TopAnnouncementBanner() {
 
   const content = {
     fa: {
-      badge: '',
+      badge: 'اطلاعیه رسمی',
       message: siteConfig?.announcement_bar_text || 'آغاز ثبت‌نام ترم جدید درس خارج اسفار اربعه و مبانی حکمت صدرایی (سال تحصیلی ۱۴۰۵-۱۴۰۶)',
-      action: '',
+      action: 'مشاهده دوره',
     },
     ar: {
-      badge: '',
+      badge: 'إعلان علمي',
       message: 'بدء التسجيل للفصل الجديد في مباحث الحكمة المتعالية وشرح الأسفار الأربعة',
-      action: '',
+      action: 'عرض الدورة',
     },
     en: {
-      badge: '',
+      badge: 'Official',
       message: 'Registration Open: Advanced Course in Transcendent Wisdom & Asfar al-Arba\'ah (Academic Year 2026-2027)',
-      action: '',
+      action: 'View Course',
     },
   }[currentLang] || {
-    badge: '',
+    badge: 'اطلاعیه رسمی',
     message: siteConfig?.announcement_bar_text || 'آغاز ثبت‌نام ترم جدید درس خارج اسفار اربعه و مبانی حکمت صدرایی',
-    action: '',
+    action: 'مشاهده دوره',
   };
 
   return (
@@ -76,10 +76,10 @@ export function TopAnnouncementBanner() {
           {content.action ? (
             <Link
               href={localizeHref('/courses/course-falsafe-asfar-1')}
-              className="inline-flex items-center gap-1 font-bold text-[#E6CA85] hover:text-white transition-colors text-[11px] sm:text-xs"
+              className="inline-flex items-center gap-1.5 font-bold text-[#E6CA85] hover:text-white transition-all duration-200 text-[11px] sm:text-xs active:scale-95 group px-2 py-0.5 rounded-lg hover:bg-white/5"
             >
               <span>{content.action}</span>
-              <ArrowLeft className={`w-3.5 h-3.5 ${isRtl ? 'rotate-0' : 'rotate-180'}`} />
+              <ArrowLeft className={`w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 ${isRtl ? 'rotate-0' : 'rotate-180'}`} />
             </Link>
           ) : null}
 

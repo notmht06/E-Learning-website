@@ -182,7 +182,7 @@ export const ar: Dictionary = {
   course_status_completed: 'مكتمل',
   course_status_in_progress: 'قيد التسجيل المستمر',
   course_delivery_method_label: 'طريقة الوصول',
-  course_delivery_method_val: 'بث مباشر + تحميل الدروس',
+  course_delivery_method_val: 'بث مباشر وتحميل',
   course_preview_sample_btn: 'معاينة صوت الدرس الأول',
   course_preview_playing: 'جاري تشغيل العينة الصوتية...',
   course_sticky_enroll_btn: 'التسجيل في هذا الدرس',

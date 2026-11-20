@@ -203,7 +203,7 @@ export function CourseDetailHero({
           )}
 
           {/* Official Scholar Bio & Rating Strip */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex flex-col xl:flex-row xl:items-center justify-between gap-4 shadow-xs overflow-hidden">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex flex-wrap items-center justify-between gap-3 shadow-xs">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <img
                 src="/images/ostad_zanjirzan.jpg"
@@ -222,7 +222,7 @@ export function CourseDetailHero({
 
             <a
               href="#course-reviews"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0 self-start xl:self-auto transition cursor-pointer"
+              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0 transition cursor-pointer active:scale-95"
               title="مشاهده نظرات و ارزیابی‌های علمی دوره"
             >
               <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
@@ -230,10 +230,10 @@ export function CourseDetailHero({
             </a>
           </div>
 
-          {/* 4-Item Key Info Bento Grid (Sabzlearn-style) */}
-          <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 pt-2">
+          {/* 4-Item Key Info Bento Grid (Responsive 2-col on compact/lg, 4-col on xl) */}
+          <div className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-4 gap-3 pt-2">
             {/* Box 1: Status */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition">
               <div className="flex items-center gap-1.5 text-zinc-400">
                 <CheckCircle2 className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.status_label}</span>
@@ -244,7 +244,7 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 2: Duration */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition">
               <div className="flex items-center gap-1.5 text-zinc-400">
                 <Clock className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.duration_label}</span>
@@ -255,7 +255,7 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 3: Sessions */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition">
               <div className="flex items-center gap-1.5 text-zinc-400">
                 <BookOpen className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.sessions_label}</span>
@@ -266,12 +266,12 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 4: Delivery */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition">
               <div className="flex items-center gap-1.5 text-zinc-400">
                 <Headphones className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.delivery_label}</span>
               </div>
-              <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
+              <span className="block text-[11px] sm:text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
                 {t.delivery_val}
               </span>
             </div>

@@ -145,7 +145,7 @@ export function DashboardCertificatesTab() {
         {certs.map((cert) => (
           <div
             key={cert.id}
-            className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 transition"
+            className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
@@ -178,7 +178,7 @@ export function DashboardCertificatesTab() {
               <div className="flex items-center gap-2">
                 <Link
                   href={localizeHref(`/verify/${encodeURIComponent(cert.id)}`)}
-                  className="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-[#8A532B] text-zinc-700 dark:text-zinc-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs"
+                  className="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-[#8A532B] text-zinc-700 dark:text-zinc-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs active:scale-95"
                 >
                   <QrCode className="w-3.5 h-3.5 text-[#8A532B]" />
                   <span>{verifyBtn}</span>
@@ -186,7 +186,7 @@ export function DashboardCertificatesTab() {
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer shadow-2xs"
+                  className="px-3 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>{printBtn}</span>

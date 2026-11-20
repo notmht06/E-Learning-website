@@ -181,7 +181,7 @@ export const fa = {
   course_status_completed: 'تکمیل‌شده',
   course_status_in_progress: 'در حال ضبط و تکمیل',
   course_delivery_method_label: 'روش دریافت',
-  course_delivery_method_val: 'استریم آنلاین + دانلود جلسات',
+  course_delivery_method_val: 'استریم آنلاین و دانلود',
   course_preview_sample_btn: 'پیش‌نمایش و صوت نمونه جلسه اول',
   course_preview_playing: 'در حال پخش نمونه صوتی...',
   course_sticky_enroll_btn: 'ثبت‌نام در این کرسی درس',
