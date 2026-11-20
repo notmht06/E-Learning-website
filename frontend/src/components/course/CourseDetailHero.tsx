@@ -4,24 +4,19 @@ import React from 'react';
 import Link from 'next/link';
 import {
   Play,
-  Pause,
   Clock,
   BookOpen,
   Headphones,
   CheckCircle2,
   Share2,
-  Star,
   ShieldCheck,
   ShoppingBag,
   Sparkles,
   ArrowRight,
   ArrowLeft,
-  Volume2,
 } from 'lucide-react';
 import { AudioCourse, toLocaleDigits } from '@/lib/data';
 import { useLanguage } from '@/context/LanguageContext';
-import { useAuth } from '@/context/AuthContext';
-import { usePlayer } from '@/context/PlayerContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
 
 interface CourseDetailHeroProps {
@@ -100,63 +95,15 @@ export function CourseDetailHero({
   toLocale,
 }: CourseDetailHeroProps) {
   const { localizeHref } = useLanguage();
-  const { user, isAuthenticated } = useAuth();
-  const {
-    currentCourse,
-    currentChapterIndex,
-    isPlaying,
-    currentTime,
-    duration: playerDuration,
-    togglePlay,
-    playTrack,
-    seek,
-  } = usePlayer();
   const disciplineBanner = getDisciplineBanner(course.subject, dict);
 
-  const targetLearnHref = !user || !isAuthenticated
-    ? localizeHref(`/login?redirect=${encodeURIComponent(`/courses/${course.id}/learn`)}`)
-    : localizeHref(`/courses/${course.id}/learn`);
+  // Directly navigate to full theater player without login barrier
+  const targetLearnHref = localizeHref(`/courses/${course.id}/learn`);
 
   const scholarName = dict.scholar_name;
 
   const scholarRole =
     dict.course_scholar_title_desc;
-
-  const isThisCourse = currentCourse?.id === course.id;
-  const isPreviewActive = isThisCourse && currentChapterIndex === 0;
-  const isPreviewPlaying = isPreviewActive && isPlaying;
-
-  const handleTogglePreview = (e: React.MouseEvent) => {
-    e.preventDefault();
-    triggerTactileHaptic('thump');
-    if (isPreviewActive) {
-      togglePlay();
-    } else {
-      playTrack(course, 0);
-    }
-  };
-
-  const formatTime = (sec: number) => {
-    if (isNaN(sec) || sec < 0) return '۰۰:۰۰';
-    const m = Math.floor(sec / 60);
-    const s = Math.floor(sec % 60);
-    const str = `${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}`;
-    return toLocaleDigits(str, currentLang as any);
-  };
-
-  const progressPercent =
-    playerDuration > 0
-      ? Math.min(100, Math.max(0, (currentTime / playerDuration) * 100))
-      : 0;
-
-  const handleSeek = (e: React.MouseEvent<HTMLDivElement>) => {
-    e.stopPropagation();
-    const rect = e.currentTarget.getBoundingClientRect();
-    const clickX = e.clientX - rect.left;
-    const ratio = Math.max(0, Math.min(1, clickX / rect.width));
-    const targetTime = ratio * (playerDuration || 180);
-    seek(targetTime);
-  };
 
   const t = {
     home: dict.nav_home,
@@ -170,13 +117,11 @@ export function CourseDetailHero({
     delivery_label: dict.course_delivery_method_label,
     delivery_val: dict.course_delivery_method_val,
     preview_btn: dict.course_preview_sample_btn,
-    preview_playing: dict.course_preview_playing,
     enroll_btn: dict.course_sticky_enroll_btn,
     enter_btn: dict.course_sticky_enter_btn,
     lifetime_support: dict.course_support_lifetime,
     tuition_label: dict.course_tuition_label,
     strikethrough_tuition: dict.course_strikethrough_tuition,
-    satisfaction: dict.course_scholarly_satisfaction,
   };
 
   const handleShare = () => {
@@ -251,8 +196,8 @@ export function CourseDetailHero({
             />
           )}
 
-          {/* Official Scholar Bio & Rating Strip */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex flex-wrap sm:flex-nowrap items-center justify-between gap-3 shadow-xs min-w-0">
+          {/* Official Scholar Bio */}
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex items-center gap-3 shadow-xs min-w-0">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <img
                 src="/images/ostad_zanjirzan.jpg"
@@ -268,15 +213,6 @@ export function CourseDetailHero({
                 </p>
               </div>
             </div>
-
-            <a
-              href="#course-reviews"
-              className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-amber-500/10 hover:bg-amber-500/20 border border-amber-500/20 text-xs font-mono text-amber-700 dark:text-amber-300 shrink-0 transition cursor-pointer active:scale-95 whitespace-nowrap"
-              title="مشاهده نظرات و ارزیابی‌های علمی دوره"
-            >
-              <Star className="w-3.5 h-3.5 fill-amber-500 text-amber-500" />
-              <span>{t.satisfaction}</span>
-            </a>
           </div>
 
           {/* 4-Item Key Info Bento Grid (Responsive 2-col on compact/lg, 4-col on xl) */}
@@ -327,7 +263,7 @@ export function CourseDetailHero({
           </div>
         </div>
 
-        {/* Left Column: Interactive Media Preview Frame & Tuition CTA Box */}
+        {/* Left Column: Media Preview Frame & Tuition CTA Box */}
         <div className="lg:col-span-5 xl:col-span-4 min-w-0 space-y-4">
           {/* 16:9 Media Preview Player Frame */}
           <div
@@ -343,96 +279,32 @@ export function CourseDetailHero({
                 <span>{disciplineBanner.label}</span>
               </span>
 
-              {isPreviewActive ? (
-                <span className="px-2.5 py-0.5 rounded-md bg-amber-500/20 text-amber-200 border border-amber-500/30 text-[11px] font-mono flex items-center gap-1.5">
-                  <span className="flex gap-0.5 items-end h-2.5">
-                    <span
-                      className={`w-0.5 bg-amber-400 rounded-full ${
-                        isPreviewPlaying ? 'animate-pulse' : ''
-                      }`}
-                      style={{ height: isPreviewPlaying ? '10px' : '4px' }}
-                    />
-                    <span
-                      className={`w-0.5 bg-amber-400 rounded-full ${
-                        isPreviewPlaying ? 'animate-pulse delay-75' : ''
-                      }`}
-                      style={{ height: isPreviewPlaying ? '12px' : '8px' }}
-                    />
-                    <span
-                      className={`w-0.5 bg-amber-400 rounded-full ${
-                        isPreviewPlaying ? 'animate-pulse delay-150' : ''
-                      }`}
-                      style={{ height: isPreviewPlaying ? '8px' : '6px' }}
-                    />
-                  </span>
-                  <span>{isPreviewPlaying ? 'در حال پخش صوتی' : 'متوقف شده'}</span>
-                </span>
-              ) : (
-                <span className="text-[11px] font-mono text-zinc-400 bg-black/30 px-2 py-0.5 rounded-md">
-                  [{course.id.slice(-6).toUpperCase()}]
-                </span>
-              )}
+              <span className="text-[11px] font-mono text-zinc-400 bg-black/30 px-2 py-0.5 rounded-md">
+                [{course.id.slice(-6).toUpperCase()}]
+              </span>
             </div>
 
-            {/* Center Play/Pause Button & Direct In-Place Audio Trigger */}
+            {/* Center Simple Play Button leading directly to Full Player Theater */}
             <div className="absolute inset-0 flex items-center justify-center z-10 pointer-events-none">
-              <button
-                type="button"
-                onClick={handleTogglePreview}
+              <Link
+                href={targetLearnHref}
+                onClick={() => triggerTactileHaptic('thump')}
                 className="group relative flex flex-col items-center pointer-events-auto cursor-pointer focus:outline-none"
-                aria-label={isPreviewPlaying ? 'توقف پخش پیش‌نمایش' : t.preview_btn}
+                aria-label={t.preview_btn}
               >
                 <div className="w-16 h-16 rounded-full bg-white/20 group-hover:bg-white/30 active:scale-95 backdrop-blur-md border border-white/40 text-white flex items-center justify-center transition shadow-2xl">
-                  {isPreviewPlaying ? (
-                    <Pause className="w-7 h-7 fill-white" />
-                  ) : (
-                    <Play className="w-7 h-7 fill-white translate-x-0.5 transition-transform group-hover:scale-110" />
-                  )}
+                  <Play className="w-8 h-8 fill-white translate-x-0.5 transition-transform group-hover:scale-110" />
                 </div>
                 <span className="absolute top-full mt-2.5 whitespace-nowrap text-xs font-medium text-white/95 drop-shadow-md group-hover:text-amber-200 transition-colors">
-                  {isPreviewPlaying
-                    ? 'توقف پخش پیش‌نمایش جلسه اول'
-                    : isPreviewActive
-                    ? 'ادامه پخش پیش‌نمایش جلسه اول'
-                    : t.preview_btn}
+                  {t.preview_btn}
                 </span>
-              </button>
+              </Link>
             </div>
 
-            {/* Bottom Scrubber & Metadata Bar */}
-            <div className="z-10 space-y-2">
-              {isPreviewActive ? (
-                <div className="space-y-1.5 bg-black/40 backdrop-blur-md p-2 rounded-xl border border-white/10">
-                  {/* Progress scrubber */}
-                  <div
-                    onClick={handleSeek}
-                    className="w-full h-1.5 bg-white/20 rounded-full cursor-pointer overflow-hidden relative group/seek"
-                  >
-                    <div
-                      className="h-full bg-amber-400 rounded-full transition-[width] duration-150"
-                      style={{ width: `${progressPercent}%` }}
-                    />
-                  </div>
-                  <div className="flex items-center justify-between text-[10px] font-mono text-zinc-300">
-                    <span className="font-num">
-                      {formatTime(currentTime)} / {formatTime(playerDuration || 180)}
-                    </span>
-                    <Link
-                      href={targetLearnHref}
-                      className="text-amber-300 hover:text-white flex items-center gap-1 transition cursor-pointer"
-                      title="ورود به سامانه آموزش کامل"
-                    >
-                      <span>سامانه آموزش</span>
-                      <ArrowLeft className="w-3 h-3 rtl:rotate-180" />
-                    </Link>
-                  </div>
-                </div>
-              ) : (
-                <div className="flex items-center justify-between text-[11px] font-mono text-white/70">
-                  <span className="truncate max-w-[60%]">{scholarName}</span>
-                  <span className="font-num">{duration}</span>
-                </div>
-              )}
+            {/* Bottom Scholar Subtle Motif */}
+            <div className="flex items-center justify-between text-[11px] font-mono text-white/70 z-10">
+              <span className="truncate max-w-[60%]">{scholarName}</span>
+              <span className="font-num">{duration}</span>
             </div>
 
             {/* Background subtle radial glow (Anti-Slop compliant: contained strictly in player frame) */}

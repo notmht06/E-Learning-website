@@ -2,7 +2,6 @@
 
 import dynamic from 'next/dynamic';
 import React, { Suspense } from 'react';
-import { AudioPlayerIsland } from '@/components/AudioPlayerIsland';
 import { PWARegistration } from './PWARegistration';
 import { RouteProgressBar } from './RouteProgressBar';
 
@@ -17,7 +16,6 @@ export function GlobalOverlays() {
       <Suspense fallback={null}>
         <RouteProgressBar />
       </Suspense>
-      <AudioPlayerIsland />
       <CommandPalette />
       <PWARegistration />
     </>

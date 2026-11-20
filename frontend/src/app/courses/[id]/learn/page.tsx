@@ -29,13 +29,6 @@ export default function CourseLearnTheaterPage({
   const { dict, currentLang, localizeHref } = useLanguage();
   const { user, isAuthenticated, isLoading } = useAuth();
 
-  // Authentication Guard: Unauthenticated visitors MUST NOT access the theater and must be redirected to login
-  useEffect(() => {
-    if (!isLoading && (!isAuthenticated || !user)) {
-      router.replace(localizeHref(`/login?redirect=${encodeURIComponent(`/courses/${courseId}/learn`)}`));
-    }
-  }, [isLoading, isAuthenticated, user, router, courseId, localizeHref]);
-
   const course =
     courses[courseId] ||
     coursesDatabase[courseId] ||
@@ -97,8 +90,8 @@ export default function CourseLearnTheaterPage({
       : currentLang === 'en'
       ? course.price_en || course.price_fa
       : course.price_fa;
-  const isFree = course.price_fa?.includes('رایگان') || course.price_fa === '0';
-  const isChapterPreview = !!activeChapter.isFreePreview || activeChapterIndex === 0;
+  const isFree = course.price_fa?.includes('رایگان') || course.price_fa === '0' || !course.price_fa;
+  const isChapterPreview = !!activeChapter.isFreePreview || activeChapterIndex === 0 || isFree;
   const isChapterLocked = !isEnrolled && !isChapterPreview;
   const isChapterCompleted = completedChapters.includes(activeChapter.id);
 
@@ -119,7 +112,7 @@ export default function CourseLearnTheaterPage({
     });
   };
 
-  if (isLoading || !isAuthenticated || !user) {
+  if (isLoading && !course) {
     return (
       <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors pb-8">
         <Navbar />
