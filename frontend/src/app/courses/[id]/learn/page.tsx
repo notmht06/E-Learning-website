@@ -3,12 +3,12 @@
 import React, { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ShieldCheck, Radio } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Radio, ChevronRight, ChevronLeft, CheckCircle2 } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
-import { coursesDatabase } from '@/lib/data';
+import { coursesDatabase, toLocaleDigits } from '@/lib/data';
 import { AudioVideoPlayerEngine } from '@/components/learn/AudioVideoPlayerEngine';
 import { CoursePlaylistSidebar } from '@/components/course/CoursePlaylistSidebar';
 import { LessonWorkspaceTabs } from '@/components/learn/LessonWorkspaceTabs';
@@ -276,6 +276,62 @@ export default function CourseLearnTheaterPage({
                 }
               }}
             />
+
+            {/* Lesson Navigation & Completion Action Bar */}
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] flex flex-wrap items-center justify-between gap-3 shadow-xs">
+              {/* Previous Lesson Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeChapterIndex > 0) {
+                    setActiveChapterIndex(activeChapterIndex - 1);
+                  }
+                }}
+                disabled={activeChapterIndex === 0}
+                className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B] dark:hover:border-[#C58B43] text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                title="رفتن به جلسه قبلی"
+              >
+                <ChevronRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+                <span>جلسه قبلی</span>
+              </button>
+
+              {/* Center Status: Checkmark Button & Session Counter */}
+              <div className="flex items-center gap-3">
+                <button
+                  type="button"
+                  onClick={handleToggleChapterComplete}
+                  className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs active:scale-95 ${
+                    isChapterCompleted
+                      ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
+                      : 'bg-zinc-100 dark:bg-[#1E2024] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B]'
+                  }`}
+                  title={isChapterCompleted ? 'علامت‌گذاری به عنوان مطالعه‌نشده' : 'علامت‌گذاری به عنوان پایان‌یافته'}
+                >
+                  <CheckCircle2 className={`w-4 h-4 ${isChapterCompleted ? 'text-emerald-600 dark:text-emerald-400' : 'text-zinc-400'}`} />
+                  <span>{isChapterCompleted ? 'تکمیل شد' : 'ثبت پایان جلسه'}</span>
+                </button>
+
+                <span className="text-xs font-mono text-zinc-500 font-num hidden sm:inline">
+                  جلسه {toLocaleDigits(activeChapterIndex + 1, currentLang)} از {toLocaleDigits(course.chapters?.length || 1, currentLang)}
+                </span>
+              </div>
+
+              {/* Next Lesson Button */}
+              <button
+                type="button"
+                onClick={() => {
+                  if (activeChapterIndex < (course.chapters?.length || 1) - 1) {
+                    setActiveChapterIndex(activeChapterIndex + 1);
+                  }
+                }}
+                disabled={activeChapterIndex >= (course.chapters?.length || 1) - 1}
+                className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B] dark:hover:border-[#C58B43] text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                title="رفتن به جلسه بعدی"
+              >
+                <span>جلسه بعدی</span>
+                <ChevronLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
+              </button>
+            </div>
 
             {/* Stage 9: Sabzlearn-Inspired Learning Workspace Tabs & AI Assistant */}
             <LessonWorkspaceTabs
