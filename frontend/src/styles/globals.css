@@ -222,6 +222,22 @@ video::cue,
   color: #ffffff !important;
 }
 
+/* Reversed chevron orientation for player settings menus */
+.media-menu-forward-chevron,
+.media-menu-forward-chevron:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *),
+:where(.media-skin[data-theme="default"]) .media-menu-forward-chevron:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+  scale: 1 1 !important;
+  transform: none !important;
+  rotate: 0deg !important;
+}
+
+.media-menu-back-chevron,
+.media-menu-back-chevron:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *),
+:where(.media-skin[data-theme="default"]) .media-menu-back-chevron:where(:dir(rtl), [dir="rtl"], [dir="rtl"] *) {
+  rotate: 180deg !important;
+  scale: 1 1 !important;
+}
+
 :root {
   --font-dana: 'Dana', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
   --font-vazirmatn: 'Dana', -apple-system, sans-serif;
