@@ -66,6 +66,8 @@ class AdminService:
             "discount_percent": 0,
             "badge": "Newly Added",
             "thumbnail": data.get("thumbnail") or "/images/ostad_zanjirzan.jpg",
+            "course_type": data.get("course_type", "offline"),
+            "content_kind": data.get("content_kind", "lecture_session"),
             "description": data.get("description", ""),
             "tags": ["Philosophy"],
             "syllabus": []

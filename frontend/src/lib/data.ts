@@ -334,6 +334,7 @@ export interface AudioCourse {
   media_type?: 'audio' | 'video';
   thumbnail?: string;
   course_type: 'offline' | 'online';
+  content_kind?: 'lecture_session' | 'studio_course';
   subject: string;
   formatCategory?: string;
   subjectCategory?: string;

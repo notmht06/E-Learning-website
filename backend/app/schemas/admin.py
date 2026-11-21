@@ -67,6 +67,7 @@ class CourseCreateRequest(BaseModel):
     thumbnail: Optional[str] = "/images/ostad_zanjirzan.jpg"
     media_type: Optional[str] = "video"
     course_type: Optional[str] = "offline"
+    content_kind: Optional[str] = "lecture_session"
     capacity: Optional[int] = 50
     enrolled_count: Optional[int] = 0
     schedule: Optional[str] = None
@@ -133,6 +134,7 @@ class CourseUpdateRequest(BaseModel):
     cover_image: Optional[str] = None
     media_type: Optional[str] = None
     course_type: Optional[str] = None
+    content_kind: Optional[str] = None
     capacity: Optional[int] = None
     enrolled_count: Optional[int] = None
     schedule: Optional[str] = None

@@ -18,6 +18,7 @@ import {
   FileText,
   Layers,
   FolderPlus,
+  Eye,
 } from 'lucide-react';
 import { useData, AudioChapter, CourseSeason } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -99,6 +100,8 @@ export function AdminCoursesTab() {
   const [formLevel, setFormLevel] = useState('سطوح عالی و خارج');
   const [formPrice, setFormPrice] = useState('رایگان');
   const [formType, setFormType] = useState<'offline' | 'online'>('offline');
+  const [formContentKind, setFormContentKind] = useState<'lecture_session' | 'studio_course'>('lecture_session');
+  const [selectedKindFilter, setSelectedKindFilter] = useState<'all' | 'lecture_session' | 'studio_course'>('all');
   const [formMediaType, setFormMediaType] = useState<'video' | 'audio'>('video');
   const [formThumbnail, setFormThumbnail] = useState('/images/ostad_zanjirzan.jpg');
   const [formDesc, setFormDesc] = useState('');
@@ -109,7 +112,12 @@ export function AdminCoursesTab() {
   const coursesList = Object.values(courses).filter((c) => {
     const matchesSearch = !search || c.title_fa.includes(search);
     const matchesCat = selectedCategory === 'all' || c.subject === selectedCategory;
-    return matchesSearch && matchesCat;
+    const matchesKind =
+      selectedKindFilter === 'all' ||
+      (selectedKindFilter === 'studio_course'
+        ? c.content_kind === 'studio_course'
+        : c.content_kind !== 'studio_course');
+    return matchesSearch && matchesCat && matchesKind;
   });
 
   const openCreateCourseModal = () => {
@@ -119,6 +127,7 @@ export function AdminCoursesTab() {
     setFormLevel('سطوح عالی و خارج');
     setFormPrice('رایگان');
     setFormType('offline');
+    setFormContentKind('lecture_session');
     setFormMediaType('video');
     setFormThumbnail('/images/ostad_zanjirzan.jpg');
     setFormDesc('');
@@ -134,6 +143,7 @@ export function AdminCoursesTab() {
     setFormLevel(course.level_fa || 'سطوح عالی و خارج');
     setFormPrice(course.price_fa || 'رایگان');
     setFormType(course.course_type || 'offline');
+    setFormContentKind(course.content_kind || 'lecture_session');
     setFormMediaType(course.media_type === 'audio' ? 'audio' : 'video');
     setFormThumbnail(course.thumbnail || '/images/ostad_zanjirzan.jpg');
     setFormDesc(course.desc_fa || '');
@@ -171,6 +181,7 @@ export function AdminCoursesTab() {
           level_fa: formLevel,
           price_fa: formPrice,
           course_type: formType,
+          content_kind: formContentKind,
           media_type: formMediaType,
           thumbnail: formThumbnail,
           desc_fa: formDesc,
@@ -198,6 +209,7 @@ export function AdminCoursesTab() {
           price_ar: formPrice,
           price_en: 'Free',
           course_type: formType,
+          content_kind: formContentKind,
           media_type: formMediaType,
           thumbnail: formThumbnail,
           desc_fa: formDesc || `درسگفتار تخصصی در شاخه ${formCategory}.`,
@@ -281,6 +293,43 @@ export function AdminCoursesTab() {
               </option>
             ))}
           </select>
+
+          {/* Taxonomy filter: All vs Lectures & Seminars vs Studio Courses */}
+          <div className="flex bg-zinc-100 dark:bg-zinc-800/80 p-1 rounded-xl text-[11px] font-bold">
+            <button
+              type="button"
+              onClick={() => setSelectedKindFilter('all')}
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                selectedKindFilter === 'all'
+                  ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              همه آثار
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedKindFilter('lecture_session')}
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                selectedKindFilter === 'lecture_session'
+                  ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              دروس و نشست‌ها
+            </button>
+            <button
+              type="button"
+              onClick={() => setSelectedKindFilter('studio_course')}
+              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
+                selectedKindFilter === 'studio_course'
+                  ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+              }`}
+            >
+              دوره‌های استودیویی
+            </button>
+          </div>
         </div>
 
         <button
@@ -325,7 +374,16 @@ export function AdminCoursesTab() {
                           className="w-11 h-11 rounded-xl object-cover border border-zinc-200 dark:border-zinc-700 shrink-0 shadow-xs"
                         />
                         <div className="min-w-0">
-                          <span className="line-clamp-1 block text-sm">{course.title_fa}</span>
+                          <div className="flex items-center gap-2">
+                            <span className="line-clamp-1 block text-sm">{course.title_fa}</span>
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                              course.content_kind === 'studio_course'
+                                ? 'bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                                : 'bg-amber-100/70 dark:bg-amber-950/40 text-[#8A532B] dark:text-[#C58B43] border border-amber-200 dark:border-amber-900/40'
+                            }`}>
+                              {course.content_kind === 'studio_course' ? 'دوره استودیویی' : 'دروس و نشست‌ها'}
+                            </span>
+                          </div>
                           <span className="text-[11px] text-zinc-400 font-normal mt-0.5 block">
                             مدرس: حجت الاسلام دکتر زنجیرزن حسینی
                           </span>
@@ -770,6 +828,79 @@ export function AdminCoursesTab() {
                 </div>
               </div>
 
+              {/* Content Kind Selector (دروس و نشست‌ها vs دوره‌ها - با الهام از معماری نفحات) */}
+              <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-2.5">
+                <div className="flex items-center justify-between">
+                  <label className="text-xs font-bold text-zinc-800 dark:text-zinc-200">
+                    {dict.admin_courses_field_content_kind || 'نوع محتوا و طبقه‌بندی اثر:'}
+                  </label>
+                  <span className="text-[10px] text-zinc-400 font-normal">
+                    تفکیک جلسات حوزوی/دانشگاهی از آموزش‌های استودیویی
+                  </span>
+                </div>
+                <div className="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                  <button
+                    type="button"
+                    onClick={() => setFormContentKind('lecture_session')}
+                    className={`p-3 rounded-xl border text-start transition flex items-start gap-2.5 cursor-pointer ${
+                      formContentKind === 'lecture_session'
+                        ? 'bg-white dark:bg-[#1C1E22] border-[#8A532B] dark:border-[#C58B43] shadow-xs ring-1 ring-[#8A532B]/30'
+                        : 'bg-transparent border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
+                    }`}
+                  >
+                    <div
+                      className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center shrink-0 ${
+                        formContentKind === 'lecture_session'
+                          ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B] dark:bg-[#C58B43]'
+                          : 'border-zinc-400'
+                      }`}
+                    >
+                      {formContentKind === 'lecture_session' && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                        دروس و نشست‌ها (حوزوی / دانشگاهی)
+                      </span>
+                      <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block mt-0.5 leading-relaxed">
+                        آرشیو جلسات کلاسی حوزه و دانشگاه، درس خارج و پیوند کلاس‌های آنلاین اسکای‌روم
+                      </span>
+                    </div>
+                  </button>
+
+                  <button
+                    type="button"
+                    onClick={() => setFormContentKind('studio_course')}
+                    className={`p-3 rounded-xl border text-start transition flex items-start gap-2.5 cursor-pointer ${
+                      formContentKind === 'studio_course'
+                        ? 'bg-white dark:bg-[#1C1E22] border-[#8A532B] dark:border-[#C58B43] shadow-xs ring-1 ring-[#8A532B]/30'
+                        : 'bg-transparent border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
+                    }`}
+                  >
+                    <div
+                      className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center shrink-0 ${
+                        formContentKind === 'studio_course'
+                          ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B] dark:bg-[#C58B43]'
+                          : 'border-zinc-400'
+                      }`}
+                    >
+                      {formContentKind === 'studio_course' && (
+                        <div className="w-1.5 h-1.5 rounded-full bg-white" />
+                      )}
+                    </div>
+                    <div className="min-w-0">
+                      <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                        دوره آموزشی استودیویی (جامع و تدوین‌شده)
+                      </span>
+                      <span className="text-[10px] text-zinc-500 dark:text-zinc-400 block mt-0.5 leading-relaxed">
+                        دوره‌های ویژه ضبط‌شده در استودیو با کیفیت بالا، فصل‌بندی فصلی و کارگاهی
+                      </span>
+                    </div>
+                  </button>
+                </div>
+              </div>
+
               <div>
                 <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
                   {dict.admin_courses_modal_field_title}
@@ -885,6 +1016,54 @@ export function AdminCoursesTab() {
                   onChange={setFormDesc}
                   placeholder="اهداف آموزشی، مبانی استدلال، پیش‌نیازها و سرفصل‌های تفصیلی درس‌گفتار..."
                 />
+              </div>
+
+              {/* Visual Live Course Card Preview */}
+              <div className="p-4 rounded-2xl bg-zinc-100/70 dark:bg-[#0E0F12] border border-zinc-200 dark:border-zinc-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                    <span>پیش‌نمایش زنده کارت در ویترین سایت:</span>
+                  </span>
+                  <span className="text-[10px] font-mono text-zinc-400">پیش‌نمایش در لحظه</span>
+                </div>
+
+                <div className="max-w-sm mx-auto bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
+                  <div className="relative aspect-video w-full overflow-hidden bg-zinc-900">
+                    <img
+                      src={formThumbnail || '/images/ostad_zanjirzan.jpg'}
+                      alt="Preview"
+                      className="w-full h-full object-cover"
+                    />
+                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                      <span className="px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] font-bold text-white">
+                        {formCategory}
+                      </span>
+                      <span className="px-2 py-0.5 rounded-md bg-[#8A532B] text-[10px] font-bold text-white">
+                        {formContentKind === 'studio_course' ? 'دوره استودیویی' : 'دروس و نشست‌ها'}
+                      </span>
+                    </div>
+                    <div className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] text-zinc-200 font-num">
+                      {formType === 'online'
+                        ? 'کلاس آنلاین اسکای‌روم'
+                        : formMediaType === 'video'
+                        ? 'ویدیویی و صوتی'
+                        : 'صوتی کلاسی'}
+                    </div>
+                  </div>
+
+                  <div className="p-3.5 space-y-2 text-start">
+                    <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1 font-dana">
+                      {formTitle.trim() || 'عنوان درس‌گفتار یا دوره جدید...'}
+                    </h4>
+                    <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
+                      <span>مدرس: حجت الاسلام دکتر زنجیرزن حسینی</span>
+                      <span className="font-bold text-[#8A532B] dark:text-[#C58B43]">
+                        {formPrice || 'رایگان'}
+                      </span>
+                    </div>
+                  </div>
+                </div>
               </div>
 
               <div className="flex justify-end gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">

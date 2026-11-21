@@ -12,6 +12,8 @@ import {
   CheckCircle2,
   AlertCircle,
   HelpCircle,
+  ArrowUpRight,
+  Eye,
 } from 'lucide-react';
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -236,6 +238,67 @@ export function AdminSettingsTab() {
                 placeholder="آغاز ثبت‌نام دوره جامع حکمت اشراق و اسفار اربعه — سال تحصیلی جدید"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
               />
+
+              {/* Visual Live Preview for Announcement Bar */}
+              <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
+                <div className="flex items-center justify-between">
+                  <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5">
+                    <Eye className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                    <span>پیش‌نمایش زنده نوار اعلان در بالای سایت:</span>
+                  </span>
+                  <a
+                    href="/"
+                    target="_blank"
+                    rel="noopener noreferrer"
+                    className="text-[11px] text-[#8A532B] dark:text-[#C58B43] hover:underline flex items-center gap-1 font-bold"
+                  >
+                    <span>مشاهده زنده روی سایت اصلی</span>
+                    <ArrowUpRight className="w-3 h-3" />
+                  </a>
+                </div>
+
+                {formData.announcement_bar_active ? (
+                  <div className="rounded-xl border border-[#8A532B]/30 dark:border-[#C58B43]/30 bg-white dark:bg-[#121316] p-3 text-xs flex items-center justify-between gap-3 shadow-xs">
+                    <div className="flex items-center gap-2 min-w-0">
+                      <span className="px-2 py-0.5 rounded-full bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] font-bold text-[10px] shrink-0">
+                        اطلاعیه رسمی
+                      </span>
+                      <span className="truncate text-zinc-800 dark:text-zinc-200 font-medium font-dana">
+                        {formData.announcement_bar_text || 'متن اطلاعیه آزمایشی در این بخش نمایش داده می‌شود...'}
+                      </span>
+                    </div>
+                    <span className="px-3 py-1 rounded-lg bg-[#8A532B] dark:bg-[#C58B43] text-white text-[11px] font-bold shrink-0">
+                      مشاهده دوره
+                    </span>
+                  </div>
+                ) : (
+                  <div className="p-3 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 text-center text-xs text-zinc-400">
+                    نوار اعلان در حال حاضر خاموش است (روی سایت نمایش داده نمی‌شود).
+                  </div>
+                )}
+              </div>
+            </div>
+
+            {/* Visual Live Preview for Hero Section */}
+            <div className="p-4 rounded-2xl bg-zinc-100/70 dark:bg-[#0E0F12] border border-zinc-200 dark:border-zinc-800 space-y-2">
+              <div className="flex items-center justify-between">
+                <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5">
+                  <Eye className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                  <span>پیش‌نمایش زنده کارت هیرو صفحه اصلی (Hero Preview):</span>
+                </span>
+                <span className="text-[10px] font-mono text-zinc-400">رندر بلادرنگ</span>
+              </div>
+              <div className="p-4 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 space-y-2 shadow-xs">
+                <div className="inline-block px-2.5 py-0.5 rounded-full bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] text-[11px] font-bold">
+                  مرکز نشر رسمی آثار علمی استاد زنجیرزن حسینی
+                </div>
+                <h3 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 font-dana">
+                  {formData.hero_title_fa || 'حجت الاسلام دکتر زنجیرزن حسینی'}
+                </h3>
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed font-dana">
+                  {formData.hero_subtitle_fa || 'درس‌گفتارها، شرح متون اصیل فلسفی و عرفانی، مقالات پژوهشی و پاسخ به پرسش‌های بنیادین'}
+                </p>
+              </div>
             </div>
           </div>
         )}

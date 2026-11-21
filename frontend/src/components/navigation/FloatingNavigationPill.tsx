@@ -153,7 +153,15 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
             {dict.nav_home}
           </Link>
 
-          {/* 2. Courses with Mega-Menu Trigger */}
+          {/* 2. Lectures & Seminars (Nafahat Inspired) */}
+          <Link
+            href={localizeHref('/courses?kind=lecture_session')}
+            className="inline-flex items-center justify-center h-8 px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#8A532B] dark:hover:text-[#C58B43] transition-colors whitespace-nowrap shrink-0"
+          >
+            {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}
+          </Link>
+
+          {/* 3. Courses with Mega-Menu Trigger */}
           <div
             className="relative shrink-0 flex items-center h-8 whitespace-nowrap"
             onMouseEnter={handleMouseEnterCourses}

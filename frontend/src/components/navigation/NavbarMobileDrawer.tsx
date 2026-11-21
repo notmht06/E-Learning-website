@@ -96,6 +96,14 @@ export const NavbarMobileDrawer: React.FC<NavbarMobileDrawerProps> = ({
           {dict.nav_home}
         </Link>
 
+        <Link
+          href={toUrl('/courses?kind=lecture_session')}
+          onClick={onClose}
+          className="block px-3 py-2 rounded-xl text-sm font-bold text-book-text dark:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
+        >
+          {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}
+        </Link>
+
         {/* Courses Accordion */}
         <div>
           <button

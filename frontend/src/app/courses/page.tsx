@@ -29,10 +29,12 @@ import { toLocaleDigits } from '@/lib/data';
 function CoursesContent() {
   const searchParams = useSearchParams();
   const initialSubject = searchParams.get('subject') || 'all';
+  const initialKind = (searchParams.get('kind') as 'all' | 'lecture_session' | 'studio_course') || 'all';
 
   const { currentLang, dict, localizeHref } = useLanguage();
   const [searchQuery, setSearchQuery] = useState<string>('');
   const [selectedType, setSelectedType] = useState<'all' | 'offline' | 'online'>('all');
+  const [selectedKind, setSelectedKind] = useState<'all' | 'lecture_session' | 'studio_course'>(initialKind);
   const [selectedSubject, setSelectedSubject] = useState<string>(initialSubject);
   const [onlyFree, setOnlyFree] = useState<boolean>(false);
   const [sortBy, setSortBy] = useState<string>('default');
@@ -56,12 +58,16 @@ function CoursesContent() {
     if (subjectParam) {
       setSelectedSubject(subjectParam);
     }
+    const kindParam = searchParams.get('kind');
+    if (kindParam && (kindParam === 'all' || kindParam === 'lecture_session' || kindParam === 'studio_course')) {
+      setSelectedKind(kindParam);
+    }
   }, [searchParams]);
 
   // Reset pagination when filters change
   useEffect(() => {
     setCurrentPage(1);
-  }, [searchQuery, selectedType, selectedSubject, onlyFree, sortBy]);
+  }, [searchQuery, selectedType, selectedKind, selectedSubject, onlyFree, sortBy]);
 
   // Multilingual Strings
   const t = useMemo(() => {
@@ -209,9 +215,15 @@ function CoursesContent() {
         (c.price_en && c.price_en.toLowerCase().includes('free'));
       const matchesFree = !onlyFree || isFreeCourse;
 
-      return matchesSearch && matchesType && matchesSubject && matchesFree;
+      const matchesKind =
+        selectedKind === 'all' ||
+        (selectedKind === 'studio_course'
+          ? c.content_kind === 'studio_course'
+          : c.content_kind !== 'studio_course');
+
+      return matchesSearch && matchesType && matchesSubject && matchesKind && matchesFree;
     });
-  }, [uniqueCourses, currentLang, searchQuery, selectedType, selectedSubject, onlyFree, categories]);
+  }, [uniqueCourses, currentLang, searchQuery, selectedType, selectedSubject, selectedKind, onlyFree, categories]);
 
   // Sorting Logic
   const sortedCourses = useMemo(() => {
@@ -335,6 +347,59 @@ function CoursesContent() {
               </span>
             </div>
           </div>
+        </div>
+
+        {/* Nafahat-Inspired Taxonomy Tabs: All vs Lectures/Seminars vs Studio Courses */}
+        <div className="flex bg-white dark:bg-[#141518] p-1.5 rounded-2xl border border-[#E6E1D8] dark:border-[#24262D] gap-1.5 overflow-x-auto text-xs font-bold shadow-xs">
+          <button
+            type="button"
+            onClick={() => {
+              triggerTactileHaptic('tick');
+              setSelectedKind('all');
+            }}
+            className={`px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+              selectedKind === 'all'
+                ? 'bg-[#8A532B] dark:bg-[#C58B43] text-white shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
+            }`}
+          >
+            <span>{dict.catalog_tab_all || 'همه آثار و دروس'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerTactileHaptic('tick');
+              setSelectedKind('lecture_session');
+            }}
+            className={`px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+              selectedKind === 'lecture_session'
+                ? 'bg-[#8A532B] dark:bg-[#C58B43] text-white shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
+            }`}
+          >
+            <span
+              className={`w-2 h-2 rounded-full ${
+                selectedKind === 'lecture_session' ? 'bg-white' : 'bg-[#8A532B] dark:bg-[#C58B43]'
+              }`}
+            />
+            <span>{dict.catalog_tab_lectures || 'دروس و نشست‌ها (حوزوی و دانشگاهی)'}</span>
+          </button>
+
+          <button
+            type="button"
+            onClick={() => {
+              triggerTactileHaptic('tick');
+              setSelectedKind('studio_course');
+            }}
+            className={`px-4 py-2.5 rounded-xl transition-all cursor-pointer flex items-center gap-2 shrink-0 ${
+              selectedKind === 'studio_course'
+                ? 'bg-[#8A532B] dark:bg-[#C58B43] text-white shadow-xs'
+                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
+            }`}
+          >
+            <span>{dict.catalog_tab_courses || 'دوره‌های آموزشی (استودیویی)'}</span>
+          </button>
         </div>
 
         {/* Catalog Control Bar (Search, Mobile Filter Trigger, Sort, View Switcher) */}
