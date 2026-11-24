@@ -86,7 +86,10 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="flex items-center gap-6 text-xs text-zinc-500 dark:text-zinc-400 font-medium">
+          <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-400 font-medium">
+            <Link href={localizeHref('/lectures')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+              {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}
+            </Link>
             <Link href={localizeHref('/courses')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
               {dict.nav_courses}
             </Link>

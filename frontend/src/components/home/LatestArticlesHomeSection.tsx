@@ -40,7 +40,7 @@ export function LatestArticlesHomeSection() {
           <h2 className="text-xl sm:text-2xl lg:text-3xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
             {dict.articles_home_title || 'آخرین مقالات و جستارهای برهانی'}
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl leading-relaxed">
+          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 max-w-2xl leading-relaxed">
             {dict.articles_home_desc ||
               `مجموعه مقالات تخصصی و آثار تحلیلی تبیین‌شده توسط ${dict.scholar_name || SCHOLAR_NAME} در تراز آکادمیک و حوزوی.`}
           </p>
@@ -48,7 +48,7 @@ export function LatestArticlesHomeSection() {
 
         <Link
           href={localizeHref('/articles')}
-          className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#E6E1D8] dark:border-[#22242A] hover:border-[#8A532B] text-xs font-bold text-zinc-800 dark:text-zinc-200 transition-colors shrink-0 shadow-2xs group"
+          className="hidden sm:inline-flex items-center gap-2 px-4 py-2.5 rounded-xl border border-[#E6E1D8] dark:border-[#22242A] hover:border-[#8A532B] text-[13px] sm:text-sm font-bold text-zinc-800 dark:text-zinc-200 transition-colors shrink-0 shadow-2xs group"
         >
           <span>{dict.articles_view_all || 'مشاهده تمام مقالات'}</span>
           <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 group-hover:-translate-x-0.5 transition-transform" />
@@ -87,7 +87,7 @@ export function LatestArticlesHomeSection() {
               </Link>
 
               {/* Abstract */}
-              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-4">
+              <p className="text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed line-clamp-4">
                 {locLead.abstract}
               </p>
             </div>
@@ -98,14 +98,14 @@ export function LatestArticlesHomeSection() {
                 <div className="w-7 h-7 rounded-full bg-[#8A532B]/15 dark:bg-[#C58B43]/20 flex items-center justify-center text-[#8A532B] dark:text-[#E6CA85] shrink-0 font-bold text-xs">
                   <FileText className="w-3.5 h-3.5" />
                 </div>
-                <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+                <span className="text-[13px] font-bold text-zinc-700 dark:text-zinc-300">
                   {dict.scholar_name || SCHOLAR_NAME}
                 </span>
               </div>
 
               <Link
                 href={localizeHref(`/articles/${locLead.slug}`)}
-                className="inline-flex items-center gap-1.5 px-3.5 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold transition shadow-2xs group/btn cursor-pointer"
+                className="inline-flex items-center gap-1.5 px-4 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-[13px] font-bold transition shadow-2xs group/btn cursor-pointer"
               >
                 <span>{dict.articles_btn_read || 'مطالعه رساله'}</span>
                 <ArrowLeft className="w-3 h-3 rtl:rotate-0 ltr:rotate-180 group-hover/btn:-translate-x-0.5 transition-transform" />

@@ -5,13 +5,29 @@ import { Layers, Headphones, BookOpen, Award } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 export function VibeFarsiMarquee() {
-  const { toLocale } = useLanguage();
+  const { dict, toLocale } = useLanguage();
 
   const stats = [
-    { num: `+${toLocale('2,000')}`, label: 'فایل‌های صوتی و تصویری دروس', icon: <Headphones className="w-4 h-4" /> },
-    { num: `${toLocale(100)}٪`, label: 'متون منقح و تقریرات مکتوب جلسات', icon: <BookOpen className="w-4 h-4" /> },
-    { num: `${toLocale(8)} رشته`, label: 'رشته‌های تخصصی علوم عقلی و نقلی', icon: <Layers className="w-4 h-4" /> },
-    { num: `+${toLocale(25)} سال`, label: 'کرسی تدریس دروس خارج و سطوح عالی', icon: <Award className="w-4 h-4" /> },
+    {
+      num: dict.hero_stat_1_num || `+${toLocale('2,000')}`,
+      label: dict.hero_stat_1_title || 'فایل‌های دروس و متون',
+      icon: <Headphones className="w-4 h-4 shrink-0" />,
+    },
+    {
+      num: dict.hero_stat_3_num || `${toLocale(100)}٪`,
+      label: dict.hero_stat_3_title || 'متون منقح و تقریرات جلسات',
+      icon: <BookOpen className="w-4 h-4 shrink-0" />,
+    },
+    {
+      num: dict.hero_stat_2_num || `${toLocale(8)} رشته تخصصی`,
+      label: dict.hero_stat_2_title || 'منطق، فلسفه، عرفان، اصول، فقه، تفسیر و...',
+      icon: <Layers className="w-4 h-4 shrink-0" />,
+    },
+    {
+      num: dict.hero_stat_4_num || `+${toLocale(25)} سال`,
+      label: dict.hero_stat_4_title || 'کرسی تدریس دروس خارج و سطوح عالی',
+      icon: <Award className="w-4 h-4 shrink-0" />,
+    },
   ];
 
   return (
@@ -22,15 +38,15 @@ export function VibeFarsiMarquee() {
           {stats.map((st, idx) => (
             <div
               key={idx}
-              className="p-4 rounded-2xl border border-[#E6E1D8] dark:border-[#27282D] bg-[#FAF8F5] dark:bg-[#141518] space-y-1.5 shadow-2xs"
+              className="p-4 sm:p-5 rounded-2xl border border-[#E6E1D8] dark:border-[#27282D] bg-[#FAF8F5] dark:bg-[#141518] space-y-2 shadow-2xs"
             >
               <div className="flex items-center gap-2 text-[#8A532B] dark:text-[#C58B43]">
                 {st.icon}
-                <span className="text-xl sm:text-2xl font-extrabold tabular-nums font-sans">
+                <span className="text-lg sm:text-xl font-extrabold tabular-nums font-sans">
                   {st.num}
                 </span>
               </div>
-              <p className="text-xs text-zinc-600 dark:text-zinc-400 font-medium leading-relaxed">
+              <p className="text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-300 font-medium leading-relaxed">
                 {st.label}
               </p>
             </div>

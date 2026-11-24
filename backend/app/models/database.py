@@ -208,6 +208,14 @@ async def _seed_courses_tx(session: AsyncSession):
             for cid, cdata in all_courses_dict.items():
                 res = await session.execute(select(Course).where(Course.id == cid))
                 existing_course = res.scalar_one_or_none()
+                if existing_course:
+                    desired_type = cdata.get("course_type", "offline")
+                    if existing_course.course_type != desired_type:
+                        existing_course.course_type = desired_type
+                    if cdata.get("schedule") and not existing_course.schedule:
+                        existing_course.schedule = cdata.get("schedule")
+                    if cdata.get("skyroomUrl") and not existing_course.skyroom_url:
+                        existing_course.skyroom_url = cdata.get("skyroomUrl")
                 if not existing_course:
                     dur_str = cdata.get("duration_fa", "0")
                     digits = "".join([ch for ch in dur_str if ch.isdigit()])

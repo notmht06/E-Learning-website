@@ -26,3 +26,37 @@ export function parseNumericPrice(priceStr: string | number): number {
   return isNaN(parsed) ? 0 : parsed;
 }
 
+/**
+ * Matches a course's subject string against a selected discipline name, slug, or localized category.
+ */
+export function matchesDiscipline(
+  courseSubject: string = '',
+  targetSubject: string = '',
+  categories: Array<{ name: string; name_en?: string; name_ar?: string; slug?: string }> = []
+): boolean {
+  if (!targetSubject || targetSubject === 'all') return true;
+  const cs = courseSubject.trim().toLowerCase();
+  const ts = targetSubject.trim().toLowerCase();
+  if (!cs) return false;
+  if (cs === ts || cs.includes(ts) || ts.includes(cs)) return true;
+
+  const matchedCat = categories.find(
+    (cat) =>
+      cat.name?.toLowerCase() === ts ||
+      cat.name_en?.toLowerCase() === ts ||
+      cat.name_ar?.toLowerCase() === ts ||
+      cat.slug?.toLowerCase() === ts
+  );
+  if (matchedCat) {
+    const catName = matchedCat.name.toLowerCase();
+    return (
+      cs === catName ||
+      cs.includes(catName) ||
+      catName.includes(cs) ||
+      (matchedCat.slug ? cs.includes(matchedCat.slug.toLowerCase()) : false)
+    );
+  }
+  return false;
+}
+
+

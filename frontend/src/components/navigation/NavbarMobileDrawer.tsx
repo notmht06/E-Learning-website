@@ -97,7 +97,7 @@ export const NavbarMobileDrawer: React.FC<NavbarMobileDrawerProps> = ({
         </Link>
 
         <Link
-          href={toUrl('/courses?kind=lecture_session')}
+          href={toUrl('/lectures')}
           onClick={onClose}
           className="block px-3 py-2 rounded-xl text-sm font-bold text-book-text dark:text-white hover:bg-black/[0.03] dark:hover:bg-white/[0.05]"
         >

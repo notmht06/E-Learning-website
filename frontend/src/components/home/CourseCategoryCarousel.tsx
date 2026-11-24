@@ -67,14 +67,14 @@ export function CourseCategoryCarousel() {
         <div>
           <div className="flex items-center gap-2 mb-1.5">
             <span className="w-1.5 h-1.5 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
-            <span className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] font-mono">
-              DISCIPLINARY TAXONOMY
+            <span className="text-[13px] font-bold text-[#8A532B] dark:text-[#C58B43]">
+              {dict.hero_stat_2_num || '۸ رشته تخصصی'}
             </span>
           </div>
           <h2 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
             {dict.ui_academic_branches_of_rational_sciences}
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400 mt-1 max-w-xl">
+          <p className="text-sm text-zinc-600 dark:text-zinc-400 mt-1.5 max-w-2xl leading-relaxed">
             {dict.ui_explore_courses_categorized_across_eig}
           </p>
         </div>
@@ -82,10 +82,10 @@ export function CourseCategoryCarousel() {
         {/* Desktop Carousel Controls & View All Link */}
         <div className="flex items-center gap-3 shrink-0">
           <Link
-            href={localizeHref('/courses')}
-            className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline flex items-center gap-1 group/all py-1.5 px-3 rounded-lg hover:bg-[#8A532B]/10 transition-colors"
+            href={localizeHref('/lectures')}
+            className="text-[13px] sm:text-sm font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline flex items-center gap-1 group/all py-1.5 px-3 rounded-lg hover:bg-[#8A532B]/10 transition-colors"
           >
-            <span>{dict.courses_view_all}</span>
+            <span>{dict.lectures_view_all || dict.courses_view_all}</span>
             <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 rtl:group-hover/all:-translate-x-1 ltr:group-hover/all:translate-x-1 transition-transform" />
           </Link>
 
@@ -128,8 +128,8 @@ export function CourseCategoryCarousel() {
           return (
             <Link
               key={cat.id}
-              href={localizeHref(`/courses?subject=${encodeURIComponent(cat.name)}`)}
-              className="snap-start shrink-0 w-[240px] sm:w-[260px] rounded-2xl border border-zinc-200/90 dark:border-zinc-800/80 bg-white dark:bg-[#141518] p-4 sm:p-5 flex flex-col justify-between hover:border-[#8A532B]/60 dark:hover:border-[#C58B43]/60 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/40 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group cursor-pointer"
+              href={localizeHref(`/lectures?subject=${encodeURIComponent(cat.name)}`)}
+              className="snap-start shrink-0 w-[250px] sm:w-[270px] rounded-2xl border border-zinc-200/90 dark:border-zinc-800/80 bg-white dark:bg-[#141518] p-4 sm:p-5 flex flex-col justify-between hover:border-[#8A532B]/60 dark:hover:border-[#C58B43]/60 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/40 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group cursor-pointer"
             >
               {/* Card Header: Icon & Course Count Pill */}
               <div className="flex items-center justify-between gap-2 mb-3">
@@ -137,24 +137,24 @@ export function CourseCategoryCarousel() {
                   <IconComponent className="w-5 h-5 transition-transform duration-300 group-hover:rotate-6" />
                 </div>
 
-                <span className="px-2.5 py-1 rounded-full text-[11px] font-bold font-num bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60 group-hover:border-[#8A532B]/30 transition-colors">
+                <span className="px-2.5 py-1 rounded-full text-xs font-bold font-num bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60 group-hover:border-[#8A532B]/30 transition-colors">
                   {toLocale(count > 0 ? count : 4)}{' '}
                   {dict.ui_courses}
                 </span>
               </div>
 
               {/* Card Body: Title & Excerpt */}
-              <div className="space-y-1.5 flex-1">
-                <h3 className="font-bold text-sm sm:text-base text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors leading-snug">
+              <div className="space-y-2 flex-1">
+                <h3 className="font-bold text-base text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors leading-snug">
                   {name}
                 </h3>
-                <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                <p className="text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
                   {description}
                 </p>
               </div>
 
               {/* Card Footer: Micro-Link Arrow */}
-              <div className="pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-800/60 flex items-center justify-between text-[11px] font-bold text-zinc-500 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors">
+              <div className="pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-800/60 flex items-center justify-between text-xs sm:text-[13px] font-bold text-zinc-600 dark:text-zinc-400 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors">
                 <span>
                   {dict.ui_explore_branch}
                 </span>

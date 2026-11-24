@@ -257,7 +257,22 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     if (typeof window !== 'undefined') {
       try {
         const savedCourses = localStorage.getItem('zan_courses');
-        if (savedCourses) setCourses({ ...coursesDatabase, ...JSON.parse(savedCourses) });
+        const deletedIdsRaw = localStorage.getItem('zan_deleted_courses');
+        const deletedIds: string[] = deletedIdsRaw ? JSON.parse(deletedIdsRaw) : [];
+        if (savedCourses) {
+          const parsedSaved = JSON.parse(savedCourses);
+          const mergedInit = { ...coursesDatabase, ...parsedSaved };
+          for (const delId of deletedIds) {
+            delete mergedInit[delId];
+          }
+          setCourses(mergedInit);
+        } else if (deletedIds.length > 0) {
+          const filteredInit = { ...coursesDatabase };
+          for (const delId of deletedIds) {
+            delete filteredInit[delId];
+          }
+          setCourses(filteredInit);
+        }
 
         const savedBooks = localStorage.getItem('zan_books');
         if (savedBooks) setBooks(JSON.parse(savedBooks));
@@ -306,6 +321,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         duration_fa: bc.hours || merged[existingKey].duration_fa,
                         level_fa: bc.level || merged[existingKey].level_fa,
                         price_fa: bc.price || merged[existingKey].price_fa,
+                        course_type: bc.course_type || merged[existingKey].course_type,
+                        content_kind: bc.content_kind || merged[existingKey].content_kind || 'lecture_session',
+                        media_type: bc.media_type || merged[existingKey].media_type,
+                        thumbnail: bc.thumbnail || merged[existingKey].thumbnail,
                       };
 
                     } else if (bc.id && bc.title) {
@@ -332,6 +351,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         price_en: bc.price_en || 'Free',
                         sampleAudioUrl: '/audio/sample_lecture.wav',
                         course_type: bc.course_type || 'offline',
+                        content_kind: bc.content_kind || 'lecture_session',
+                        media_type: bc.media_type || 'video',
+                        thumbnail: bc.thumbnail || '/images/ostad_zanjirzan.jpg',
                         subject: (bc.tags && bc.tags[0]) || 'فلسفه',
                         chapters: Array.isArray(bc.syllabus)
                           ? bc.syllabus.map((s: any, idx: number) => ({
@@ -558,6 +580,17 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     const updated = { ...courses };
     delete updated[id];
     saveCoursesToStorage(updated);
+    if (typeof window !== 'undefined') {
+      try {
+        const delRaw = localStorage.getItem('zan_deleted_courses');
+        const delList: string[] = delRaw ? JSON.parse(delRaw) : [];
+        if (!delList.includes(id)) {
+          localStorage.setItem('zan_deleted_courses', JSON.stringify([...delList, id]));
+        }
+      } catch (storageErr) {
+        console.warn('Failed updating deleted courses cache:', storageErr);
+      }
+    }
     logAction('حذف دوره', `دوره «${title}» از سیستم حذف شد.`, 'course');
 
     try {

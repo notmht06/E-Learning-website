@@ -138,26 +138,32 @@ export function CourseDetailHero({
     }
   };
 
+  const isStudioCourse = course.content_kind === 'studio_course';
+  const catalogHref = isStudioCourse ? '/courses' : '/lectures';
+  const catalogLabel = isStudioCourse
+    ? dict.nav_courses || 'دوره‌های آموزشی'
+    : dict.nav_lectures_sessions || 'دروس و نشست‌ها';
+
   return (
     <div className="space-y-6">
       {/* Breadcrumb Navigation */}
-      <nav aria-label="نشانی مسیر" className="flex items-center gap-2 text-xs font-mono text-zinc-400">
-        <Link href={localizeHref('/')} className="hover:text-zinc-700 dark:hover:text-zinc-200">
+      <nav aria-label="نشانی مسیر" className="flex items-center gap-2 text-[13px] text-zinc-500">
+        <Link href={localizeHref('/')} className="hover:text-zinc-800 dark:hover:text-zinc-200">
           {t.home}
         </Link>
         <span>/</span>
-        <Link href={localizeHref('/courses')} className="hover:text-zinc-700 dark:hover:text-zinc-200">
-          {t.courses}
+        <Link href={localizeHref(catalogHref)} className="hover:text-zinc-800 dark:hover:text-zinc-200">
+          {catalogLabel}
         </Link>
         <span>/</span>
         <Link
-          href={localizeHref(`/courses?subject=${encodeURIComponent(course.subject)}`)}
-          className="hover:text-zinc-700 dark:hover:text-zinc-200 text-[#8A532B] dark:text-[#C58B43]"
+          href={localizeHref(`${catalogHref}?subject=${encodeURIComponent(course.subject)}`)}
+          className="hover:text-zinc-800 dark:hover:text-zinc-200 text-[#8A532B] dark:text-[#C58B43]"
         >
           {disciplineBanner.label}
         </Link>
         <span>/</span>
-        <span className="text-zinc-900 dark:text-zinc-100 line-clamp-1">{title}</span>
+        <span className="text-zinc-900 dark:text-zinc-100 line-clamp-1 font-medium">{title}</span>
       </nav>
 
       {/* 2-Column Responsive Hero Section */}
@@ -327,11 +333,8 @@ export function CourseDetailHero({
           {/* Quick Tuition & Primary Action Box */}
           <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] rounded-3xl p-5 space-y-4 shadow-xs text-start">
             <div className="flex items-baseline justify-between gap-2 border-b border-[#E6E1D8] dark:border-[#24262D] pb-3">
-              <span className="text-xs text-zinc-500 font-bold">{t.tuition_label}</span>
+              <span className="text-[13px] text-zinc-600 dark:text-zinc-400 font-bold">{t.tuition_label}</span>
               <div className="text-end">
-                <span className="line-through text-xs text-zinc-400 block font-num">
-                  {t.strikethrough_tuition}
-                </span>
                 <span className="text-lg sm:text-xl font-bold text-[#8A532B] dark:text-[#C58B43] font-num">
                   {price}
                 </span>

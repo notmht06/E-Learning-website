@@ -112,9 +112,9 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
             <a
               key={stage.id}
               href={`#${stage.id}`}
-              className="text-xs px-3 py-1 rounded bg-zinc-100 dark:bg-zinc-800/80 hover:bg-[#8A532B]/10 hover:text-[#8A532B] dark:hover:text-[#C58B43] text-zinc-700 dark:text-zinc-300 font-num transition shrink-0"
+              className="text-[13px] px-3 py-1 rounded bg-zinc-100 dark:bg-zinc-800/80 hover:bg-[#8A532B]/10 hover:text-[#8A532B] dark:hover:text-[#C58B43] text-zinc-700 dark:text-zinc-300 font-num transition shrink-0"
             >
-              [ ۰{stage.stepNumber} ] {loc.category}
+              [ {toLocale(String(stage.stepNumber).padStart(2, '0'))} ] {loc.category}
             </a>
           );
         })}
@@ -148,14 +148,14 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                   className="absolute -start-[41px] sm:-start-[49px] top-2 w-8 h-8 rounded-full border-2 border-[#8A532B] bg-white dark:bg-[#0C0D0E] text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center text-xs font-bold font-num shadow-xs ring-4 ring-[#8A532B]/20 z-10"
                   title={dict.roadmap_step_current}
                 >
-                  ۰{stage.stepNumber}
+                  {toLocale(String(stage.stepNumber).padStart(2, '0'))}
                 </div>
               ) : (
                 <div
                   className="absolute -start-[41px] sm:-start-[49px] top-2 w-8 h-8 rounded-full border-2 border-zinc-300 dark:border-zinc-700 bg-white dark:bg-[#0C0D0E] text-zinc-400 dark:text-zinc-500 flex items-center justify-center text-xs font-bold font-num z-10"
                   title={dict.roadmap_step_pending}
                 >
-                  ۰{stage.stepNumber}
+                  {toLocale(String(stage.stepNumber).padStart(2, '0'))}
                 </div>
               )}
 
@@ -166,7 +166,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
                       <span
-                        className={`text-[11px] font-bold px-3 py-0.5 rounded border font-num ${
+                        className={`text-xs font-bold px-3 py-0.5 rounded border font-num ${
                           isCompleted
                             ? 'bg-[#8A532B]/10 dark:bg-[#C58B43]/60 text-[#8A532B] dark:text-[#C58B43] border-[#8A532B]/30 dark:border-[#C58B43]/30'
                             : isCurrent
@@ -179,7 +179,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                           : isCurrent
                           ? dict.roadmap_step_current
                           : dict.roadmap_step_pending}{' '}
-                        • {dict.roadmap_step_prefix} {toLocale(stage.stepNumber)} {dict.reader_of} {toLocale(5)}
+                        • {dict.roadmap_step_prefix} {toLocale(stage.stepNumber)} {dict.reader_of} {toLocale(filteredStages.length)}
                       </span>
                       <span className="text-xs text-zinc-500 font-num flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-zinc-400" />
@@ -230,9 +230,11 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                             <ListTree className="w-3.5 h-3.5 text-[#8A532B]" />
                             <span>{dict.roadmap_prerequisites}</span>
                           </span>
-                          <p className="text-xs text-zinc-600 dark:text-zinc-400">
+                          <p className="text-[13px] text-zinc-600 dark:text-zinc-400">
                             {stage.stepNumber === 1
-                              ? (dict.roadmap_prereq_none)
+                              ? selectedBranch === 'traditional'
+                                ? 'فاقد پیش‌نیاز (مرحله مدخل و آغازین علوم نقلی و استنباط).'
+                                : dict.roadmap_prereq_none
                               : `${dict.roadmap_step_prefix} ${toLocale(stage.stepNumber - 1)} و تسلط بر کتب و متون درسی آن.`}
                           </p>
                         </div>

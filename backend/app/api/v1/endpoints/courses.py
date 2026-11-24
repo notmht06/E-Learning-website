@@ -29,15 +29,29 @@ from backend.app.models.database import get_db
 from backend.app.models.models import Enrollment
 
 router = APIRouter()
+lectures_router = APIRouter()
+
+
+@lectures_router.get("/", response_model=List[CourseDetailSchema], summary="List all seminary & academic lectures and seminars")
+async def list_lectures(db: AsyncSession = Depends(get_db)):
+    """
+    Retrieves all academic lectures, seminary classes, and live Skyroom sessions
+    (content_kind != 'studio_course').
+    """
+    all_items = await course_service.get_all_courses_async(db=db)
+    return [c for c in all_items if c.get("content_kind", "lecture_session") != "studio_course"]
 
 
 @router.get("/", response_model=List[CourseDetailSchema], summary="List all audio courses")
-async def list_courses(db: AsyncSession = Depends(get_db)):
+async def list_courses(content_kind: Optional[str] = None, db: AsyncSession = Depends(get_db)):
     """
-    Retrieves all available philosophical and seminary lecture series with their syllabus.
+    Retrieves available philosophical lecture series and studio courses with their syllabus.
     Directly backed by database SSOT with Redis caching.
     """
-    return await course_service.get_all_courses_async(db=db)
+    all_items = await course_service.get_all_courses_async(db=db)
+    if content_kind:
+        return [c for c in all_items if c.get("content_kind", "lecture_session") == content_kind]
+    return all_items
 
 
 @router.get("/site-config", summary="Get public dynamic site configuration")

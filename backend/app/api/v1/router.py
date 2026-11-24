@@ -22,7 +22,8 @@ from backend.app.api.v1.endpoints import (
 api_router = APIRouter()
 
 api_router.include_router(auth.router, prefix="/auth", tags=["1. Authentication & Identity"])
-api_router.include_router(courses.router, prefix="/courses", tags=["2. Audio Courses & Syllabus"])
+api_router.include_router(courses.router, prefix="/courses", tags=["2. Courses & Curricula"])
+api_router.include_router(courses.lectures_router, prefix="/lectures", tags=["2b. Lectures & Seminars"])
 api_router.include_router(books.router, prefix="/books", tags=["3. Books & E-Reader"])
 api_router.include_router(stream.router, prefix="/stream", tags=["4. DRM & Audio Streaming"])
 api_router.include_router(cart.router, prefix="/cart", tags=["5. Shopping Cart"])

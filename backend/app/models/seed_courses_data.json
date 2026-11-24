@@ -103,7 +103,8 @@
         "videoUrl": "https://www.youtube.com/watch?v=dpwVDaY_yT8",
         "media_type": "hybrid"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-mantiq-muzaffar-suri": {
     "id": "course-mantiq-muzaffar-suri",
@@ -174,7 +175,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-mantiq-muzaffar-madi": {
     "id": "course-mantiq-muzaffar-madi",
@@ -221,7 +223,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-mabani": {
     "id": "course-falsafe-mabani",
@@ -260,7 +263,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "hybrid"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-bidayah": {
     "id": "course-falsafe-bidayah",
@@ -331,7 +335,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-bidayah-azad": {
     "id": "course-falsafe-bidayah-azad",
@@ -370,7 +375,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-nihayah-1": {
     "id": "course-falsafe-nihayah-1",
@@ -409,7 +415,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-nihayah-2": {
     "id": "course-falsafe-nihayah-2",
@@ -448,7 +455,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-ishraq": {
     "id": "course-falsafe-ishraq",
@@ -519,7 +527,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "hybrid"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-asfar-1": {
     "id": "course-falsafe-asfar-1",
@@ -591,7 +600,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "hybrid"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-shifa": {
     "id": "course-falsafe-shifa",
@@ -630,7 +640,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-manzumeh": {
     "id": "course-falsafe-manzumeh",
@@ -669,7 +680,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-isharat": {
     "id": "course-falsafe-isharat",
@@ -708,7 +720,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-shawahed": {
     "id": "course-falsafe-shawahed",
@@ -747,7 +760,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-falsafe-gharb": {
     "id": "course-falsafe-gharb",
@@ -794,7 +808,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "video"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-kalam-tajrid": {
     "id": "course-kalam-tajrid",
@@ -841,7 +856,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-erfan-mabani": {
     "id": "course-erfan-mabani",
@@ -880,7 +896,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-erfan-tamhid": {
     "id": "course-erfan-tamhid",
@@ -919,7 +936,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-erfan-qaysari": {
     "id": "course-erfan-qaysari",
@@ -958,7 +976,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-erfan-fusus": {
     "id": "course-erfan-fusus",
@@ -1005,7 +1024,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "hybrid"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-erfan-manazil": {
     "id": "course-erfan-manazil",
@@ -1060,7 +1080,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-erfan-awsaf": {
     "id": "course-erfan-awsaf",
@@ -1099,7 +1120,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-tafsir-hamd": {
     "id": "course-tafsir-hamd",
@@ -1138,7 +1160,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-tafsir-baqarah": {
     "id": "course-tafsir-baqarah",
@@ -1177,7 +1200,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-osul-rasael-1": {
     "id": "course-osul-rasael-1",
@@ -1216,7 +1240,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-osul-kifayah-1": {
     "id": "course-osul-kifayah-1",
@@ -1255,7 +1280,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-osul-halaqat": {
     "id": "course-osul-halaqat",
@@ -1294,7 +1320,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-fiqh-makasib-1": {
     "id": "course-fiqh-makasib-1",
@@ -1333,7 +1360,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-fiqh-shurut": {
     "id": "course-fiqh-shurut",
@@ -1372,7 +1400,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-fiqh-khiyar": {
     "id": "course-fiqh-khiyar",
@@ -1411,7 +1440,8 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "media_type": "audio"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-online-sadra-ishraq": {
     "id": "course-online-sadra-ishraq",
@@ -1460,7 +1490,8 @@
         "isFreePreview": false,
         "media_type": "video"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-online-epistemology": {
     "id": "course-online-epistemology",
@@ -1502,7 +1533,8 @@
         "videoUrl": "https://www.youtube.com/watch?v=dpwVDaY_yT8",
         "media_type": "video"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-online-manazil-live": {
     "id": "course-online-manazil-live",
@@ -1544,7 +1576,8 @@
         "videoUrl": "https://www.youtube.com/watch?v=KoOiRI_gt-k",
         "media_type": "video"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-online-nihayat-al-dirayah": {
     "id": "course-online-nihayat-al-dirayah",
@@ -1588,7 +1621,8 @@
         "videoUrl": "https://www.youtube.com/watch?v=KoOiRI_gt-k",
         "media_type": "hybrid"
       }
-    ]
+    ],
+    "content_kind": "lecture_session"
   },
   "course-online-shifa-ilahiyyat": {
     "id": "course-online-shifa-ilahiyyat",
@@ -1631,6 +1665,130 @@
         "audioUrl": "/audio/sample_lecture.wav",
         "videoUrl": "https://www.youtube.com/watch?v=KoOiRI_gt-k",
         "media_type": "hybrid"
+      }
+    ],
+    "content_kind": "lecture_session"
+  },
+  "course-studio-test-1": {
+    "id": "course-studio-test-1",
+    "slug": "studio-test-logic-workshop",
+    "title_fa": "کارگاه جامع منطق کاربردی و تحلیل مغالطات (دوره آزمایشی — قابل حذف)",
+    "title_ar": "ورشة المنطق التطبيقي وتحليل المغالطات (دورة تجريبية)",
+    "title_en": "Applied Logic & Fallacy Analysis Workshop (Draft)",
+    "desc_fa": "این دوره به عنوان نمونه آزمایشی بخش «دوره‌های آموزشی ویدیویی» درج شده است و پس از افزودن دوره‌های رسمی استودیویی از پنل مدیریت قابل حذف است.",
+    "desc_ar": "دورة استوديو تجريبية قابلة للحذف من لوحة الإدارة.",
+    "desc_en": "Sample studio video course slot, ready to be removed or replaced from the Admin Panel.",
+    "instructor_fa": "حجت الاسلام دکتر زنجیرزن حسینی",
+    "instructor_ar": "حجة الإسلام الدكتور زنجير زن حسيني",
+    "instructor_en": "Hojjat al-Islam Dr. Zanjirzan Hosseini",
+    "episodes_count": 8,
+    "duration_fa": "۱۰ ساعت ویدیویی",
+    "duration_ar": "١٠ ساعات فيديو",
+    "duration_en": "10 Hours Video",
+    "level_fa": "مقدماتی تا کاربردی",
+    "level_ar": "أساسي وتطبيقي",
+    "level_en": "Foundational to Applied",
+    "price_fa": "رایگان",
+    "price_ar": "مجاني",
+    "price_en": "Free",
+    "sampleAudioUrl": "/audio/sample_lecture.wav",
+    "media_type": "video",
+    "course_type": "offline",
+    "content_kind": "studio_course",
+    "subject": "منطق و روش‌شناسی تفکر",
+    "chapters": [
+      {
+        "id": 1,
+        "title_fa": "جلسه اول: معرفی ساختار دوره و روش‌شناسی استدلال",
+        "duration": "35:00",
+        "isFreePreview": true,
+        "audioUrl": "/audio/sample_lecture.wav",
+        "videoUrl": "/videos/sample_lecture.mp4",
+        "media_type": "video"
+      }
+    ]
+  },
+  "course-studio-test-2": {
+    "id": "course-studio-test-2",
+    "slug": "studio-test-philosophy-of-mind",
+    "title_fa": "فلسفه ذهن و مسئله آگاهی در حکمت اسلامی (دوره آزمایشی — قابل حذف)",
+    "title_ar": "فلسفة الذهن ومسألة الوعي في الحكمة الإسلامية (دورة تجريبية)",
+    "title_en": "Philosophy of Mind in Islamic Wisdom (Draft)",
+    "desc_fa": "نمونه آزمایشی دوره ویدیویی استودیویی با فصل‌بندی منظم؛ آماده جایگزینی یا حذف مستقیم توسط مدیر سایت در پنل مدیریت.",
+    "desc_ar": "دورة استوديو تجريبية قابلة للحذف من لوحة الإدارة.",
+    "desc_en": "Sample studio video course slot for the Philosophy section, deletable by admin.",
+    "instructor_fa": "حجت الاسلام دکتر زنجیرزن حسینی",
+    "instructor_ar": "حجة الإسلام الدكتور زنجير زن حسيني",
+    "instructor_en": "Hojjat al-Islam Dr. Zanjirzan Hosseini",
+    "episodes_count": 12,
+    "duration_fa": "۱۵ ساعت ویدیویی",
+    "duration_ar": "١٥ ساعة فيديو",
+    "duration_en": "15 Hours Video",
+    "level_fa": "تخصصی ویدیویی",
+    "level_ar": "تخصصي مرئي",
+    "level_en": "Specialized Video",
+    "price_fa": "۴۸۰,۰۰۰ تومان",
+    "price_ar": "٤٨٠٬٠٠٠ تومان",
+    "price_en": "480,000 Toman",
+    "sampleAudioUrl": "/audio/sample_lecture.wav",
+    "media_type": "video",
+    "course_type": "offline",
+    "content_kind": "studio_course",
+    "subject": "فلسفه و حکمت متعالیه",
+    "chapters": [
+      {
+        "id": 1,
+        "title_fa": "جلسه اول: طرح مسئله کوالیا و نفس ناطقه",
+        "duration": "42:00",
+        "isFreePreview": true,
+        "audioUrl": "/audio/sample_lecture.wav",
+        "videoUrl": "/videos/sample_lecture.mp4",
+        "media_type": "video"
+      }
+    ]
+  },
+  "course-studio-test-3": {
+    "id": "course-studio-test-3",
+    "slug": "studio-test-online-epistemology",
+    "title_fa": "کارگاه برخط مبانی معرفت‌شناسی برهانی (دوره آزمایشی — قابل حذف)",
+    "title_ar": "ورشة أونلاين لمبادئ المعرفة البرهانية (دورة تجريبية)",
+    "title_en": "Live Demonstrative Epistemology Workshop (Draft)",
+    "desc_fa": "نمونه آزمایشی دوره آنلاین ویدیویی جهت نمایش چیدمان بخش دوره‌های برخط؛ قابل حذف و ویرایش از پنل مدیریت.",
+    "desc_ar": "دورة أونلاين تجريبية قابلة للحذف من لوحة الإدارة.",
+    "desc_en": "Sample online studio workshop, ready to be removed or edited in Admin Panel.",
+    "instructor_fa": "حجت الاسلام دکتر زنجیرزن حسینی",
+    "instructor_ar": "حجة الإسلام الدكتور زنجير زن حسيني",
+    "instructor_en": "Hojjat al-Islam Dr. Zanjirzan Hosseini",
+    "episodes_count": 6,
+    "duration_fa": "۹ ساعت آنلاین",
+    "duration_ar": "٩ ساعات مباشرة",
+    "duration_en": "9 Hours Live",
+    "level_fa": "کارگاه تعاملی",
+    "level_ar": "ورشة تفاعلية",
+    "level_en": "Interactive Workshop",
+    "price_fa": "رایگان",
+    "price_ar": "مجاني",
+    "price_en": "Free",
+    "sampleAudioUrl": "/audio/sample_lecture.wav",
+    "media_type": "video",
+    "course_type": "online",
+    "content_kind": "studio_course",
+    "subject": "فلسفه و حکمت متعالیه",
+    "platform": "online",
+    "capacity": 40,
+    "enrolledCount": 12,
+    "schedule": "پنج‌شنبه‌ها ساعت ۱۹:۰۰",
+    "skyroomUrl": "https://www.skyroom.online/ch/zanjirzan/studio-workshop",
+    "status": "registration_open",
+    "chapters": [
+      {
+        "id": 1,
+        "title_fa": "جلسه اول: معرفی کارگاه و پرسش و پاسخ زنده",
+        "duration": "50:00",
+        "isFreePreview": true,
+        "audioUrl": "/audio/sample_lecture.wav",
+        "videoUrl": "/videos/sample_lecture.mp4",
+        "media_type": "video"
       }
     ]
   }

@@ -148,7 +148,7 @@ export const NavbarCoursesMegaMenu: React.FC<NavbarCoursesMegaMenuProps> = ({
           <div className="flex flex-col lg:flex-row gap-5 items-stretch">
             {/* Right (RTL): 8 Disciplines Grid */}
             <div className="flex-1 min-w-0 space-y-3">
-              <div className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43] flex items-center gap-2 mb-1">
+              <div className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] flex items-center gap-2 mb-1">
                 <Compass className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
                 <span>{dict.nav_disciplines_title}</span>
               </div>
@@ -159,7 +159,7 @@ export const NavbarCoursesMegaMenu: React.FC<NavbarCoursesMegaMenuProps> = ({
                   return (
                     <Link
                       key={cat.id}
-                      href={toUrl(`/courses?subject=${encodeURIComponent(cat.name)}`)}
+                      href={toUrl(`/lectures?subject=${encodeURIComponent(cat.name)}`)}
                       onClick={onClose}
                       className="group p-2.5 rounded-[14px] bg-black/[0.03] dark:bg-white/[0.04] hover:bg-[#8A532B]/10 dark:hover:bg-[#C58B43]/15 border border-transparent hover:border-[#8A532B]/30 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ease-out hover:-translate-y-0.5 hover:shadow-xs flex items-center justify-between gap-2 min-w-0"
                     >
@@ -168,16 +168,16 @@ export const NavbarCoursesMegaMenu: React.FC<NavbarCoursesMegaMenuProps> = ({
                           {getCategoryIcon(cat.slug)}
                         </div>
                         <div className="min-w-0">
-                          <h4 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors truncate">
+                          <h4 className="text-[13px] font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors truncate">
                             {locCat?.name || cat.name}
                           </h4>
-                          <p className="text-[11px] text-zinc-500 dark:text-zinc-400 truncate max-w-[140px]">
+                          <p className="text-xs text-zinc-500 dark:text-zinc-400 truncate max-w-[140px]">
                             {locCat?.description || cat.description}
                           </p>
                         </div>
                       </div>
-                      <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-400 bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-full font-num shrink-0 whitespace-nowrap">
-                        {toLocale(count)} {dict.courses_count_suffix}
+                      <span className="text-xs font-bold text-zinc-600 dark:text-zinc-400 bg-black/5 dark:bg-white/5 px-2 py-0.5 rounded-full font-num shrink-0 whitespace-nowrap">
+                        {toLocale(count)} {dict.ui_courses || dict.courses_count_suffix}
                       </span>
                     </Link>
                   );

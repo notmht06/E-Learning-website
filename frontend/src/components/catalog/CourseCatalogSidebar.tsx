@@ -10,6 +10,7 @@ import {
   Gift,
 } from 'lucide-react';
 import { CourseCategory, AudioCourse, toLocaleDigits } from '@/lib/data';
+import { matchesDiscipline } from '@/lib/utils';
 import { useLanguage } from '@/context/LanguageContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
 
@@ -57,16 +58,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
 
   // Compute category counts
   const getCategoryCount = (catName: string) => {
-    return courses.filter((c) => {
-      return (
-        c.subject === catName ||
-        categories.some(
-          (cat) =>
-            cat.name === c.subject &&
-            (cat.name === catName || cat.name_en === catName || cat.name_ar === catName || cat.slug === catName)
-        )
-      );
-    }).length;
+    return courses.filter((c) => matchesDiscipline(c.subject, catName, categories)).length;
   };
 
   return (

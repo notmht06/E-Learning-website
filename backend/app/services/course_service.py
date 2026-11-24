@@ -38,10 +38,13 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
                 "media_type": "video" if is_vid else "hybrid",
             })
 
-    if not syllabus and hasattr(c, "id"):
+    mem_match = None
+    if hasattr(c, "id"):
         for mem_c in course_service.courses:
             if mem_c.get("id") == c.id or course_service.COURSE_ID_ALIASES.get(c.id) == mem_c.get("id"):
-                syllabus = mem_c.get("syllabus", [])
+                mem_match = mem_c
+                if not syllabus:
+                    syllabus = mem_c.get("syllabus", [])
                 break
 
     return {
@@ -55,16 +58,16 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
         "rating": 5.0,
         "students_count": c.enrolled_count or 0,
         "original_price": "۰",
-        "price": "رایگان",
+        "price": (mem_match.get("price") if mem_match else None) or "رایگان",
         "discount_percent": 0,
-        "badge": "دوره رسمی",
+        "badge": (mem_match.get("badge") if mem_match else None) or "دوره رسمی",
         "thumbnail": c.cover_image or "/images/ostad_zanjirzan.jpg",
-        "media_type": "hybrid",
+        "media_type": (mem_match.get("media_type") if mem_match else None) or "hybrid",
         "description": c.desc_fa or "",
-        "tags": ["حکمت", "فلسفه اسلامی"],
+        "tags": (mem_match.get("tags") if mem_match else None) or ["حکمت", "فلسفه اسلامی"],
         "syllabus": syllabus,
-        "course_type": c.course_type or "offline",
-        "content_kind": getattr(c, "content_kind", None) or "lecture_session",
+        "course_type": (mem_match.get("course_type") if mem_match else None) or c.course_type or "offline",
+        "content_kind": getattr(c, "content_kind", None) or (mem_match.get("content_kind") if mem_match else None) or "lecture_session",
         "skyroom_url": c.skyroom_url,
         "schedule": c.schedule,
         "capacity": c.capacity or 30,

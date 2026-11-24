@@ -173,15 +173,35 @@ export function CourseCard({
             <div className="absolute inset-1.5 rounded-lg border border-white/10 pointer-events-none" />
             <div className="absolute inset-2 rounded-md border border-dashed border-white/5 pointer-events-none" />
 
-            {/* Center Icon & Calligraphic Title */}
-            <div className="relative z-1 text-center px-4 space-y-2 flex flex-col items-center">
-              <div className="w-8 h-8 rounded-full bg-white/10 backdrop-blur-md border border-white/20 flex items-center justify-center text-white shadow-xs">
-                <discipline.icon className="w-4 h-4 text-[#E6CA85]" />
+            {/* Bespoke Octagonal Manuscript Crest & Calligraphic Title */}
+            <div className="relative z-1 text-center px-4 space-y-2.5 flex flex-col items-center">
+              <div className="w-9 h-9 flex items-center justify-center text-[#E6CA85]">
+                <svg
+                  viewBox="0 0 36 36"
+                  fill="none"
+                  xmlns="http://www.w3.org/2000/svg"
+                  className="w-8 h-8"
+                  aria-hidden="true"
+                >
+                  <polygon
+                    points="18,2 29.3,6.7 34,18 29.3,29.3 18,34 6.7,29.3 2,18 6.7,6.7"
+                    stroke="currentColor"
+                    strokeWidth="1.25"
+                    strokeOpacity="0.85"
+                  />
+                  <polygon
+                    points="18,6 26.5,9.5 30,18 26.5,26.5 18,30 9.5,26.5 6,18 9.5,9.5"
+                    stroke="currentColor"
+                    strokeWidth="0.8"
+                    strokeOpacity="0.45"
+                  />
+                  <circle cx="18" cy="18" r="2.2" fill="currentColor" fillOpacity="0.9" />
+                </svg>
               </div>
-              <span className="block text-xs sm:text-[13px] font-bold text-white/95 line-clamp-2 leading-relaxed font-sans">
+              <span className="block text-sm font-bold text-white/95 line-clamp-2 leading-relaxed font-sans">
                 {title}
               </span>
-              <div className="flex items-center justify-center gap-1.5 text-[11px] text-amber-200/70 font-mono">
+              <div className="flex items-center justify-center gap-1.5 text-xs text-amber-200/80 font-sans">
                 <span>•</span>
                 <span>{discipline.label}</span>
                 <span>•</span>
@@ -191,21 +211,21 @@ export function CourseCard({
         )}
 
         {/* Top-Start: Course Status Capsule (Online / Offline) & Format */}
-        <div className="absolute top-2.5 start-2.5 z-10 flex flex-wrap items-center gap-1 max-w-[calc(100%-48px)]">
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/65 backdrop-blur-md text-stone-100 border border-white/15 shadow-xs">
-            <Radio className={`w-2.5 h-2.5 ${isOnline ? 'text-amber-400' : 'text-stone-300'}`} />
+        <div className="absolute top-2.5 start-2.5 z-10 flex flex-wrap items-center gap-1.5 max-w-[calc(100%-48px)]">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-black/65 backdrop-blur-md text-stone-100 border border-white/15 shadow-xs">
+            <Radio className={`w-3 h-3 ${isOnline ? 'text-amber-400' : 'text-stone-300'}`} />
             <span>{isOnline ? 'درس آنلاین' : 'درس آفلاین'}</span>
           </span>
-          <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md text-[11px] font-bold bg-black/65 backdrop-blur-md text-amber-200 border border-white/15 shadow-xs">
+          <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-md text-xs font-bold bg-black/65 backdrop-blur-md text-amber-200 border border-white/15 shadow-xs">
             {course.media_type === 'video' ? (
               <>
-                <Video className="w-2.5 h-2.5 text-amber-400" />
+                <Video className="w-3 h-3 text-amber-400" />
                 <span>ویدیویی</span>
               </>
             ) : (
               <>
-                <Headphones className="w-2.5 h-2.5 text-amber-400" />
-                <span>صوت و پرسش‌وپاسخ</span>
+                <Headphones className="w-3 h-3 text-amber-400" />
+                <span>صوتی همراه با پرسش و پاسخ</span>
               </>
             )}
           </span>
@@ -244,55 +264,41 @@ export function CourseCard({
       </div>
 
         {/* Body Content Stack */}
-      <div className="flex flex-col flex-1 p-3.5 pt-3 justify-between space-y-3">
+      <div className="flex flex-col flex-1 p-4 pt-3.5 justify-between space-y-3">
         {/* Course Title */}
-        <div className="min-h-[44px] flex items-start overflow-hidden">
+        <div className="min-h-[48px] flex items-start overflow-hidden">
           <Link href={localizeHref(`/courses/${course.id}`)} className="group/title block w-full">
-            <h3 className="line-clamp-2 text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 leading-snug group-hover/title:text-[#8A532B] dark:group-hover/title:text-[#C58B43] transition-colors">
+            <h3 className="line-clamp-2 text-[15px] sm:text-base font-bold text-zinc-900 dark:text-zinc-100 leading-snug group-hover/title:text-[#8A532B] dark:group-hover/title:text-[#C58B43] transition-colors">
               {title}
             </h3>
           </Link>
       </div>
 
         {/* Scholar Instructor Row (without Star Rating) */}
-        <div className="flex items-center gap-2 pt-2 border-t border-zinc-100 dark:border-zinc-800/60 min-w-0">
+        <div className="flex items-center gap-2 pt-2.5 border-t border-zinc-100 dark:border-zinc-800/60 min-w-0">
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
             src="/images/ostad_zanjirzan.jpg"
             alt={dict.scholar_full_title}
-            className="h-5 w-5 rounded-full object-cover ring-1 ring-[#8A532B]/30 shrink-0"
+            className="h-6 w-6 rounded-full object-cover ring-1 ring-[#8A532B]/30 shrink-0"
           />
-          <span className="text-xs font-medium text-zinc-700 dark:text-zinc-300 truncate">
+          <span className="text-[13px] font-medium text-zinc-700 dark:text-zinc-300 truncate">
             {dict.scholar_full_title}
           </span>
         </div>
       </div>
 
       {/* Card Footer: Pricing & Entrance Button */}
-      <div className="border-t border-zinc-100 p-3.5 py-2.5 dark:border-zinc-800/80 flex items-center justify-between gap-2 shrink-0">
+      <div className="border-t border-zinc-100 p-4 py-3 dark:border-zinc-800/80 flex items-center justify-between gap-2 shrink-0">
         <div className="min-w-0">
           {isFree ? (
-            <div>
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500 line-through block font-mono leading-tight tabular-nums">
-                {currentLang === 'en'
-                  ? '$45.00'
-                  : currentLang === 'ar'
-                  ? '٤٥٠,٠٠٠ تومان'
-                  : `${toLocale('۴۵۰,۰۰۰')} تومان`}
-              </span>
-              <span className="text-sm font-bold text-[#8A532B] dark:text-[#C58B43] block">
-                {dict.ui_free_endowment}
-              </span>
-            </div>
+            <span className="text-sm font-bold text-[#8A532B] dark:text-[#C58B43] block">
+              {dict.ui_free_endowment}
+            </span>
           ) : (
-            <div>
-              <span className="text-[11px] text-zinc-400 dark:text-zinc-500 line-through block font-mono leading-tight tabular-nums">
-                {currentLang === 'en' ? '$65.00' : `${toLocale('۶۵۰,۰۰۰')}`}
-              </span>
-              <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100 font-num block tabular-nums">
-                {price}
-              </span>
-            </div>
+            <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100 font-num block tabular-nums">
+              {price}
+            </span>
           )}
         </div>
 
@@ -301,7 +307,7 @@ export function CourseCard({
             asChild
             variant="outline"
             size="sm"
-            className="text-xs font-bold hover:bg-[#8A532B] hover:text-white dark:hover:bg-[#C58B43] dark:hover:text-[#0C0D0E] transition-[color,background-color,border-color,opacity,transform,box-shadow] group/btn"
+            className="text-[13px] sm:text-sm font-bold hover:bg-[#8A532B] hover:text-white dark:hover:bg-[#C58B43] dark:hover:text-[#0C0D0E] transition-[color,background-color,border-color,opacity,transform,box-shadow] group/btn"
           >
             <Link href={localizeHref(`/courses/${course.id}`)}>
               <span>{enterButtonText}</span>

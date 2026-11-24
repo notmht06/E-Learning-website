@@ -143,7 +143,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
         {/* Center Desktop Navigation Links (Previous titles + Swiss capsule design) */}
         <nav
           aria-label="Desktop Navigation Links"
-          className="hidden xl:flex items-center gap-1 xl:gap-1.5 2xl:gap-2 text-xs font-medium text-zinc-700 dark:text-zinc-300 flex-nowrap shrink-0 whitespace-nowrap"
+          className="hidden xl:flex items-center gap-1 xl:gap-1.5 2xl:gap-2 text-[13px] font-medium text-zinc-700 dark:text-zinc-300 flex-nowrap shrink-0 whitespace-nowrap"
         >
           {/* 1. Home */}
           <Link
@@ -153,9 +153,9 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
             {dict.nav_home}
           </Link>
 
-          {/* 2. Lectures & Seminars (Nafahat Inspired) */}
+          {/* 2. Lectures & Seminars (Dedicated Endpoint /lectures) */}
           <Link
-            href={localizeHref('/courses?kind=lecture_session')}
+            href={localizeHref('/lectures')}
             className="inline-flex items-center justify-center h-8 px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#8A532B] dark:hover:text-[#C58B43] transition-colors whitespace-nowrap shrink-0"
           >
             {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}

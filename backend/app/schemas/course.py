@@ -53,6 +53,7 @@ class CourseDetailSchema(BaseModel):
     syllabus: List[ChapterSchema] = Field(default_factory=list)
     media_type: Optional[str] = Field("video", example="video")
     course_type: Optional[str] = Field("offline", example="online")
+    content_kind: Optional[str] = Field("lecture_session", example="lecture_session")
     platform: Optional[str] = Field(None, example="skyroom")
     capacity: Optional[int] = Field(None, example=30)
     enrolled_count: Optional[int] = Field(None, example=22)
