@@ -55,13 +55,13 @@ export function TopAnnouncementBanner() {
   return (
     <aside
       aria-label="Top Announcement"
-      className="relative z-50 bg-[#16120F] dark:bg-[#0A0B0C] border-b border-[#8A532B]/35 text-[#FAF8F5] py-2 px-3 sm:px-6 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
+      className="relative z-50 bg-[#16120F] dark:bg-[#0A0B0C] border-b border-[#1B3B6F]/35 text-[#FFFFFF] py-2 px-3 sm:px-6 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
     >
       <div className="max-w-6xl mx-auto flex items-center justify-between gap-3 text-xs">
         {/* Left Side: Announcement Text (Badge rendered only if provided) */}
         <div className="flex items-center gap-2.5 min-w-0 flex-1">
           {content.badge ? (
-            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#8A532B]/25 text-[#E6CA85] border border-[#8A532B]/40 text-[11px] font-bold shrink-0">
+            <span className="hidden sm:inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full bg-[#1B3B6F]/25 text-[#D4A15E] border border-[#1B3B6F]/40 text-[11px] font-bold shrink-0">
               <span>{content.badge}</span>
             </span>
           ) : null}
@@ -76,7 +76,7 @@ export function TopAnnouncementBanner() {
           {content.action ? (
             <Link
               href={localizeHref('/courses/course-falsafe-asfar-1')}
-              className="inline-flex items-center gap-1.5 font-bold text-[#E6CA85] hover:text-white transition-all duration-200 text-[11px] sm:text-xs active:scale-95 group px-2 py-0.5 rounded-lg hover:bg-white/5"
+              className="inline-flex items-center gap-1.5 font-bold text-[#D4A15E] hover:text-white transition-all duration-200 text-[11px] sm:text-xs active:scale-95 group px-2 py-0.5 rounded-lg hover:bg-white/5"
             >
               <span>{content.action}</span>
               <ArrowLeft className={`w-3.5 h-3.5 transition-transform group-hover:-translate-x-0.5 ${isRtl ? 'rotate-0' : 'rotate-180'}`} />

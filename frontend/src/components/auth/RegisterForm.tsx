@@ -78,7 +78,7 @@ export function RegisterForm({
         <button
           type="submit"
           disabled={isSubmitting}
-          className="w-full py-3 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+          className="w-full py-3 px-4 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
         >
           {isSubmitting ? (
             <>

@@ -190,7 +190,7 @@ export function OtpVerificationForm({
       <div className="flex items-start justify-between gap-3">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="w-8 h-8 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/20 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center shrink-0">
+            <span className="w-8 h-8 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/20 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center shrink-0">
               <KeyRound className="w-4 h-4" />
             </span>
             <h2 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-50">
@@ -209,7 +209,7 @@ export function OtpVerificationForm({
         <button
           type="button"
           onClick={onBack}
-          className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline flex items-center gap-1 shrink-0 pt-1 cursor-pointer"
+          className="text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:underline flex items-center gap-1 shrink-0 pt-1 cursor-pointer"
         >
           <span>{dict.auth_otp_change_phone}</span>
           <ArrowRight className="w-3.5 h-3.5 rotate-180" />
@@ -249,7 +249,7 @@ export function OtpVerificationForm({
               onKeyDown={(e) => handleKeyDown(index, e)}
               disabled={isSubmitting}
               autoComplete={index === 0 ? 'one-time-code' : 'off'}
-              className="w-11 h-13 sm:w-12 sm:h-14 text-center font-num text-lg sm:text-xl font-bold bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-300 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-[#8A532B] dark:focus:ring-[#C58B43] focus:border-transparent transition selection:bg-[#8A532B]/20"
+              className="w-11 h-13 sm:w-12 sm:h-14 text-center font-num text-lg sm:text-xl font-bold bg-[#FFFFFF] dark:bg-[#18191D] border border-zinc-300 dark:border-zinc-700 rounded-xl text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:ring-2 focus:ring-[#1B3B6F] dark:focus:ring-[#6B94E8] focus:border-transparent transition selection:bg-[#1B3B6F]/20"
             />
           ))}
         </div>
@@ -257,16 +257,16 @@ export function OtpVerificationForm({
 
       {/* Mock Dev Code Quick-Fill Hint */}
       {mockCode && (
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#8A532B]/5 dark:bg-[#C58B43]/10 border border-[#8A532B]/20 dark:border-[#C58B43]/25 text-xs text-zinc-700 dark:text-zinc-300">
+        <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#1B3B6F]/5 dark:bg-[#6B94E8]/10 border border-[#1B3B6F]/20 dark:border-[#6B94E8]/25 text-xs text-zinc-700 dark:text-zinc-300">
           <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+            <CheckCircle2 className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
             <span>{dict.auth_otp_mock_server_label}</span>
             <span className="font-num font-bold text-zinc-900 dark:text-zinc-50">{toLocale(mockCode)}</span>
           </div>
           <button
             type="button"
             onClick={fillMockCode}
-            className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline cursor-pointer"
+            className="text-[11px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:underline cursor-pointer"
           >
             {dict.auth_otp_fill_mock_btn}
           </button>
@@ -278,7 +278,7 @@ export function OtpVerificationForm({
         {countdown > 0 ? (
           <div className="flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
             <span>{dict.auth_otp_resend_prefix}</span>
-            <span className="font-num font-bold text-[#8A532B] dark:text-[#C58B43] dir-ltr inline-block">
+            <span className="font-num font-bold text-[#1B3B6F] dark:text-[#6B94E8] dir-ltr inline-block">
               {formatTimer(countdown)}
             </span>
           </div>
@@ -287,7 +287,7 @@ export function OtpVerificationForm({
             type="button"
             onClick={handleResendClick}
             disabled={isResending || isSubmitting}
-            className="text-[#8A532B] dark:text-[#C58B43] hover:underline font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="text-[#1B3B6F] dark:text-[#6B94E8] hover:underline font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
           >
             {isResending ? (
               <>
@@ -312,7 +312,7 @@ export function OtpVerificationForm({
       <button
         type="submit"
         disabled={!isComplete || isSubmitting}
-        className="w-full py-3 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
+        className="w-full py-3 px-4 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-50 disabled:cursor-not-allowed"
       >
         {isSubmitting ? (
           <>

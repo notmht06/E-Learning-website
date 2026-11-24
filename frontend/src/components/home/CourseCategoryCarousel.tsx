@@ -66,8 +66,8 @@ export function CourseCategoryCarousel() {
       <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6">
         <div>
           <div className="flex items-center gap-2 mb-1.5">
-            <span className="w-1.5 h-1.5 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
-            <span className="text-[13px] font-bold text-[#8A532B] dark:text-[#C58B43]">
+            <span className="w-1.5 h-1.5 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8]" />
+            <span className="text-[13px] font-bold text-[#1B3B6F] dark:text-[#6B94E8]">
               {dict.hero_stat_2_num || '۸ رشته تخصصی'}
             </span>
           </div>
@@ -83,7 +83,7 @@ export function CourseCategoryCarousel() {
         <div className="flex items-center gap-3 shrink-0">
           <Link
             href={localizeHref('/lectures')}
-            className="text-[13px] sm:text-sm font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline flex items-center gap-1 group/all py-1.5 px-3 rounded-lg hover:bg-[#8A532B]/10 transition-colors"
+            className="text-[13px] sm:text-sm font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:underline flex items-center gap-1 group/all py-1.5 px-3 rounded-lg hover:bg-[#1B3B6F]/10 transition-colors"
           >
             <span>{dict.lectures_view_all || dict.courses_view_all}</span>
             <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 rtl:group-hover/all:-translate-x-1 ltr:group-hover/all:translate-x-1 transition-transform" />
@@ -94,7 +94,7 @@ export function CourseCategoryCarousel() {
               type="button"
               onClick={() => handleScroll('prev')}
               aria-label="Previous Category"
-              className="w-8 h-8 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B]/50 hover:text-[#8A532B] dark:hover:text-[#C58B43] flex items-center justify-center transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 active:scale-90 cursor-pointer shadow-xs"
+              className="w-8 h-8 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F]/50 hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] flex items-center justify-center transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 active:scale-90 cursor-pointer shadow-xs"
             >
               <ChevronRight className="w-4 h-4 rtl:block ltr:hidden" />
               <ChevronLeft className="w-4 h-4 rtl:hidden ltr:block" />
@@ -103,7 +103,7 @@ export function CourseCategoryCarousel() {
               type="button"
               onClick={() => handleScroll('next')}
               aria-label="Next Category"
-              className="w-8 h-8 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B]/50 hover:text-[#8A532B] dark:hover:text-[#C58B43] flex items-center justify-center transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 active:scale-90 cursor-pointer shadow-xs"
+              className="w-8 h-8 rounded-lg border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F]/50 hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] flex items-center justify-center transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 active:scale-90 cursor-pointer shadow-xs"
             >
               <ChevronLeft className="w-4 h-4 rtl:block ltr:hidden" />
               <ChevronRight className="w-4 h-4 rtl:hidden ltr:block" />
@@ -129,36 +129,21 @@ export function CourseCategoryCarousel() {
             <Link
               key={cat.id}
               href={localizeHref(`/lectures?subject=${encodeURIComponent(cat.name)}`)}
-              className="snap-start shrink-0 w-[250px] sm:w-[270px] rounded-2xl border border-zinc-200/90 dark:border-zinc-800/80 bg-white dark:bg-[#141518] p-4 sm:p-5 flex flex-col justify-between hover:border-[#8A532B]/60 dark:hover:border-[#C58B43]/60 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/40 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group cursor-pointer"
+              className="snap-start shrink-0 w-[235px] sm:w-[250px] rounded-2xl border border-[#E5E7EB] dark:border-zinc-800/80 bg-white dark:bg-[#141518] p-5 flex flex-col gap-3.5 hover:border-[#1B3B6F]/50 dark:hover:border-[#6B94E8]/50 hover:-translate-y-1 hover:shadow-lg hover:shadow-[#1B3B6F]/5 dark:hover:shadow-black/40 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group cursor-pointer"
             >
-              {/* Card Header: Icon & Course Count Pill */}
-              <div className="flex items-center justify-between gap-2 mb-3">
-                <div className="w-11 h-11 rounded-xl bg-[#8A532B]/10 dark:bg-[#C58B43]/10 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center border border-[#8A532B]/20 dark:border-[#C58B43]/20 group-hover:bg-[#8A532B] group-hover:text-white dark:group-hover:bg-[#C58B43] dark:group-hover:text-[#0C0D0E] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300">
-                  <IconComponent className="w-5 h-5 transition-transform duration-300 group-hover:rotate-6" />
-                </div>
-
-                <span className="px-2.5 py-1 rounded-full text-xs font-bold font-num bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200/60 dark:border-zinc-700/60 group-hover:border-[#8A532B]/30 transition-colors">
-                  {toLocale(count > 0 ? count : 4)}{' '}
-                  {dict.ui_courses}
-                </span>
+              {/* Minimal Icon Badge */}
+              <div className="w-10 h-10 rounded-xl bg-[#EEF2F9] dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center group-hover:bg-[#1B3B6F] group-hover:text-white dark:group-hover:bg-[#6B94E8] dark:group-hover:text-[#0C0D0E] transition-colors duration-300">
+                <IconComponent className="w-5 h-5" />
               </div>
 
-              {/* Card Body: Title & Excerpt */}
-              <div className="space-y-2 flex-1">
-                <h3 className="font-bold text-base text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors leading-snug">
+              {/* Card Body: Title & Concise Excerpt */}
+              <div className="space-y-1.5">
+                <h3 className="font-bold text-base text-[#111827] dark:text-zinc-100 group-hover:text-[#1B3B6F] dark:group-hover:text-[#6B94E8] transition-colors leading-snug">
                   {name}
                 </h3>
-                <p className="text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+                <p className="text-[13px] text-[#4B5563] dark:text-zinc-400 line-clamp-2 leading-relaxed">
                   {description}
                 </p>
-              </div>
-
-              {/* Card Footer: Micro-Link Arrow */}
-              <div className="pt-3 mt-3 border-t border-zinc-100 dark:border-zinc-800/60 flex items-center justify-between text-xs sm:text-[13px] font-bold text-zinc-600 dark:text-zinc-400 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors">
-                <span>
-                  {dict.ui_explore_branch}
-                </span>
-                <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 rtl:group-hover:-translate-x-1 ltr:group-hover:translate-x-1 transition-transform" />
               </div>
             </Link>
           );

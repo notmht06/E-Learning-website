@@ -52,7 +52,7 @@ export function BookDetailClient({ bookId }: { bookId: string }) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col selection:bg-[#8A532B]/20 selection:text-[#8A532B] pb-8 bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors">
+    <div className="min-h-screen flex flex-col selection:bg-[#1B3B6F]/20 selection:text-[#1B3B6F] pb-8 bg-[#FFFFFF] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors">
       <Navbar
         cartCount={cartItems.length}
         onOpenCart={openCart}
@@ -60,9 +60,9 @@ export function BookDetailClient({ bookId }: { bookId: string }) {
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1 w-full text-start">
         <div className="flex items-center gap-2 text-xs sm:text-sm font-bold text-zinc-400">
-          <Link href={localizeHref('/')} className="hover:text-[#8A532B]">{dict.nav_home}</Link>
+          <Link href={localizeHref('/')} className="hover:text-[#1B3B6F]">{dict.nav_home}</Link>
           <span>/</span>
-          <Link href={localizeHref('/books')} className="hover:text-[#8A532B]">{dict.nav_books}</Link>
+          <Link href={localizeHref('/books')} className="hover:text-[#1B3B6F]">{dict.nav_books}</Link>
           <span>/</span>
           <span className="text-zinc-900 dark:text-zinc-100 line-clamp-1">{title}</span>
         </div>
@@ -70,8 +70,8 @@ export function BookDetailClient({ bookId }: { bookId: string }) {
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start">
           {/* Book Stage Column */}
           <div className="lg:col-span-5 bg-white dark:bg-[#141518] rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 flex flex-col items-center justify-center min-h-[380px] shadow-xs">
-            <div className="w-56 h-80 rounded-xl bg-[#8A532B]/10 border border-[#8A532B]/30 flex flex-col justify-between p-6 shadow-lg text-center relative overflow-hidden">
-              <span className="text-[11px] font-mono text-[#8A532B] dark:text-[#C58B43] block">
+            <div className="w-56 h-80 rounded-xl bg-[#1B3B6F]/10 border border-[#1B3B6F]/30 flex flex-col justify-between p-6 shadow-lg text-center relative overflow-hidden">
+              <span className="text-[11px] font-mono text-[#1B3B6F] dark:text-[#6B94E8] block">
                 [ {book.isbn || '978-600-00-0000-0'} ]
               </span>
               <div className="space-y-2">
@@ -82,7 +82,7 @@ export function BookDetailClient({ bookId }: { bookId: string }) {
                   {book.author_fa || 'حجت الاسلام دکتر زنجیرزن حسینی'}
                 </p>
               </div>
-              <span className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43]">
+              <span className="text-[11px] font-bold text-[#1B3B6F] dark:text-[#6B94E8]">
                 {(book.pages_count || book.pageCount) ? `${book.pages_count || book.pageCount} صفحه` : 'نسخه چاپی نفیس'}
               </span>
             </div>
@@ -92,7 +92,7 @@ export function BookDetailClient({ bookId }: { bookId: string }) {
           <div className="lg:col-span-7 bg-white dark:bg-[#141518] rounded-2xl border border-zinc-200 dark:border-zinc-800 p-6 sm:p-8 space-y-6 shadow-xs">
             <div className="space-y-2">
               <div className="flex flex-wrap items-center gap-2">
-                <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20">
+                <span className="px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20">
                   {badge || 'اثر برگزیده'}
                 </span>
                 <span className="px-2.5 py-1 rounded-md text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400">
@@ -127,7 +127,7 @@ export function BookDetailClient({ bookId }: { bookId: string }) {
               </div>
               <div className="p-3 rounded-xl bg-zinc-50 dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-center">
                 <span className="text-[11px] text-zinc-400 block mb-1">قیمت نسخه چاپی</span>
-                <span className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43]">{price}</span>
+                <span className="text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8]">{price}</span>
               </div>
             </div>
 
@@ -136,7 +136,7 @@ export function BookDetailClient({ bookId }: { bookId: string }) {
               <button
                 type="button"
                 onClick={() => setIsReaderOpen(true)}
-                className="px-5 py-2 rounded-lg bg-[#8A532B] hover:bg-[#724424] text-white font-bold text-xs sm:text-sm shadow-xs transition flex items-center gap-2 cursor-pointer"
+                className="px-5 py-2 rounded-lg bg-[#1B3B6F] hover:bg-[#142D57] text-white font-bold text-xs sm:text-sm shadow-xs transition flex items-center gap-2 cursor-pointer"
               >
                 <BookOpen className="w-4 h-4" />
                 <span>{dict.book_3d_turn}</span>

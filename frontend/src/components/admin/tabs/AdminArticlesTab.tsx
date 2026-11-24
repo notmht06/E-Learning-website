@@ -173,7 +173,7 @@ export function AdminArticlesTab() {
               placeholder="جستجو در مقالات پژوهشی..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
+              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] transition-colors"
             />
           </div>
 
@@ -194,7 +194,7 @@ export function AdminArticlesTab() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>افزودن مقاله پژوهشی جدید</span>
@@ -252,7 +252,7 @@ export function AdminArticlesTab() {
                           href={art.pdf_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[#8A532B] hover:underline font-bold"
+                          className="inline-flex items-center gap-1.5 text-[#1B3B6F] hover:underline font-bold"
                         >
                           <FileText className="w-3.5 h-3.5" />
                           <span>دریافت PDF</span>
@@ -266,7 +266,7 @@ export function AdminArticlesTab() {
                         <button
                           type="button"
                           onClick={() => handleOpenEdit(art)}
-                          className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-[#8A532B] hover:text-[#8A532B] transition active:scale-95 cursor-pointer"
+                          className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-[#1B3B6F] hover:text-[#1B3B6F] transition active:scale-95 cursor-pointer"
                           title="ویرایش مقاله"
                         >
                           <Edit3 className="w-3.5 h-3.5" />
@@ -316,7 +316,7 @@ export function AdminArticlesTab() {
                   placeholder="مثال: رساله در برهان امکان و وجوب"
                   value={titleFa}
                   onChange={(e) => setTitleFa(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold outline-none focus:border-[#1B3B6F] transition-colors"
                   required
                 />
               </div>
@@ -346,7 +346,7 @@ export function AdminArticlesTab() {
                     type="text"
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
                   />
                 </div>
               </div>
@@ -360,7 +360,7 @@ export function AdminArticlesTab() {
                   value={abstractFa}
                   onChange={(e) => setAbstractFa(e.target.value)}
                   placeholder="تبیین مقدماتی مسأله و برهان اصلی..."
-                  className="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] resize-none leading-relaxed transition-colors"
+                  className="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] resize-none leading-relaxed transition-colors"
                 />
               </div>
 
@@ -369,7 +369,7 @@ export function AdminArticlesTab() {
                   <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
                     متن تفصیلی و نگارش مقاله (ویرایشگر پیشرفته CMS)
                   </label>
-                  <span className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43] bg-amber-50 dark:bg-zinc-800 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-zinc-700 font-num">
+                  <span className="text-[11px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] bg-amber-50 dark:bg-zinc-800 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-zinc-700 font-num">
                     مدت مطالعه برآوردی: {readTimeFa}
                   </span>
                 </div>
@@ -384,7 +384,7 @@ export function AdminArticlesTab() {
               <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-[#8A532B]" />
+                    <FileText className="w-4 h-4 text-[#1B3B6F]" />
                     <span>فایل PDF مقاله پژوهشی:</span>
                   </label>
                   <input
@@ -402,7 +402,7 @@ export function AdminArticlesTab() {
                     type="button"
                     onClick={() => addPdfInputRef.current?.click()}
                     disabled={isUploadingPdf}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition disabled:opacity-50 shadow-xs"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition disabled:opacity-50 shadow-xs"
                   >
                     {isUploadingPdf ? (
                       <RotateCw className="w-3.5 h-3.5 animate-spin" />
@@ -427,7 +427,7 @@ export function AdminArticlesTab() {
                         href={pdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs font-mono text-[#8A532B] hover:underline truncate"
+                        className="text-xs font-mono text-[#1B3B6F] hover:underline truncate"
                         title={pdfUrl}
                       >
                         {pdfUrl}
@@ -454,7 +454,7 @@ export function AdminArticlesTab() {
                   placeholder="یا درج دستی آدرس فایل: /articles/burhan_wujub.pdf"
                   value={pdfUrl}
                   onChange={(e) => setPdfUrl(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#1B3B6F] transition-colors"
                 />
               </div>
 
@@ -468,7 +468,7 @@ export function AdminArticlesTab() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
+                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
                 >
                   ثبت و انتشار مقاله
                 </button>
@@ -504,7 +504,7 @@ export function AdminArticlesTab() {
                   type="text"
                   value={titleFa}
                   onChange={(e) => setTitleFa(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold outline-none focus:border-[#1B3B6F] transition-colors"
                   required
                 />
               </div>
@@ -534,7 +534,7 @@ export function AdminArticlesTab() {
                     type="text"
                     value={author}
                     onChange={(e) => setAuthor(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
                   />
                 </div>
               </div>
@@ -547,7 +547,7 @@ export function AdminArticlesTab() {
                   rows={2}
                   value={abstractFa}
                   onChange={(e) => setAbstractFa(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] resize-none leading-relaxed transition-colors"
+                  className="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] resize-none leading-relaxed transition-colors"
                 />
               </div>
 
@@ -556,7 +556,7 @@ export function AdminArticlesTab() {
                   <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
                     متن تفصیلی و نگارش مقاله (ویرایشگر پیشرفته CMS)
                   </label>
-                  <span className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43] bg-amber-50 dark:bg-zinc-800 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-zinc-700 font-num">
+                  <span className="text-[11px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] bg-amber-50 dark:bg-zinc-800 px-2.5 py-0.5 rounded-full border border-amber-200 dark:border-zinc-700 font-num">
                     مدت مطالعه برآوردی: {readTimeFa}
                   </span>
                 </div>
@@ -571,7 +571,7 @@ export function AdminArticlesTab() {
               <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                    <FileText className="w-4 h-4 text-[#8A532B]" />
+                    <FileText className="w-4 h-4 text-[#1B3B6F]" />
                     <span>فایل PDF مقاله پژوهشی:</span>
                   </label>
                   <input
@@ -589,7 +589,7 @@ export function AdminArticlesTab() {
                     type="button"
                     onClick={() => editPdfInputRef.current?.click()}
                     disabled={isUploadingPdf}
-                    className="px-3.5 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition disabled:opacity-50 shadow-xs"
+                    className="px-3.5 py-1.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition disabled:opacity-50 shadow-xs"
                   >
                     {isUploadingPdf ? (
                       <RotateCw className="w-3.5 h-3.5 animate-spin" />
@@ -614,7 +614,7 @@ export function AdminArticlesTab() {
                         href={pdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs font-mono text-[#8A532B] hover:underline truncate"
+                        className="text-xs font-mono text-[#1B3B6F] hover:underline truncate"
                         title={pdfUrl}
                       >
                         {pdfUrl}
@@ -641,7 +641,7 @@ export function AdminArticlesTab() {
                   placeholder="یا درج دستی آدرس فایل: /articles/burhan_wujub.pdf"
                   value={pdfUrl}
                   onChange={(e) => setPdfUrl(e.target.value)}
-                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3 py-1.5 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#1B3B6F] transition-colors"
                 />
               </div>
 
@@ -655,7 +655,7 @@ export function AdminArticlesTab() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
+                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
                 >
                   ذخیره تغییرات
                 </button>

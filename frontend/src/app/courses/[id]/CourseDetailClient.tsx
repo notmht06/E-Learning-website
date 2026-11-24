@@ -56,7 +56,7 @@ export function CourseDetailClient({ courseId }: { courseId: string }) {
   } = useCourseEnrollment(course.id);
 
   return (
-    <div className="min-h-screen flex flex-col selection:bg-[#8A532B]/20 selection:text-[#8A532B] pb-16 bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors">
+    <div className="min-h-screen flex flex-col selection:bg-[#1B3B6F]/20 selection:text-[#1B3B6F] pb-16 bg-[#FFFFFF] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors">
       <Navbar cartCount={cartItems.length} onOpenCart={openCart} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-12 flex-1 w-full text-start">
@@ -79,7 +79,7 @@ export function CourseDetailClient({ courseId }: { courseId: string }) {
         />
 
         {/* Stage 7: Course Syllabus Accordion, Scholar Biography & FAQ Grid */}
-        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4 border-t border-[#E6E1D8] dark:border-[#24262D]">
+        <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4 border-t border-[#E5E7EB] dark:border-[#24262D]">
           {/* Main 8-Column Content Flow */}
           <div className="lg:col-span-8 space-y-10">
             <CourseSyllabusAccordion

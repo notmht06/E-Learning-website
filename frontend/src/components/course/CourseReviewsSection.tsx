@@ -112,10 +112,10 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
   return (
     <section id="course-reviews" className="space-y-8 scroll-mt-24">
       {/* Header with Title and Metric */}
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6E1D8] dark:border-[#24262D] pb-5">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E7EB] dark:border-[#24262D] pb-5">
         <div>
           <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-50 flex items-center gap-2.5">
-            <Star className="w-5 h-5 fill-[#C58B43] text-[#C58B43]" />
+            <Star className="w-5 h-5 fill-[#6B94E8] text-[#6B94E8]" />
             <span>{dict.course_reviews_title}</span>
           </h2>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-1">
@@ -125,7 +125,7 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
 
         {summary && summary.total_reviews > 0 && (
           <div className="flex items-center gap-3 self-start sm:self-auto px-4 py-2 rounded-xl bg-amber-500/10 border border-amber-500/20">
-            <span className="text-2xl font-bold font-num text-[#8A532B] dark:text-[#C58B43]">
+            <span className="text-2xl font-bold font-num text-[#1B3B6F] dark:text-[#6B94E8]">
               {toLocale(summary.average_rating)}
             </span>
             <div className="text-[11px] leading-tight">
@@ -141,16 +141,16 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
       </div>
 
       {/* Review Submission Area */}
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] shadow-xs space-y-4">
+      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] shadow-xs space-y-4">
         {!isAuthenticated ? (
-          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#FAF8F5] dark:bg-[#1A1C21] border border-[#E6E1D8] dark:border-[#2B2E36]">
+          <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 p-4 rounded-xl bg-[#FFFFFF] dark:bg-[#1A1C21] border border-[#E5E7EB] dark:border-[#2B2E36]">
             <div className="flex items-center gap-3 text-xs text-zinc-700 dark:text-zinc-300">
-              <AlertCircle className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+              <AlertCircle className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0" />
               <span>{dict.course_reviews_login_to_review}</span>
             </div>
             <Link
               href={localizeHref(`/login?redirect=/courses/${courseId}`)}
-              className="px-4 py-2 rounded-lg bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold transition text-center shrink-0 cursor-pointer"
+              className="px-4 py-2 rounded-lg bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition text-center shrink-0 cursor-pointer"
             >
               {dict.nav_login}
             </Link>
@@ -169,7 +169,7 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
           <form onSubmit={handleSubmit} className="space-y-4">
             <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
               <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <UserCheck className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+                <UserCheck className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
                 <span>{dict.course_reviews_submit_title}</span>
               </h3>
 
@@ -191,14 +191,14 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
                       <Star
                         className={`w-5 h-5 transition-colors ${
                           star <= activeStar
-                            ? 'fill-[#C58B43] text-[#C58B43]'
+                            ? 'fill-[#6B94E8] text-[#6B94E8]'
                             : 'text-zinc-300 dark:text-zinc-700'
                         }`}
                       />
                     </button>
                   ))}
                 </div>
-                <span className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] min-w-[70px]">
+                <span className="text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8] min-w-[70px]">
                   {getRatingLabel(activeStar)}
                 </span>
               </div>
@@ -210,7 +210,7 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
               onChange={(e) => setCommentText(e.target.value)}
               placeholder={dict.course_reviews_comment_placeholder}
               required
-              className="w-full px-4 py-3 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-xs sm:text-sm outline-none focus:border-[#8A532B] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 transition"
+              className="w-full px-4 py-3 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-xs sm:text-sm outline-none focus:border-[#1B3B6F] text-zinc-900 dark:text-zinc-100 placeholder-zinc-400 transition"
             />
 
             {statusMessage && (
@@ -234,7 +234,7 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
               <button
                 type="submit"
                 disabled={isSubmitting || !commentText.trim()}
-                className="px-6 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs"
+                className="px-6 py-2.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] disabled:opacity-50 text-white text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs"
               >
                 {isSubmitting ? (
                   <Loader2 className="w-4 h-4 animate-spin" />
@@ -253,10 +253,10 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
       <div className="space-y-4">
         {isLoading ? (
           <div className="text-center py-10">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#8A532B]" />
+            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#1B3B6F]" />
           </div>
         ) : !summary || summary.reviews.length === 0 ? (
-          <div className="text-center py-12 p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-2">
+          <div className="text-center py-12 p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] space-y-2">
             <Star className="w-8 h-8 text-zinc-300 dark:text-zinc-700 mx-auto" />
             <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
               {dict.course_reviews_no_reviews}
@@ -267,7 +267,7 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
             {summary.reviews.map((rev) => (
               <div
                 key={rev.id}
-                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] shadow-xs space-y-3"
+                className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] shadow-xs space-y-3"
               >
                 {/* Author & Rating Header */}
                 <div className="flex items-start justify-between gap-4">
@@ -276,10 +276,10 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
                       <img
                         src={rev.user_avatar}
                         alt={rev.user_name}
-                        className="w-9 h-9 rounded-full object-cover border border-[#8A532B]/30"
+                        className="w-9 h-9 rounded-full object-cover border border-[#1B3B6F]/30"
                       />
                     ) : (
-                      <div className="w-9 h-9 rounded-full bg-[#8A532B]/10 dark:bg-[#C58B43]/15 border border-[#8A532B]/20 dark:border-[#C58B43]/30 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center font-bold text-xs">
+                      <div className="w-9 h-9 rounded-full bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center font-bold text-xs">
                         {rev.user_name.slice(0, 1)}
                       </div>
                     )}
@@ -308,7 +308,7 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
 
                   {/* Rating Stars Badge */}
                   <div className="flex items-center gap-1 shrink-0 px-2.5 py-1 rounded-lg bg-amber-500/10 border border-amber-500/20">
-                    <span className="text-xs font-bold font-num text-[#8A532B] dark:text-[#C58B43]">
+                    <span className="text-xs font-bold font-num text-[#1B3B6F] dark:text-[#6B94E8]">
                       {toLocale(rev.rating)}
                     </span>
                     <div className="flex items-center">
@@ -317,7 +317,7 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
                           key={star}
                           className={`w-3 h-3 ${
                             star <= rev.rating
-                              ? 'fill-[#C58B43] text-[#C58B43]'
+                              ? 'fill-[#6B94E8] text-[#6B94E8]'
                               : 'text-zinc-300 dark:text-zinc-700'
                           }`}
                         />

@@ -49,9 +49,9 @@ export function CategoryTabStrip({
             aria-selected={isActive}
             onClick={() => onChange(tab.id)}
             className={cn(
-              '-mb-px flex cursor-pointer items-center gap-1 whitespace-nowrap border-b-2 pb-3 pt-1 transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A532B]',
+              '-mb-px flex cursor-pointer items-center gap-1 whitespace-nowrap border-b-2 pb-3 pt-1 transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3B6F]',
               isActive
-                ? 'border-[#8A532B] font-bold text-zinc-900 dark:border-[#C58B43] dark:text-zinc-100'
+                ? 'border-[#1B3B6F] font-bold text-zinc-900 dark:border-[#6B94E8] dark:text-zinc-100'
                 : 'border-transparent text-zinc-500 dark:text-zinc-400 [@media(hover:hover)]:hover:text-zinc-900 dark:[@media(hover:hover)]:hover:text-zinc-100'
             )}
           >

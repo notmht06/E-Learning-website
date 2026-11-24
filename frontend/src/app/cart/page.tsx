@@ -143,24 +143,24 @@ export default function DedicatedCartPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FAF8F5] transition-colors pb-16">
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FFFFFF] transition-colors pb-16">
       <Navbar />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 w-full text-start">
         {/* Breadcrumb Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6E1D8] dark:border-[#22242A] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E5E7EB] dark:border-[#22242A] pb-5">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
               <Link href={localizeHref('/')} className="hover:text-zinc-700 dark:hover:text-zinc-200">
                 {dict.cart_breadcrumb_home}
               </Link>
               <span>/</span>
-              <span className="text-[#8A532B] dark:text-[#C58B43]">
+              <span className="text-[#1B3B6F] dark:text-[#6B94E8]">
                 {dict.cart_breadcrumb_cart}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5] flex items-center gap-2.5">
-              <ShoppingBag className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43]" />
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FFFFFF] flex items-center gap-2.5">
+              <ShoppingBag className="w-5 h-5 text-[#1B3B6F] dark:text-[#6B94E8]" />
               <span>{dict.cart_title}</span>
             </h1>
           </div>
@@ -187,12 +187,12 @@ export default function DedicatedCartPage() {
 
         {/* Empty State */}
         {items.length === 0 ? (
-          <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] text-center max-w-xl mx-auto space-y-5 shadow-xs">
-            <div className="w-16 h-16 rounded-2xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] flex items-center justify-center text-zinc-400 mx-auto">
+          <div className="p-8 sm:p-12 rounded-3xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] text-center max-w-xl mx-auto space-y-5 shadow-xs">
+            <div className="w-16 h-16 rounded-2xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] flex items-center justify-center text-zinc-400 mx-auto">
               <ShoppingBag className="w-8 h-8 stroke-[1.5]" />
             </div>
             <div className="space-y-1.5">
-              <h2 className="text-lg font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+              <h2 className="text-lg font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
                 {dict.cart_empty_title}
               </h2>
               <p className="text-xs sm:text-sm text-zinc-500 max-w-md mx-auto leading-relaxed">
@@ -202,7 +202,7 @@ export default function DedicatedCartPage() {
 
             <Link
               href={localizeHref('/courses')}
-              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold transition shadow-xs cursor-pointer"
+              className="inline-flex items-center gap-2 px-6 py-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] text-xs font-bold transition shadow-xs cursor-pointer"
             >
               <BookOpen className="w-4 h-4" />
               <span>{dict.cart_browse_courses_btn}</span>
@@ -220,11 +220,11 @@ export default function DedicatedCartPage() {
                 return (
                   <article
                     key={`${item.id}-${idx}`}
-                    className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shadow-xs hover:border-[#8A532B]/40 transition group"
+                    className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] flex flex-col sm:flex-row items-stretch sm:items-center justify-between gap-4 shadow-xs hover:border-[#1B3B6F]/40 transition group"
                   >
                     <div className="flex items-start gap-4">
                       {/* Thumbnail / Media icon */}
-                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] flex items-center justify-center text-[#8A532B] dark:text-[#C58B43] shrink-0 overflow-hidden relative">
+                      <div className="w-16 h-16 sm:w-20 sm:h-20 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] flex items-center justify-center text-[#1B3B6F] dark:text-[#6B94E8] shrink-0 overflow-hidden relative">
                         {item.coverImage ? (
                           <Image
                             src={item.coverImage}
@@ -242,14 +242,14 @@ export default function DedicatedCartPage() {
                       {/* Details */}
                       <div className="space-y-1.5 min-w-0">
                         <div className="flex items-center gap-2">
-                          <span className="px-2 py-0.5 rounded-md bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-[11px] font-mono font-bold text-[#8A532B] dark:text-[#C58B43]">
+                          <span className="px-2 py-0.5 rounded-md bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-[11px] font-mono font-bold text-[#1B3B6F] dark:text-[#6B94E8]">
                             {isBook
                               ? dict.ui_printed_treatise
                               : dict.ui_curriculum_course}
                           </span>
                         </div>
 
-                        <h3 className="text-sm sm:text-base font-bold text-[#0C0D0E] dark:text-[#FAF8F5] leading-snug">
+                        <h3 className="text-sm sm:text-base font-bold text-[#0C0D0E] dark:text-[#FFFFFF] leading-snug">
                           {item.title}
                         </h3>
 
@@ -261,12 +261,12 @@ export default function DedicatedCartPage() {
                     </div>
 
                     {/* Price and Delete Action */}
-                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-[#E6E1D8] dark:border-[#22242A]">
+                    <div className="flex sm:flex-col items-center sm:items-end justify-between sm:justify-center gap-2 pt-3 sm:pt-0 border-t sm:border-t-0 border-[#E5E7EB] dark:border-[#22242A]">
                       <div className="text-start sm:text-end">
                         <span className="text-[11px] text-zinc-400 block sm:hidden">
                           {dict.course_tuition_label}
                         </span>
-                        <span className="text-sm sm:text-base font-bold text-[#8A532B] dark:text-[#C58B43] font-num">
+                        <span className="text-sm sm:text-base font-bold text-[#1B3B6F] dark:text-[#6B94E8] font-num">
                           {numericPrice === 0
                             ? dict.course_free_badge
                             : `${toLocale(numericPrice.toLocaleString('fa-IR'))} ${dict.course_currency_toman}`}
@@ -290,10 +290,10 @@ export default function DedicatedCartPage() {
 
             {/* Column 2: Sticky Order Summary & Invoice (4 cols) */}
             <aside className="lg:col-span-4 space-y-5 sticky top-6">
-              <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] space-y-5 shadow-xs">
+              <div className="p-5 sm:p-6 rounded-3xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] space-y-5 shadow-xs">
                 {/* Header */}
-                <header className="border-b border-[#E6E1D8] dark:border-[#22242A] pb-3">
-                  <h2 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+                <header className="border-b border-[#E5E7EB] dark:border-[#22242A] pb-3">
+                  <h2 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
                     {dict.cart_invoice_title}
                   </h2>
                 </header>
@@ -328,18 +328,18 @@ export default function DedicatedCartPage() {
                     </span>
                   </div>
 
-                  <div className="pt-3 border-t border-[#E6E1D8] dark:border-[#22242A] flex justify-between items-center text-sm">
-                    <span className="font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+                  <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#22242A] flex justify-between items-center text-sm">
+                    <span className="font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
                       {dict.cart_final_payable}
                     </span>
-                    <span className="text-base font-bold text-[#8A532B] dark:text-[#C58B43] font-num">
+                    <span className="text-base font-bold text-[#1B3B6F] dark:text-[#6B94E8] font-num">
                       {toLocale(finalPayable.toLocaleString('fa-IR'))} {dict.course_currency_toman}
                     </span>
                   </div>
                 </div>
 
                 {/* Coupon Input Form */}
-                <div className="pt-2 border-t border-[#E6E1D8] dark:border-[#22242A] space-y-2.5">
+                <div className="pt-2 border-t border-[#E5E7EB] dark:border-[#22242A] space-y-2.5">
                   <form onSubmit={handleApplyCoupon} className="flex gap-2">
                     <input
                       type="text"
@@ -347,7 +347,7 @@ export default function DedicatedCartPage() {
                       onChange={(e) => setCouponCode(e.target.value)}
                       placeholder={dict.cart_coupon_placeholder}
                       disabled={couponStatus === 'loading' || !!appliedCoupon}
-                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-xs font-mono focus:outline-none focus:border-[#8A532B] transition placeholder:text-zinc-400 disabled:opacity-50"
+                      className="flex-1 px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-xs font-mono focus:outline-none focus:border-[#1B3B6F] transition placeholder:text-zinc-400 disabled:opacity-50"
                     />
 
                     {appliedCoupon ? (
@@ -362,7 +362,7 @@ export default function DedicatedCartPage() {
                       <button
                         type="submit"
                         disabled={!couponCode.trim() || couponStatus === 'loading'}
-                        className="px-4 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
+                        className="px-4 py-2.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] text-xs font-bold transition flex items-center justify-center gap-1 cursor-pointer disabled:opacity-50"
                       >
                         <Tag className="w-3.5 h-3.5" />
                         <span>{dict.cart_coupon_apply_btn}</span>
@@ -393,9 +393,9 @@ export default function DedicatedCartPage() {
                 <button
                   type="button"
                   onClick={handleProceedToCheckout}
-                  className="w-full py-3.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+                  className="w-full py-3.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] text-xs sm:text-sm font-bold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
                 >
-                  <ShieldCheck className="w-4 h-4 text-[#E6CA85]" />
+                  <ShieldCheck className="w-4 h-4 text-[#D4A15E]" />
                   <span>{dict.cart_checkout_btn}</span>
                 </button>
 
@@ -403,7 +403,7 @@ export default function DedicatedCartPage() {
                 <div className="text-center pt-1">
                   <Link
                     href={localizeHref('/courses')}
-                    className="text-xs text-zinc-500 hover:text-[#8A532B] dark:hover:text-[#C58B43] transition inline-flex items-center gap-1.5 cursor-pointer"
+                    className="text-xs text-zinc-500 hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] transition inline-flex items-center gap-1.5 cursor-pointer"
                   >
                     <span>{dict.cart_continue_shopping}</span>
                     <ArrowLeft className="w-3 h-3 rtl:rotate-0 ltr:rotate-180" />
@@ -411,8 +411,8 @@ export default function DedicatedCartPage() {
                 </div>
 
                 {/* Security Trust Badge */}
-                <div className="pt-3 border-t border-[#E6E1D8] dark:border-[#22242A] flex items-center gap-2 text-[11px] text-zinc-400 leading-tight">
-                  <ShieldCheck className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+                <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#22242A] flex items-center gap-2 text-[11px] text-zinc-400 leading-tight">
+                  <ShieldCheck className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0" />
                   <span>
                     {dict.cart_security_guarantee}
                   </span>

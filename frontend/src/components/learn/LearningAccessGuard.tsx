@@ -44,25 +44,25 @@ export function LearningAccessGuard({
   return (
     <div className="w-full bg-[#0C0D0E] border border-[#22242A] rounded-2xl p-6 sm:p-8 text-start relative overflow-hidden select-none">
       {/* Folio Corner Accents */}
-      <span className="absolute top-2 start-2 w-3 h-3 border-t border-s border-[#8A532B]/40 pointer-events-none" />
-      <span className="absolute top-2 end-2 w-3 h-3 border-t border-e border-[#8A532B]/40 pointer-events-none" />
-      <span className="absolute bottom-2 start-2 w-3 h-3 border-b border-s border-[#8A532B]/40 pointer-events-none" />
-      <span className="absolute bottom-2 end-2 w-3 h-3 border-b border-e border-[#8A532B]/40 pointer-events-none" />
+      <span className="absolute top-2 start-2 w-3 h-3 border-t border-s border-[#1B3B6F]/40 pointer-events-none" />
+      <span className="absolute top-2 end-2 w-3 h-3 border-t border-e border-[#1B3B6F]/40 pointer-events-none" />
+      <span className="absolute bottom-2 start-2 w-3 h-3 border-b border-s border-[#1B3B6F]/40 pointer-events-none" />
+      <span className="absolute bottom-2 end-2 w-3 h-3 border-b border-e border-[#1B3B6F]/40 pointer-events-none" />
 
       <div className="max-w-2xl mx-auto space-y-6">
         {/* Emblem & Lock Status */}
         <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#22242A] pb-5">
           <div className="flex items-center gap-3">
-            <div className="w-12 h-12 rounded-xl bg-[#141518] border border-[#8A532B]/40 flex items-center justify-center text-[#C58B43] shrink-0">
+            <div className="w-12 h-12 rounded-xl bg-[#141518] border border-[#1B3B6F]/40 flex items-center justify-center text-[#6B94E8] shrink-0">
               <Lock className="w-6 h-6 stroke-[1.75]" />
             </div>
             <div className="space-y-0.5">
               <div className="flex items-center gap-2">
-                <span className="text-[11px] font-mono text-[#C58B43]">
+                <span className="text-[11px] font-mono text-[#6B94E8]">
                   {dict.guard_access_required}
                 </span>
               </div>
-              <h2 className="text-base sm:text-lg font-bold text-[#FAF8F5]">
+              <h2 className="text-base sm:text-lg font-bold text-[#FFFFFF]">
                 {chapterTitle || courseTitle}
               </h2>
             </div>
@@ -72,7 +72,7 @@ export function LearningAccessGuard({
             <span className="text-[11px] text-zinc-500 block">
               {dict.course_tuition_label}
             </span>
-            <span className="text-base font-bold text-[#E6CA85] font-num">
+            <span className="text-base font-bold text-[#D4A15E] font-num">
               {formattedPrice}
             </span>
           </div>
@@ -85,7 +85,7 @@ export function LearningAccessGuard({
 
         {/* Course Core Benefits */}
         <div className="bg-[#141518] border border-[#22242A] rounded-xl p-4 sm:p-5 space-y-2.5">
-          <div className="flex items-center gap-2 text-xs font-bold text-[#C58B43]">
+          <div className="flex items-center gap-2 text-xs font-bold text-[#6B94E8]">
             <Shield className="w-3.5 h-3.5" />
             <span>
               {dict.ui_course_benefits_academic_guarantees}
@@ -94,7 +94,7 @@ export function LearningAccessGuard({
           <ul className="grid grid-cols-1 sm:grid-cols-2 gap-2 text-xs text-zinc-300">
             {benefits.map((benefit, idx) => (
               <li key={idx} className="flex items-start gap-2">
-                <Check className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43] shrink-0 mt-0.5" />
+                <Check className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0 mt-0.5" />
                 <span className="leading-snug">{benefit}</span>
               </li>
             ))}
@@ -108,9 +108,9 @@ export function LearningAccessGuard({
             <Link
               href={localizeHref(`/checkout?courseId=${encodeURIComponent(courseId)}`)}
               onClick={() => triggerTactileHaptic('thump')}
-              className="px-6 py-3 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
+              className="px-6 py-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] text-xs font-bold transition flex items-center justify-center gap-2 shadow-sm cursor-pointer"
             >
-              <Shield className="w-4 h-4 text-[#E6CA85]" />
+              <Shield className="w-4 h-4 text-[#D4A15E]" />
               <span>
                 {dict.guard_enroll_btn}
               </span>
@@ -121,9 +121,9 @@ export function LearningAccessGuard({
               <Link
                 href={localizeHref(`/login?redirect=${encodeURIComponent(localizeHref(`/courses/${courseId}/learn`))}`)}
                 onClick={() => triggerTactileHaptic('tick')}
-                className="px-4 py-3 rounded-xl bg-[#141518] border border-[#22242A] hover:border-[#8A532B] text-zinc-300 hover:text-[#FAF8F5] text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
+                className="px-4 py-3 rounded-xl bg-[#141518] border border-[#22242A] hover:border-[#1B3B6F] text-zinc-300 hover:text-[#FFFFFF] text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer"
               >
-                <LogIn className="w-4 h-4 text-[#C58B43]" />
+                <LogIn className="w-4 h-4 text-[#6B94E8]" />
                 <span>
                   {dict.guard_login_btn}
                 </span>

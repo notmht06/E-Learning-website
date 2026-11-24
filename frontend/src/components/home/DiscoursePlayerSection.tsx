@@ -197,17 +197,17 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
     <section
       id="discourse"
       aria-label={dict.discourse_title}
-      className="relative z-10 w-full py-12 sm:py-16 bg-[#FAF8F5] dark:bg-[#0C0D0E] transition-colors duration-300"
+      className="relative z-10 w-full py-12 sm:py-16 bg-[#FFFFFF] dark:bg-[#0C0D0E] transition-colors duration-300"
     >
       <div className="max-w-6xl mx-auto px-4 sm:px-6 space-y-8">
         {/* Section Header */}
-        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E6E1D8] dark:border-[#22242A] pb-5">
+        <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 border-b border-[#E5E7EB] dark:border-[#22242A] pb-5">
           <div className="space-y-2">
-            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20">
+            <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full text-xs font-semibold bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20">
               <Headphones className="w-3.5 h-3.5" />
               <span>{dict.discourse_badge}</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5] tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FFFFFF] tracking-tight">
               {dict.discourse_title}
             </h2>
             <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">
@@ -238,13 +238,13 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
         </div>
 
         {/* Main Editorial Discourse Studio Container */}
-        <div className="rounded-3xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x lg:rtl:divide-x-reverse divide-[#E6E1D8] dark:divide-[#22242A]">
+        <div className="rounded-3xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] shadow-sm overflow-hidden grid grid-cols-1 lg:grid-cols-12 divide-y lg:divide-y-0 lg:divide-x lg:rtl:divide-x-reverse divide-[#E5E7EB] dark:divide-[#22242A]">
           {/* Left Column: Player, Waveform & Playback Controls (7 cols) */}
           <div className="min-w-0 lg:col-span-7 p-6 sm:p-8 flex flex-col justify-between space-y-6">
             {/* Top Chapter Meta & DRM Badge */}
             <div className="space-y-3">
               <div className="flex flex-wrap items-center justify-between gap-2">
-                <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-[#8A532B]/10 dark:bg-[#8A532B]/20 text-[#8A532B] dark:text-[#C58B43]">
+                <span className="text-[11px] font-mono font-bold px-2.5 py-0.5 rounded-md bg-[#1B3B6F]/10 dark:bg-[#1B3B6F]/20 text-[#1B3B6F] dark:text-[#6B94E8]">
                   کیفیت استودیویی ۴۸kHz
                 </span>
 
@@ -252,7 +252,7 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
                   className="inline-flex items-center gap-1.5 text-[11px] text-zinc-500 dark:text-zinc-400 font-mono"
                   title="DRM Protected Stream"
                 >
-                  <ShieldCheck className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                  <ShieldCheck className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
                   <span>
                     {drmVerified
                       ? dict.discourse_token_verified
@@ -268,14 +268,14 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
 
               {/* Lecture Title */}
               <div className="space-y-1">
-                <h3 className="text-lg sm:text-xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5] leading-snug">
+                <h3 className="text-lg sm:text-xl font-bold text-[#0C0D0E] dark:text-[#FFFFFF] leading-snug">
                   {currentLang === 'en' && featuredCourse.title_en
                     ? featuredCourse.title_en
                     : currentLang === 'ar' && featuredCourse.title_ar
                     ? featuredCourse.title_ar
                     : featuredCourse.title_fa}
                 </h3>
-                <p className="text-xs sm:text-sm font-medium text-[#8A532B] dark:text-[#C58B43]">
+                <p className="text-xs sm:text-sm font-medium text-[#1B3B6F] dark:text-[#6B94E8]">
                   {getLocalizedChapterTitle(activeChapter, currentLang) || dict.discourse_chapter_fallback} • {dict.scholar_name || getScholarName(currentLang)}
                 </p>
               </div>
@@ -284,7 +284,7 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
             {/* Interactive Audio Waveform */}
             <div className="space-y-2 py-2">
               <div
-                className="h-20 sm:h-24 flex items-end justify-between gap-1 sm:gap-1.5 p-3 rounded-2xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-zinc-200/80 dark:border-zinc-800 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A532B]"
+                className="h-20 sm:h-24 flex items-end justify-between gap-1 sm:gap-1.5 p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-zinc-200/80 dark:border-zinc-800 cursor-pointer select-none focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#1B3B6F]"
                 onClick={(e) => {
                   const rect = e.currentTarget.getBoundingClientRect();
                   const clickX = isRtl
@@ -309,8 +309,8 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
                       style={{ height: `${heightPercent}%` }}
                       className={`w-full rounded-full transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-100 ${
                         isPassed
-                          ? 'bg-[#8A532B] dark:bg-[#C58B43]'
-                          : 'bg-zinc-200 dark:bg-zinc-800 hover:bg-[#8A532B]/40'
+                          ? 'bg-[#1B3B6F] dark:bg-[#6B94E8]'
+                          : 'bg-zinc-200 dark:bg-zinc-800 hover:bg-[#1B3B6F]/40'
                       }`}
                     />
                   );
@@ -345,7 +345,7 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
                 <button
                   type="button"
                   onClick={handleToggleOrPlay}
-                  className="w-12 h-12 rounded-full bg-[#8A532B] hover:bg-[#724424] text-white flex items-center justify-center shadow-md shadow-black/10 transition-transform active:scale-95 cursor-pointer"
+                  className="w-12 h-12 rounded-full bg-[#1B3B6F] hover:bg-[#142D57] text-white flex items-center justify-center shadow-md shadow-black/10 transition-transform active:scale-95 cursor-pointer"
                   aria-label={
                     isPlayingActive
                       ? dict.discourse_btn_pause
@@ -376,7 +376,7 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
                 <button
                   type="button"
                   onClick={cycleSpeed}
-                  className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B]/40 transition-colors cursor-pointer"
+                  className="px-2.5 py-1 rounded-full text-xs font-mono font-bold bg-[#FFFFFF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F]/40 transition-colors cursor-pointer"
                   title={dict.discourse_speed_label}
                 >
                   {toLocale(playbackRate)}x
@@ -399,11 +399,11 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
           </div>
 
           {/* Right Column: Chapter Bookmarks & Syllabus Timeline (5 cols) */}
-          <div className="min-w-0 lg:col-span-5 p-6 sm:p-7 bg-[#FAF8F5]/60 dark:bg-[#101114]/60 flex flex-col justify-between space-y-4">
+          <div className="min-w-0 lg:col-span-5 p-6 sm:p-7 bg-[#FFFFFF]/60 dark:bg-[#101114]/60 flex flex-col justify-between space-y-4">
             <div className="space-y-3">
               <div className="flex items-center justify-between border-b border-zinc-200/80 dark:border-zinc-800 pb-2.5">
                 <div className="flex items-center gap-2 text-xs font-bold text-zinc-900 dark:text-zinc-100">
-                  <Bookmark className="w-3.5 h-3.5 text-[#8A532B]" />
+                  <Bookmark className="w-3.5 h-3.5 text-[#1B3B6F]" />
                   <span>{dict.discourse_chapters_heading}</span>
                 </div>
                 <span className="text-[11px] font-mono text-zinc-400">
@@ -425,7 +425,7 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
                         onClick={() => handleChapterClick(idx)}
                         className={`w-full text-start p-2.5 rounded-xl text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] flex items-center justify-between gap-3 cursor-pointer ${
                           isActive
-                            ? 'bg-[#8A532B] text-white shadow-xs font-bold'
+                            ? 'bg-[#1B3B6F] text-white shadow-xs font-bold'
                             : 'bg-white dark:bg-[#141518] hover:bg-zinc-50 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 border border-zinc-200/80 dark:border-zinc-800'
                         }`}
                       >
@@ -433,7 +433,7 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
                           <span
                             className={`w-6 h-6 rounded-full flex items-center justify-center text-[11px] font-mono shrink-0 ${
                               isActive
-                                ? 'bg-white text-[#8A532B] font-bold'
+                                ? 'bg-white text-[#1B3B6F] font-bold'
                                 : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
                             }`}
                           >

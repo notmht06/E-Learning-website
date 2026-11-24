@@ -5,31 +5,31 @@
 ## 1. Aesthetic Identity & Brand Persona
 * **Platform Title:** پایگاه رسمی نشر آثار و دروس حجت الاسلام دکتر زنجیرزن حسینی (Hayat)
 * **Canonical Scholar Name:** `حجت الاسلام دکتر زنجیرزن حسینی` (Must ALWAYS be used consistently across all Persian headers, footers, metadata, and cards).
-* **Aesthetic Direction:** *"Scholastic Editorial Minimalism"* — Warm archival chamois paper surfaces (`#FAF8F5`), deep obsidian night surfaces (`#0C0D0E`), 1px hairline borders (`#E6E1D8` / `#22242A`), raw umber leather accents (`#8A532B`), and burnished brass highlights (`#C58B43`).
+* **Aesthetic Direction:** *"Nishapur Lapis & Ivory Minimalism"* — Crisp pure white (`#FFFFFF`) and cool ivory-slate (`#F6F7F9`) alternating bands, deep obsidian night surfaces (`#0C0D0E`), 1px hairline borders (`#E5E7EB` / `#22242A`), Nishapur mineral lapis accents (`#1B3B6F`), and warm bronze highlights (`#B47B38`).
 
 ## 2. Strict Color & Surface Tokens
 
-### Light Mode (Archival Chamois — Default)
-* **Page Canvas Background:** `bg-[#FAF8F5]` (Warm Archival Cream — NEVER use pure `#FFFFFF` as the main page background).
-* **Elevated Card / Surface:** `bg-white` (`#FFFFFF`) resting on `#FAF8F5`.
-* **Muted / Secondary Surface:** `bg-[#EFECE6]` or `bg-[#F2ECE1]` (for filter pills, 3D book stages, and subtle boxes).
-* **Primary Ink (Headings & Strong Copy):** `text-[#0C0D0E]` or `text-zinc-900`.
-* **Secondary Body Copy:** `text-zinc-600` (`#52525B`).
-* **Muted Metadata / Serial Codes:** `text-zinc-500` (`#71717A`).
-* **1px Hairline Border:** `border-[#E6E1D8]` or `border-zinc-200`.
+### Light Mode (Lapis & Ivory — Default)
+* **Page Canvas Background:** `bg-white` (`#FFFFFF`) with alternating secondary bands in `bg-[#F6F7F9]` (Cool Ivory-Slate).
+* **Elevated Card / Surface:** `bg-white` (`#FFFFFF`) resting on `#FFFFFF` or `#F6F7F9` with crisp 1px borders.
+* **Muted / Secondary Surface:** `bg-[#F6F7F9]` or `bg-[#EEF2F9]` (for filter pills, icon halos, and subtle boxes).
+* **Primary Ink (Headings & Strong Copy):** `text-[#111827]` or `text-zinc-900`.
+* **Secondary Body Copy:** `text-[#4B5563]` or `text-zinc-600`.
+* **Muted Metadata / Serial Codes:** `text-[#6B7280]` or `text-zinc-500`.
+* **1px Hairline Border:** `border-[#E5E7EB]` or `border-zinc-200`.
 
 ### Dark Mode (Obsidian Scholarly Night)
 * **Page Canvas Background:** `dark:bg-[#0C0D0E]`.
 * **Elevated Card / Surface:** `dark:bg-[#141518]`.
 * **Muted / Secondary Surface:** `dark:bg-[#18191D]` or `dark:bg-[#1C1E22]`.
-* **Primary Ink:** `dark:text-[#FAF8F5]` or `dark:text-zinc-50`.
+* **Primary Ink:** `dark:text-[#F4F4F6]` or `dark:text-zinc-50`.
 * **Secondary Body Copy:** `dark:text-zinc-400`.
 * **1px Hairline Border:** `dark:border-[#22242A]` or `dark:border-zinc-800`.
 
 ### Brand Accents & Contrast Rules (WCAG AAA)
-* **Primary Brand Accent (Raw Umber):** `#8A532B` (Hover state: `#724424`).
-* **Secondary Brand Accent (Burnished Gold):** `#C58B43` (Light highlight on dark backgrounds: `#E6CA85`).
-* **High-Contrast Floating Pill (Price / DRM Badge):** `bg-[#0C0D0E]/90 text-[#FAF8F5] dark:bg-[#FAF8F5]/95 dark:text-[#0C0D0E] border border-[#8A532B]/40`.
+* **Primary Brand Accent (Nishapur Lapis):** `#1B3B6F` (Hover state: `#142D57`, Soft tint: `#EEF2F9`). Dark mode luminous lapis: `#6B94E8` (Hover: `#89ACFA`).
+* **Secondary Brand Accent (Warm Bronze):** `#B47B38` (Light highlight on dark backgrounds: `#D4A15E`).
+* **High-Contrast Floating Pill (Price / DRM Badge):** `bg-[#111827]/90 text-white dark:bg-[#F4F4F6]/95 dark:text-[#0C0D0E] border border-[#1B3B6F]/30`.
 * **Anti-Slop Color Ban:** NEVER use neon cyan, purple/indigo gradients, bright lime, or default uncalibrated Tailwind `blue-500` / `red-500` / `green-500` buttons.
 
 ## 3. Typography & Trilingual Rules (`fa`, `ar`, `en`)

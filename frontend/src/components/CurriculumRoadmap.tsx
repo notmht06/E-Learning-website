@@ -72,7 +72,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
             onClick={() => setSelectedBranch('rational')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer flex items-center gap-2 ${
               selectedBranch === 'rational'
-                ? 'bg-[#8A532B] text-white shadow-xs'
+                ? 'bg-[#1B3B6F] text-white shadow-xs'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -85,7 +85,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
             onClick={() => setSelectedBranch('traditional')}
             className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer flex items-center gap-2 ${
               selectedBranch === 'traditional'
-                ? 'bg-[#8A532B] text-white shadow-xs'
+                ? 'bg-[#1B3B6F] text-white shadow-xs'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -112,7 +112,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
             <a
               key={stage.id}
               href={`#${stage.id}`}
-              className="text-[13px] px-3 py-1 rounded bg-zinc-100 dark:bg-zinc-800/80 hover:bg-[#8A532B]/10 hover:text-[#8A532B] dark:hover:text-[#C58B43] text-zinc-700 dark:text-zinc-300 font-num transition shrink-0"
+              className="text-[13px] px-3 py-1 rounded bg-zinc-100 dark:bg-zinc-800/80 hover:bg-[#1B3B6F]/10 hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] text-zinc-700 dark:text-zinc-300 font-num transition shrink-0"
             >
               [ {toLocale(String(stage.stepNumber).padStart(2, '0'))} ] {loc.category}
             </a>
@@ -138,14 +138,14 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
               {/* Stepper Node on Line */}
               {isCompleted ? (
                 <div
-                  className="absolute -start-[41px] sm:-start-[49px] top-2 w-8 h-8 rounded-full bg-[#8A532B] text-white flex items-center justify-center shadow-xs z-10"
+                  className="absolute -start-[41px] sm:-start-[49px] top-2 w-8 h-8 rounded-full bg-[#1B3B6F] text-white flex items-center justify-center shadow-xs z-10"
                   title={dict.roadmap_step_completed}
                 >
                   <Check className="w-4 h-4 stroke-[2.5]" />
                 </div>
               ) : isCurrent ? (
                 <div
-                  className="absolute -start-[41px] sm:-start-[49px] top-2 w-8 h-8 rounded-full border-2 border-[#8A532B] bg-white dark:bg-[#0C0D0E] text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center text-xs font-bold font-num shadow-xs ring-4 ring-[#8A532B]/20 z-10"
+                  className="absolute -start-[41px] sm:-start-[49px] top-2 w-8 h-8 rounded-full border-2 border-[#1B3B6F] bg-white dark:bg-[#0C0D0E] text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center text-xs font-bold font-num shadow-xs ring-4 ring-[#1B3B6F]/20 z-10"
                   title={dict.roadmap_step_current}
                 >
                   {toLocale(String(stage.stepNumber).padStart(2, '0'))}
@@ -168,9 +168,9 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                       <span
                         className={`text-xs font-bold px-3 py-0.5 rounded border font-num ${
                           isCompleted
-                            ? 'bg-[#8A532B]/10 dark:bg-[#C58B43]/60 text-[#8A532B] dark:text-[#C58B43] border-[#8A532B]/30 dark:border-[#C58B43]/30'
+                            ? 'bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/60 text-[#1B3B6F] dark:text-[#6B94E8] border-[#1B3B6F]/30 dark:border-[#6B94E8]/30'
                             : isCurrent
-                            ? 'bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] border-[#8A532B]/20'
+                            ? 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] border-[#1B3B6F]/20'
                             : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700'
                         }`}
                       >
@@ -201,7 +201,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                     <button
                       type="button"
                       onClick={() => toggleStage(stage.id)}
-                      className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-[#8A532B]/40 dark:hover:border-[#C58B43]/40 bg-zinc-50 dark:bg-zinc-800/80 text-xs font-medium text-zinc-700 dark:text-zinc-300 transition flex items-center gap-2 cursor-pointer"
+                      className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-[#1B3B6F]/40 dark:hover:border-[#6B94E8]/40 bg-zinc-50 dark:bg-zinc-800/80 text-xs font-medium text-zinc-700 dark:text-zinc-300 transition flex items-center gap-2 cursor-pointer"
                       aria-expanded={isExpanded}
                     >
                       <span>
@@ -227,7 +227,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                         {/* Prerequisites */}
                         <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 space-y-1">
                           <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-2">
-                            <ListTree className="w-3.5 h-3.5 text-[#8A532B]" />
+                            <ListTree className="w-3.5 h-3.5 text-[#1B3B6F]" />
                             <span>{dict.roadmap_prerequisites}</span>
                           </span>
                           <p className="text-[13px] text-zinc-600 dark:text-zinc-400">
@@ -251,7 +251,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                           <ul className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
                             {stage.outcomes.map((out, idx) => (
                               <li key={idx} className="flex items-start gap-2">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43] shrink-0 mt-0.5" />
+                                <CheckCircle2 className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0 mt-0.5" />
                                 <span>{out}</span>
                               </li>
                             ))}
@@ -262,7 +262,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                       {/* Reference Books */}
                       <div className="lg:col-span-5 bg-zinc-50 dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-3">
                         <div className="flex items-center gap-2 text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                          <BookOpen className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+                          <BookOpen className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
                           <span>{dict.roadmap_reference_books || dict.roadmap_books_title}</span>
                         </div>
 
@@ -294,10 +294,10 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                           <Link
                             key={idx}
                             href={localizeHref(course.slug ? `/courses/${course.slug}` : '/courses')}
-                            className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B]/40 dark:hover:border-[#C58B43]/40 transition flex items-center justify-between gap-2 group"
+                            className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-[#1B3B6F]/40 dark:hover:border-[#6B94E8]/40 transition flex items-center justify-between gap-2 group"
                           >
                             <div className="min-w-0">
-                              <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] truncate transition">
+                              <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#1B3B6F] dark:group-hover:text-[#6B94E8] truncate transition">
                                 {course.title}
                               </h3>
                               <span className="text-[11px] text-zinc-500 font-num">

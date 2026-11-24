@@ -79,12 +79,12 @@ export function CourseEnrollmentCard({
           )}
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold text-[#8A532B] dark:text-[#C58B43] font-num">{price}</span>
+          <span className="text-2xl font-bold text-[#1B3B6F] dark:text-[#6B94E8] font-num">{price}</span>
         </div>
       </div>
 
       {schedule && (
-        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-600/20 text-xs text-[#8A532B] dark:text-[#C58B43] space-y-1">
+        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-600/20 text-xs text-[#1B3B6F] dark:text-[#6B94E8] space-y-1">
           <span className="font-bold block">زمان برگزاری کلاس آنلاین:</span>
           <span className="leading-relaxed">{schedule}</span>
         </div>
@@ -99,8 +99,8 @@ export function CourseEnrollmentCard({
 
       {isEnrolled ? (
         <div className="space-y-3">
-          <div className="p-3.5 rounded-xl bg-[#8A532B]/10 border border-[#8A532B]/20 text-[#8A532B] dark:text-[#C58B43] text-xs sm:text-sm font-bold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+          <div className="p-3.5 rounded-xl bg-[#1B3B6F]/10 border border-[#1B3B6F]/20 text-[#1B3B6F] dark:text-[#6B94E8] text-xs sm:text-sm font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0" />
             <span>{dict.course_enrolled_all_sessions}</span>
           </div>
 
@@ -118,7 +118,7 @@ export function CourseEnrollmentCard({
 
           <Link
             href={localizeHref(`/courses/${courseId}/learn`)}
-            className="w-full py-3 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white font-bold text-xs sm:text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white font-bold text-xs sm:text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>{dict.course_enter_player_archive}</span>
@@ -129,7 +129,7 @@ export function CourseEnrollmentCard({
           type="button"
           onClick={onEnroll}
           disabled={isLoading}
-          className="w-full py-3 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white font-bold text-xs sm:text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          className="w-full py-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white font-bold text-xs sm:text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
         >
           <ShoppingBag className="w-4 h-4" />
           <span>{isLoading ? 'در حال ثبت‌نام...' : (dict.course_enroll_btn)}</span>
@@ -138,11 +138,11 @@ export function CourseEnrollmentCard({
 
       <div className="space-y-3 pt-4 border-t border-zinc-100 dark:border-zinc-800 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
         <div className="flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0" />
           <span>{dict.hero_feature_stream}</span>
         </div>
         <div className="flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0" />
           <span>{dict.course_direct_interaction}</span>
         </div>
       </div>
@@ -154,10 +154,10 @@ export function CourseEnrollmentCard({
             href={driveHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#8A532B] hover:text-[#8A532B] flex items-center justify-between transition"
+            className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#1B3B6F] hover:text-[#1B3B6F] flex items-center justify-between transition"
           >
             <span className="flex items-center gap-2">
-              <Disc className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+              <Disc className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
               <span>پوشه صوت‌های دوره در گوگل درایو</span>
             </span>
             <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
@@ -167,10 +167,10 @@ export function CourseEnrollmentCard({
               href={telegramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#8A532B] hover:text-[#8A532B] flex items-center justify-between transition"
+              className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#1B3B6F] hover:text-[#1B3B6F] flex items-center justify-between transition"
             >
               <span className="flex items-center gap-2">
-                <Radio className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                <Radio className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
                 <span>مشاهده در کانال تلگرام (@AlNajmosageb313)</span>
               </span>
               <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />

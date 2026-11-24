@@ -32,7 +32,7 @@ export function AdminStatsTab() {
       value: `${toLocale(totalRevenue.toLocaleString())} ${dict.admin_unit_toman}`,
       sublabel: dict.admin_kpi_revenue_sub,
       icon: TrendingUp,
-      colorClass: 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/40 dark:text-[#C58B43]',
+      colorClass: 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/40 dark:text-[#6B94E8]',
     },
     {
       id: 'courses',
@@ -41,7 +41,7 @@ export function AdminStatsTab() {
       value: `${toLocale(Object.keys(courses).length)} ${dict.admin_unit_courses}`,
       sublabel: dict.admin_kpi_courses_sub,
       icon: Headphones,
-      colorClass: 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/40 dark:text-[#C58B43]',
+      colorClass: 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/40 dark:text-[#6B94E8]',
     },
     {
       id: 'orders',
@@ -50,7 +50,7 @@ export function AdminStatsTab() {
       value: `${toLocale(orders.length)} ${dict.admin_unit_orders}`,
       sublabel: dict.admin_kpi_orders_sub,
       icon: ShoppingBag,
-      colorClass: 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/40 dark:text-[#C58B43]',
+      colorClass: 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/40 dark:text-[#6B94E8]',
     },
     {
       id: 'drm',
@@ -59,7 +59,7 @@ export function AdminStatsTab() {
       value: `${toLocale(activeDrmCount)} ${dict.admin_unit_licenses}`,
       sublabel: dict.admin_kpi_drm_sub,
       icon: Radio,
-      colorClass: 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/15 dark:text-[#C58B43]',
+      colorClass: 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/15 dark:text-[#6B94E8]',
     },
   ];
 

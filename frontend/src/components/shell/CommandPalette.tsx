@@ -261,7 +261,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                 {/* Courses Results */}
                 {matchedCourses.length > 0 && (
                   <div className="space-y-2">
-                    <span className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43] px-2 block">
+                    <span className="text-[11px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] px-2 block">
                       {dict.cmd_courses_section} ({toLocale(matchedCourses.length)})
                     </span>
                     {matchedCourses.slice(0, 5).map((c) => {
@@ -279,7 +279,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           onMouseEnter={() => setSelectedIndex(itemIndex)}
                           className={`p-3 rounded-xl transition flex items-center justify-between gap-3 cursor-pointer group border ${
                             isSelected
-                              ? 'bg-stone-100 dark:bg-neutral-800/90 border-[#8A532B]/40 dark:border-[#C58B43]/40'
+                              ? 'bg-stone-100 dark:bg-neutral-800/90 border-[#1B3B6F]/40 dark:border-[#6B94E8]/40'
                               : 'border-transparent hover:bg-stone-50 dark:hover:bg-neutral-800/50'
                           }`}
                         >
@@ -287,14 +287,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <div
                               className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
                                 isSelected
-                                  ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] dark:text-stone-900'
+                                  ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8] dark:text-stone-900'
                                   : 'bg-stone-100 dark:bg-neutral-800 text-stone-700 dark:text-stone-200'
                               }`}
                             >
                               <Headphones className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition">
+                              <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-[#1B3B6F] dark:group-hover:text-[#6B94E8] transition">
                                 {loc?.title || c.title_fa}
                               </h4>
                               <span className="text-[11px] text-stone-400 font-num">
@@ -332,7 +332,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                           onMouseEnter={() => setSelectedIndex(itemIndex)}
                           className={`p-3 rounded-xl transition flex items-center justify-between gap-3 cursor-pointer group border ${
                             isSelected
-                              ? 'bg-stone-100 dark:bg-neutral-800/90 border-[#8A532B]/40 dark:border-[#C58B43]/40'
+                              ? 'bg-stone-100 dark:bg-neutral-800/90 border-[#1B3B6F]/40 dark:border-[#6B94E8]/40'
                               : 'border-transparent hover:bg-stone-50 dark:hover:bg-neutral-800/50'
                           }`}
                         >
@@ -340,14 +340,14 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({
                             <div
                               className={`w-8 h-8 rounded-lg flex items-center justify-center shrink-0 transition ${
                                 isSelected
-                                  ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] dark:text-stone-900'
+                                  ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8] dark:text-stone-900'
                                   : 'bg-stone-100 dark:bg-neutral-800 text-stone-700 dark:text-stone-200'
                               }`}
                             >
                               <FileText className="w-4 h-4" />
                             </div>
                             <div className="min-w-0">
-                              <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition">
+                              <h4 className="text-xs sm:text-sm font-bold text-stone-900 dark:text-stone-100 truncate group-hover:text-[#1B3B6F] dark:group-hover:text-[#6B94E8] transition">
                                 {loc?.title || a.title}
                               </h4>
                               <span className="text-[11px] text-stone-400 font-num">

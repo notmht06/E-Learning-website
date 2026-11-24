@@ -266,13 +266,13 @@ export default function RichTextCmsEditor({
       const fileCardHtml = `
         <div contenteditable="false" class="my-5 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 flex items-center justify-between gap-4 select-none">
           <div class="flex items-center gap-3">
-            <span class="w-10 h-10 rounded-xl bg-[#8A532B] text-white flex items-center justify-center font-bold text-xs font-mono">${ext}</span>
+            <span class="w-10 h-10 rounded-xl bg-[#1B3B6F] text-white flex items-center justify-center font-bold text-xs font-mono">${ext}</span>
             <div>
               <strong class="block text-sm text-zinc-900 dark:text-white">${title}</strong>
               <span class="text-xs text-zinc-500 dark:text-zinc-400">فایل پیوست مقاله • آماده دریافت</span>
             </div>
           </div>
-          <a href="${url}" target="_blank" rel="noopener noreferrer" download class="px-4 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition">
+          <a href="${url}" target="_blank" rel="noopener noreferrer" download class="px-4 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition">
             دانلود فایل
           </a>
         </div>
@@ -317,7 +317,7 @@ export default function RichTextCmsEditor({
 
   const insertPhilosophicalQuote = () => {
     const quoteHtml = `
-      <blockquote class="my-5 pe-4 py-3 border-s-4 border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B]/5 dark:bg-[#C58B43]/10 rounded-e-xl text-zinc-800 dark:text-zinc-200 font-semibold leading-relaxed">
+      <blockquote class="my-5 pe-4 py-3 border-s-4 border-[#1B3B6F] dark:border-[#6B94E8] bg-[#1B3B6F]/5 dark:bg-[#6B94E8]/10 rounded-e-xl text-zinc-800 dark:text-zinc-200 font-semibold leading-relaxed">
         «عبارت برهانی، آیه، روایت یا نقل‌قول فلسفی را اینجا درج فرمایید...»
       </blockquote>
       <p><br/></p>
@@ -395,7 +395,7 @@ export default function RichTextCmsEditor({
   const btnInactive =
     'text-zinc-700 dark:text-zinc-200 hover:bg-zinc-200 dark:hover:bg-zinc-800 active:scale-95';
   const btnActive =
-    'bg-[#8A532B]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/30 font-bold';
+    'bg-[#1B3B6F]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/30 font-bold';
 
   return (
     <div
@@ -615,7 +615,7 @@ export default function RichTextCmsEditor({
               imageInputRef.current?.click();
             }}
             disabled={isUploading}
-            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer transition disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs active:scale-95 cursor-pointer transition disabled:opacity-50"
           >
             <ImageIcon className="w-3.5 h-3.5" />
             <span>درج عکس در متن</span>
@@ -679,7 +679,7 @@ export default function RichTextCmsEditor({
             onClick={() => setIsPreview(!isPreview)}
             className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold active:scale-95 cursor-pointer transition ${
               isPreview
-                ? 'bg-[#8A532B] text-white'
+                ? 'bg-[#1B3B6F] text-white'
                 : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700'
             }`}
           >
@@ -699,7 +699,7 @@ export default function RichTextCmsEditor({
 
       {/* Upload Progress Banner */}
       {isUploading && (
-        <div className="flex items-center gap-2 px-4 py-2 bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] text-xs font-bold border-b border-[#8A532B]/20">
+        <div className="flex items-center gap-2 px-4 py-2 bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] text-xs font-bold border-b border-[#1B3B6F]/20">
           <Loader2 className="w-4 h-4 animate-spin" />
           <span>{uploadLabel}</span>
         </div>
@@ -717,8 +717,8 @@ export default function RichTextCmsEditor({
               [&_ul]:list-disc [&_ul]:pr-6 [&_ul]:my-2
               [&_ol]:list-decimal [&_ol]:pr-6 [&_ol]:my-2
               [&_li]:my-1
-              [&_blockquote]:border-r-4 [&_blockquote]:border-[#8A532B] dark:[&_blockquote]:border-[#C58B43] [&_blockquote]:bg-[#8A532B]/5 dark:[&_blockquote]:bg-[#C58B43]/10 [&_blockquote]:pr-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-l-xl [&_blockquote]:font-semibold
-              [&_a]:text-[#8A532B] dark:[&_a]:text-[#C58B43] [&_a]:underline"
+              [&_blockquote]:border-r-4 [&_blockquote]:border-[#1B3B6F] dark:[&_blockquote]:border-[#6B94E8] [&_blockquote]:bg-[#1B3B6F]/5 dark:[&_blockquote]:bg-[#6B94E8]/10 [&_blockquote]:pr-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-l-xl [&_blockquote]:font-semibold
+              [&_a]:text-[#1B3B6F] dark:[&_a]:text-[#6B94E8] [&_a]:underline"
             dangerouslySetInnerHTML={{ __html: value || '<p class="text-zinc-400">متنی وارد نشده است.</p>' }}
           />
         ) : (
@@ -749,8 +749,8 @@ export default function RichTextCmsEditor({
               [&_ul]:list-disc [&_ul]:pr-6 [&_ul]:my-2
               [&_ol]:list-decimal [&_ol]:pr-6 [&_ol]:my-2
               [&_li]:my-1
-              [&_blockquote]:border-r-4 [&_blockquote]:border-[#8A532B] dark:[&_blockquote]:border-[#C58B43] [&_blockquote]:bg-[#8A532B]/5 dark:[&_blockquote]:bg-[#C58B43]/10 [&_blockquote]:pr-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-l-xl [&_blockquote]:font-semibold
-              [&_a]:text-[#8A532B] dark:[&_a]:text-[#C58B43] [&_a]:underline"
+              [&_blockquote]:border-r-4 [&_blockquote]:border-[#1B3B6F] dark:[&_blockquote]:border-[#6B94E8] [&_blockquote]:bg-[#1B3B6F]/5 dark:[&_blockquote]:bg-[#6B94E8]/10 [&_blockquote]:pr-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-l-xl [&_blockquote]:font-semibold
+              [&_a]:text-[#1B3B6F] dark:[&_a]:text-[#6B94E8] [&_a]:underline"
           />
         )}
       </div>
@@ -771,7 +771,7 @@ export default function RichTextCmsEditor({
           <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
               <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <Link2 className="w-4 h-4 text-[#8A532B]" />
+                <Link2 className="w-4 h-4 text-[#1B3B6F]" />
                 <span>درج پیوند در متن</span>
               </h3>
               <button
@@ -794,7 +794,7 @@ export default function RichTextCmsEditor({
                   value={linkUrl}
                   onChange={(e) => setLinkUrl(e.target.value)}
                   placeholder="https://example.com"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#1B3B6F] transition-colors"
                   required
                 />
               </div>
@@ -809,7 +809,7 @@ export default function RichTextCmsEditor({
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
+                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
                 >
                   درج پیوند
                 </button>

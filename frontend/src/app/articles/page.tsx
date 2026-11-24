@@ -177,7 +177,7 @@ export default function ArticlesPage() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FAF8F5] transition-colors pb-12">
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FFFFFF] transition-colors pb-12">
       <Navbar
         cartCount={cartItems.length}
         onOpenCart={openCart}
@@ -185,13 +185,13 @@ export default function ArticlesPage() {
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 w-full text-start">
         {/* Header */}
-        <div className="border-b border-[#E6E1D8] dark:border-[#22242A] pb-5 space-y-2">
+        <div className="border-b border-[#E5E7EB] dark:border-[#22242A] pb-5 space-y-2">
           <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
             <Link href={localizeHref('/')} className="hover:text-zinc-700 dark:hover:text-zinc-200">
               {dict.nav_home}
             </Link>
             <span>/</span>
-            <span className="text-[#8A532B] dark:text-[#C58B43]">
+            <span className="text-[#1B3B6F] dark:text-[#6B94E8]">
               {dict.nav_articles}
             </span>
           </div>
@@ -199,7 +199,7 @@ export default function ArticlesPage() {
           <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4">
             <div>
               {/* Scholar official identity: حجت الاسلام دکتر زنجیرزن حسینی */}
-              <h1 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5] leading-snug">
+              <h1 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FFFFFF] leading-snug">
                 {dict.articles_home_title}
               </h1>
               <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-2xl leading-relaxed mt-1">
@@ -208,8 +208,8 @@ export default function ArticlesPage() {
             </div>
 
             {/* Total Articles Counter Badge */}
-            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] text-xs font-mono text-[#8A532B] dark:text-[#C58B43] shadow-xs shrink-0 self-start sm:self-auto">
-              <span className="w-2 h-2 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
+            <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] text-xs font-mono text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs shrink-0 self-start sm:self-auto">
+              <span className="w-2 h-2 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8]" />
               <span>
                 {toLocaleDigits(articles.length, currentLang)} {dict.articles_count_label || 'عنوان مقاله پژوهشی'}
               </span>
@@ -218,7 +218,7 @@ export default function ArticlesPage() {
         </div>
 
         {/* Control Bar (Search, Mobile Filter Trigger, Sort, View Indicator) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] rounded-2xl shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] rounded-2xl shadow-xs">
           {/* Search Box */}
           <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
             <Search className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
@@ -227,7 +227,7 @@ export default function ArticlesPage() {
               placeholder={dict.ui_search_article_titles_abstracts || 'جستجو در موضوعات و چکیده‌ها...'}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full ps-9 pe-8 py-2 rounded-xl bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition"
+              className="w-full ps-9 pe-8 py-2 rounded-xl bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition"
             />
             {search && (
               <button
@@ -249,10 +249,10 @@ export default function ArticlesPage() {
               }}
               className="lg:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#1C1E22] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-xs font-medium text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 transition cursor-pointer"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
               <span>{dict.catalog_filter_mobile_btn || 'فیلترها'}</span>
               {activeFiltersCount > 0 && (
-                <span className="w-4 h-4 rounded-full bg-[#8A532B] dark:bg-[#C58B43] text-white text-[11px] font-mono flex items-center justify-center">
+                <span className="w-4 h-4 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8] text-white text-[11px] font-mono flex items-center justify-center">
                   {toLocaleDigits(activeFiltersCount, currentLang)}
                 </span>
               )}
@@ -273,7 +273,7 @@ export default function ArticlesPage() {
                   }}
                   className={`px-2.5 py-1 rounded-lg transition duration-200 ease-out font-medium cursor-pointer active:scale-95 ${
                     sortBy === opt.id
-                      ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs font-bold'
+                      ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs font-bold'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                   }`}
                 >
@@ -286,7 +286,7 @@ export default function ArticlesPage() {
             <div className="flex items-center p-1 bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 rounded-xl">
               <div
                 title={dict.catalog_view_grid || 'نمای شبکه‌ای'}
-                className="p-1.5 rounded-lg bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs cursor-default flex items-center justify-center"
+                className="p-1.5 rounded-lg bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs cursor-default flex items-center justify-center"
               >
                 <LayoutGrid className="w-4 h-4" />
               </div>
@@ -300,7 +300,7 @@ export default function ArticlesPage() {
             <span className="text-zinc-400 font-mono text-[11px]">{dict.catalog_active_filters_label || 'فیلترهای فعال:'}</span>
 
             {selectedCategory !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/30">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30">
                 <span>{dict.catalog_filter_discipline_prefix || 'شاخه:'} {getCategoryDisplayName(selectedCategory)}</span>
                 <button
                   onClick={() => setSelectedCategory('all')}
@@ -313,7 +313,7 @@ export default function ArticlesPage() {
             )}
 
             {readTimeFilter !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/30">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30">
                 <span>
                   زمان: {readTimeFilter === 'short' ? 'کوتاه (زیر ۱۵ دقیقه)' : 'عمیق (+۱۵ دقیقه)'}
                 </span>
@@ -328,7 +328,7 @@ export default function ArticlesPage() {
             )}
 
             {onlyQuickAbstract && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/30">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30">
                 <span>دارای چکیده سریع</span>
                 <button
                   onClick={() => setOnlyQuickAbstract(false)}
@@ -355,7 +355,7 @@ export default function ArticlesPage() {
 
             <button
               onClick={handleClearAllFilters}
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#8A532B] dark:text-[#C58B43] hover:underline cursor-pointer ms-2"
+              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#1B3B6F] dark:text-[#6B94E8] hover:underline cursor-pointer ms-2"
             >
               <RotateCcw className="w-3 h-3" />
               <span>{dict.catalog_filter_clear_all || 'پاک کردن فیلترها'}</span>
@@ -387,7 +387,7 @@ export default function ArticlesPage() {
                   return (
                     <Card
                       key={art.id}
-                      className="hover:border-[#8A532B]/50 flex flex-col justify-between space-y-4 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200"
+                      className="hover:border-[#1B3B6F]/50 flex flex-col justify-between space-y-4 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200"
                     >
                       <CardHeader className="space-y-3 pb-0">
                         <div className="flex items-center justify-between text-xs">
@@ -400,14 +400,14 @@ export default function ArticlesPage() {
                             </Badge>
                           </div>
                           <div className="flex items-center gap-1.5 text-zinc-400 font-mono text-[11px] font-num">
-                            <Clock className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                            <Clock className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
                             <span>{toLocale(artReadTime)}</span>
                           </div>
                         </div>
 
                         <div className="space-y-1">
                           <Link href={localizeHref(`/articles/${art.slug}`)} className="block">
-                            <CardTitle className="text-base font-bold text-[#0C0D0E] dark:text-[#FAF8F5] hover:text-[#8A532B] dark:hover:text-[#C58B43] leading-snug line-clamp-2 min-h-[2.75rem] transition">
+                            <CardTitle className="text-base font-bold text-[#0C0D0E] dark:text-[#FFFFFF] hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] leading-snug line-clamp-2 min-h-[2.75rem] transition">
                               {artTitle}
                             </CardTitle>
                           </Link>
@@ -422,7 +422,7 @@ export default function ArticlesPage() {
                         </p>
                       </CardHeader>
 
-                      <CardFooter className="pt-3 border-t border-[#E6E1D8] dark:border-[#22242A] flex items-center justify-between gap-2">
+                      <CardFooter className="pt-3 border-t border-[#E5E7EB] dark:border-[#22242A] flex items-center justify-between gap-2">
                         <span className="text-[11px] font-mono text-zinc-400 font-num">
                           {toLocale(artDate)}
                         </span>
@@ -435,7 +435,7 @@ export default function ArticlesPage() {
                             onClick={() => setSelectedArticle(art)}
                             className="text-xs font-bold gap-1"
                           >
-                            <BookOpen className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                            <BookOpen className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
                             <span>
                               {dict.ui_quick_abstract}
                             </span>
@@ -484,14 +484,14 @@ export default function ArticlesPage() {
       {/* Quick Abstract Modal */}
       {selectedArticle && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 text-start shadow-xl max-h-[90vh] overflow-y-auto">
-            <div className="flex items-start justify-between gap-3 border-b border-[#E6E1D8] dark:border-[#22242A] pb-4">
+          <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-3xl max-w-2xl w-full p-6 sm:p-8 space-y-5 text-start shadow-xl max-h-[90vh] overflow-y-auto">
+            <div className="flex items-start justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#22242A] pb-4">
               <div className="space-y-1.5">
-                <span className="px-3 py-0.5 rounded-full bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] font-bold text-xs inline-block">
+                <span className="px-3 py-0.5 rounded-full bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] font-bold text-xs inline-block">
                   {getLocalizedArticle(selectedArticle, currentLang)?.category ||
                     selectedArticle.category_fa}
                 </span>
-                <h3 className="text-base sm:text-lg font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+                <h3 className="text-base sm:text-lg font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
                   {getLocalizedArticle(selectedArticle, currentLang)?.title ||
                     selectedArticle.title_fa}
                 </h3>
@@ -512,8 +512,8 @@ export default function ArticlesPage() {
             </div>
 
             <div className="space-y-4 text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed text-justify">
-              <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] space-y-1.5">
-                <span className="font-bold text-[#8A532B] dark:text-[#C58B43] block text-xs">
+              <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] space-y-1.5">
+                <span className="font-bold text-[#1B3B6F] dark:text-[#6B94E8] block text-xs">
                   {dict.articles_modal_abstract}
                 </span>
                 <p>
@@ -523,8 +523,8 @@ export default function ArticlesPage() {
               </div>
 
               {selectedArticle.content_fa && (
-                <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] space-y-1.5">
-                  <span className="font-bold text-[#8A532B] dark:text-[#C58B43] block text-xs">
+                <div className="p-4 rounded-2xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] space-y-1.5">
+                  <span className="font-bold text-[#1B3B6F] dark:text-[#6B94E8] block text-xs">
                     گزیدهٔ متن تفصیلی مقاله
                   </span>
                   {/<[a-z][\s\S]*>/i.test(selectedArticle.content_fa) ? (
@@ -539,11 +539,11 @@ export default function ArticlesPage() {
               )}
             </div>
 
-            <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#E6E1D8] dark:border-[#22242A]">
+            <div className="flex items-center justify-between gap-3 pt-3 border-t border-[#E5E7EB] dark:border-[#22242A]">
               <button
                 type="button"
                 onClick={() => setSelectedArticle(null)}
-                className="px-4 py-2.5 rounded-xl border border-[#E6E1D8] dark:border-[#22242A] text-xs font-bold text-zinc-600 dark:text-zinc-300 cursor-pointer"
+                className="px-4 py-2.5 rounded-xl border border-[#E5E7EB] dark:border-[#22242A] text-xs font-bold text-zinc-600 dark:text-zinc-300 cursor-pointer"
               >
                 {dict.articles_modal_close}
               </button>
@@ -551,7 +551,7 @@ export default function ArticlesPage() {
               <Link
                 href={localizeHref(`/articles/${selectedArticle.slug}`)}
                 onClick={() => setSelectedArticle(null)}
-                className="px-5 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold flex items-center gap-2 transition"
+                className="px-5 py-2.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] text-xs font-bold flex items-center gap-2 transition"
               >
                 <FileText className="w-3.5 h-3.5" />
                 <span>

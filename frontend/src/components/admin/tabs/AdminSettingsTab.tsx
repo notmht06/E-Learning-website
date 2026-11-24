@@ -85,7 +85,7 @@ export function AdminSettingsTab() {
       <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Settings className="w-4 h-4 text-[#8A532B]" />
+            <Settings className="w-4 h-4 text-[#1B3B6F]" />
             <span>تنظیمات سراسری پایگاه و سامانه مدیریت محتوا</span>
           </h2>
           <p className="text-xs text-zinc-500 mt-1">
@@ -96,7 +96,7 @@ export function AdminSettingsTab() {
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
         >
           <Save className="w-4 h-4" />
           <span>{isSaving ? 'در حال ذخیره...' : 'ذخیره سراسری تنظیمات'}</span>
@@ -110,7 +110,7 @@ export function AdminSettingsTab() {
           onClick={() => setActiveSection('hero')}
           className={`px-4 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer font-bold flex items-center gap-2 shrink-0 ${
             activeSection === 'hero'
-              ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+              ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
               : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
           }`}
         >
@@ -123,7 +123,7 @@ export function AdminSettingsTab() {
           onClick={() => setActiveSection('bio')}
           className={`px-4 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer font-bold flex items-center gap-2 shrink-0 ${
             activeSection === 'bio'
-              ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+              ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
               : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
           }`}
         >
@@ -136,7 +136,7 @@ export function AdminSettingsTab() {
           onClick={() => setActiveSection('links')}
           className={`px-4 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer font-bold flex items-center gap-2 shrink-0 ${
             activeSection === 'links'
-              ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+              ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
               : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
           }`}
         >
@@ -149,7 +149,7 @@ export function AdminSettingsTab() {
           onClick={() => setActiveSection('ai')}
           className={`px-4 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer font-bold flex items-center gap-2 shrink-0 ${
             activeSection === 'ai'
-              ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+              ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
               : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
           }`}
         >
@@ -188,7 +188,7 @@ export function AdminSettingsTab() {
                   value={formData.hero_title_fa || ''}
                   onChange={(e) => handleChange('hero_title_fa', e.target.value)}
                   placeholder="پایگاه تخصصی حکمت اسلامی و علوم عقلی"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] transition-colors"
                 />
               </div>
 
@@ -201,7 +201,7 @@ export function AdminSettingsTab() {
                   value={formData.hero_subtitle_fa || ''}
                   onChange={(e) => handleChange('hero_subtitle_fa', e.target.value)}
                   placeholder="تحت اشراف و تدریس حجت الاسلام دکتر زنجیرزن حسینی"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] transition-colors"
                 />
               </div>
             </div>
@@ -219,7 +219,7 @@ export function AdminSettingsTab() {
                   onClick={() => handleChange('announcement_bar_active', !formData.announcement_bar_active)}
                   className={`w-9 h-5 rounded-full transition-colors relative flex items-center p-0.5 cursor-pointer shrink-0 ${
                     formData.announcement_bar_active
-                      ? 'bg-[#8A532B] dark:bg-[#C58B43]'
+                      ? 'bg-[#1B3B6F] dark:bg-[#6B94E8]'
                       : 'bg-zinc-300 dark:bg-zinc-700'
                   }`}
                 >
@@ -236,21 +236,21 @@ export function AdminSettingsTab() {
                 value={formData.announcement_bar_text || ''}
                 onChange={(e) => handleChange('announcement_bar_text', e.target.value)}
                 placeholder="آغاز ثبت‌نام دوره جامع حکمت اشراق و اسفار اربعه — سال تحصیلی جدید"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-white dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] transition-colors"
               />
 
               {/* Visual Live Preview for Announcement Bar */}
               <div className="pt-2 border-t border-zinc-200 dark:border-zinc-800 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5">
-                    <Eye className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                    <Eye className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
                     <span>پیش‌نمایش زنده نوار اعلان در بالای سایت:</span>
                   </span>
                   <a
                     href="/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] text-[#8A532B] dark:text-[#C58B43] hover:underline flex items-center gap-1 font-bold"
+                    className="text-[11px] text-[#1B3B6F] dark:text-[#6B94E8] hover:underline flex items-center gap-1 font-bold"
                   >
                     <span>مشاهده زنده روی سایت اصلی</span>
                     <ArrowUpRight className="w-3 h-3" />
@@ -258,16 +258,16 @@ export function AdminSettingsTab() {
                 </div>
 
                 {formData.announcement_bar_active ? (
-                  <div className="rounded-xl border border-[#8A532B]/30 dark:border-[#C58B43]/30 bg-white dark:bg-[#121316] p-3 text-xs flex items-center justify-between gap-3 shadow-xs">
+                  <div className="rounded-xl border border-[#1B3B6F]/30 dark:border-[#6B94E8]/30 bg-white dark:bg-[#121316] p-3 text-xs flex items-center justify-between gap-3 shadow-xs">
                     <div className="flex items-center gap-2 min-w-0">
-                      <span className="px-2 py-0.5 rounded-full bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] font-bold text-[10px] shrink-0">
+                      <span className="px-2 py-0.5 rounded-full bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] font-bold text-[10px] shrink-0">
                         اطلاعیه رسمی
                       </span>
                       <span className="truncate text-zinc-800 dark:text-zinc-200 font-medium font-dana">
                         {formData.announcement_bar_text || 'متن اطلاعیه آزمایشی در این بخش نمایش داده می‌شود...'}
                       </span>
                     </div>
-                    <span className="px-3 py-1 rounded-lg bg-[#8A532B] dark:bg-[#C58B43] text-white text-[11px] font-bold shrink-0">
+                    <span className="px-3 py-1 rounded-lg bg-[#1B3B6F] dark:bg-[#6B94E8] text-white text-[11px] font-bold shrink-0">
                       مشاهده دوره
                     </span>
                   </div>
@@ -283,13 +283,13 @@ export function AdminSettingsTab() {
             <div className="p-4 rounded-2xl bg-zinc-100/70 dark:bg-[#0E0F12] border border-zinc-200 dark:border-zinc-800 space-y-2">
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5">
-                  <Eye className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                  <Eye className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
                   <span>پیش‌نمایش زنده کارت هیرو صفحه اصلی (Hero Preview):</span>
                 </span>
                 <span className="text-[10px] font-mono text-zinc-400">رندر بلادرنگ</span>
               </div>
               <div className="p-4 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 space-y-2 shadow-xs">
-                <div className="inline-block px-2.5 py-0.5 rounded-full bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] text-[11px] font-bold">
+                <div className="inline-block px-2.5 py-0.5 rounded-full bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] text-[11px] font-bold">
                   مرکز نشر رسمی آثار علمی استاد زنجیرزن حسینی
                 </div>
                 <h3 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 font-dana">
@@ -311,7 +311,7 @@ export function AdminSettingsTab() {
               <img
                 src={formData.scholar_avatar || '/images/ostad_zanjirzan.jpg'}
                 alt="حجت الاسلام دکتر زنجیرزن حسینی"
-                className="w-24 h-24 rounded-2xl object-cover border-2 border-[#8A532B]/40 shadow-sm"
+                className="w-24 h-24 rounded-2xl object-cover border-2 border-[#1B3B6F]/40 shadow-sm"
               />
               <div className="space-y-2 text-center sm:text-start flex-1">
                 <h4 className="text-sm font-bold text-zinc-900 dark:text-white">
@@ -320,7 +320,7 @@ export function AdminSettingsTab() {
                 <p className="text-xs text-zinc-500 dark:text-zinc-400">
                   این تصویر در کارت‌های معرفی، هیرو و شناسنامه علمی استاد در سراسر سامانه به صورت زنده نمایش داده می‌شود.
                 </p>
-                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold cursor-pointer transition-all active:scale-95">
+                <label className="inline-flex items-center gap-2 px-4 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold cursor-pointer transition-all active:scale-95">
                   <span>{isUploadingAvatar ? 'در حال بارگذاری تصویر...' : 'انتخاب و آپلود عکس استاد از کامپیوتر'}</span>
                   <input
                     type="file"
@@ -340,7 +340,7 @@ export function AdminSettingsTab() {
                 rows={4}
                 value={formData.bio_fa || ''}
                 onChange={(e) => handleChange('bio_fa', e.target.value)}
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] resize-none leading-relaxed transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] resize-none leading-relaxed transition-colors"
               />
             </div>
 
@@ -354,7 +354,7 @@ export function AdminSettingsTab() {
                     value={formData.stat_years || ''}
                     onChange={(e) => handleChange('stat_years', e.target.value)}
                     placeholder="۲۵+"
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-num"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-num"
                   />
                 </div>
                 <div>
@@ -364,7 +364,7 @@ export function AdminSettingsTab() {
                     value={formData.stat_sessions || ''}
                     onChange={(e) => handleChange('stat_sessions', e.target.value)}
                     placeholder="۱,۲۰۰+"
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-num"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-num"
                   />
                 </div>
                 <div>
@@ -374,7 +374,7 @@ export function AdminSettingsTab() {
                     value={formData.stat_books || ''}
                     onChange={(e) => handleChange('stat_books', e.target.value)}
                     placeholder="۱۴"
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-num"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-num"
                   />
                 </div>
                 <div>
@@ -384,7 +384,7 @@ export function AdminSettingsTab() {
                     value={formData.stat_students || ''}
                     onChange={(e) => handleChange('stat_students', e.target.value)}
                     placeholder="۵,۰۰۰+"
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-num"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-num"
                   />
                 </div>
               </div>
@@ -405,7 +405,7 @@ export function AdminSettingsTab() {
                   value={formData.telegram_support || ''}
                   onChange={(e) => handleChange('telegram_support', e.target.value)}
                   placeholder="https://t.me/Hekkmat7"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-mono"
                 />
               </div>
 
@@ -418,7 +418,7 @@ export function AdminSettingsTab() {
                   value={formData.telegram_channel || ''}
                   onChange={(e) => handleChange('telegram_channel', e.target.value)}
                   placeholder="https://t.me/AlNajmosageb313"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-mono"
                 />
               </div>
 
@@ -431,7 +431,7 @@ export function AdminSettingsTab() {
                   value={formData.eitaa_channel || ''}
                   onChange={(e) => handleChange('eitaa_channel', e.target.value)}
                   placeholder="https://eitaa.com/Hekkmat7"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-mono"
                 />
               </div>
 
@@ -444,7 +444,7 @@ export function AdminSettingsTab() {
                   value={formData.skyroom_default_url || ''}
                   onChange={(e) => handleChange('skyroom_default_url', e.target.value)}
                   placeholder="https://www.skyroom.online/ch/zanjirzan/live"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-mono"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-mono"
                 />
               </div>
             </div>
@@ -458,7 +458,7 @@ export function AdminSettingsTab() {
                 value={formData.footer_copyright_fa || ''}
                 onChange={(e) => handleChange('footer_copyright_fa', e.target.value)}
                 placeholder="تمامی حقوق مادی و معنوی متعلق به پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی است."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
               />
             </div>
           </div>
@@ -476,7 +476,7 @@ export function AdminSettingsTab() {
                 value={formData.ai_welcome_message || ''}
                 onChange={(e) => handleChange('ai_welcome_message', e.target.value)}
                 placeholder="سلام! من دستیار هوشمند علمی پایگاه حجت الاسلام دکتر زنجیرزن حسینی هستم..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] resize-none leading-relaxed transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] resize-none leading-relaxed transition-colors"
               />
             </div>
 
@@ -497,7 +497,7 @@ export function AdminSettingsTab() {
                 onClick={() => handleChange('strict_corpus_only', !formData.strict_corpus_only)}
                 className={`w-9 h-5 rounded-full transition-colors relative flex items-center p-0.5 cursor-pointer shrink-0 ${
                   formData.strict_corpus_only
-                    ? 'bg-[#8A532B] dark:bg-[#C58B43]'
+                    ? 'bg-[#1B3B6F] dark:bg-[#6B94E8]'
                     : 'bg-zinc-300 dark:bg-zinc-700'
                 }`}
               >
@@ -527,7 +527,7 @@ export function AdminSettingsTab() {
                   )
                 }
                 placeholder="اصالت وجود در حکمت متعالیه چیست؟&#10;سلسله مراتب انوار در حکمت اشراق&#10;برهان صدیقین در اثبات واجب تعالی"
-                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] font-mono leading-relaxed transition-colors"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] font-mono leading-relaxed transition-colors"
               />
             </div>
           </div>
@@ -538,7 +538,7 @@ export function AdminSettingsTab() {
             type="button"
             onClick={handleSave}
             disabled={isSaving}
-            className="px-6 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50"
+            className="px-6 py-2.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer disabled:opacity-50"
           >
             <CheckCircle2 className="w-4 h-4" />
             <span>{isSaving ? 'در حال اعمال تغییرات...' : 'ثبت نهایی و انتشار بر روی پایگاه'}</span>

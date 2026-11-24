@@ -29,7 +29,7 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
     <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-start ${className}`}>
       {metrics.map((item) => {
         const Icon = item.icon;
-        const defaultColor = 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/40 dark:text-[#C58B43]';
+        const defaultColor = 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/40 dark:text-[#6B94E8]';
         const circleColor = item.colorClass || defaultColor;
 
         const displayValue = typeof item.value === 'number'
@@ -57,8 +57,8 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
                 <span
                   className={`inline-flex items-center text-[11px] font-mono font-medium rounded-md px-2 py-0.5 mt-1 ${
                     item.trend.isPositive
-                      ? 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/30 dark:text-[#C58B43]'
-                      : 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/30 dark:text-[#C58B43]'
+                      ? 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/30 dark:text-[#6B94E8]'
+                      : 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/30 dark:text-[#6B94E8]'
                   }`}
                 >
                   {item.trend.value}

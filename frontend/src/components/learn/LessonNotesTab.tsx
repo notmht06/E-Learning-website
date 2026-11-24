@@ -130,10 +130,10 @@ export function LessonNotesTab({
     <div className="space-y-6 text-start">
       {/* AI Session Summary Card */}
       {aiSummary && (
-        <article className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#8A532B]/30 dark:border-[#C58B43]/30 space-y-4 shadow-xs animate-in fade-in-0 duration-200">
-          <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6E1D8] dark:border-[#22242A] pb-3">
+        <article className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#1B3B6F]/30 dark:border-[#6B94E8]/30 space-y-4 shadow-xs animate-in fade-in-0 duration-200">
+          <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#22242A] pb-3">
             <div className="flex items-center gap-2.5">
-              <div className="w-7 h-7 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/10 flex items-center justify-center text-[#8A532B] dark:text-[#C58B43]">
+              <div className="w-7 h-7 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/10 flex items-center justify-center text-[#1B3B6F] dark:text-[#6B94E8]">
                 <Sparkles className="w-4 h-4" />
               </div>
               <div>
@@ -146,7 +146,7 @@ export function LessonNotesTab({
             <button
               type="button"
               onClick={handleCopyAiSummary}
-              className="px-2.5 py-1.5 rounded-xl border border-[#E6E1D8] dark:border-[#22242A] text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B] hover:text-[#8A532B] transition flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
+              className="px-2.5 py-1.5 rounded-xl border border-[#E5E7EB] dark:border-[#22242A] text-xs font-medium text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F] hover:text-[#1B3B6F] transition flex items-center gap-1.5 cursor-pointer self-start sm:self-auto"
             >
               {copiedSummary ? <Check className="w-3.5 h-3.5 text-emerald-600" /> : <Copy className="w-3.5 h-3.5" />}
               <span>{copiedSummary ? 'کپی شد' : 'کپی خلاصه'}</span>
@@ -159,11 +159,11 @@ export function LessonNotesTab({
       )}
 
       {/* Monograph Card */}
-      <article className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] space-y-4 shadow-xs">
-        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6E1D8] dark:border-[#22242A] pb-4">
+      <article className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] space-y-4 shadow-xs">
+        <header className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#22242A] pb-4">
           <div className="flex items-center gap-2.5">
-            <BookOpen className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
-            <h3 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+            <BookOpen className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+            <h3 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
               {dict.learn_monograph_title}
             </h3>
           </div>
@@ -172,7 +172,7 @@ export function LessonNotesTab({
             <button
               type="button"
               onClick={handleCopyMonograph}
-              className="px-3 py-1.5 rounded-xl border border-[#E6E1D8] dark:border-[#22242A] text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B] hover:text-[#8A532B] transition flex items-center gap-1.5 cursor-pointer"
+              className="px-3 py-1.5 rounded-xl border border-[#E5E7EB] dark:border-[#22242A] text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F] hover:text-[#1B3B6F] transition flex items-center gap-1.5 cursor-pointer"
             >
               {copied ? (
                 <>
@@ -197,7 +197,7 @@ export function LessonNotesTab({
         </div>
 
         {/* Core Philosophical Terminology & Callouts from VibeFarsi LessonNote */}
-        <div className="space-y-4 pt-3 border-t border-[#E6E1D8]/60 dark:border-[#22242A]/60">
+        <div className="space-y-4 pt-3 border-t border-[#E5E7EB]/60 dark:border-[#22242A]/60">
           <Callout kind="quote" title="فراز برگزیده از تدریس استاد">
             «حقیقت وجود، امری اصیل و مشکک است که ماهیات تنها به منزله حدود و تعیّنات عدمی آن در صقع عقل ادراک می‌شوند.»
           </Callout>
@@ -221,31 +221,31 @@ export function LessonNotesTab({
         </div>
 
         {/* Academic Source Citation Footnote */}
-        <footer className="pt-3 border-t border-[#E6E1D8]/60 dark:border-[#22242A]/60 flex items-center justify-between text-[11px] text-zinc-400 font-mono">
+        <footer className="pt-3 border-t border-[#E5E7EB]/60 dark:border-[#22242A]/60 flex items-center justify-between text-[11px] text-zinc-400 font-mono">
           <span>{courseTitle} • {chapterTitle}</span>
           <span>{dict.scholar_name}</span>
         </footer>
       </article>
 
       {/* Personal Notes Scratchpad */}
-      <section className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] space-y-3 shadow-xs">
+      <section className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] space-y-3 shadow-xs">
         <div className="flex items-center justify-between">
           <div className="flex items-center gap-2">
-            <Edit3 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
-            <h4 className="text-xs sm:text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+            <Edit3 className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+            <h4 className="text-xs sm:text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
               {dict.learn_personal_notes_title}
             </h4>
           </div>
 
           {isSaved && (
-            <span className="text-[11px] font-mono text-[#C58B43] flex items-center gap-1">
+            <span className="text-[11px] font-mono text-[#6B94E8] flex items-center gap-1">
               <Save className="w-3 h-3" />
               <span>{dict.learn_personal_notes_saved}</span>
             </span>
           )}
         </div>
 
-        <div className="flex items-center gap-1 p-1.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] select-none">
+        <div className="flex items-center gap-1 p-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] select-none">
           <button
             type="button"
             title="ضخیم (**متن**)"
@@ -313,7 +313,7 @@ export function LessonNotesTab({
             dict.learn_personal_notes_placeholder
           }
           rows={5}
-          className="w-full p-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-[#8A532B] transition placeholder:text-zinc-400 resize-y leading-relaxed font-dana"
+          className="w-full p-3.5 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-xs text-zinc-800 dark:text-zinc-200 focus:outline-none focus:border-[#1B3B6F] transition placeholder:text-zinc-400 resize-y leading-relaxed font-dana"
         />
       </section>
     </div>

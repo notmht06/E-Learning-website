@@ -100,13 +100,13 @@ export function DashboardSecurityTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Header */}
-      <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/20 dark:text-[#C58B43] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/20 dark:text-[#6B94E8] flex items-center justify-center">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+            <h2 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
               {dict.ui_security_active_device_sessions}
             </h2>
             <p className="text-xs text-zinc-500">
@@ -115,34 +115,34 @@ export function DashboardSecurityTab() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs font-mono text-zinc-700 dark:text-zinc-300">
-          <Lock className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-xs font-mono text-zinc-700 dark:text-zinc-300">
+          <Lock className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
           <span>HMAC-SHA256 DRM</span>
         </div>
       </div>
 
       {/* Security Status Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
           <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <KeyRound className="w-4 h-4 text-[#8A532B]" />
+            <KeyRound className="w-4 h-4 text-[#1B3B6F]" />
             <span>
               {dict.ui_two_factor_auth}
             </span>
           </div>
-          <p className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+          <p className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
             {dict.ui_active_via_mobile_otp}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
           <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <Smartphone className="w-4 h-4 text-[#8A532B]" />
+            <Smartphone className="w-4 h-4 text-[#1B3B6F]" />
             <span>
               {dict.ui_active_devices}
             </span>
           </div>
-          <p className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5] font-num">
+          <p className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF] font-num">
             {toLocale(devices.length)}{' '}
             {currentLang === 'en'
               ? `of ${maxDevices} slots used`
@@ -152,38 +152,38 @@ export function DashboardSecurityTab() {
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
+        <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
           <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <AlertCircle className="w-4 h-4 text-[#8A532B]" />
+            <AlertCircle className="w-4 h-4 text-[#1B3B6F]" />
             <span>
               {dict.ui_forensic_watermark}
             </span>
           </div>
-          <p className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5] font-mono">
+          <p className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF] font-mono">
             {user?.phone ? `${user.phone.slice(0, 4)}***${user.phone.slice(-3)}` : 'DRM-ACTIVE'}
           </p>
         </div>
       </div>
 
       {/* Active Sessions Table */}
-      <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-5 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-5 shadow-xs space-y-4">
         <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
           {dict.ui_active_authenticated_sessions}
         </h3>
 
         {isLoading ? (
           <div className="py-6 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
-            <Loader2 className="w-4 h-4 animate-spin text-[#8A532B]" />
+            <Loader2 className="w-4 h-4 animate-spin text-[#1B3B6F]" />
             <span>
               {dict.ui_checking_active_sessions}
             </span>
           </div>
         ) : (
-          <div className="divide-y divide-[#E6E1D8] dark:divide-[#22242A]">
+          <div className="divide-y divide-[#E5E7EB] dark:divide-[#22242A]">
             {devices.map((d) => (
               <div key={d.id} className="py-3.5 flex items-center justify-between gap-4 text-xs">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center shrink-0">
                     {d.device_name.toLowerCase().includes('mobile') ||
                     d.device_name.toLowerCase().includes('android') ||
                     d.device_name.toLowerCase().includes('iphone') ? (
@@ -193,7 +193,7 @@ export function DashboardSecurityTab() {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="font-bold text-[#0C0D0E] dark:text-[#FAF8F5] truncate">
+                    <p className="font-bold text-[#0C0D0E] dark:text-[#FFFFFF] truncate">
                       {d.device_name}
                     </p>
                     <p className="text-[11px] text-zinc-500 font-mono truncate">
@@ -208,7 +208,7 @@ export function DashboardSecurityTab() {
                       {dict.ui_this_device}
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/25">
+                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/25">
                       {dict.ui_active}
                     </span>
                   )}
@@ -216,7 +216,7 @@ export function DashboardSecurityTab() {
                     type="button"
                     disabled={revokingId === d.id}
                     onClick={() => handleRevokeDevice(d.id)}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#E6E1D8] dark:border-[#22242A] text-zinc-500 hover:text-rose-700 hover:border-rose-700/40 transition cursor-pointer flex items-center gap-1 text-[11px]"
+                    className="px-2.5 py-1.5 rounded-lg border border-[#E5E7EB] dark:border-[#22242A] text-zinc-500 hover:text-rose-700 hover:border-rose-700/40 transition cursor-pointer flex items-center gap-1 text-[11px]"
                     title={
                       dict.ui_revoke_this_session
                     }

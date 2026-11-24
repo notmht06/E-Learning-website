@@ -53,7 +53,7 @@ export function DashboardOrdersTab() {
       <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
         <div>
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <FileText className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+            <FileText className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
             <span>{title}</span>
           </h2>
           <p className="text-xs text-zinc-500 mt-0.5">
@@ -87,10 +87,10 @@ export function DashboardOrdersTab() {
                 </tr>
               ) : (
                 courseOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-[#8A532B]/5 dark:hover:bg-[#C58B43]/5 transition-colors cursor-default">
+                  <tr key={ord.id} className="hover:bg-[#1B3B6F]/5 dark:hover:bg-[#6B94E8]/5 transition-colors cursor-default">
                     <td className="py-3 px-4 font-mono text-zinc-500">{toLocaleDigits(ord.id, currentLang)}</td>
                     <td className="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100">{ord.item}</td>
-                    <td className="py-3 px-4 font-bold text-[#8A532B] dark:text-[#C58B43]">{formatTotal(ord.total)}</td>
+                    <td className="py-3 px-4 font-bold text-[#1B3B6F] dark:text-[#6B94E8]">{formatTotal(ord.total)}</td>
                     <td className="py-3 px-4">
                       <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-medium">
                         <CheckCircle2 className="w-3 h-3" />

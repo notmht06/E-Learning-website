@@ -132,15 +132,15 @@ export default function CertificateVerifyPage({
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FAF8F5] transition-colors pb-12 font-sans">
+    <div className="min-h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FFFFFF] transition-colors pb-12 font-sans">
       <Navbar />
 
       <main className="flex-1 max-w-xl mx-auto px-4 py-10 w-full flex items-center justify-center">
-        <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-3xl p-6 sm:p-8 w-full space-y-6 shadow-xl text-start">
+        <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-3xl p-6 sm:p-8 w-full space-y-6 shadow-xl text-start">
           
           {/* Header */}
-          <div className="text-center space-y-3 border-b border-[#E6E1D8] dark:border-[#22242A] pb-5">
-            <div className="w-14 h-14 rounded-2xl bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center mx-auto border border-[#8A532B]/20 shadow-xs">
+          <div className="text-center space-y-3 border-b border-[#E5E7EB] dark:border-[#22242A] pb-5">
+            <div className="w-14 h-14 rounded-2xl bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center mx-auto border border-[#1B3B6F]/20 shadow-xs">
               <Award className="w-7 h-7" />
             </div>
             <h1 className="text-lg sm:text-xl font-bold tracking-tight">
@@ -148,43 +148,43 @@ export default function CertificateVerifyPage({
             </h1>
             <p className="text-xs text-zinc-500 font-mono flex items-center justify-center gap-1.5" dir="rtl">
               <span>{dict.ui_code}</span>
-              <span className="font-bold text-[#8A532B] dark:text-[#C58B43] font-mono" dir="ltr">{safeCertCode}</span>
+              <span className="font-bold text-[#1B3B6F] dark:text-[#6B94E8] font-mono" dir="ltr">{safeCertCode}</span>
             </p>
           </div>
 
           {/* Body Content */}
           {isLoading ? (
             <div className="py-12 text-center text-xs text-zinc-500 flex flex-col items-center justify-center gap-3">
-              <Loader2 className="w-6 h-6 animate-spin text-[#8A532B]" />
+              <Loader2 className="w-6 h-6 animate-spin text-[#1B3B6F]" />
               <span>در حال استعلام اصالت گواهینامه از پایگاه داده حیات...</span>
             </div>
           ) : certData?.valid ? (
             <div className="space-y-5">
               {/* Approval Banner */}
-              <div className="p-4 rounded-2xl bg-[#8A532B]/10 border border-[#8A532B]/30 text-[#8A532B] dark:text-[#E6CA85] text-xs font-bold flex items-center gap-2.5">
+              <div className="p-4 rounded-2xl bg-[#1B3B6F]/10 border border-[#1B3B6F]/30 text-[#1B3B6F] dark:text-[#D4A15E] text-xs font-bold flex items-center gap-2.5">
                 <CheckCircle2 className="w-5 h-5 shrink-0" />
                 <span>{certData.message}</span>
               </div>
 
               {/* Certificate Details */}
-              <div className="p-5 rounded-2xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] space-y-3.5 text-xs">
+              <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] space-y-3.5 text-xs">
                 <div className="flex justify-between items-center">
                   <span className="text-zinc-500">نام دانشجو:</span>
-                  <strong className="text-[#0C0D0E] dark:text-[#FAF8F5] font-bold text-sm">
+                  <strong className="text-[#0C0D0E] dark:text-[#FFFFFF] font-bold text-sm">
                     {certData.student_name}
                   </strong>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="text-zinc-500">عنوان دوره تخصصی:</span>
-                  <strong className="text-[#0C0D0E] dark:text-[#FAF8F5] font-semibold text-end max-w-[65%]">
+                  <strong className="text-[#0C0D0E] dark:text-[#FFFFFF] font-semibold text-end max-w-[65%]">
                     {certData.course_id}
                   </strong>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="text-zinc-500">ارزیابی نهایی:</span>
-                  <strong className="text-[#8A532B] dark:text-[#C58B43] font-bold">
+                  <strong className="text-[#1B3B6F] dark:text-[#6B94E8] font-bold">
                     {certData.score}
                   </strong>
                 </div>
@@ -196,7 +196,7 @@ export default function CertificateVerifyPage({
                   </strong>
                 </div>
 
-                <div className="pt-3 border-t border-[#E6E1D8] dark:border-[#22242A] flex justify-between items-start gap-2">
+                <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#22242A] flex justify-between items-start gap-2">
                   <span className="text-zinc-500 shrink-0">مرجع صادرکننده:</span>
                   <strong className="text-[11px] text-end text-zinc-800 dark:text-zinc-200">
                     {certData.institute}
@@ -208,7 +208,7 @@ export default function CertificateVerifyPage({
               <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-4">
                 <div className="flex items-center gap-3">
                   <div className="w-10 h-10 rounded-xl bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 flex items-center justify-center text-zinc-700 dark:text-zinc-300 shadow-2xs">
-                    <QrCode className="w-5 h-5 text-[#8A532B]" />
+                    <QrCode className="w-5 h-5 text-[#1B3B6F]" />
                   </div>
                   <div>
                     <span className="text-xs font-bold block text-zinc-800 dark:text-zinc-200">
@@ -223,7 +223,7 @@ export default function CertificateVerifyPage({
                 <button
                   type="button"
                   onClick={handleCopyLink}
-                  className="px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:border-[#8A532B] text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
+                  className="px-3 py-1.5 rounded-xl border border-zinc-300 dark:border-zinc-700 hover:border-[#1B3B6F] text-zinc-700 dark:text-zinc-300 text-xs font-semibold flex items-center gap-1.5 transition cursor-pointer"
                 >
                   {copied ? (
                     <>
@@ -248,17 +248,17 @@ export default function CertificateVerifyPage({
               </div>
 
               {/* Certificate Provisional Details */}
-              <div className="p-5 rounded-2xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] space-y-3.5 text-xs">
+              <div className="p-5 rounded-2xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] space-y-3.5 text-xs">
                 <div className="flex justify-between items-center">
                   <span className="text-zinc-500">نام دانشجو:</span>
-                  <strong className="text-[#0C0D0E] dark:text-[#FAF8F5] font-bold text-sm">
+                  <strong className="text-[#0C0D0E] dark:text-[#FFFFFF] font-bold text-sm">
                     {certData.student_name}
                   </strong>
                 </div>
 
                 <div className="flex justify-between items-center">
                   <span className="text-zinc-500">عنوان دوره تخصصی:</span>
-                  <strong className="text-[#0C0D0E] dark:text-[#FAF8F5] font-semibold text-end max-w-[65%]">
+                  <strong className="text-[#0C0D0E] dark:text-[#FFFFFF] font-semibold text-end max-w-[65%]">
                     {certData.course_id}
                   </strong>
                 </div>
@@ -277,7 +277,7 @@ export default function CertificateVerifyPage({
                   </strong>
                 </div>
 
-                <div className="pt-3 border-t border-[#E6E1D8] dark:border-[#22242A] flex justify-between items-start gap-2">
+                <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#22242A] flex justify-between items-start gap-2">
                   <span className="text-zinc-500 shrink-0">مرجع صادرکننده:</span>
                   <strong className="text-[11px] text-end text-zinc-800 dark:text-zinc-200">
                     {certData.institute}
@@ -298,7 +298,7 @@ export default function CertificateVerifyPage({
           <div className="pt-2">
             <Link
               href={localizeHref('/')}
-              className="w-full py-3.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs"
+              className="w-full py-3.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] text-xs font-bold transition flex items-center justify-center gap-2 shadow-xs"
             >
               <span>بازگشت به صفحه نخست حیات</span>
               <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />

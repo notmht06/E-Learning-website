@@ -105,7 +105,7 @@ function RouteProgressBarContent() {
           className="fixed top-0 inset-x-0 z-[100] h-[3px] pointer-events-none bg-black/5 dark:bg-white/5"
         >
           <motion.div
-            className="h-full bg-[#8A532B] dark:bg-[#C58B43]"
+            className="h-full bg-[#1B3B6F] dark:bg-[#6B94E8]"
             initial={{ width: '0%' }}
             animate={{ width: `${progress}%` }}
             transition={{

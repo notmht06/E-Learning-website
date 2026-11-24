@@ -42,36 +42,44 @@ export default function HomePage() {
   const allCourses = Object.values(courses);
 
   return (
-    <div className="min-h-screen flex flex-col selection:bg-[#8A532B]/20 selection:text-[#8A532B] dark:selection:text-[#C58B43] bg-[#FAF8F5] dark:bg-[#0C0D0E] text-[#18181B] dark:text-[#F4F4F6] transition-colors duration-200 font-sans antialiased">
+    <div className="min-h-screen flex flex-col selection:bg-[#1B3B6F]/20 selection:text-[#1B3B6F] dark:selection:text-[#6B94E8] bg-[#FFFFFF] dark:bg-[#0C0D0E] text-[#18181B] dark:text-[#F4F4F6] transition-colors duration-200 font-sans antialiased">
       {/* 1. Floating Capsule Header Navigation */}
       <Navbar
         cartCount={cartItems.length}
         onOpenCart={openCart}
       />
 
-      {/* 2. Main Content Layout (Clean Editorial Architecture) */}
-      <main className="flex-1 space-y-10 sm:space-y-14 pb-16">
-        {/* SECTION 1: Masterpiece Hero Banner with Instant Search & CTAs */}
+      {/* 2. Main Content Layout (Lapis & Ivory Alternating Bands) */}
+      <main className="flex-1">
+        {/* SECTION 1: Minimalist Hero Banner with Instant Search & CTAs */}
         <VibeFarsiHero />
 
-        {/* SECTION 2: 4 Counter Stats Bar */}
+        {/* SECTION 2: 4 Editorial Stats Strip */}
         <VibeFarsiMarquee />
 
         {/* SECTION 3: 8 Academic Branches Category Carousel */}
-        <CourseCategoryCarousel />
+        <div className="py-10 sm:py-12 bg-white dark:bg-[#0C0D0E]">
+          <CourseCategoryCarousel />
+        </div>
 
         {/* SECTION 4: Featured & Masterpiece Courses Catalog */}
-        <CourseCatalogBento
-          courses={allCourses}
-          categories={categories}
-          onAddToCart={handleAddToBag}
-        />
+        <div className="py-10 sm:py-14 bg-[#F6F7F9] dark:bg-[#111215] border-y border-[#E5E7EB] dark:border-[#22242A]">
+          <CourseCatalogBento
+            courses={allCourses}
+            categories={categories}
+            onAddToCart={handleAddToBag}
+          />
+        </div>
 
         {/* SECTION 5: Scholar Latest Research Articles & Treatises */}
-        <LatestArticlesHomeSection />
+        <div className="py-10 sm:py-14 bg-white dark:bg-[#0C0D0E]">
+          <LatestArticlesHomeSection />
+        </div>
 
         {/* SECTION 6: Scholar Dispatch Newsletter Banner */}
-        <ScholarDispatchBento />
+        <div className="py-10 sm:py-12 bg-[#F6F7F9] dark:bg-[#111215] border-t border-[#E5E7EB] dark:border-[#22242A]">
+          <ScholarDispatchBento />
+        </div>
       </main>
 
       {/* Editorial Clean Footer */}
@@ -87,16 +95,16 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-400 font-medium">
-            <Link href={localizeHref('/lectures')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+            <Link href={localizeHref('/lectures')} className="hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] transition duration-200">
               {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}
             </Link>
-            <Link href={localizeHref('/courses')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+            <Link href={localizeHref('/courses')} className="hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] transition duration-200">
               {dict.nav_courses}
             </Link>
-            <Link href={localizeHref('/articles')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+            <Link href={localizeHref('/articles')} className="hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] transition duration-200">
               {dict.nav_articles}
             </Link>
-            <Link href={localizeHref('/roadmap')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+            <Link href={localizeHref('/roadmap')} className="hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] transition duration-200">
               {dict.nav_roadmap}
             </Link>
           </div>

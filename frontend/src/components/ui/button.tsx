@@ -9,16 +9,16 @@ const buttonVariants = cva(
     variants: {
       variant: {
         default:
-          'bg-[#8A532B] text-white hover:bg-[#724321] dark:bg-[#C58B43] dark:text-[#0C0D0E] dark:hover:bg-[#d49952]',
+          'bg-[#1B3B6F] text-white hover:bg-[#142D57] dark:bg-[#6B94E8] dark:text-[#0C0D0E] dark:hover:bg-[#d49952]',
         destructive:
           'bg-red-600 text-white hover:bg-red-700 dark:bg-red-900 dark:text-red-100 dark:hover:bg-red-800',
         outline:
-          'border border-[#E6E1D8] dark:border-[#24262D] bg-transparent hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100',
+          'border border-[#E5E7EB] dark:border-[#24262D] bg-transparent hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100',
         secondary:
           'bg-zinc-100 text-zinc-900 hover:bg-zinc-200/80 dark:bg-zinc-800 dark:text-zinc-100 dark:hover:bg-zinc-700',
         ghost:
           'hover:bg-zinc-100 hover:text-zinc-900 dark:hover:bg-zinc-800/80 dark:hover:text-zinc-100',
-        link: 'text-[#8A532B] dark:text-[#C58B43] underline-offset-4 hover:underline',
+        link: 'text-[#1B3B6F] dark:text-[#6B94E8] underline-offset-4 hover:underline',
       },
       size: {
         default: 'h-9 px-4 py-2',

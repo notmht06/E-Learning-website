@@ -194,9 +194,9 @@ function parseSolarDate(str: string): Date | null {
 
   return (
     <div className="space-y-6 text-start">
-      <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+          <h2 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
             {dict.dash_notes_header}
           </h2>
           <p className="text-xs text-zinc-500">
@@ -206,7 +206,7 @@ function parseSolarDate(str: string): Date | null {
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-3 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold shadow-xs transition-all flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
+          className="px-4 py-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] text-xs font-bold shadow-xs transition-all flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.dash_notes_add_btn}</span>
@@ -215,7 +215,7 @@ function parseSolarDate(str: string): Date | null {
 
       {isLoading ? (
         <div className="p-8 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
-          <Loader2 className="w-4 h-4 animate-spin text-[#8A532B]" />
+          <Loader2 className="w-4 h-4 animate-spin text-[#1B3B6F]" />
           <span>
             {dict.ui_loading_study_notes}
           </span>
@@ -225,17 +225,17 @@ function parseSolarDate(str: string): Date | null {
           {notes.map((note) => (
             <div
               key={note.id}
-              className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+              className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#1B3B6F]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
             >
               <div className="space-y-2">
                 <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono text-[11px] text-[#8A532B] dark:text-[#C58B43]">
+                  <span className="font-mono text-[11px] text-[#1B3B6F] dark:text-[#6B94E8]">
                     {note.courseTitle}
                   </span>
                   <button
                     type="button"
                     onClick={() => handleDeleteNote(note.id)}
-                    className="text-zinc-400 hover:text-[#8A532B] transition-colors cursor-pointer p-1 active:scale-90"
+                    className="text-zinc-400 hover:text-[#1B3B6F] transition-colors cursor-pointer p-1 active:scale-90"
                     title={
                       dict.dash_notes_del_title
                     }
@@ -243,13 +243,13 @@ function parseSolarDate(str: string): Date | null {
                     <Trash2 className="w-3.5 h-3.5" />
                   </button>
                 </div>
-                <h3 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">{note.title}</h3>
+                <h3 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">{note.title}</h3>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed text-justify">
                   {note.content}
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-[#E6E1D8] dark:border-[#22242A] flex justify-between text-[11px] text-zinc-400 font-num">
+              <div className="pt-3 border-t border-[#E5E7EB] dark:border-[#22242A] flex justify-between text-[11px] text-zinc-400 font-num">
                 <span>
                   {dict.ui_date}
                   {formatNoteDate(note.date)}
@@ -262,9 +262,9 @@ function parseSolarDate(str: string): Date | null {
 
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in-0 duration-200">
-          <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl max-w-md w-full p-6 space-y-4 text-start shadow-xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-[#E6E1D8] dark:border-[#22242A] pb-3">
-              <h3 className="text-base font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+          <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl max-w-md w-full p-6 space-y-4 text-start shadow-xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#22242A] pb-3">
+              <h3 className="text-base font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
                 {dict.ui_add_new_study_note}
               </h3>
               <button
@@ -285,7 +285,7 @@ function parseSolarDate(str: string): Date | null {
                   type="text"
                   value={newCourse}
                   onChange={(e) => setNewCourse(e.target.value)}
-                  dir="rtl" style={{ unicodeBidi: "plaintext" }} className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-xs outline-none focus:border-[#8A532B] font-dana"
+                  dir="rtl" style={{ unicodeBidi: "plaintext" }} className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-xs outline-none focus:border-[#1B3B6F] font-dana"
                 />
               </div>
 
@@ -300,7 +300,7 @@ function parseSolarDate(str: string): Date | null {
                   }
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  dir="rtl" style={{ unicodeBidi: "plaintext" }} className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-xs outline-none focus:border-[#8A532B] font-dana"
+                  dir="rtl" style={{ unicodeBidi: "plaintext" }} className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-xs outline-none focus:border-[#1B3B6F] font-dana"
                   required
                 />
               </div>
@@ -316,7 +316,7 @@ function parseSolarDate(str: string): Date | null {
                   }
                   value={newContent}
                   onChange={(e) => setNewContent(e.target.value)}
-                  dir="rtl" style={{ unicodeBidi: "plaintext" }} className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-xs outline-none focus:border-[#8A532B] font-dana"
+                  dir="rtl" style={{ unicodeBidi: "plaintext" }} className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-xs outline-none focus:border-[#1B3B6F] font-dana"
                   required
                 />
               </div>
@@ -325,14 +325,14 @@ function parseSolarDate(str: string): Date | null {
                 <button
                   type="button"
                   onClick={() => setIsModalOpen(false)}
-                  className="px-4 py-2 rounded-xl border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer"
+                  className="px-4 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#22242A] text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer"
                 >
                   {dict.ui_cancel}
                 </button>
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold cursor-pointer disabled:opacity-60"
+                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] text-xs font-bold cursor-pointer disabled:opacity-60"
                 >
                   {isSaving
                     ? dict.ui_saving

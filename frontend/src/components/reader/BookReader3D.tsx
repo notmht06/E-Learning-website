@@ -276,7 +276,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
               <h2 className="text-xs sm:text-sm font-bold text-white truncate max-w-xs sm:max-w-md">
                 {title}
               </h2>
-              <span className="text-[11px] sm:text-xs text-[#8A532B] font-medium block truncate">
+              <span className="text-[11px] sm:text-xs text-[#1B3B6F] font-medium block truncate">
                 {dict.scholar_name} • {dict.book_binding_spec}
               </span>
             </div>
@@ -288,7 +288,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
             <button
               onClick={() => setIsTocOpen(!isTocOpen)}
               className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
-                isTocOpen ? 'bg-[#8A532B] text-white shadow-xs' : 'bg-stone-800 hover:bg-stone-750 text-stone-300 hover:text-white'
+                isTocOpen ? 'bg-[#1B3B6F] text-white shadow-xs' : 'bg-stone-800 hover:bg-stone-750 text-stone-300 hover:text-white'
               }`}
               title={dict.reader_toc_title}
             >
@@ -300,7 +300,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
             <button
               onClick={() => setIsSettingsOpen(!isSettingsOpen)}
               className={`p-2 sm:px-3 sm:py-2 rounded-xl text-xs sm:text-sm font-bold transition flex items-center gap-2 cursor-pointer ${
-                isSettingsOpen ? 'bg-[#8A532B] text-white shadow-xs' : 'bg-stone-800 hover:bg-stone-750 text-stone-300 hover:text-white'
+                isSettingsOpen ? 'bg-[#1B3B6F] text-white shadow-xs' : 'bg-stone-800 hover:bg-stone-750 text-stone-300 hover:text-white'
               }`}
               title={dict.reader_type_title}
             >
@@ -313,7 +313,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
               onClick={handleToggleBookmark}
               className={`p-2 rounded-xl transition cursor-pointer ${
                 isCurrentBookmarked
-                  ? 'bg-[#8A532B] text-white shadow-md'
+                  ? 'bg-[#1B3B6F] text-white shadow-md'
                   : 'bg-stone-800 hover:bg-stone-750 text-stone-400 hover:text-white'
               }`}
               title={dict.reader_bookmark_title}
@@ -329,7 +329,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
             >
               <MessageSquare className="w-4 h-4" />
               {userMarginNotes[currentPage] && (
-                <span className="w-2 h-2 rounded-full bg-[#8A532B] absolute top-1 end-1" />
+                <span className="w-2 h-2 rounded-full bg-[#1B3B6F] absolute top-1 end-1" />
               )}
             </button>
 
@@ -339,7 +339,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
               className="p-2 rounded-xl bg-stone-800 hover:bg-stone-750 text-stone-400 hover:text-white transition cursor-pointer hidden sm:block"
               title={isSoundEnabled ? (dict.reader_sound_on) : (dict.reader_sound_off)}
             >
-              {isSoundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-[#8A532B]" />}
+              {isSoundEnabled ? <Volume2 className="w-4 h-4" /> : <VolumeX className="w-4 h-4 text-[#1B3B6F]" />}
             </button>
 
             {/* Fullscreen Zen Mode */}
@@ -358,7 +358,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
           <div className="absolute top-18 end-6 z-40 w-80 bg-[#1A1C22]/98 backdrop-blur-2xl border border-stone-700/80 rounded-3xl p-5 shadow-2xl space-y-5 text-start animate-in fade-in zoom-in-95">
             <div className="flex items-center justify-between border-b border-stone-800 pb-2">
               <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
-                <Sliders className="w-3.5 h-3.5 text-[#8A532B]" />
+                <Sliders className="w-3.5 h-3.5 text-[#1B3B6F]" />
                 {dict.reader_settings_modal_title}
               </span>
               <button onClick={() => setIsSettingsOpen(false)} className="text-stone-400 hover:text-white">
@@ -380,7 +380,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                     onClick={() => setFontFamily(f.id as any)}
                     className={`flex-1 py-2 rounded-xl text-xs font-bold border transition ${
                       fontFamily === f.id
-                        ? 'bg-[#8A532B] text-white border-[#8A532B] shadow-xs'
+                        ? 'bg-[#1B3B6F] text-white border-[#1B3B6F] shadow-xs'
                         : 'bg-stone-800 border-stone-700 text-stone-300 hover:text-white'
                     }`}
                   >
@@ -394,7 +394,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
             <div className="space-y-2">
               <div className="flex justify-between text-xs font-bold text-stone-400">
                 <span>{dict.reader_font_size_label}</span>
-                <span className="font-num text-[#8A532B] dark:text-[#C58B43]">{toLocaleDigits(fontSize.toString(), currentLang)} px</span>
+                <span className="font-num text-[#1B3B6F] dark:text-[#6B94E8]">{toLocaleDigits(fontSize.toString(), currentLang)} px</span>
               </div>
               <div className="flex items-center gap-3">
                 <span className="text-xs font-bold text-stone-400">A-</span>
@@ -404,7 +404,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                   max={26}
                   value={fontSize}
                   onChange={e => setFontSize(parseInt(e.target.value, 10))}
-                  className="w-full h-1.5 bg-stone-700 rounded-lg appearance-none cursor-pointer accent-[#8A532B]"
+                  className="w-full h-1.5 bg-stone-700 rounded-lg appearance-none cursor-pointer accent-[#1B3B6F]"
                 />
                 <span className="text-base font-bold text-white">A+</span>
               </div>
@@ -424,7 +424,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                     onClick={() => setLineHeight(lh.val)}
                     className={`flex-1 py-2 rounded-xl text-xs font-bold border transition ${
                       lineHeight === lh.val
-                        ? 'bg-[#8A532B] text-white border-[#8A532B] shadow-xs'
+                        ? 'bg-[#1B3B6F] text-white border-[#1B3B6F] shadow-xs'
                         : 'bg-stone-800 border-stone-700 text-stone-300'
                     }`}
                   >
@@ -449,7 +449,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                     onClick={() => setPaperTheme(t.id as any)}
                     style={{ backgroundColor: t.bg, color: t.text }}
                     className={`py-2 px-1 rounded-xl text-[11px] font-bold border-2 transition text-center ${
-                      paperTheme === t.id ? 'border-[#8A532B]/30 ring-2 ring-[#8A532B]/30 shadow-md' : 'border-stone-700'
+                      paperTheme === t.id ? 'border-[#1B3B6F]/30 ring-2 ring-[#1B3B6F]/30 shadow-md' : 'border-stone-700'
                     }`}
                   >
                     {t.label}
@@ -465,7 +465,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
           <div className="absolute top-18 start-6 z-40 w-80 bg-[#181A1F]/98 backdrop-blur-2xl border border-stone-700/80 rounded-3xl p-5 shadow-2xl space-y-4 text-start animate-in fade-in slide-in-from-start-4">
             <div className="flex items-center justify-between border-b border-stone-800 pb-3">
               <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
-                <List className="w-4 h-4 text-[#8A532B]" />
+                <List className="w-4 h-4 text-[#1B3B6F]" />
                 {dict.reader_toc_title}
               </span>
               <button onClick={() => setIsTocOpen(false)} className="text-stone-400 hover:text-white">
@@ -485,7 +485,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                   onClick={() => handleJumpToPage(item.page)}
                   className={`w-full p-3 rounded-xl transition flex items-center justify-between text-start cursor-pointer ${
                     currentPage === item.page
-                      ? 'bg-[#8A532B] text-white font-bold shadow-xs'
+                      ? 'bg-[#1B3B6F] text-white font-bold shadow-xs'
                       : 'bg-stone-850 hover:bg-stone-800 text-stone-200 border border-stone-800'
                   }`}
                 >
@@ -503,15 +503,15 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
         )}
 
         {/* SAMPLE NOTICE FLOATING PILL */}
-        <div className="px-4 py-2 bg-[#8A532B]/10 border-b border-[#8A532B]/20 text-center flex items-center justify-center gap-2 text-xs text-[#E6CA85] shrink-0">
-          <Info className="w-3.5 h-3.5 text-[#E6CA85] shrink-0" />
+        <div className="px-4 py-2 bg-[#1B3B6F]/10 border-b border-[#1B3B6F]/20 text-center flex items-center justify-center gap-2 text-xs text-[#D4A15E] shrink-0">
+          <Info className="w-3.5 h-3.5 text-[#D4A15E] shrink-0" />
           <span>
             {dict.book_reader_sample_notice}
           </span>
           {onAddToBag && (
             <button
               onClick={() => onAddToBag(title, price)}
-              className="ms-2 px-3 py-1 rounded-full bg-[#8A532B] hover:bg-[#724424] text-white font-bold text-xs shadow-xs transition cursor-pointer"
+              className="ms-2 px-3 py-1 rounded-full bg-[#1B3B6F] hover:bg-[#142D57] text-white font-bold text-xs shadow-xs transition cursor-pointer"
             >
               {dict.btn_order_book} ({price})
             </button>
@@ -546,36 +546,36 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
               book.id === 'book4' ? 'bg-[#25141C]' :
               'bg-[#241812]';
             const leatherBorder =
-              book.id === 'book1' ? 'border-[#C58B43]' :
+              book.id === 'book1' ? 'border-[#6B94E8]' :
               book.id === 'book2' ? 'border-[#D4AF37]' :
               book.id === 'book3' ? 'border-[#B87333]' :
-              book.id === 'book4' ? 'border-[#C58B43]' :
-              'border-[#C58B43]';
+              book.id === 'book4' ? 'border-[#6B94E8]' :
+              'border-[#6B94E8]';
             const foilColor =
-              book.id === 'book1' ? 'text-[#E6CA85]' :
+              book.id === 'book1' ? 'text-[#D4A15E]' :
               book.id === 'book2' ? 'text-[#F5E6B3]' :
               book.id === 'book3' ? 'text-[#ECD7C0]' :
-              book.id === 'book4' ? 'text-[#FAF8F5]' :
-              'text-[#E6CA85]';
+              book.id === 'book4' ? 'text-[#FFFFFF]' :
+              'text-[#D4A15E]';
             return (
               <div className={`w-full max-w-sm aspect-[1/1.4] rounded-2xl p-8 flex flex-col justify-between items-center text-center shadow-[0_24px_50px_rgba(0,0,0,0.7)] relative border-4 ${leatherBorder} ${leatherBg} text-[#DECFA9]`}>
                 {/* Embossed Inner Cartouche Border */}
-                <div className="absolute inset-3 border border-[#E6CA85]/30 rounded-xl pointer-events-none">
-                  <span className="absolute -top-1 -start-1 w-2 h-2 border-t border-s border-[#E6CA85]" />
-                  <span className="absolute -top-1 -end-1 w-2 h-2 border-t border-e border-[#E6CA85]" />
-                  <span className="absolute -bottom-1 -start-1 w-2 h-2 border-b border-s border-[#E6CA85]" />
-                  <span className="absolute -bottom-1 -end-1 w-2 h-2 border-b border-e border-[#E6CA85]" />
+                <div className="absolute inset-3 border border-[#D4A15E]/30 rounded-xl pointer-events-none">
+                  <span className="absolute -top-1 -start-1 w-2 h-2 border-t border-s border-[#D4A15E]" />
+                  <span className="absolute -top-1 -end-1 w-2 h-2 border-t border-e border-[#D4A15E]" />
+                  <span className="absolute -bottom-1 -start-1 w-2 h-2 border-b border-s border-[#D4A15E]" />
+                  <span className="absolute -bottom-1 -end-1 w-2 h-2 border-b border-e border-[#D4A15E]" />
                 </div>
 
                 <div className="space-y-2 z-10">
                   <span className={`text-[11px] font-mono block font-bold ${foilColor}`}>
                     DAR AL-HIKMAH
                   </span>
-                  <div className="w-12 h-0.5 bg-[#C58B43]/50 mx-auto" />
+                  <div className="w-12 h-0.5 bg-[#6B94E8]/50 mx-auto" />
                 </div>
 
                 <div className="space-y-4 z-10 px-2">
-                  <h1 className="text-xl sm:text-2xl font-bold text-[#FAF8F5] leading-tight drop-shadow-md">
+                  <h1 className="text-xl sm:text-2xl font-bold text-[#FFFFFF] leading-tight drop-shadow-md">
                     {title}
                   </h1>
                   <p className={`text-xs ${foilColor} leading-relaxed opacity-90 px-2`}>
@@ -584,8 +584,8 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                 </div>
 
                 <div className="space-y-2 z-10">
-                  <div className="w-16 h-0.5 bg-[#C58B43]/50 mx-auto" />
-                  <span className="text-xs font-bold block text-[#FAF8F5]">
+                  <div className="w-16 h-0.5 bg-[#6B94E8]/50 mx-auto" />
+                  <span className="text-xs font-bold block text-[#FFFFFF]">
                     {dict.scholar_name || SCHOLAR_NAME}
                   </span>
                   <span className={`text-[11px] font-num block ${foilColor}`}>
@@ -673,7 +673,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
             <button
               onClick={() => setCurrentPage(0)}
               className={`px-3 py-2 rounded-xl text-xs font-bold transition cursor-pointer ${
-                currentPage === 0 ? 'bg-[#8A532B] text-white shadow-xs' : 'bg-stone-800 text-stone-400 hover:text-white'
+                currentPage === 0 ? 'bg-[#1B3B6F] text-white shadow-xs' : 'bg-stone-800 text-stone-400 hover:text-white'
               }`}
             >
               {dict.book_reader_cover_btn}
@@ -683,7 +683,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                 key={p}
                 onClick={() => setCurrentPage(p)}
                 className={`px-3 py-2 rounded-xl text-xs font-bold font-num transition cursor-pointer ${
-                  currentPage === p ? 'bg-[#8A532B] text-white shadow-xs' : 'bg-stone-800 text-stone-400 hover:text-white'
+                  currentPage === p ? 'bg-[#1B3B6F] text-white shadow-xs' : 'bg-stone-800 text-stone-400 hover:text-white'
                 }`}
               >
                 {dict.reader_page} {toLocaleDigits((p * 16).toString(), currentLang)}
@@ -699,7 +699,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
           <div className="bg-[#181A1F] border border-stone-800 rounded-3xl w-full max-w-md p-6 shadow-2xl space-y-4 text-start">
             <div className="flex items-center justify-between border-b border-stone-800 pb-3">
               <span className="text-xs sm:text-sm font-bold text-white flex items-center gap-2">
-                <MessageSquare className="w-4 h-4 text-[#8A532B]" />
+                <MessageSquare className="w-4 h-4 text-[#1B3B6F]" />
                 {dict.reader_note_modal_title}
               </span>
               <button onClick={() => setIsNoteModalOpen(false)} className="text-stone-400 hover:text-white">
@@ -712,7 +712,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
               value={noteInput}
               onChange={e => setNoteInput(e.target.value)}
               placeholder={dict.reader_note_placeholder}
-              className="w-full p-4 rounded-2xl bg-stone-900 border border-stone-800 text-xs sm:text-sm text-stone-200 placeholder-stone-600 focus:outline-none focus:border-[#8A532B] resize-none leading-relaxed"
+              className="w-full p-4 rounded-2xl bg-stone-900 border border-stone-800 text-xs sm:text-sm text-stone-200 placeholder-stone-600 focus:outline-none focus:border-[#1B3B6F] resize-none leading-relaxed"
             />
 
             <div className="flex justify-end gap-2 pt-2">
@@ -724,7 +724,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
               </button>
               <button
                 onClick={handleSaveMarginNote}
-                className="px-5 py-3 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold transition shadow-xs cursor-pointer"
+                className="px-5 py-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs sm:text-sm font-bold transition shadow-xs cursor-pointer"
               >
                 {dict.reader_note_save_btn}
               </button>

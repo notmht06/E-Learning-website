@@ -64,7 +64,7 @@ export function ShellSidebar({
         <div className="h-16 flex items-center justify-between px-3 border-b border-zinc-200 dark:border-zinc-800">
           {!isCollapsed ? (
             <div className="ps-2 min-w-0">
-              <span className="text-[11px] font-mono text-[#8A532B] dark:text-[#C58B43] block">
+              <span className="text-[11px] font-mono text-[#1B3B6F] dark:text-[#6B94E8] block">
                 {portalBadge}
               </span>
               <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate block">
@@ -73,7 +73,7 @@ export function ShellSidebar({
             </div>
           ) : (
             <div className="w-full flex justify-center">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
+              <span className="w-2.5 h-2.5 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8]" />
             </div>
           )}
 
@@ -122,7 +122,7 @@ export function ShellSidebar({
                 }}
                 className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-xs font-medium transition-all duration-200 ease-out active:scale-[0.98] cursor-pointer ${
                   isActive
-                    ? 'bg-[#8A532B] text-white shadow-xs font-semibold'
+                    ? 'bg-[#1B3B6F] text-white shadow-xs font-semibold'
                     : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100'
                 }`}
                 title={isCollapsed ? item.label : undefined}
@@ -166,7 +166,7 @@ export function ShellSidebar({
         <button
           type="button"
           onClick={onLogout}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/10 dark:hover:bg-[#C58B43]/20 transition cursor-pointer"
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-[#1B3B6F] dark:text-[#6B94E8] hover:bg-[#1B3B6F]/10 dark:hover:bg-[#6B94E8]/20 transition cursor-pointer"
           title={isCollapsed ? logoutLabel : undefined}
         >
           <LogOut className="w-4 h-4 shrink-0" />

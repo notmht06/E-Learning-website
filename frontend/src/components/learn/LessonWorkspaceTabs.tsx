@@ -54,7 +54,7 @@ export function LessonWorkspaceTabs({
       {/* Segmented Tab Navigation Bar */}
       <nav
         aria-label="منوی بخش‌های آموزشی جلسه"
-        className="flex items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] shadow-xs overflow-x-auto select-none"
+        className="flex items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] shadow-xs overflow-x-auto select-none"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -67,11 +67,11 @@ export function LessonWorkspaceTabs({
               onClick={() => handleSelectTab(tab.key)}
               className={`flex-1 min-w-[120px] sm:min-w-0 px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
                 isActive
-                  ? 'bg-[#8A532B] text-[#FAF8F5] shadow-xs'
+                  ? 'bg-[#1B3B6F] text-[#FFFFFF] shadow-xs'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#E6CA85]' : 'text-zinc-400'}`} />
+              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#D4A15E]' : 'text-zinc-400'}`} />
               <span className="truncate">{tab.label}</span>
             </button>
           );

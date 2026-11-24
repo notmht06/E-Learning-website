@@ -52,15 +52,15 @@ export function RoadmapBannerSection() {
     <section className="max-w-6xl mx-auto px-4 sm:px-6 w-full py-8 select-none">
       <div className="relative rounded-3xl border border-zinc-200/90 dark:border-zinc-800/80 bg-white dark:bg-[#141518] p-6 sm:p-10 overflow-hidden shadow-xl shadow-black/5 dark:shadow-black/30">
         {/* Folio 4-Corner Accents */}
-        <span className="absolute top-3 start-3 w-2.5 h-2.5 border-t-2 border-s-2 border-[#8A532B] dark:border-[#C58B43] pointer-events-none" />
-        <span className="absolute top-3 end-3 w-2.5 h-2.5 border-t-2 border-e-2 border-[#8A532B] dark:border-[#C58B43] pointer-events-none" />
-        <span className="absolute bottom-3 start-3 w-2.5 h-2.5 border-b-2 border-s-2 border-[#8A532B] dark:border-[#C58B43] pointer-events-none" />
-        <span className="absolute bottom-3 end-3 w-2.5 h-2.5 border-b-2 border-e-2 border-[#8A532B] dark:border-[#C58B43] pointer-events-none" />
+        <span className="absolute top-3 start-3 w-2.5 h-2.5 border-t-2 border-s-2 border-[#1B3B6F] dark:border-[#6B94E8] pointer-events-none" />
+        <span className="absolute top-3 end-3 w-2.5 h-2.5 border-t-2 border-e-2 border-[#1B3B6F] dark:border-[#6B94E8] pointer-events-none" />
+        <span className="absolute bottom-3 start-3 w-2.5 h-2.5 border-b-2 border-s-2 border-[#1B3B6F] dark:border-[#6B94E8] pointer-events-none" />
+        <span className="absolute bottom-3 end-3 w-2.5 h-2.5 border-b-2 border-e-2 border-[#1B3B6F] dark:border-[#6B94E8] pointer-events-none" />
 
         {/* Content Header & Actions */}
         <div className="flex flex-col lg:flex-row lg:items-center justify-between gap-6 mb-8">
           <div className="space-y-2 max-w-2xl">
-            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#8A532B]/10 dark:bg-[#C58B43]/10 text-[#8A532B] dark:text-[#C58B43] text-xs font-mono font-bold">
+            <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/10 text-[#1B3B6F] dark:text-[#6B94E8] text-xs font-mono font-bold">
               <Route className="w-3.5 h-3.5" />
               <span>
                 {dict.ui_comprehensive_learning_roadmap}
@@ -79,7 +79,7 @@ export function RoadmapBannerSection() {
           <Button
             asChild
             size="lg"
-            className="bg-[#8A532B] text-white hover:bg-[#724423] dark:bg-[#C58B43] dark:text-[#0C0D0E] dark:hover:bg-[#b07b39] font-bold text-sm gap-2 shrink-0 self-start lg:self-center shadow-lg transition-transform duration-200 active:scale-95 group/btn"
+            className="bg-[#1B3B6F] text-white hover:bg-[#724423] dark:bg-[#6B94E8] dark:text-[#0C0D0E] dark:hover:bg-[#b07b39] font-bold text-sm gap-2 shrink-0 self-start lg:self-center shadow-lg transition-transform duration-200 active:scale-95 group/btn"
           >
             <Link href={localizeHref('/roadmap')}>
               <span>
@@ -109,11 +109,11 @@ export function RoadmapBannerSection() {
             return (
               <div
                 key={step.num}
-                className="relative rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-[#0C0D0E]/60 p-4 flex flex-col justify-between hover:border-[#8A532B]/50 dark:hover:border-[#C58B43]/50 transition-colors group"
+                className="relative rounded-2xl border border-zinc-200/80 dark:border-zinc-800/80 bg-zinc-50/80 dark:bg-[#0C0D0E]/60 p-4 flex flex-col justify-between hover:border-[#1B3B6F]/50 dark:hover:border-[#6B94E8]/50 transition-colors group"
               >
                 {/* Milestone Step Header */}
                 <div className="flex items-center justify-between gap-2 mb-3">
-                  <span className="w-7 h-7 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/10 text-[#8A532B] dark:text-[#C58B43] font-mono text-xs font-bold flex items-center justify-center">
+                  <span className="w-7 h-7 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/10 text-[#1B3B6F] dark:text-[#6B94E8] font-mono text-xs font-bold flex items-center justify-center">
                     {toLocale(step.num)}
                   </span>
                   <CheckCircle2 className="w-4 h-4 text-emerald-500/70" />
@@ -121,7 +121,7 @@ export function RoadmapBannerSection() {
 
                 {/* Milestone Title & Subtitle */}
                 <div className="space-y-1">
-                  <h3 className="font-bold text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors leading-snug">
+                  <h3 className="font-bold text-xs sm:text-sm text-zinc-900 dark:text-zinc-100 group-hover:text-[#1B3B6F] dark:group-hover:text-[#6B94E8] transition-colors leading-snug">
                     {title}
                   </h3>
                   <p className="text-[11px] text-zinc-500 dark:text-zinc-400">

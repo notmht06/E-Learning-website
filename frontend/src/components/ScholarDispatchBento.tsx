@@ -42,9 +42,9 @@ export function ScholarDispatchBento() {
 
   return (
     <section id="closing-cta" className="max-w-3xl mx-auto px-4 sm:px-6 w-full text-center">
-      <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
+      <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
         <div className="space-y-2">
-          <h2 className="text-lg sm:text-xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+          <h2 className="text-lg sm:text-xl font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
             {dict.dispatch_title}
           </h2>
           <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
@@ -53,7 +53,7 @@ export function ScholarDispatchBento() {
         </div>
 
         {isSubmitted ? (
-          <div className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#8A532B]/30 text-sm font-medium flex items-center justify-center gap-2 text-[#8A532B] dark:text-[#C58B43] max-w-sm mx-auto">
+          <div className="p-3 rounded-2xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#1B3B6F]/30 text-sm font-medium flex items-center justify-center gap-2 text-[#1B3B6F] dark:text-[#6B94E8] max-w-sm mx-auto">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{dict.dispatch_success}</span>
           </div>
@@ -65,12 +65,12 @@ export function ScholarDispatchBento() {
               value={contactInput}
               onChange={(e) => setContactInput(e.target.value)}
               placeholder={dict.dispatch_placeholder}
-              className="flex-1 px-4 py-3 rounded-full bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-[#0C0D0E] dark:text-[#FAF8F5] placeholder-zinc-400 focus:outline-none focus:border-[#8A532B] transition"
+              className="flex-1 px-4 py-3 rounded-full bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-[#0C0D0E] dark:text-[#FFFFFF] placeholder-zinc-400 focus:outline-none focus:border-[#1B3B6F] transition"
             />
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-3 rounded-full bg-[#8A532B] hover:bg-[#724424] disabled:opacity-60 text-[#FAF8F5] text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="px-6 py-3 rounded-full bg-[#1B3B6F] hover:bg-[#142D57] disabled:opacity-60 text-[#FFFFFF] text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
               {isSubmitting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

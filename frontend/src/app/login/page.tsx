@@ -39,14 +39,14 @@ function LoginContent() {
   } = useAuthForm();
 
   return (
-    <div className="min-h-screen flex items-center justify-center p-4 bg-[#FAF8F5] dark:bg-[#0C0D0E] select-none text-zinc-900 dark:text-zinc-100 transition-colors">
+    <div className="min-h-screen flex items-center justify-center p-4 bg-[#FFFFFF] dark:bg-[#0C0D0E] select-none text-zinc-900 dark:text-zinc-100 transition-colors">
       <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-xl max-w-md w-full p-6 sm:p-8 space-y-6 shadow-md text-start">
         
         {/* Scholar Branding & Title */}
         <div className="text-center space-y-2">
           <Link
             href={localizeHref('/')}
-            className="inline-flex w-12 h-12 rounded-xl bg-[#8A532B] text-white items-center justify-center shadow-xs mx-auto hover:bg-[#724424] active:scale-95 transition cursor-pointer"
+            className="inline-flex w-12 h-12 rounded-xl bg-[#1B3B6F] text-white items-center justify-center shadow-xs mx-auto hover:bg-[#142D57] active:scale-95 transition cursor-pointer"
             title="صفحه اصلی"
           >
             <BookOpen className="w-6 h-6" />
@@ -121,7 +121,7 @@ function LoginContent() {
         <div className="text-center pt-2">
           <Link
             href={localizeHref('/')}
-            className="text-xs sm:text-sm font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline inline-flex items-center gap-1"
+            className="text-xs sm:text-sm font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:underline inline-flex items-center gap-1"
           >
             <span>{dict.auth_back_to_home}</span>
           </Link>

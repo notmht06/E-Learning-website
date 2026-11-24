@@ -393,11 +393,11 @@ export function ScholarlyAIAssistant() {
       {/* Floating Activation Trigger Button */}
       <button
         onClick={() => setIsOpen(true)}
-        className="fixed bottom-24 end-6 z-40 p-3.5 rounded-2xl bg-[#8A532B] hover:bg-[#724320] text-white shadow-xl flex items-center gap-3 transition active:scale-95 border border-[#8A532B]/40 group"
+        className="fixed bottom-24 end-6 z-40 p-3.5 rounded-2xl bg-[#1B3B6F] hover:bg-[#142D57] text-white shadow-xl flex items-center gap-3 transition active:scale-95 border border-[#1B3B6F]/40 group"
         title="دستیار هوشمند فلسفی حیات"
         aria-label="دستیار هوشمند حیات"
       >
-        <Sparkles className="w-5 h-5 text-[#E6CA85] group-hover:rotate-12 transition duration-200" />
+        <Sparkles className="w-5 h-5 text-[#D4A15E] group-hover:rotate-12 transition duration-200" />
         <span className="text-xs font-bold hidden sm:inline-block">
           {dict.ui_ai_assistant}
         </span>
@@ -412,13 +412,13 @@ export function ScholarlyAIAssistant() {
               animate={{ opacity: 1, y: 0, scale: 1 }}
               exit={{ opacity: 0, y: 20, scale: 0.98 }}
               transition={{ duration: 0.22, ease: 'easeOut' }}
-              className="bg-[#FAF8F5] dark:bg-[#121316] border border-stone-300/80 dark:border-neutral-800 rounded-t-3xl sm:rounded-3xl w-full max-w-2xl h-[88vh] sm:h-[680px] flex flex-col shadow-2xl overflow-hidden text-start font-sans"
+              className="bg-[#FFFFFF] dark:bg-[#121316] border border-stone-300/80 dark:border-neutral-800 rounded-t-3xl sm:rounded-3xl w-full max-w-2xl h-[88vh] sm:h-[680px] flex flex-col shadow-2xl overflow-hidden text-start font-sans"
             >
               {/* Header */}
               <div className="p-4 sm:p-5 bg-white dark:bg-[#16171B] border-b border-stone-200 dark:border-neutral-800 flex items-center justify-between gap-3 shrink-0">
                 <div className="flex items-center gap-3">
-                  <div className="w-10 h-10 rounded-2xl bg-[#8A532B] text-white flex items-center justify-center shadow-xs shrink-0">
-                    <Sparkles className="w-5 h-5 text-[#E6CA85]" />
+                  <div className="w-10 h-10 rounded-2xl bg-[#1B3B6F] text-white flex items-center justify-center shadow-xs shrink-0">
+                    <Sparkles className="w-5 h-5 text-[#D4A15E]" />
                   </div>
                   <div>
                     <div className="flex items-center gap-2">
@@ -458,7 +458,7 @@ export function ScholarlyAIAssistant() {
                     onClick={() => setActiveSubject(sub.value)}
                     className={`px-3 py-1 rounded-xl text-[11px] font-bold whitespace-nowrap transition cursor-pointer ${
                       activeSubject === sub.value
-                        ? 'bg-[#8A532B] text-white'
+                        ? 'bg-[#1B3B6F] text-white'
                         : 'bg-white dark:bg-neutral-800 text-stone-600 dark:text-stone-300 hover:bg-stone-200 dark:hover:bg-neutral-700'
                     }`}
                   >
@@ -479,13 +479,13 @@ export function ScholarlyAIAssistant() {
                     <div
                       className={`max-w-[88%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
                         msg.role === 'user'
-                          ? 'bg-[#8A532B] text-white rounded-te-xs'
+                          ? 'bg-[#1B3B6F] text-white rounded-te-xs'
                           : 'bg-white dark:bg-[#18191D] border border-stone-200/90 dark:border-neutral-800 text-stone-800 dark:text-stone-200 rounded-ts-xs shadow-2xs'
                       }`}
                     >
                       {msg.role === 'assistant' && !msg.content && isLoading ? (
                         <div className="flex items-center gap-2 text-stone-500 py-1">
-                          <Sparkles className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43] animate-spin shrink-0" />
+                          <Sparkles className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8] animate-spin shrink-0" />
                           <span className="text-xs">
                             {dict.ui_retrieving_arguments_and_streaming_ana}
                           </span>
@@ -497,7 +497,7 @@ export function ScholarlyAIAssistant() {
                       {/* Citations Card */}
                       {msg.citations && msg.citations.length > 0 && (
                         <div className="mt-3 pt-3 border-t border-stone-100 dark:border-neutral-800/80 space-y-2">
-                          <span className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43] flex items-center gap-1">
+                          <span className="text-[11px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] flex items-center gap-1">
                             <BookOpen className="w-3.5 h-3.5" />
                             <span>
                               {dict.ui_scholarly_citations_references}
@@ -513,7 +513,7 @@ export function ScholarlyAIAssistant() {
                                   {cite.source}
                                 </div>
                                 {cite.media_type && cite.media_type !== 'text' && (
-                                  <span className="shrink-0 px-2 py-0.5 rounded-md bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] text-[11px] font-medium flex items-center gap-1">
+                                  <span className="shrink-0 px-2 py-0.5 rounded-md bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] text-[11px] font-medium flex items-center gap-1">
                                     {cite.media_type === 'video' ? (
                                       <Video className="w-3 h-3" />
                                     ) : (
@@ -530,7 +530,7 @@ export function ScholarlyAIAssistant() {
                                 {cite.timestamp_label && (
                                   <>
                                     <span className="text-stone-300 dark:text-neutral-700">•</span>
-                                    <span className="font-num text-[#8A532B] dark:text-[#C58B43] flex items-center gap-1 font-medium">
+                                    <span className="font-num text-[#1B3B6F] dark:text-[#6B94E8] flex items-center gap-1 font-medium">
                                       <Clock className="w-3 h-3" />
                                       {cite.timestamp_label}
                                     </span>
@@ -552,18 +552,18 @@ export function ScholarlyAIAssistant() {
                           <div className="flex items-center gap-2">
                             <button
                               onClick={() => handleSpeak(msg.content)}
-                              className="p-1 hover:text-[#8A532B] transition"
+                              className="p-1 hover:text-[#1B3B6F] transition"
                               title={dict.ui_voice_readout}
                             >
                               <Volume2 className="w-3.5 h-3.5" />
                             </button>
                             <button
                               onClick={() => handleCopy(msg.id, msg.content)}
-                              className="p-1 hover:text-[#8A532B] transition"
+                              className="p-1 hover:text-[#1B3B6F] transition"
                               title={dict.ui_copy_text}
                             >
                               {copiedId === msg.id ? (
-                                <Check className="w-3.5 h-3.5 text-[#8A532B]" />
+                                <Check className="w-3.5 h-3.5 text-[#1B3B6F]" />
                               ) : (
                                 <Copy className="w-3.5 h-3.5" />
                               )}
@@ -580,7 +580,7 @@ export function ScholarlyAIAssistant() {
                           <button
                             key={qIdx}
                             onClick={() => handleSendMessage(q)}
-                            className="px-3 py-1 rounded-lg bg-stone-100 dark:bg-neutral-800/80 hover:bg-[#8A532B]/10 hover:text-[#8A532B] border border-stone-200/60 dark:border-neutral-800 text-[11px] text-stone-600 dark:text-stone-300 transition text-start active:scale-95"
+                            className="px-3 py-1 rounded-lg bg-stone-100 dark:bg-neutral-800/80 hover:bg-[#1B3B6F]/10 hover:text-[#1B3B6F] border border-stone-200/60 dark:border-neutral-800 text-[11px] text-stone-600 dark:text-stone-300 transition text-start active:scale-95"
                           >
                             {q}
                           </button>
@@ -593,7 +593,7 @@ export function ScholarlyAIAssistant() {
                 {isLoading && !messages.some((m) => m.role === 'assistant' && !m.content) && (
                   <div className="flex items-start">
                     <div className="rounded-2xl p-3 bg-white dark:bg-[#18191D] border border-stone-200 dark:border-neutral-800 text-xs text-stone-500 flex items-center gap-2">
-                      <Sparkles className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43] animate-spin shrink-0" />
+                      <Sparkles className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8] animate-spin shrink-0" />
                       <span>
                         {dict.ui_retrieving_and_analyzing_arguments_fro}
                       </span>
@@ -606,7 +606,7 @@ export function ScholarlyAIAssistant() {
 
               {/* Uploaded File Chip */}
               {uploadedFile && (
-                <div className="px-4 py-2 bg-[#8A532B]/10 dark:bg-neutral-900 border-t border-stone-200 dark:border-neutral-800 flex items-center justify-between text-xs text-[#8A532B] dark:text-[#C58B43]">
+                <div className="px-4 py-2 bg-[#1B3B6F]/10 dark:bg-neutral-900 border-t border-stone-200 dark:border-neutral-800 flex items-center justify-between text-xs text-[#1B3B6F] dark:text-[#6B94E8]">
                   <div className="flex items-center gap-2 truncate">
                     <FileText className="w-3.5 h-3.5 shrink-0" />
                     <span className="truncate">
@@ -616,7 +616,7 @@ export function ScholarlyAIAssistant() {
                   </div>
                   <button
                     onClick={() => setUploadedFile(null)}
-                    className="p-1 hover:text-[#8A532B] transition"
+                    className="p-1 hover:text-[#1B3B6F] transition"
                     title={dict.ui_remove_file}
                   >
                     <X className="w-3.5 h-3.5" />
@@ -644,7 +644,7 @@ export function ScholarlyAIAssistant() {
                   <button
                     type="button"
                     onClick={() => fileInputRef.current?.click()}
-                    className="p-3 rounded-xl bg-stone-100 dark:bg-neutral-800 text-stone-600 dark:text-stone-300 hover:text-[#8A532B] transition"
+                    className="p-3 rounded-xl bg-stone-100 dark:bg-neutral-800 text-stone-600 dark:text-stone-300 hover:text-[#1B3B6F] transition"
                     title={dict.ui_upload_treatise_or_document}
                   >
                     <Paperclip className="w-4 h-4" />
@@ -655,8 +655,8 @@ export function ScholarlyAIAssistant() {
                     onClick={toggleRecording}
                     className={`p-3 rounded-xl transition ${
                       isRecording
-                        ? 'bg-[#8A532B] text-white ring-2 ring-[#8A532B]/30 shadow-sm'
-                        : 'bg-stone-100 dark:bg-neutral-800 text-stone-600 dark:text-stone-300 hover:text-[#8A532B]'
+                        ? 'bg-[#1B3B6F] text-white ring-2 ring-[#1B3B6F]/30 shadow-sm'
+                        : 'bg-stone-100 dark:bg-neutral-800 text-stone-600 dark:text-stone-300 hover:text-[#1B3B6F]'
                     }`}
                     title={isRecording ? dict.ai_stop_recording : dict.ai_start_recording}
                   >
@@ -672,13 +672,13 @@ export function ScholarlyAIAssistant() {
                         ? dict.ui_listening_please_speak
                         : dict.ui_ask_a_philosophical_question_or_state_
                     }
-                    className="flex-1 px-3.5 py-3 rounded-xl bg-stone-100 dark:bg-neutral-800/90 border border-stone-200 dark:border-neutral-700 text-xs sm:text-sm outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] text-stone-900 dark:text-stone-100 transition"
+                    className="flex-1 px-3.5 py-3 rounded-xl bg-stone-100 dark:bg-neutral-800/90 border border-stone-200 dark:border-neutral-700 text-xs sm:text-sm outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] text-stone-900 dark:text-stone-100 transition"
                   />
 
                   <button
                     type="submit"
                     disabled={!inputText.trim() || isLoading}
-                    className="p-3 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white disabled:opacity-40 transition active:scale-95"
+                    className="p-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white disabled:opacity-40 transition active:scale-95"
                     title={dict.ui_send_message}
                   >
                     <Send className="w-4 h-4" />

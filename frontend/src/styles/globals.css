@@ -819,7 +819,7 @@ body {
 }
 .dark .prose h2,
 .dark .cms-rich-content h2 {
-  color: #FAF8F5;
+  color: #FFFFFF;
 }
 .prose h3,
 .cms-rich-content h3 {
@@ -831,7 +831,7 @@ body {
 }
 .dark .prose h3,
 .dark .cms-rich-content h3 {
-  color: #FAF8F5;
+  color: #FFFFFF;
 }
 .prose p,
 .cms-rich-content p {
@@ -842,18 +842,18 @@ body {
 .cms-rich-content blockquote {
   margin: 1.25rem 0;
   padding: 0.75rem 1.25rem 0.75rem 0.75rem;
-  border-inline-start: 4px solid #C58B43;
+  border-inline-start: 4px solid #6B94E8;
   background-color: rgba(197, 139, 67, 0.08);
   border-radius: 0.75rem;
   font-weight: 600;
   font-style: normal;
-  color: #8A532B;
+  color: #1B3B6F;
 }
 .dark .prose blockquote,
 .dark .cms-rich-content blockquote {
-  border-inline-start-color: #C58B43;
+  border-inline-start-color: #6B94E8;
   background-color: rgba(197, 139, 67, 0.12);
-  color: #E6CA85;
+  color: #D4A15E;
 }
 .prose table,
 .cms-rich-content table {
@@ -881,7 +881,7 @@ body {
 .dark .cms-rich-content th {
   background: rgba(39, 39, 42, 0.6);
   border-color: rgba(63, 63, 70, 0.6);
-  color: #FAF8F5;
+  color: #FFFFFF;
 }
 .prose td,
 .cms-rich-content td {

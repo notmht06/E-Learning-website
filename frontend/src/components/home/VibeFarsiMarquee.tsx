@@ -31,24 +31,26 @@ export function VibeFarsiMarquee() {
   ];
 
   return (
-    <section className="w-full py-6 bg-white/60 dark:bg-[#111215]/60 border-y border-[#E6E1D8] dark:border-[#27282D]">
-      {/* 4 Counter Stats with Persian Numerals */}
+    <section className="w-full py-6 bg-[#F6F7F9] dark:bg-[#111215] border-b border-[#E5E7EB] dark:border-[#22242A]">
+      {/* 4 Minimalist Editorial Stats */}
       <div className="max-w-6xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-start">
+        <div className="grid grid-cols-2 md:grid-cols-4 gap-6 text-start">
           {stats.map((st, idx) => (
             <div
               key={idx}
-              className="p-4 sm:p-5 rounded-2xl border border-[#E6E1D8] dark:border-[#27282D] bg-[#FAF8F5] dark:bg-[#141518] space-y-2 shadow-2xs"
+              className="flex items-start gap-3 py-1"
             >
-              <div className="flex items-center gap-2 text-[#8A532B] dark:text-[#C58B43]">
+              <div className="w-9 h-9 rounded-xl bg-[#EEF2F9] dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center shrink-0 mt-0.5">
                 {st.icon}
-                <span className="text-lg sm:text-xl font-extrabold tabular-nums font-sans">
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <span className="block text-base sm:text-lg font-extrabold text-[#111827] dark:text-zinc-50 tabular-nums font-sans">
                   {st.num}
                 </span>
+                <p className="text-xs sm:text-[13px] text-[#4B5563] dark:text-zinc-400 font-medium leading-snug">
+                  {st.label}
+                </p>
               </div>
-              <p className="text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-300 font-medium leading-relaxed">
-                {st.label}
-              </p>
             </div>
           ))}
         </div>
