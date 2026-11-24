@@ -115,7 +115,7 @@ export function CourseCategoryCarousel() {
       {/* Horizontal Scrollable Carousel Container */}
       <div
         ref={scrollContainerRef}
-        className="flex items-stretch gap-4 overflow-x-auto pb-4 pt-1 snap-x snap-mandatory scroll-smooth no-scrollbar"
+        className="flex items-stretch gap-4 overflow-x-auto pb-4 pt-3 snap-x snap-mandatory scroll-smooth no-scrollbar"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
         {categories.map((cat) => {
