@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
 import {
   Check,
   CheckCircle2,
@@ -210,84 +211,48 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                   </div>
                 </div>
 
-                {/* Collapsible Accordion Disclosure */}
-                {isExpanded && (
-                  <div className="pt-4 border-t border-zinc-100 dark:border-zinc-800/80 space-y-6">
-                    {/* Prerequisites & Description */}
-                    <div className="grid grid-cols-1 lg:grid-cols-12 gap-6">
-                      <div className="lg:col-span-7 space-y-4">
-                        {/* Prerequisites */}
-                        <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200/80 dark:border-zinc-800 space-y-1">
-                          <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-2">
-                            <ListTree className="w-3.5 h-3.5 text-[#B85D36]" />
-                            <span>{dict.roadmap_prerequisites}</span>
-                          </span>
-                          <p className="text-[13px] text-zinc-600 dark:text-zinc-400">
-                            {stage.stepNumber === 1
-                              ? selectedBranch === 'traditional'
-                                ? 'فاقد پیش‌نیاز (مرحله مدخل و آغازین علوم نقلی و استنباط).'
-                                : dict.roadmap_prereq_none
-                              : `${dict.roadmap_step_prefix} ${toLocale(stage.stepNumber - 1)} و تسلط بر کتب و متون درسی آن.`}
-                          </p>
-                        </div>
-
-                        <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed text-justify">
+                {/* Minimalist Animated Accordion Disclosure (No Nested Border Clutter) */}
+                <AnimatePresence initial={false}>
+                  {isExpanded && (
+                    <motion.div
+                      initial={{ opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={{ opacity: 0, height: 0 }}
+                      transition={{ duration: 0.24, ease: [0.22, 1, 0.36, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="pt-4 border-t border-[#E6DFD5]/60 dark:border-[#2A2622] space-y-5">
+                        <p className="text-[13px] sm:text-sm text-[#6E655F] dark:text-[#A89F96] leading-relaxed">
                           {stage.description}
                         </p>
 
-                        {/* Learning Outcomes */}
-                        <div className="space-y-2 pt-1">
-                          <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 block">
-                            {dict.roadmap_learning_outcomes || dict.roadmap_outcomes_title}
-                          </span>
-                          <ul className="space-y-2 text-xs text-zinc-600 dark:text-zinc-400">
-                            {stage.outcomes.map((out, idx) => (
-                              <li key={idx} className="flex items-start gap-2">
-                                <CheckCircle2 className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63] shrink-0 mt-0.5" />
-                                <span>{out}</span>
-                              </li>
-                            ))}
-                          </ul>
-                        </div>
-                      </div>
-
-                      {/* Reference Books */}
-                      <div className="lg:col-span-5 bg-zinc-50 dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 rounded-xl p-4 space-y-3">
-                        <div className="flex items-center gap-2 text-xs font-bold text-zinc-800 dark:text-zinc-200">
-                          <BookOpen className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
-                          <span>{dict.roadmap_reference_books || dict.roadmap_books_title}</span>
-                        </div>
-
-                        <div className="flex flex-wrap gap-2">
-                          {stage.keyBooks.map((kb, idx) => (
-                            <span
-                              key={idx}
-                              className="px-3 py-1 rounded bg-white dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700 text-xs font-medium text-zinc-700 dark:text-zinc-300 font-num"
-                            >
-                              {kb}
+                        {/* Clean Reference Books Pill Row */}
+                        {stage.keyBooks.length > 0 && (
+                          <div className="flex flex-wrap items-center gap-2">
+                            <span className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-1.5 me-1">
+                              <BookOpen className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
+                              <span>{dict.roadmap_reference_books || dict.roadmap_books_title}</span>
                             </span>
-                          ))}
-                        </div>
+                            {stage.keyBooks.map((kb, idx) => (
+                              <span
+                                key={idx}
+                                className="px-3 py-1 rounded-xl bg-[#FBF0EB] dark:bg-[#211E1B] text-[#B85D36] dark:text-[#E08A63] text-xs font-semibold font-num"
+                              >
+                                {kb}
+                              </span>
+                            ))}
+                          </div>
+                        )}
 
-                        <span className="text-[11px] text-zinc-500 block pt-1">
-                          {dict.course_instructor_label} {dict.scholar_name}
-                        </span>
-                      </div>
-                    </div>
-
-                    {/* Course Linkage List */}
-                    <div className="space-y-3 pt-3 border-t border-zinc-100 dark:border-zinc-800">
-                      <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block">
-                        {dict.roadmap_associated_courses || dict.roadmap_courses_title}
-                      </span>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
-                        {stage.coursesList.map((course, idx) => (
-                          <Link
-                            key={idx}
-                            href={localizeHref(course.slug ? `/courses/${course.slug}` : '/courses')}
-                            className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 hover:border-[#B85D36]/40 dark:hover:border-[#E08A63]/40 transition flex items-center justify-between gap-2 group"
-                          >
+                        {/* Clean Course Links */}
+                        {stage.coursesList.length > 0 && (
+                          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-3">
+                            {stage.coursesList.map((course, idx) => (
+                              <Link
+                                key={idx}
+                                href={localizeHref(course.slug ? `/courses/${course.slug}` : '/courses')}
+                                className="p-3.5 rounded-2xl surface-card-interactive flex items-center justify-between gap-2 group"
+                              >
                             <div className="min-w-0">
                               <h3 className="text-xs font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] truncate transition">
                                 {course.title}
@@ -300,9 +265,11 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                           </Link>
                         ))}
                       </div>
-                    </div>
-                  </div>
-                )}
+                        )}
+                      </div>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
           );

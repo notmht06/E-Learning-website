@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { motion } from 'motion/react';
 import { LogIn, UserPlus } from 'lucide-react';
 import { AuthTab } from '@/hooks/useAuthForm';
 
@@ -18,31 +19,51 @@ export function AuthTabs({
   registerLabel = 'ثبت‌نام',
 }: AuthTabsProps) {
   return (
-    <div className="grid grid-cols-2 p-1 bg-zinc-100 dark:bg-zinc-800/80 rounded-xl border border-zinc-200 dark:border-zinc-700/80">
+    <div className="grid grid-cols-2 p-1 bg-[#EFECE5] dark:bg-[#211E1B] rounded-xl">
       <button
         type="button"
         onClick={() => onTabChange('login')}
-        className={`py-2 px-3 text-xs sm:text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
+        className={`relative py-2 px-3 text-xs sm:text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
           activeTab === 'login'
-            ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-            : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+            ? 'text-[#B85D36] dark:text-[#E08A63]'
+            : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-zinc-200'
         }`}
       >
-        <LogIn className="w-3.5 h-3.5" />
-        <span>{loginLabel}</span>
+        {activeTab === 'login' && (
+          <motion.span
+            layoutId="authActiveTabPill"
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            className="absolute inset-0 rounded-lg bg-white dark:bg-[#181614] shadow-2xs"
+            aria-hidden="true"
+          />
+        )}
+        <span className="relative z-10 inline-flex items-center gap-1.5">
+          <LogIn className="w-3.5 h-3.5" />
+          <span>{loginLabel}</span>
+        </span>
       </button>
 
       <button
         type="button"
         onClick={() => onTabChange('register')}
-        className={`py-2 px-3 text-xs sm:text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
+        className={`relative py-2 px-3 text-xs sm:text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 transition-colors cursor-pointer ${
           activeTab === 'register'
-            ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-            : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
+            ? 'text-[#B85D36] dark:text-[#E08A63]'
+            : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-zinc-200'
         }`}
       >
-        <UserPlus className="w-3.5 h-3.5" />
-        <span>{registerLabel}</span>
+        {activeTab === 'register' && (
+          <motion.span
+            layoutId="authActiveTabPill"
+            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+            className="absolute inset-0 rounded-lg bg-white dark:bg-[#181614] shadow-2xs"
+            aria-hidden="true"
+          />
+        )}
+        <span className="relative z-10 inline-flex items-center gap-1.5">
+          <UserPlus className="w-3.5 h-3.5" />
+          <span>{registerLabel}</span>
+        </span>
       </button>
     </div>
   );

@@ -79,16 +79,8 @@ export function CourseCategoryCarousel() {
           </p>
         </div>
 
-        {/* Desktop Carousel Controls & View All Link */}
+        {/* Desktop Carousel Controls */}
         <div className="flex items-center gap-3 shrink-0">
-          <Link
-            href={localizeHref('/lectures')}
-            className="text-[13px] sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63] flex items-center gap-1 group/all py-1.5 px-3 rounded-xl hover:bg-[#FBF0EB] dark:hover:bg-[#211E1B] transition-colors"
-          >
-            <span>{dict.lectures_view_all || dict.courses_view_all}</span>
-            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 rtl:group-hover/all:-translate-x-1 ltr:group-hover/all:translate-x-1 transition-transform" />
-          </Link>
-
           <div className="hidden sm:flex items-center gap-1.5">
             <button
               type="button"

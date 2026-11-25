@@ -2,6 +2,7 @@
 
 import React from 'react';
 import Link from 'next/link';
+import { AnimatePresence, motion } from 'motion/react';
 import { BookOpen } from 'lucide-react';
 import { useAuthForm } from '@/hooks/useAuthForm';
 import { useLanguage } from '@/context/LanguageContext';
@@ -63,65 +64,100 @@ function LoginContent() {
           </p>
         </div>
 
-        {/* Dynamic Step View: OTP verification vs Form */}
-        {step === 'otp_verify' ? (
-          <OtpVerificationForm
-            phone={phone}
-            fullName={activeTab === 'register' ? fullName : undefined}
-            initialExpiresIn={expiresIn}
-            mockCode={mockCode}
-            onVerify={handleVerifyOtpCode}
-            onResend={handleResendOtp}
-            onBack={() => setStep('form')}
-            isSubmitting={isSubmitting}
-            externalError={errors.general}
-          />
-        ) : (
-          <>
-            {/* Tab Switcher: Login vs Register */}
-            <AuthTabs
-              activeTab={activeTab}
-              onTabChange={switchTab}
-              loginLabel={dict.auth_tab_login}
-              registerLabel={dict.auth_tab_register}
-            />
+        {/* Dynamic Step View: OTP verification vs Form with Smooth Motion */}
+        <AnimatePresence mode="wait">
+          {step === 'otp_verify' ? (
+            <motion.div
+              key="otp-verify-step"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+            >
+              <OtpVerificationForm
+                phone={phone}
+                fullName={activeTab === 'register' ? fullName : undefined}
+                initialExpiresIn={expiresIn}
+                mockCode={mockCode}
+                onVerify={handleVerifyOtpCode}
+                onResend={handleResendOtp}
+                onBack={() => setStep('form')}
+                isSubmitting={isSubmitting}
+                externalError={errors.general}
+              />
+            </motion.div>
+          ) : (
+            <motion.div
+              key="auth-form-step"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+              className="space-y-4"
+            >
+              {/* Tab Switcher: Login vs Register */}
+              <AuthTabs
+                activeTab={activeTab}
+                onTabChange={switchTab}
+                loginLabel={dict.auth_tab_login}
+                registerLabel={dict.auth_tab_register}
+              />
 
-            {/* Dynamic Form View */}
-            {activeTab === 'login' ? (
-              <LoginForm
-                phone={phone}
-                password={password}
-                errors={errors}
-                isSubmitting={isSubmitting}
-                authMode={authMode}
-                onToggleAuthMode={setAuthMode}
-                onPhoneChange={setPhone}
-                onPasswordChange={setPassword}
-                onSubmit={handleLoginSubmit}
-              />
-            ) : (
-              <RegisterForm
-                fullName={fullName}
-                phone={phone}
-                password={password}
-                confirmPassword={confirmPassword}
-                errors={errors}
-                isSubmitting={isSubmitting}
-                onFullNameChange={setFullName}
-                onPhoneChange={setPhone}
-                onPasswordChange={setPassword}
-                onConfirmPasswordChange={setConfirmPassword}
-                onSubmit={handleRegisterSubmit}
-              />
-            )}
-          </>
-        )}
+              {/* Dynamic Form View */}
+              <AnimatePresence mode="popLayout" initial={false}>
+                {activeTab === 'login' ? (
+                  <motion.div
+                    key="login-tab"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <LoginForm
+                      phone={phone}
+                      password={password}
+                      errors={errors}
+                      isSubmitting={isSubmitting}
+                      authMode={authMode}
+                      onToggleAuthMode={setAuthMode}
+                      onPhoneChange={setPhone}
+                      onPasswordChange={setPassword}
+                      onSubmit={handleLoginSubmit}
+                    />
+                  </motion.div>
+                ) : (
+                  <motion.div
+                    key="register-tab"
+                    initial={{ opacity: 0, y: 6 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.14, ease: [0.22, 1, 0.36, 1] }}
+                  >
+                    <RegisterForm
+                      fullName={fullName}
+                      phone={phone}
+                      password={password}
+                      confirmPassword={confirmPassword}
+                      errors={errors}
+                      isSubmitting={isSubmitting}
+                      onFullNameChange={setFullName}
+                      onPhoneChange={setPhone}
+                      onPasswordChange={setPassword}
+                      onConfirmPasswordChange={setConfirmPassword}
+                      onSubmit={handleRegisterSubmit}
+                    />
+                  </motion.div>
+                )}
+              </AnimatePresence>
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         {/* Back to Homepage Footer */}
         <div className="text-center pt-2">
           <Link
             href={localizeHref('/')}
-            className="text-xs sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline inline-flex items-center gap-1"
+            className="text-xs sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63] px-3 py-1.5 rounded-xl hover:bg-[#FBF0EB] dark:hover:bg-[#211E1B] transition-colors inline-flex items-center gap-1"
           >
             <span>{dict.auth_back_to_home}</span>
           </Link>
