@@ -1,9 +1,10 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { Plus, Trash2, X, Loader2 } from 'lucide-react';
+import { Plus, X, Loader2 } from 'lucide-react';
 import { apiClient } from '@/services/apiClient';
 import { useLanguage } from '@/context/LanguageContext';
+import { TarhakDeleteButton } from '@/components/ui/TarhakDeleteButton';
 
 interface LocalNoteItem {
   id: string;
@@ -194,19 +195,19 @@ function parseSolarDate(str: string): Date | null {
 
   return (
     <div className="space-y-6 text-start">
-      <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF]">
+          <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {dict.dash_notes_header}
           </h2>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-0.5">
             {dict.dash_notes_sub}
           </p>
         </div>
         <button
           type="button"
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-3 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-[#F7F4EF] text-xs font-bold shadow-xs transition-all flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
+          className="px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition-all flex items-center gap-2 cursor-pointer shrink-0 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.dash_notes_add_btn}</span>
@@ -214,7 +215,7 @@ function parseSolarDate(str: string): Date | null {
       </div>
 
       {isLoading ? (
-        <div className="p-8 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
+        <div className="p-8 text-center text-xs text-[#6E655F] dark:text-[#A89F96] flex items-center justify-center gap-2">
           <Loader2 className="w-4 h-4 animate-spin text-[#B85D36]" />
           <span>
             {dict.ui_loading_study_notes}
@@ -225,31 +226,27 @@ function parseSolarDate(str: string): Date | null {
           {notes.map((note) => (
             <div
               key={note.id}
-              className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#B85D36]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+              className="surface-card-interactive rounded-[20px] p-5 sm:p-6 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-2">
-                <div className="flex items-center justify-between text-xs">
-                  <span className="font-mono text-[11px] text-[#B85D36] dark:text-[#E08A63]">
+                <div className="flex items-center justify-between gap-2 text-xs">
+                  <span className="px-2.5 py-0.5 rounded-full bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[11px] font-medium text-[#B85D36] dark:text-[#E08A63] truncate">
                     {note.courseTitle}
                   </span>
-                  <button
-                    type="button"
-                    onClick={() => handleDeleteNote(note.id)}
-                    className="text-zinc-400 hover:text-[#B85D36] transition-colors cursor-pointer p-1 active:scale-90"
-                    title={
-                      dict.dash_notes_del_title
-                    }
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                  </button>
+                  <TarhakDeleteButton
+                    onConfirmDelete={() => handleDeleteNote(note.id)}
+                    deleteText={dict.dash_notes_del_title || 'حذف'}
+                    cancelText={dict.ui_cancel || 'لغو'}
+                    countdownSeconds={3}
+                  />
                 </div>
-                <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF]">{note.title}</h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed text-justify">
+                <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">{note.title}</h3>
+                <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed text-justify">
                   {note.content}
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-[#E6DFD5] dark:border-[#22242A] flex justify-between text-[11px] text-zinc-400 font-num">
+              <div className="pt-3 border-t border-[#E6DFD5]/60 dark:border-[#2A2622] flex justify-between text-[11px] text-[#8C827A] dark:text-[#A89F96] font-num tabular-nums">
                 <span>
                   {dict.ui_date}
                   {formatNoteDate(note.date)}
@@ -261,16 +258,22 @@ function parseSolarDate(str: string): Date | null {
       )}
 
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in-0 duration-200">
-          <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl max-w-md w-full p-6 space-y-4 text-start shadow-xl animate-in zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-[#E6DFD5] dark:border-[#22242A] pb-3">
-              <h3 className="text-base font-bold text-[#1F1A17] dark:text-[#F7F4EF]">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-note-modal-title"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4 animate-in fade-in-0 duration-200"
+        >
+          <div className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-xl animate-in zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/60 dark:border-[#2A2622] pb-3">
+              <h3 id="add-note-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 {dict.ui_add_new_study_note}
               </h3>
               <button
                 type="button"
+                aria-label={dict.ui_close || 'بستن'}
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-lg text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 flex items-center justify-center cursor-pointer"
+                className="w-8 h-8 rounded-lg text-[#8C827A] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2] flex items-center justify-center cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/40"
               >
                 <X className="w-4 h-4" />
               </button>

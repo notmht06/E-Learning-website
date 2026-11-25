@@ -39,24 +39,24 @@ export function AdminDrmTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Banner */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
             <span className="w-2.5 h-2.5 rounded-full bg-[#B85D36]"></span>
-            <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#B85D36]" />
+            <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
+              <ShieldCheck className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
               <span>{dict.admin_drm_title}</span>
             </h2>
           </div>
-          <p className="text-xs text-zinc-500 mt-1">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-1">
             {dict.admin_drm_desc}
           </p>
         </div>
 
         <div className="flex items-center gap-3">
-          <div className="px-3.5 py-1.5 rounded-xl bg-zinc-100 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs text-zinc-500">
+          <div className="px-3.5 py-1.5 rounded-xl surface-inset text-xs text-[#6E655F] dark:text-[#A89F96]">
             <span>{dict.admin_drm_active_sessions} </span>
-            <strong className="text-zinc-900 dark:text-zinc-100 font-num font-bold text-sm">
+            <strong className="text-[#1F1A17] dark:text-[#FAF7F2] font-num tabular-nums font-bold text-sm">
               {toLocale(activeCount)}
             </strong>
           </div>
@@ -64,18 +64,18 @@ export function AdminDrmTab() {
       </div>
 
       {/* Sessions Table */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
+      <div className="surface-card rounded-[20px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 font-mono bg-zinc-50/80 dark:bg-zinc-900/50">
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_drm_th_user}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_drm_th_course}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_drm_th_chapter}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_drm_th_ip}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_drm_th_watermark}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_drm_th_status}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_drm_th_actions}</th>
+              <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_drm_th_user}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_drm_th_course}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_drm_th_chapter}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_drm_th_ip}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_drm_th_watermark}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_drm_th_status}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_drm_th_actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">

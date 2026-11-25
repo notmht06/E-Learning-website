@@ -18,6 +18,7 @@ import {
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { toast } from 'sonner';
+import { DiscreteTabs } from '@/components/ui/DiscreteTabs';
 
 export function AdminSettingsTab() {
   const { siteConfig, updateSiteConfig } = useData();
@@ -82,21 +83,22 @@ export function AdminSettingsTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Header */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Settings className="w-4 h-4 text-[#B85D36]" />
+          <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
+            <Settings className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
             <span>تنظیمات سراسری پایگاه و سامانه مدیریت محتوا</span>
           </h2>
-          <p className="text-xs text-zinc-500 mt-1">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-1">
             ویرایش مستقیم عنوان صفحه اول، بنر اعلانات، زندگینامه، پیوندهای شبکه‌های ارتباطی و تنظیمات دستیار هوش مصنوعی
           </p>
         </div>
 
         <button
+          type="button"
           onClick={handleSave}
           disabled={isSaving}
-          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+          className="w-full sm:w-auto px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50 shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
         >
           <Save className="w-4 h-4" />
           <span>{isSaving ? 'در حال ذخیره...' : 'ذخیره سراسری تنظیمات'}</span>
@@ -104,62 +106,21 @@ export function AdminSettingsTab() {
       </div>
 
       {/* Settings Navigation Tabs */}
-      <div className="flex bg-zinc-100 dark:bg-zinc-800/80 p-1.5 rounded-2xl gap-1.5 overflow-x-auto text-xs">
-        <button
-          type="button"
-          onClick={() => setActiveSection('hero')}
-          className={`px-4 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer font-bold flex items-center gap-2 shrink-0 ${
-            activeSection === 'hero'
-              ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-              : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-          }`}
-        >
-          <Globe className="w-3.5 h-3.5" />
-          <span>صفحه نخست و نوار اعلان</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSection('bio')}
-          className={`px-4 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer font-bold flex items-center gap-2 shrink-0 ${
-            activeSection === 'bio'
-              ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-              : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-          }`}
-        >
-          <Layers className="w-3.5 h-3.5" />
-          <span>زندگینامه و آماره‌های پلتفرم</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSection('links')}
-          className={`px-4 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer font-bold flex items-center gap-2 shrink-0 ${
-            activeSection === 'links'
-              ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-              : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-          }`}
-        >
-          <MessageSquare className="w-3.5 h-3.5" />
-          <span>راه‌های ارتباطی و پخش زنده</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSection('ai')}
-          className={`px-4 py-2.5 rounded-xl transition-all active:scale-95 cursor-pointer font-bold flex items-center gap-2 shrink-0 ${
-            activeSection === 'ai'
-              ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-              : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-          }`}
-        >
-          <Sparkles className="w-3.5 h-3.5" />
-          <span>دستیار هوش مصنوعی و RAG</span>
-        </button>
-      </div>
+      <DiscreteTabs
+        items={[
+          { id: 'hero', label: 'صفحه نخست و نوار اعلان', icon: Globe },
+          { id: 'bio', label: 'زندگینامه و آماره‌های پلتفرم', icon: Layers },
+          { id: 'links', label: 'راه‌های ارتباطی و پخش زنده', icon: MessageSquare },
+          { id: 'ai', label: 'دستیار هوش مصنوعی و RAG', icon: Sparkles },
+        ]}
+        value={activeSection}
+        onChange={(id) => setActiveSection(id as 'hero' | 'bio' | 'links' | 'ai')}
+        ariaLabel="بخش‌های تنظیمات سامانه"
+        className="flex-wrap"
+      />
 
       {/* Main Settings Form Container */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 shadow-xs space-y-6">
+      <div className="surface-card rounded-[20px] p-6 space-y-6">
         {/* SECTION 1: HERO & ANNOUNCEMENT */}
         {activeSection === 'hero' && (
           <div className="space-y-4">
@@ -288,9 +249,9 @@ export function AdminSettingsTab() {
                 </span>
                 <span className="text-[10px] font-mono text-zinc-400">رندر بلادرنگ</span>
               </div>
-              <div className="p-4 rounded-xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 space-y-2 shadow-xs">
+              <div className="p-4 rounded-[16px] surface-card space-y-2">
                 <div className="inline-block px-2.5 py-0.5 rounded-full bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] text-[11px] font-bold">
-                  مرکز نشر رسمی آثار علمی استاد زنجیرزن حسینی
+                  مرکز نشر رسمی آثار علمی حجت الاسلام دکتر زنجیرزن حسینی
                 </div>
                 <h3 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 font-dana">
                   {formData.hero_title_fa || 'حجت الاسلام دکتر زنجیرزن حسینی'}

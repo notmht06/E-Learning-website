@@ -29,7 +29,7 @@ export default function RoadmapPage() {
     <div className="min-h-screen flex flex-col bg-[#F7F4EF] dark:bg-[#1F1A17] text-zinc-900 dark:text-zinc-100 transition-colors pb-12">
       <Navbar />
 
-      <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
+      <main className="flex-1 w-full min-w-0 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
         {/* Header Breadcrumb & Title */}
         <div className="space-y-4 text-start border-b border-zinc-200 dark:border-zinc-800 pb-6">
           <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">

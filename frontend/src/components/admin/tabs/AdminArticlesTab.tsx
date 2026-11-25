@@ -164,23 +164,25 @@ export function AdminArticlesTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Filter and Actions Bar */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
           <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#8C827A] absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label="جستجو در مقالات پژوهشی"
               placeholder="جستجو در مقالات پژوهشی..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
+              className="w-full ps-9 pe-3 py-2.5 rounded-xl surface-inset text-xs outline-none focus:ring-2 focus:ring-[#B85D36]/30 transition-all"
             />
           </div>
 
           <select
+            aria-label="فیلتر شاخه پژوهشی"
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none text-zinc-700 dark:text-zinc-300 transition-colors"
+            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl surface-inset text-xs outline-none text-[#1F1A17] dark:text-[#FAF7F2] transition-colors"
           >
             <option value="all">همه شاخه‌های پژوهشی</option>
             {categories.map((c) => (
@@ -194,7 +196,7 @@ export function AdminArticlesTab() {
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
         >
           <Plus className="w-4 h-4" />
           <span>افزودن مقاله پژوهشی جدید</span>
@@ -202,17 +204,17 @@ export function AdminArticlesTab() {
       </div>
 
       {/* Articles Table */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
+      <div className="surface-card rounded-[20px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 font-mono bg-zinc-50/80 dark:bg-zinc-900/50">
-                <th className="py-3.5 px-4 font-normal text-start">عنوان مقاله</th>
-                <th className="py-3.5 px-4 font-normal text-start">شاخه علمی</th>
-                <th className="py-3.5 px-4 font-normal text-start">نویسنده</th>
-                <th className="py-3.5 px-4 font-normal text-start">تاریخ نشر</th>
-                <th className="py-3.5 px-4 font-normal text-start">نسخه PDF</th>
-                <th className="py-3.5 px-4 font-normal text-start">عملیات</th>
+              <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">عنوان مقاله</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">شاخه علمی</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">نویسنده</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">تاریخ نشر</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">نسخه PDF</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">عملیات</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
@@ -291,10 +293,15 @@ export function AdminArticlesTab() {
 
       {/* Add Article Modal */}
       {isAddModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-article-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
+              <h3 id="add-article-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 افزودن مقاله و رساله پژوهشی جدید
               </h3>
               <button
@@ -480,10 +487,15 @@ export function AdminArticlesTab() {
 
       {/* Edit Article Modal */}
       {editingArticle && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="edit-article-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
+              <h3 id="edit-article-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 ویرایش مقاله پژوهشی
               </h3>
               <button

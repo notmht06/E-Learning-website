@@ -15,6 +15,7 @@ import {
   Tablet,
 } from 'lucide-react';
 import { toLocaleDigits } from '@/lib/data';
+import { useLanguage } from '@/context/LanguageContext';
 
 type TimeRange = 'today' | '7days' | '30days';
 type MetricType = 'views' | 'revenue' | 'audio' | 'sales';
@@ -66,6 +67,7 @@ const schoolDistribution = [
 ];
 
 export const AdminCharts: React.FC = () => {
+  const { isRtl } = useLanguage();
   const [timeRange, setTimeRange] = useState<TimeRange>('today');
   const [activeMetric, setActiveMetric] = useState<MetricType>('views');
   const [hoveredIdx, setHoveredIdx] = useState<number | null>(null);
@@ -102,7 +104,10 @@ export const AdminCharts: React.FC = () => {
   const paddingY = 25;
 
   const points = data.map((d, i) => {
-    const x = paddingX + (i / (data.length - 1)) * (width - paddingX * 2);
+    const ratio = data.length > 1 ? i / (data.length - 1) : 0.5;
+    const x = isRtl
+      ? width - paddingX - ratio * (width - paddingX * 2)
+      : paddingX + ratio * (width - paddingX * 2);
     const y = height - paddingY - ((getMetricValue(d) - minVal) / (maxVal - minVal)) * (height - paddingY * 2);
     return { x, y, data: d };
   });
@@ -129,7 +134,7 @@ export const AdminCharts: React.FC = () => {
     <div className="space-y-6">
       
       {/* Top Controls Bar */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 bg-white dark:bg-[#18191D] p-5 rounded-3xl border border-book-border dark:border-book-darkBorder shadow-xs">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 surface-card p-5 rounded-[20px]">
         
         {/* Metric Selector Tabs */}
         <div className="flex flex-wrap items-center gap-2">
@@ -207,7 +212,7 @@ export const AdminCharts: React.FC = () => {
       </div>
 
       {/* Main Chart Card */}
-      <div className="bg-white dark:bg-[#18191D] p-6 rounded-3xl border border-book-border dark:border-book-darkBorder shadow-xs space-y-4">
+      <div className="surface-card p-6 rounded-[24px] space-y-4">
         
         <div className="flex items-center justify-between">
           <div>
@@ -247,8 +252,8 @@ export const AdminCharts: React.FC = () => {
           >
             <defs>
               <linearGradient id="chartGradient" x1="0" y1="0" x2="0" y2="1">
-                <stop offset="0%" stopColor="#8C6834" stopOpacity="0.35" />
-                <stop offset="100%" stopColor="#8C6834" stopOpacity="0.0" />
+                <stop offset="0%" stopColor="#B85D36" stopOpacity="0.32" />
+                <stop offset="100%" stopColor="#B85D36" stopOpacity="0.0" />
               </linearGradient>
             </defs>
 
@@ -277,7 +282,7 @@ export const AdminCharts: React.FC = () => {
             <path
               d={linePath}
               fill="none"
-              stroke="#8C6834"
+              stroke="#B85D36"
               strokeWidth="3"
               strokeLinecap="round"
               strokeLinejoin="round"
@@ -287,7 +292,15 @@ export const AdminCharts: React.FC = () => {
             {points.map((pt, idx) => {
               const isHovered = hoveredIdx === idx;
               return (
-                <g key={idx} className="cursor-pointer">
+                <g
+                  key={idx}
+                  tabIndex={0}
+                  role="button"
+                  aria-label={`${pt.data.label}: ${toLocaleDigits(getMetricValue(pt.data).toLocaleString(), 'fa')} ${getMetricUnit()}`}
+                  onFocus={() => setHoveredIdx(idx)}
+                  onBlur={() => setHoveredIdx(null)}
+                  className="cursor-pointer focus:outline-none"
+                >
                   {/* Invisible larger hit area for easy hover */}
                   <circle
                     cx={pt.x}
@@ -302,7 +315,7 @@ export const AdminCharts: React.FC = () => {
                     cx={pt.x}
                     cy={pt.y}
                     r={isHovered ? '6' : '3.5'}
-                    fill="#8C6834"
+                    fill="#B85D36"
                     stroke="#FFFFFF"
                     strokeWidth={isHovered ? '3' : '2'}
                     className="transition duration-150"

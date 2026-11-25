@@ -13,8 +13,24 @@ import { SupportedLang } from '@/locales';
 
 export const metadata: Metadata = {
   metadataBase: new URL('https://zanjirzan.ir'),
-  title: 'پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی | دروس و معارف علوم عقلی و نقلی',
+  title: {
+    default: 'پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی | دروس و معارف علوم عقلی و نقلی',
+    template: '%s | پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی',
+  },
   description: 'پلتفرم تخصصی نشر کتب فلسفی، رسالات تحلیلی و دوره‌های آموزشی منقح حجت الاسلام دکتر زنجیرزن حسینی',
+  openGraph: {
+    type: 'website',
+    locale: 'fa_IR',
+    url: 'https://zanjirzan.ir',
+    siteName: 'پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی',
+    title: 'پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی | دروس و معارف علوم عقلی و نقلی',
+    description: 'پلتفرم تخصصی نشر کتب فلسفی، رسالات تحلیلی و دوره‌های آموزشی منقح حجت الاسلام دکتر زنجیرزن حسینی',
+  },
+  twitter: {
+    card: 'summary_large_image',
+    title: 'پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی',
+    description: 'پلتفرم تخصصی نشر کتب فلسفی، رسالات تحلیلی و دوره‌های آموزشی منقح حجت الاسلام دکتر زنجیرزن حسینی',
+  },
   manifest: '/manifest.json',
   appleWebApp: {
     capable: true,

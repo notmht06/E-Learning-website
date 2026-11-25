@@ -15,6 +15,7 @@ import { apiClient } from '@/services/apiClient';
 import { useLanguage } from '@/context/LanguageContext';
 import { QADiscussion } from '@/types';
 import { toast } from 'sonner';
+import { DiscreteTabs } from '@/components/ui/DiscreteTabs';
 
 export function AdminQATab() {
   const { toLocale } = useLanguage();
@@ -91,33 +92,35 @@ export function AdminQATab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Filter and Actions Bar */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
+      <div className="surface-card rounded-[20px] p-4 sm:p-5 flex flex-col lg:flex-row items-stretch lg:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row items-stretch sm:items-center gap-3 w-full lg:w-auto">
           <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#8C827A] absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label="جستجو در پرسش‌های شاگردان"
               placeholder="جستجو در پرسش‌های شاگردان..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
+              className="w-full ps-9 pe-3 py-2.5 rounded-xl surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] text-xs outline-none focus:border-[#B85D36] transition-colors"
             />
           </div>
 
-          <select
+          <DiscreteTabs
+            items={[
+              { id: 'all', label: 'همه پرسش‌ها', icon: MessageSquare },
+              { id: 'pending', label: 'در انتظار پاسخ', icon: Clock },
+              { id: 'answered', label: 'پاسخ‌داده‌شده', icon: CheckCircle2 },
+            ]}
             value={statusFilter}
-            onChange={(e) => setStatusFilter(e.target.value as any)}
-            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none text-zinc-700 dark:text-zinc-300 transition-colors"
-          >
-            <option value="all">همه پرسش‌ها</option>
-            <option value="pending">در انتظار پاسخ استاد</option>
-            <option value="answered">پاسخ‌داده‌شده</option>
-          </select>
+            onChange={(id) => setStatusFilter(id as 'all' | 'pending' | 'answered')}
+            ariaLabel="فیلتر وضعیت پرسش‌ها"
+          />
         </div>
 
-        <div className="text-xs text-zinc-500 font-mono">
+        <div className="text-xs text-[#6E655F] dark:text-[#A89F96] font-num tabular-nums">
           <span>تعداد پرسش‌ها: </span>
-          <span className="font-bold text-zinc-800 dark:text-zinc-200 font-num">
+          <span className="font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {toLocale(filtered.length)}
           </span>
         </div>
@@ -126,18 +129,18 @@ export function AdminQATab() {
       {/* Questions List */}
       <div className="space-y-3">
         {loading ? (
-          <div className="p-8 text-center text-xs text-zinc-500 bg-white dark:bg-[#181614] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+          <div className="p-8 text-center text-xs text-[#6E655F] dark:text-[#A89F96] surface-card rounded-[20px]">
             در حال بارگذاری پرسش‌های تالار گفتگو...
           </div>
         ) : filtered.length === 0 ? (
-          <div className="p-8 text-center text-xs text-zinc-500 bg-white dark:bg-[#181614] rounded-2xl border border-zinc-200 dark:border-zinc-800">
+          <div className="p-8 text-center text-xs text-[#6E655F] dark:text-[#A89F96] surface-card rounded-[20px]">
             پرسشی یافت نشد.
           </div>
         ) : (
           filtered.map((q) => (
             <div
               key={q.id}
-              className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs space-y-3 hover:border-[#B85D36]/40 transition group"
+              className="surface-card-interactive rounded-[20px] p-5 sm:p-6 space-y-3 group"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
@@ -204,16 +207,22 @@ export function AdminQATab() {
 
       {/* Answer Modal */}
       {selectedQuestion && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-lg w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="qa-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-lg w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
+              <h3 id="qa-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 پاسخ استاد به پرسش علمی
               </h3>
               <button
                 type="button"
+                aria-label="بستن"
                 onClick={() => setSelectedQuestion(null)}
-                className="w-8 h-8 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center transition active:scale-95 cursor-pointer"
+                className="w-8 h-8 rounded-xl text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2] hover:bg-[#EFECE5] dark:hover:bg-[#211E1B] flex items-center justify-center transition active:scale-95 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

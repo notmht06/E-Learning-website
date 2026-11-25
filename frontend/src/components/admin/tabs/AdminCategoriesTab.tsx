@@ -64,19 +64,20 @@ export function AdminCategoriesTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Header */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {dict.admin_categories_title}
           </h2>
-          <p className="text-xs text-zinc-500 mt-1">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-1">
             {dict.admin_categories_desc}
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.admin_categories_btn_add}</span>
@@ -88,32 +89,33 @@ export function AdminCategoriesTab() {
         {categories.map((cat, idx) => (
           <div
             key={cat.id}
-            className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#B85D36]/40 transition group"
+            className="surface-card-interactive rounded-[20px] p-5 sm:p-6 flex flex-col justify-between space-y-4 group"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-mono text-zinc-400 font-num">[ ۰{toLocale(idx + 1)} ]</span>
+                <span className="font-num tabular-nums text-[#8C827A] dark:text-[#A89F96]">[ ۰{toLocale(idx + 1)} ]</span>
                 <button
                   type="button"
                   onClick={() => setCategoryToDelete(cat)}
-                  className="p-1 rounded-lg text-zinc-400 hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
+                  className="p-1.5 rounded-lg text-[#8C827A] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
                   title="حذف دسته‌بندی"
+                  aria-label={`حذف ${cat.name_fa}`}
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
               </div>
 
-              <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#B85D36] transition-colors">
+              <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors">
                 {cat.name_fa}
               </h3>
-              <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">
+              <p className="text-xs text-[#6E655F] dark:text-[#A89F96] line-clamp-2 leading-relaxed">
                 {cat.description_fa || dict.admin_categories_default_desc}
               </p>
             </div>
 
-            <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-[11px] font-mono text-zinc-400">
+            <div className="pt-3 border-t border-[#E6DFD5]/60 dark:border-[#2A2622] flex items-center justify-between text-[11px] font-mono text-[#8C827A] dark:text-[#A89F96]">
               <span className="truncate max-w-[120px]">SLUG: {cat.slug}</span>
-              <span className="text-[#B85D36] font-bold">{dict.admin_categories_badge_active}</span>
+              <span className="text-[#B85D36] dark:text-[#E08A63] font-bold">{dict.admin_categories_badge_active}</span>
             </div>
           </div>
         ))}
@@ -121,16 +123,22 @@ export function AdminCategoriesTab() {
 
       {/* Add Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-category-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/60 dark:border-[#2A2622] pb-3">
+              <h3 id="add-category-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 {dict.admin_categories_modal_title}
               </h3>
               <button
                 type="button"
+                aria-label="بستن"
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center transition active:scale-95 cursor-pointer"
+                className="w-8 h-8 rounded-xl text-[#8C827A] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2] hover:bg-[#EFECE5] dark:hover:bg-[#2A2622] flex items-center justify-center transition active:scale-95 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

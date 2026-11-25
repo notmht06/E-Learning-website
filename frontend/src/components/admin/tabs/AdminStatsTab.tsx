@@ -32,7 +32,7 @@ export function AdminStatsTab() {
       value: `${toLocale(totalRevenue.toLocaleString())} ${dict.admin_unit_toman}`,
       sublabel: dict.admin_kpi_revenue_sub,
       icon: TrendingUp,
-      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/40 dark:text-[#E08A63]',
+      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/15 dark:text-[#E08A63]',
     },
     {
       id: 'courses',
@@ -41,7 +41,7 @@ export function AdminStatsTab() {
       value: `${toLocale(Object.keys(courses).length)} ${dict.admin_unit_courses}`,
       sublabel: dict.admin_kpi_courses_sub,
       icon: Headphones,
-      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/40 dark:text-[#E08A63]',
+      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/15 dark:text-[#E08A63]',
     },
     {
       id: 'orders',
@@ -50,7 +50,7 @@ export function AdminStatsTab() {
       value: `${toLocale(orders.length)} ${dict.admin_unit_orders}`,
       sublabel: dict.admin_kpi_orders_sub,
       icon: ShoppingBag,
-      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/40 dark:text-[#E08A63]',
+      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/15 dark:text-[#E08A63]',
     },
     {
       id: 'drm',
@@ -108,7 +108,7 @@ export function AdminStatsTab() {
               {dict.admin_audit_title}
             </h2>
           </div>
-          <span className="text-[11px] font-mono text-zinc-400">
+          <span className="text-[11px] font-num tabular-nums text-[#8C827A] dark:text-[#A89F96]">
             {dict.admin_audit_total}: {toLocale(auditLogs.length)}
           </span>
         </div>
@@ -116,12 +116,12 @@ export function AdminStatsTab() {
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 font-mono">
-                <th className="py-3 pe-4 font-normal text-start">{dict.th_id}</th>
-                <th className="py-3 px-4 font-normal text-start">{dict.th_action}</th>
-                <th className="py-3 px-4 font-normal text-start">{dict.th_user}</th>
-                <th className="py-3 px-4 font-normal text-start">{dict.th_details}</th>
-                <th className="py-3 ps-4 font-normal text-start">{dict.th_time}</th>
+              <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96]">
+                <th scope="col" className="py-3 pe-4 font-medium text-start">{dict.th_id}</th>
+                <th scope="col" className="py-3 px-4 font-medium text-start">{dict.th_action}</th>
+                <th scope="col" className="py-3 px-4 font-medium text-start">{dict.th_user}</th>
+                <th scope="col" className="py-3 px-4 font-medium text-start">{dict.th_details}</th>
+                <th scope="col" className="py-3 ps-4 font-medium text-start">{dict.th_time}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">

@@ -55,7 +55,7 @@ export function DashboardOverviewTab() {
       value: `${toLocale(enrolledCourses.length)} ${currentLang === 'en' ? 'Courses' : 'دوره'}`,
       sublabel: text.kpi_courses_sub,
       icon: Headphones,
-      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/40 dark:text-[#E08A63]',
+      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/15 dark:text-[#E08A63]',
     },
     {
       id: 'study_progress',
@@ -64,7 +64,7 @@ export function DashboardOverviewTab() {
       value: `${toLocale(45)}٪`,
       sublabel: text.kpi_progress_sub,
       icon: TrendingUp,
-      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/40 dark:text-[#E08A63]',
+      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/15 dark:text-[#E08A63]',
     },
     {
       id: 'notes_count',
@@ -73,7 +73,7 @@ export function DashboardOverviewTab() {
       value: `${toLocale(2)} ${currentLang === 'en' ? 'Notes' : 'یادداشت'}`,
       sublabel: text.kpi_notes_sub,
       icon: BookMarked,
-      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/40 dark:text-[#E08A63]',
+      colorClass: 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/15 dark:text-[#E08A63]',
     },
     {
       id: 'orders_count',

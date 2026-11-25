@@ -10,10 +10,12 @@ import {
   X,
   Phone,
   Calendar,
+  FileText,
 } from 'lucide-react';
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
+import { DiscreteTabs } from '@/components/ui/DiscreteTabs';
 
 export function AdminOrdersTab() {
   const { orders } = useData();
@@ -105,68 +107,54 @@ export function AdminOrdersTab() {
   return (
     <div className="space-y-6 text-start" dir="rtl">
       {/* Header & Sub-navigation */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#181614] p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+          <h2 className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
             <Users className="w-5 h-5 text-[#B85D36] dark:text-[#E08A63]" />
             <span>بانک اطلاعاتی دانشجویان و سوابق ثبت‌نام دوره‌ها</span>
           </h2>
-          <p className="text-xs text-zinc-500 mt-1">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-1">
             مشاهده پرونده هر دانشجو، تعداد دوره‌های ثبت‌نام‌شده، درصد پیشرفت جلسات و فاکتورها
           </p>
         </div>
 
-        <div className="flex items-center gap-1.5 bg-zinc-100 dark:bg-zinc-800/80 p-1 rounded-xl">
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('students')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-              activeSubTab === 'students'
-                ? 'bg-[#B85D36] text-white shadow-xs'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
-          >
-            پروفایل دانشجویان ({toLocale(serverStudents.length)})
-          </button>
-          <button
-            type="button"
-            onClick={() => setActiveSubTab('orders')}
-            className={`px-4 py-2 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${
-              activeSubTab === 'orders'
-                ? 'bg-[#B85D36] text-white shadow-xs'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
-            }`}
-          >
-            فاکتورها و ثبت‌نام‌ها ({toLocale(mergedOrders.length)})
-          </button>
-        </div>
+        <DiscreteTabs
+          items={[
+            { id: 'students', label: `پروفایل دانشجویان (${toLocale(serverStudents.length)})`, icon: Users },
+            { id: 'orders', label: `فاکتورها و ثبت‌نام‌ها (${toLocale(mergedOrders.length)})`, icon: FileText },
+          ]}
+          value={activeSubTab}
+          onChange={(id) => setActiveSubTab(id as 'students' | 'orders')}
+          ariaLabel="بخش‌های دانشجویان و فاکتورها"
+        />
       </div>
 
       {/* Search Bar */}
       <div className="relative">
-        <Search className="w-4 h-4 text-zinc-400 absolute start-4 top-1/2 -translate-y-1/2" />
+        <Search className="w-4 h-4 text-[#8C827A] absolute start-4 top-1/2 -translate-y-1/2" />
         <input
           type="text"
+          aria-label="جستجو در دانشجویان و فاکتورها"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="جستجو بر اساس نام دانشجو، شماره موبایل، عنوان دوره یا شماره فاکتور..."
-          className="w-full ps-11 pe-4 py-3 rounded-xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
+          className="w-full ps-11 pe-4 py-3 rounded-[16px] surface-card text-xs outline-none focus:border-[#B85D36] transition-colors"
         />
       </div>
 
       {/* SubTab 1: Students Directory & Analytics CRM */}
       {activeSubTab === 'students' && (
-        <div className="bg-white dark:bg-[#181614] rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
+        <div className="surface-card rounded-[20px] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-zinc-50/80 dark:bg-zinc-900/50 text-zinc-500 font-mono border-b border-zinc-200 dark:border-zinc-800">
+              <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 text-[#6E655F] dark:text-[#A89F96] border-b border-[#E6DFD5]/80 dark:border-[#2A2622]">
                 <tr>
-                  <th className="py-3.5 px-4 font-normal text-start">نام دانشجو</th>
-                  <th className="py-3.5 px-4 font-normal text-start">شماره تماس</th>
-                  <th className="py-3.5 px-4 font-normal text-start">تعداد دوره‌های ثبت‌نامی</th>
-                  <th className="py-3.5 px-4 font-normal text-start">آخرین دوره‌های فعال</th>
-                  <th className="py-3.5 px-4 font-normal text-start">مجموع تراکنش‌ها</th>
-                  <th className="py-3.5 px-4 font-normal text-center">پرونده و آمار</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">نام دانشجو</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">شماره تماس</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">تعداد دوره‌های ثبت‌نامی</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">آخرین دوره‌های فعال</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">مجموع تراکنش‌ها</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-center">پرونده و آمار</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
@@ -230,17 +218,17 @@ export function AdminOrdersTab() {
 
       {/* SubTab 2: Course Orders & Invoices */}
       {activeSubTab === 'orders' && (
-        <div className="bg-white dark:bg-[#181614] rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
+        <div className="surface-card rounded-[20px] overflow-hidden">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
-              <thead className="bg-zinc-50/80 dark:bg-zinc-900/50 text-zinc-500 font-mono border-b border-zinc-200 dark:border-zinc-800">
+              <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 text-[#6E655F] dark:text-[#A89F96] border-b border-[#E6DFD5]/80 dark:border-[#2A2622]">
                 <tr>
-                  <th className="py-3.5 px-4 font-normal text-start">شماره فاکتور</th>
-                  <th className="py-3.5 px-4 font-normal text-start">نام دانشجو</th>
-                  <th className="py-3.5 px-4 font-normal text-start">شماره موبایل</th>
-                  <th className="py-3.5 px-4 font-normal text-start">دوره ثبت‌نام‌شده</th>
-                  <th className="py-3.5 px-4 font-normal text-start">مبلغ</th>
-                  <th className="py-3.5 px-4 font-normal text-start">وضعیت</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">شماره فاکتور</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">نام دانشجو</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">شماره موبایل</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">دوره ثبت‌نام‌شده</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">مبلغ</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start">وضعیت</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
@@ -286,19 +274,22 @@ export function AdminOrdersTab() {
       {/* Student Profile & Course Progress Modal */}
       {selectedStudent && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="order-student-modal-title"
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
           onClick={() => setSelectedStudent(null)}
         >
           <div
-            className="bg-white dark:bg-[#181614] rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 border border-zinc-200 dark:border-zinc-800 shadow-2xl space-y-5 animate-in fade-in-0 zoom-in-95 duration-200"
+            className="surface-card rounded-[24px] max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl space-y-5 animate-in fade-in-0 zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
-            <div className="flex items-start justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
+            <div className="flex items-start justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-4">
               <div>
                 <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63]">
                   پرونده آموزشی و آمار دانشجو
                 </span>
-                <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mt-1">
+                <h3 id="order-student-modal-title" className="text-lg font-bold text-[#1F1A17] dark:text-[#FAF7F2] mt-1">
                   {selectedStudent.full_name}
                 </h3>
                 <div className="flex items-center gap-4 text-xs text-zinc-500 mt-1.5">

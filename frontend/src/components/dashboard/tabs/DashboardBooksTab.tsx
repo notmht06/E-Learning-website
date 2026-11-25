@@ -26,12 +26,12 @@ export function DashboardBooksTab({ onOpenReader }: DashboardBooksTabProps) {
 
   return (
     <div className="space-y-6 text-start">
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {bannerTitle}
           </h2>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-0.5">
             {bannerSub}
           </p>
         </div>
@@ -68,34 +68,35 @@ export function DashboardBooksTab({ onOpenReader }: DashboardBooksTabProps) {
           return (
             <div
               key={book.id}
-              className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#B85D36]/40 transition"
+              className="surface-card-interactive rounded-[20px] p-5 sm:p-6 flex flex-col justify-between space-y-4"
             >
               <div className="space-y-2">
-                <span className="px-2 py-0.5 rounded-full bg-[#B85D36]/10 text-[#B85D36] font-mono text-[11px]">
+                <span className="inline-block px-2.5 py-0.5 rounded-full bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] text-[11px] font-medium">
                   {bookFormat}
                 </span>
-                <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                   {bookTitle}
                 </h3>
-                <p className="text-xs text-zinc-500">
+                <p className="text-xs text-[#6E655F] dark:text-[#A89F96]">
                   {bookAuthor}
                 </p>
               </div>
 
-              <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between">
-                <span className="text-xs font-bold text-[#B85D36] font-num">{bookPrice}</span>
+              <div className="pt-3 border-t border-[#E6DFD5]/60 dark:border-[#2A2622] flex items-center justify-between">
+                <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] font-num tabular-nums">{bookPrice}</span>
                 <div className="flex items-center gap-2">
                   {onOpenReader && (
                     <button
+                      type="button"
                       onClick={() => onOpenReader(book.id)}
-                      className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                      className="px-3 py-2 rounded-xl surface-inset text-xs text-[#1F1A17] dark:text-[#FAF7F2] hover:bg-[#E6DFD5]/60 dark:hover:bg-[#2A2622] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/40"
                     >
                       {readerBtnLabel}
                     </button>
                   )}
                   <Link
                     href={localizeHref(`/books/${book.id}`)}
-                    className="px-3 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium transition"
+                    className="px-3 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
                   >
                     {viewBtnLabel}
                   </Link>

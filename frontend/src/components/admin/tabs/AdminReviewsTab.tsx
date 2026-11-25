@@ -95,40 +95,40 @@ export function AdminReviewsTab() {
     <div className="space-y-6 text-start">
       {/* 3 Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
+        <div className="surface-card rounded-[20px] p-5 flex items-center justify-between">
           <div>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400 block font-medium">
+            <span className="text-xs text-[#6E655F] dark:text-[#A89F96] block font-medium">
               تعداد کل دیدگاه‌ها
             </span>
-            <span className="text-xl font-bold font-num text-zinc-900 dark:text-zinc-100">
+            <span className="text-xl font-bold font-num tabular-nums text-[#1F1A17] dark:text-[#FAF7F2] mt-1 block">
               {toLocale(totalReviews)}
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center">
             <MessageSquare className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
+        <div className="surface-card rounded-[20px] p-5 flex items-center justify-between">
           <div>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400 block font-medium">
+            <span className="text-xs text-[#6E655F] dark:text-[#A89F96] block font-medium">
               میانگین ارزیابی دوره‌ها
             </span>
-            <span className="text-xl font-bold font-num text-amber-600 dark:text-amber-400">
+            <span className="text-xl font-bold font-num tabular-nums text-[#B85D36] dark:text-[#E08A63] mt-1 block">
               {toLocale(avgRating)} / ۵
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-amber-500/10 text-amber-600 dark:text-amber-400 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#D49A4E] flex items-center justify-center">
             <Star className="w-5 h-5 fill-current" />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
+        <div className="surface-card rounded-[20px] p-5 flex items-center justify-between">
           <div>
-            <span className="text-xs text-zinc-500 dark:text-zinc-400 block font-medium">
+            <span className="text-xs text-[#6E655F] dark:text-[#A89F96] block font-medium">
               کاربران مسدودشده از ثبت نظر
             </span>
-            <span className="text-xl font-bold font-num text-red-600 dark:text-red-400">
+            <span className="text-xl font-bold font-num tabular-nums text-red-600 dark:text-red-400 mt-1 block">
               {toLocale(bannedCount)}
             </span>
           </div>
@@ -139,19 +139,21 @@ export function AdminReviewsTab() {
       </div>
 
       {/* Search Input Bar */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center gap-3">
-        <Search className="w-4 h-4 text-zinc-400 shrink-0" />
+      <div className="surface-card rounded-[20px] p-4 flex items-center gap-3">
+        <Search className="w-4 h-4 text-[#8C827A] shrink-0" />
         <input
           type="text"
+          aria-label="جستجو در دیدگاه‌ها"
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="جستجو در نام دانشجو، شماره تماس، عنوان دوره یا متن دیدگاه..."
-          className="flex-1 bg-transparent text-xs sm:text-sm outline-none text-zinc-900 dark:text-zinc-100 placeholder-zinc-400"
+          className="flex-1 bg-transparent text-xs sm:text-sm outline-none text-[#1F1A17] dark:text-[#FAF7F2] placeholder-[#8C827A]"
         />
         {searchQuery && (
           <button
+            type="button"
             onClick={() => setSearchQuery('')}
-            className="text-xs text-zinc-400 hover:text-zinc-600 cursor-pointer"
+            className="text-xs text-[#8C827A] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2] cursor-pointer"
           >
             پاکسازی
           </button>
@@ -159,25 +161,25 @@ export function AdminReviewsTab() {
       </div>
 
       {/* Table / List */}
-      <div className="rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
+      <div className="surface-card rounded-[20px] overflow-hidden">
         {isLoading ? (
           <div className="py-16 text-center">
             <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#B85D36]" />
           </div>
         ) : filtered.length === 0 ? (
-          <div className="py-16 text-center text-zinc-400 text-xs sm:text-sm">
+          <div className="py-16 text-center text-[#8C827A] text-xs sm:text-sm">
             دیدگاهی یافت نشد.
           </div>
         ) : (
           <div className="overflow-x-auto">
             <table className="w-full text-xs text-start">
-              <thead className="bg-zinc-50 dark:bg-zinc-900/60 border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 dark:text-zinc-400 font-bold">
+              <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] font-bold">
                 <tr>
-                  <th className="px-4 py-3 text-start">دوره</th>
-                  <th className="px-4 py-3 text-start">دانشجو</th>
-                  <th className="px-4 py-3 text-center">امتیاز</th>
-                  <th className="px-4 py-3 text-start">دیدگاه</th>
-                  <th className="px-4 py-3 text-center">وضعیت کاربر</th>
+                  <th scope="col" className="px-4 py-3.5 text-start">دوره</th>
+                  <th scope="col" className="px-4 py-3.5 text-start">دانشجو</th>
+                  <th scope="col" className="px-4 py-3.5 text-center">امتیاز</th>
+                  <th scope="col" className="px-4 py-3.5 text-start">دیدگاه</th>
+                  <th scope="col" className="px-4 py-3.5 text-center">وضعیت کاربر</th>
                   <th className="px-4 py-3 text-end">عملیات مدیریت</th>
                 </tr>
               </thead>

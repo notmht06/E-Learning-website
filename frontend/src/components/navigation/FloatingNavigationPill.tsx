@@ -2,6 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
+import { usePathname } from 'next/navigation';
 import { motion, AnimatePresence } from 'motion/react';
 import {
   BookOpen,
@@ -45,6 +46,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
   onOpenCart,
   cartCount: propCartCount,
 }) => {
+  const pathname = usePathname();
   const { isAuthenticated, isAdmin, user, isLoading: isAuthLoading } = useAuth();
   const { currentLang, setLanguage, dict, isRtl, toLocale, localizeHref } = useLanguage();
   const { theme, toggleTheme } = useTheme();
@@ -115,26 +117,34 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
     { code: 'en', label: 'English', flag: '🇬🇧' },
   ];
 
+  const isActivePath = (target: string) => {
+    const localized = localizeHref(target);
+    if (target === '/') {
+      return pathname === '/' || pathname === localized;
+    }
+    return pathname === localized || pathname?.startsWith(`${localized}/`);
+  };
+
   return (
     <header
       ref={headerRef}
-      className="sticky top-3 sm:top-5 z-40 mx-auto w-[calc(100%-1rem)] sm:w-[calc(100%-1.5rem)] max-w-7xl transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 relative"
+      className="sticky top-3 sm:top-5 z-40 mx-auto w-[calc(100%-1.5rem)] sm:w-[calc(100%-2.5rem)] max-w-7xl transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300"
     >
-      <div className="rounded-full bg-[#F7F4EF]/90 dark:bg-[#121316]/90 backdrop-blur-xl border border-[#E6DFD5] dark:border-[#22242A] shadow-lg shadow-black/5 px-3.5 sm:px-5 py-2 flex items-center justify-between gap-2.5 xl:gap-3 2xl:gap-5 flex-nowrap shrink-0 overflow-visible">
+      <div className="rounded-full bg-[#F7F4EF]/90 dark:bg-[#121316]/90 backdrop-blur-xl border border-[#E6DFD5] dark:border-[#22242A] shadow-lg shadow-black/5 px-3 sm:px-4 xl:px-5 py-2 flex items-center justify-between gap-2 xl:gap-3 2xl:gap-5 flex-nowrap shrink-0 overflow-visible">
         {/* Brand Identity / Scholar */}
         <Link
           href={localizeHref('/')}
-          className="flex items-center gap-2.5 sm:gap-3 group shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36] rounded-full pe-1 whitespace-nowrap"
+          className="flex items-center gap-2 sm:gap-2.5 group min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36] rounded-full pe-1"
           title={dict.nav_home}
         >
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#B85D36] text-white flex items-center justify-center shadow-xs transition-transform duration-200 shrink-0">
             <BookOpen className="w-4 h-4 text-[#F7F4EF] shrink-0" />
           </div>
-          <div className="flex flex-col text-start leading-tight min-w-0 shrink-0 whitespace-nowrap">
-            <span className="text-[11px] sm:text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] tracking-normal font-sans whitespace-nowrap block">
+          <div className="flex flex-col text-start leading-tight min-w-0">
+            <span className="hidden sm:block text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] tracking-normal font-sans whitespace-nowrap">
               {dict.brand_sub}
             </span>
-            <span className="text-xs sm:text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF] whitespace-nowrap block">
+            <span className="text-xs xl:text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF] truncate">
               {dict.scholar_name || SCHOLAR_NAME}
             </span>
           </div>
@@ -142,13 +152,18 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
 
         {/* Center Desktop Navigation Links */}
         <nav
-          aria-label="Desktop Navigation Links"
-          className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 text-sm font-medium text-zinc-700 dark:text-zinc-300 flex-nowrap shrink-0 whitespace-nowrap"
+          aria-label="ناوبری اصلی"
+          className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 text-[13px] xl:text-sm font-medium text-zinc-700 dark:text-zinc-300 flex-nowrap shrink-0 whitespace-nowrap"
         >
           {/* 1. Home */}
           <Link
             href={localizeHref('/')}
-            className="inline-flex items-center justify-center h-8 px-2.5 xl:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63] transition-colors whitespace-nowrap shrink-0"
+            aria-current={isActivePath('/') ? 'page' : undefined}
+            className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
+              isActivePath('/')
+                ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
+                : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
+            }`}
           >
             {dict.nav_home}
           </Link>
@@ -156,7 +171,12 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           {/* 2. Lectures & Seminars (Dedicated Endpoint /lectures) */}
           <Link
             href={localizeHref('/lectures')}
-            className="inline-flex items-center justify-center h-8 px-2.5 xl:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63] transition-colors whitespace-nowrap shrink-0"
+            aria-current={isActivePath('/lectures') ? 'page' : undefined}
+            className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
+              isActivePath('/lectures')
+                ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
+                : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
+            }`}
           >
             {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}
           </Link>
@@ -169,9 +189,12 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           >
             <Link
               href={localizeHref('/courses')}
-              className={`inline-flex items-center justify-center h-8 px-2.5 xl:px-3 rounded-full transition-colors gap-1.5 cursor-pointer whitespace-nowrap shrink-0 ${
-                isMegaMenuOpen
-                  ? 'bg-black/5 dark:bg-white/5 text-[#B85D36] dark:text-[#E08A63] font-bold'
+              aria-current={isActivePath('/courses') ? 'page' : undefined}
+              aria-expanded={isMegaMenuOpen}
+              aria-haspopup="true"
+              className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors gap-1 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
+                isMegaMenuOpen || isActivePath('/courses')
+                  ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
                   : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
               }`}
             >
@@ -187,7 +210,12 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           {/* 4. Curriculum Roadmap */}
           <Link
             href={localizeHref('/roadmap')}
-            className="inline-flex items-center justify-center h-8 px-2.5 xl:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63] transition-colors gap-1.5 whitespace-nowrap shrink-0"
+            aria-current={isActivePath('/roadmap') ? 'page' : undefined}
+            className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
+              isActivePath('/roadmap')
+                ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
+                : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
+            }`}
           >
             <Compass className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
             <span className="whitespace-nowrap">{dict.nav_roadmap}</span>
@@ -196,14 +224,19 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           {/* 5. Scholarly Articles */}
           <Link
             href={localizeHref('/articles')}
-            className="inline-flex items-center justify-center h-8 px-2.5 xl:px-3 rounded-full hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63] transition-colors whitespace-nowrap shrink-0"
+            aria-current={isActivePath('/articles') ? 'page' : undefined}
+            className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
+              isActivePath('/articles')
+                ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
+                : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
+            }`}
           >
             <span className="whitespace-nowrap">{dict.nav_articles}</span>
           </Link>
         </nav>
 
         {/* Right Action Icons & Controls */}
-        <div className="flex items-center gap-1.5 sm:gap-2 flex-nowrap shrink-0">
+        <div className="flex items-center gap-1 sm:gap-2 flex-nowrap shrink-0">
           {/* Search Trigger */}
           <button
             type="button"
@@ -256,7 +289,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
               {isAdmin && (
                 <Link
                   href={localizeHref('/admin')}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B85D36]/10 hover:bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 text-xs font-bold transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0"
+                  className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full bg-[#B85D36]/10 hover:bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 text-xs font-bold transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
                   title={dict.nav_admin}
                 >
                   <ShieldAlert className="w-3.5 h-3.5 shrink-0" />
@@ -265,7 +298,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
               )}
               <Link
                 href={localizeHref('/dashboard')}
-                className="flex items-center gap-1.5 px-3 py-1.5 rounded-full bg-[#B85D36]/10 hover:bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 text-xs font-bold transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0"
+                className="flex items-center gap-1.5 px-2.5 xl:px-3 py-1.5 rounded-full bg-[#B85D36]/10 hover:bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 text-xs font-bold transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
                 title={dict.nav_dashboard}
               >
                 <GraduationCap className="w-3.5 h-3.5 shrink-0" />
@@ -275,7 +308,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           ) : (
             <Link
               href={localizeHref('/login')}
-              className="hidden sm:flex items-center gap-1.5 px-3.5 py-1.5 rounded-full bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0"
+              className="hidden sm:flex items-center gap-1.5 px-2.5 xl:px-3.5 py-1.5 rounded-full bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition-all duration-200 ease-out active:scale-95 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
               title={dict.pill_nav_portal || dict.nav_login}
             >
               <LogIn className="w-3.5 h-3.5 shrink-0" />

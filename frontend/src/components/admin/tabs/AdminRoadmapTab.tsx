@@ -336,37 +336,37 @@ export function AdminRoadmapTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Header Card */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-full text-[11px] font-medium bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] mb-2">
             <Compass className="w-3.5 h-3.5" />
             <span>مدیریت سیر مطالعاتی و مراحل علمی</span>
           </div>
-          <h2 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
+          <h2 className="text-lg font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             استودیو مدیریت سیر مطالعاتی و مراحل علمی
           </h2>
-          <p className="text-xs sm:text-sm text-zinc-500 mt-1 max-w-2xl leading-relaxed">
+          <p className="text-xs sm:text-sm text-[#6E655F] dark:text-[#A89F96] mt-1 max-w-2xl leading-relaxed">
             مدیریت کامل و پویای نقشه راه مطالعاتی، مراحل ترتیبی، متون و دستاوردها، اتصال دوره‌ها و پرسش‌های متداول برای صفحه عمومی سیر مطالعاتی.
           </p>
         </div>
 
         {/* Quick Stats Strip */}
         <div className="flex items-center gap-3 shrink-0">
-          <div className="px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-center">
-            <span className="block text-[11px] text-zinc-500 font-mono">مراحل تدوین‌شده</span>
-            <span className="text-base font-bold text-zinc-900 dark:text-zinc-100 font-num">
+          <div className="px-3.5 py-2 rounded-xl surface-inset text-center">
+            <span className="block text-[11px] text-[#6E655F] dark:text-[#A89F96]">مراحل تدوین‌شده</span>
+            <span className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] font-num tabular-nums">
               {toLocale(roadmapStages?.length || 0)}
             </span>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-center">
-            <span className="block text-[11px] text-zinc-500 font-mono">دوره‌های متصل</span>
-            <span className="text-base font-bold text-[#B85D36] dark:text-[#E08A63] font-num">
+          <div className="px-3.5 py-2 rounded-xl surface-inset text-center">
+            <span className="block text-[11px] text-[#6E655F] dark:text-[#A89F96]">دوره‌های متصل</span>
+            <span className="text-base font-bold text-[#B85D36] dark:text-[#E08A63] font-num tabular-nums">
               {toLocale(totalConnectedCourses)}
             </span>
           </div>
-          <div className="px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-center">
-            <span className="block text-[11px] text-zinc-500 font-mono">پرسش‌های متداول</span>
-            <span className="text-base font-bold text-zinc-900 dark:text-zinc-100 font-num">
+          <div className="px-3.5 py-2 rounded-xl surface-inset text-center">
+            <span className="block text-[11px] text-[#6E655F] dark:text-[#A89F96]">پرسش‌های متداول</span>
+            <span className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] font-num tabular-nums">
               {toLocale(roadmapFaqs?.length || 0)}
             </span>
           </div>
@@ -374,7 +374,7 @@ export function AdminRoadmapTab() {
       </div>
 
       {/* Header Title & Subtitle Config Card */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
           <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
             <Edit2 className="w-4 h-4 text-[#B85D36]" />
@@ -466,7 +466,7 @@ export function AdminRoadmapTab() {
             {roadmapStages?.map((stage) => (
               <div
                 key={stage.id}
-                className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs space-y-4 transition hover:border-[#B85D36]/40"
+                className="surface-card-interactive rounded-[20px] p-5 space-y-4"
               >
                 {/* Stage Header Info */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
@@ -621,7 +621,7 @@ export function AdminRoadmapTab() {
             {roadmapFaqs?.map((faq, idx) => (
               <div
                 key={faq.id || idx}
-                className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2.5 transition hover:border-[#B85D36]/40"
+                className="surface-card-interactive rounded-[20px] p-4 sm:p-5 space-y-2.5"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-2.5">
@@ -662,10 +662,15 @@ export function AdminRoadmapTab() {
 
       {/* STAGE CREATE/EDIT MODAL */}
       {isStageModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="stage-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
+              <h3 id="stage-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
                 <Compass className="w-5 h-5 text-[#B85D36]" />
                 <span>{editingStageId ? 'ویرایش مرحله سیر مطالعاتی' : 'افزودن مرحله جدید به سیر مطالعاتی'}</span>
               </h3>
@@ -952,10 +957,15 @@ export function AdminRoadmapTab() {
 
       {/* FAQ CREATE/EDIT MODAL */}
       {isFaqModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-xl w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="faq-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-xl w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
+              <h3 id="faq-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
                 <HelpCircle className="w-5 h-5 text-[#B85D36]" />
                 <span>{editingFaqId ? 'ویرایش پرسش متداول' : 'افزودن پرسش متداول جدید'}</span>
               </h3>

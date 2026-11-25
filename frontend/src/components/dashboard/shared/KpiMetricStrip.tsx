@@ -29,7 +29,7 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
     <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-start ${className}`}>
       {metrics.map((item) => {
         const Icon = item.icon;
-        const defaultColor = 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/40 dark:text-[#E08A63]';
+        const defaultColor = 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/15 dark:text-[#E08A63]';
         const circleColor = item.colorClass || defaultColor;
 
         const displayValue = typeof item.value === 'number'

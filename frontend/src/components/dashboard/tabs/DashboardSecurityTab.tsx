@@ -8,13 +8,13 @@ import {
   Lock,
   AlertCircle,
   KeyRound,
-  Trash2,
   Loader2,
 } from 'lucide-react';
 import { useData } from '@/context/DataContext';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
+import { TarhakDeleteButton } from '@/components/ui/TarhakDeleteButton';
 
 interface ActiveDeviceItem {
   id: string;
@@ -100,22 +100,22 @@ export function DashboardSecurityTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Header */}
-      <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-xl bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0">
             <ShieldCheck className="w-5 h-5" />
           </div>
           <div>
-            <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF]">
+            <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
               {dict.ui_security_active_device_sessions}
             </h2>
-            <p className="text-xs text-zinc-500">
+            <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-0.5">
               {dict.ui_authorized_playback_devices_max_3_conc}
             </p>
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-[#E6DFD5] dark:border-[#22242A] text-xs font-mono text-zinc-700 dark:text-zinc-300">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl surface-inset text-xs font-mono text-[#6E655F] dark:text-[#A89F96]">
           <Lock className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
           <span>HMAC-SHA256 DRM</span>
         </div>
@@ -123,26 +123,26 @@ export function DashboardSecurityTab() {
 
       {/* Security Status Cards */}
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
-        <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
-          <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <KeyRound className="w-4 h-4 text-[#B85D36]" />
+        <div className="surface-card rounded-[20px] p-5 space-y-2">
+          <div className="flex items-center gap-2 text-xs text-[#6E655F] dark:text-[#A89F96]">
+            <KeyRound className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
             <span>
               {dict.ui_two_factor_auth}
             </span>
           </div>
-          <p className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF]">
+          <p className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {dict.ui_active_via_mobile_otp}
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
-          <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <Smartphone className="w-4 h-4 text-[#B85D36]" />
+        <div className="surface-card rounded-[20px] p-5 space-y-2">
+          <div className="flex items-center gap-2 text-xs text-[#6E655F] dark:text-[#A89F96]">
+            <Smartphone className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
             <span>
               {dict.ui_active_devices}
             </span>
           </div>
-          <p className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF] font-num">
+          <p className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] font-num tabular-nums">
             {toLocale(devices.length)}{' '}
             {currentLang === 'en'
               ? `of ${maxDevices} slots used`
@@ -152,38 +152,38 @@ export function DashboardSecurityTab() {
           </p>
         </div>
 
-        <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-4 shadow-xs space-y-2">
-          <div className="flex items-center gap-2 text-xs text-zinc-500">
-            <AlertCircle className="w-4 h-4 text-[#B85D36]" />
+        <div className="surface-card rounded-[20px] p-5 space-y-2">
+          <div className="flex items-center gap-2 text-xs text-[#6E655F] dark:text-[#A89F96]">
+            <AlertCircle className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
             <span>
               {dict.ui_forensic_watermark}
             </span>
           </div>
-          <p className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF] font-mono">
+          <p className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] font-mono tabular-nums">
             {user?.phone ? `${user.phone.slice(0, 4)}***${user.phone.slice(-3)}` : 'DRM-ACTIVE'}
           </p>
         </div>
       </div>
 
       {/* Active Sessions Table */}
-      <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-5 shadow-xs space-y-4">
-        <h3 className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 space-y-4">
+        <h3 className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
           {dict.ui_active_authenticated_sessions}
         </h3>
 
         {isLoading ? (
-          <div className="py-6 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
+          <div className="py-6 text-center text-xs text-[#6E655F] dark:text-[#A89F96] flex items-center justify-center gap-2">
             <Loader2 className="w-4 h-4 animate-spin text-[#B85D36]" />
             <span>
               {dict.ui_checking_active_sessions}
             </span>
           </div>
         ) : (
-          <div className="divide-y divide-[#E6DFD5] dark:divide-[#22242A]">
+          <div className="divide-y divide-[#E6DFD5]/60 dark:divide-[#2A2622]">
             {devices.map((d) => (
               <div key={d.id} className="py-3.5 flex items-center justify-between gap-4 text-xs">
                 <div className="flex items-center gap-3 min-w-0">
-                  <div className="w-9 h-9 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-[#E6DFD5] dark:border-[#22242A] text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0">
+                  <div className="w-9 h-9 rounded-xl surface-inset text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0">
                     {d.device_name.toLowerCase().includes('mobile') ||
                     d.device_name.toLowerCase().includes('android') ||
                     d.device_name.toLowerCase().includes('iphone') ? (
@@ -193,10 +193,10 @@ export function DashboardSecurityTab() {
                     )}
                   </div>
                   <div className="min-w-0">
-                    <p className="font-bold text-[#1F1A17] dark:text-[#F7F4EF] truncate">
+                    <p className="font-bold text-[#1F1A17] dark:text-[#FAF7F2] truncate">
                       {d.device_name}
                     </p>
-                    <p className="text-[11px] text-zinc-500 font-mono truncate">
+                    <p className="text-[11px] text-[#8C827A] dark:text-[#A89F96] font-mono truncate">
                       {d.ip_address || '127.0.0.1'} • {formatLastActive(d.last_active_at)}
                     </p>
                   </div>
@@ -204,28 +204,20 @@ export function DashboardSecurityTab() {
 
                 <div className="flex items-center gap-2 shrink-0">
                   {d.is_current ? (
-                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 border border-emerald-500/25">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-emerald-500/10 text-emerald-700 dark:text-emerald-400">
                       {dict.ui_this_device}
                     </span>
                   ) : (
-                    <span className="px-2.5 py-0.5 rounded-md text-[11px] font-bold bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/25">
+                    <span className="px-2.5 py-0.5 rounded-full text-[11px] font-bold bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63]">
                       {dict.ui_active}
                     </span>
                   )}
-                  <button
-                    type="button"
-                    disabled={revokingId === d.id}
-                    onClick={() => handleRevokeDevice(d.id)}
-                    className="px-2.5 py-1.5 rounded-lg border border-[#E6DFD5] dark:border-[#22242A] text-zinc-500 hover:text-rose-700 hover:border-rose-700/40 transition cursor-pointer flex items-center gap-1 text-[11px]"
-                    title={
-                      dict.ui_revoke_this_session
-                    }
-                  >
-                    <Trash2 className="w-3.5 h-3.5" />
-                    <span className="hidden sm:inline">
-                      {dict.ui_revoke}
-                    </span>
-                  </button>
+                  <TarhakDeleteButton
+                    onConfirmDelete={() => handleRevokeDevice(d.id)}
+                    deleteText={dict.ui_revoke || 'لغو نشست'}
+                    cancelText={dict.ui_cancel || 'انصراف'}
+                    countdownSeconds={3}
+                  />
                 </div>
               </div>
             ))}

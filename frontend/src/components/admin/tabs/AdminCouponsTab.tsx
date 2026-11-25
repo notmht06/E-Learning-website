@@ -60,19 +60,20 @@ export function AdminCouponsTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Header */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {dict.admin_coupons_title}
           </h2>
-          <p className="text-xs text-zinc-500 mt-1">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-1">
             {dict.admin_coupons_desc}
           </p>
         </div>
 
         <button
+          type="button"
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.admin_coupons_btn_add}</span>
@@ -80,17 +81,17 @@ export function AdminCouponsTab() {
       </div>
 
       {/* Coupons Table */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
+      <div className="surface-card rounded-[20px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 font-mono bg-zinc-50/80 dark:bg-zinc-900/50">
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_coupons_th_code}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_coupons_th_percent}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_coupons_th_usage}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_coupons_th_expires}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_coupons_th_status}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.th_actions}</th>
+              <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_code}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_percent}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_usage}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_expires}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_status}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.th_actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
@@ -155,16 +156,22 @@ export function AdminCouponsTab() {
 
       {/* Add Modal */}
       {isModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="add-coupon-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/60 dark:border-[#2A2622] pb-3">
+              <h3 id="add-coupon-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 {dict.admin_coupons_modal_title}
               </h3>
               <button
                 type="button"
+                aria-label="بستن"
                 onClick={() => setIsModalOpen(false)}
-                className="w-8 h-8 rounded-xl text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 flex items-center justify-center transition active:scale-95 cursor-pointer"
+                className="w-8 h-8 rounded-xl text-[#8C827A] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2] hover:bg-[#EFECE5] dark:hover:bg-[#2A2622] flex items-center justify-center transition active:scale-95 cursor-pointer"
               >
                 <X className="w-4 h-4" />
               </button>

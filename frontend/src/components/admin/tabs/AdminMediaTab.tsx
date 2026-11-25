@@ -74,15 +74,15 @@ export function AdminMediaTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Banner */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <Radio className="w-4 h-4 text-[#B85D36]" />
-            <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+            <Radio className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
+            <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
               {dict.admin_media_banner_title}
             </h2>
           </div>
-          <p className="text-xs text-zinc-500 mt-1">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-1">
             {dict.admin_media_banner_desc}
           </p>
         </div>
@@ -90,22 +90,22 @@ export function AdminMediaTab() {
         <button
           type="button"
           onClick={handleTestToken}
-          className="px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-xs font-mono text-zinc-700 dark:text-zinc-300 transition cursor-pointer"
+          className="px-3.5 py-2 rounded-xl surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] hover:border-[#B85D36]/40 text-xs font-mono text-[#1F1A17] dark:text-[#FAF7F2] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
         >
           {dict.admin_media_btn_dummy_token}
         </button>
       </div>
 
       {tokenResult && (
-        <div className="p-4 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-1 text-xs">
-          <span className="font-mono text-zinc-500 block text-[11px] uppercase tracking-wider">DRM SIGNED TOKEN</span>
-          <p className="font-mono text-[#B85D36] break-all">{tokenResult}</p>
+        <div className="p-4 rounded-[16px] surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] space-y-1 text-xs">
+          <span className="font-mono text-[#6E655F] dark:text-[#A89F96] block text-[11px] uppercase tracking-wider">DRM SIGNED TOKEN</span>
+          <p className="font-mono text-[#B85D36] dark:text-[#E08A63] break-all">{tokenResult}</p>
         </div>
       )}
 
       {/* RAG Audio/Video Transcript Ingestion Studio */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-zinc-200 dark:border-zinc-800 pb-3">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-2 border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
           <div className="flex items-center gap-2">
             <Database className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
             <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
@@ -134,7 +134,7 @@ export function AdminMediaTab() {
                 type="text"
                 value={courseTitle}
                 onChange={(e) => setCourseTitle(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36]"
+                className="w-full px-3 py-2 rounded-xl surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] text-xs outline-none focus:border-[#B85D36]"
                 required
               />
             </div>
@@ -146,7 +146,7 @@ export function AdminMediaTab() {
                 type="text"
                 value={sessionName}
                 onChange={(e) => setSessionName(e.target.value)}
-                className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36]"
+                className="w-full px-3 py-2 rounded-xl surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] text-xs outline-none focus:border-[#B85D36]"
                 required
               />
             </div>
@@ -157,7 +157,7 @@ export function AdminMediaTab() {
               <select
                 value={mediaType}
                 onChange={(e) => setMediaType(e.target.value as 'audio' | 'video')}
-                className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36]"
+                className="w-full px-3 py-2 rounded-xl surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] text-xs outline-none focus:border-[#B85D36]"
               >
                 <option value="audio">{dict.admin_media_type_audio}</option>
                 <option value="video">{dict.admin_media_type_video}</option>
@@ -208,10 +208,10 @@ export function AdminMediaTab() {
       </div>
 
       {/* Queue List */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
-        <div className="p-4 border-b border-zinc-200 dark:border-zinc-800 flex justify-between items-center">
-          <h3 className="text-xs font-mono text-zinc-400">{dict.admin_media_queue_title}</h3>
-          <span className="text-xs font-mono text-zinc-500">ENGINE: FFMPEG / 48000Hz</span>
+      <div className="surface-card rounded-[20px] overflow-hidden">
+        <div className="p-4 border-b border-[#E6DFD5]/80 dark:border-[#2A2622] flex justify-between items-center">
+          <h3 className="text-xs font-mono text-[#6E655F] dark:text-[#A89F96]">{dict.admin_media_queue_title}</h3>
+          <span className="text-xs font-mono text-[#6E655F] dark:text-[#A89F96]">ENGINE: FFMPEG / 48000Hz</span>
         </div>
 
         <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">

@@ -332,7 +332,7 @@ export function DashboardSettingsTab() {
   return (
     <div className="space-y-8 text-start max-w-5xl mx-auto">
       {/* 1. Header Banner with Avatar & Basic Identity */}
-      <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           {/* Avatar Upload Bubble */}
           <div className="relative group shrink-0">
@@ -447,7 +447,7 @@ export function DashboardSettingsTab() {
         <div className="lg:col-span-7 space-y-6">
           {/* TAB 1: IDENTITY & CIVIL REGISTRATION */}
           {activeSection === 'identity' && (
-            <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+            <div className="surface-card rounded-[20px] p-6 space-y-5">
               <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                 <Award className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
                 <span>مشخصات هویتی جهت درج بر روی مدارک رسمی کرسی</span>
@@ -632,7 +632,7 @@ export function DashboardSettingsTab() {
 
           {/* TAB 2: EDUCATION (ACADEMIC & HAWZAH) */}
           {activeSection === 'education' && (
-            <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+            <div className="surface-card rounded-[20px] p-6 space-y-5">
               <div className="flex items-center justify-between border-b border-[#E6DFD5] dark:border-[#22242A] pb-3">
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                   <GraduationCap className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
@@ -813,7 +813,7 @@ export function DashboardSettingsTab() {
 
           {/* TAB 3: POSTAL ADDRESSES (دفترچه نشانی‌ها) */}
           {activeSection === 'addresses' && (
-            <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+            <div className="surface-card rounded-[20px] p-6 space-y-5">
               <div className="flex items-center justify-between border-b border-[#E6DFD5] dark:border-[#22242A] pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -910,9 +910,14 @@ export function DashboardSettingsTab() {
 
               {/* Add Address Modal */}
               {isAddressModalOpen && (
-                <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
-                  <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
-                    <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+                <div
+                  role="dialog"
+                  aria-modal="true"
+                  aria-labelledby="dash-address-modal-title"
+                  className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
+                >
+                  <div className="surface-card rounded-[24px] p-6 max-w-lg w-full shadow-2xl space-y-4">
+                    <h4 id="dash-address-modal-title" className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
                       <Plus className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
                       <span>ثبت نشانی پستی جدید</span>
                     </h4>
@@ -1038,7 +1043,7 @@ export function DashboardSettingsTab() {
 
           {/* TAB 4: PASSWORD & SECURITY */}
           {activeSection === 'security' && (
-            <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="surface-card rounded-[20px] p-6 space-y-4">
               <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 mb-2">
                 <KeyRound className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
                 <span>تغییر کلمه عبور حساب کاربری</span>

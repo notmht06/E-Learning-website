@@ -50,34 +50,34 @@ export function DashboardOrdersTab() {
 
   return (
     <div className="space-y-6 text-start">
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex items-center justify-between">
         <div>
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
+          <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
             <FileText className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
             <span>{title}</span>
           </h2>
-          <p className="text-xs text-zinc-500 mt-0.5">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-0.5">
             {subtitle}
           </p>
         </div>
       </div>
 
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
+      <div className="surface-card rounded-[20px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 font-mono bg-zinc-50 dark:bg-zinc-900/50">
-                <th className="py-3 px-4 font-normal text-start">{colInvoice}</th>
-                <th className="py-3 px-4 font-normal text-start">{colItem}</th>
-                <th className="py-3 px-4 font-normal text-start">{colAmount}</th>
-                <th className="py-3 px-4 font-normal text-start">{colStatus}</th>
-                <th className="py-3 px-4 font-normal text-start">{colDate}</th>
+              <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{colInvoice}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{colItem}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{colAmount}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{colStatus}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{colDate}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+            <tbody className="divide-y divide-[#E6DFD5]/60 dark:divide-[#2A2622]">
               {courseOrders.length === 0 ? (
                 <tr>
-                  <td colSpan={5} className="py-8 text-center text-zinc-400">
+                  <td colSpan={5} className="py-10 text-center text-[#8C827A] dark:text-[#A89F96]">
                     {currentLang === 'en'
                       ? 'No enrollment invoices found yet.'
                       : currentLang === 'ar'
@@ -87,12 +87,12 @@ export function DashboardOrdersTab() {
                 </tr>
               ) : (
                 courseOrders.map((ord) => (
-                  <tr key={ord.id} className="hover:bg-[#B85D36]/5 dark:hover:bg-[#E08A63]/5 transition-colors cursor-default">
-                    <td className="py-3 px-4 font-mono text-zinc-500">{toLocaleDigits(ord.id, currentLang)}</td>
-                    <td className="py-3 px-4 font-medium text-zinc-900 dark:text-zinc-100">{ord.item}</td>
-                    <td className="py-3 px-4 font-bold text-[#B85D36] dark:text-[#E08A63]">{formatTotal(ord.total)}</td>
-                    <td className="py-3 px-4">
-                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded text-[11px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-medium">
+                  <tr key={ord.id} className="hover:bg-[#FBF0EB]/50 dark:hover:bg-[#E08A63]/5 transition-colors cursor-default">
+                    <td className="py-3.5 px-4 font-num tabular-nums text-[#8C827A] dark:text-[#A89F96]">{toLocaleDigits(ord.id, currentLang)}</td>
+                    <td className="py-3.5 px-4 font-medium text-[#1F1A17] dark:text-[#FAF7F2]">{ord.item}</td>
+                    <td className="py-3.5 px-4 font-bold text-[#B85D36] dark:text-[#E08A63] font-num tabular-nums">{formatTotal(ord.total)}</td>
+                    <td className="py-3.5 px-4">
+                      <span className="inline-flex items-center gap-1 px-2.5 py-0.5 rounded-full text-[11px] bg-emerald-50 text-emerald-700 dark:bg-emerald-950/40 dark:text-emerald-400 font-medium">
                         <CheckCircle2 className="w-3 h-3" />
                         <span>
                           {currentLang === 'en'
@@ -103,7 +103,7 @@ export function DashboardOrdersTab() {
                         </span>
                       </span>
                     </td>
-                    <td className="py-3 px-4 font-mono text-zinc-500">{toLocaleDigits(ord.date || '۱۴۰۳', currentLang)}</td>
+                    <td className="py-3.5 px-4 font-num tabular-nums text-[#8C827A] dark:text-[#A89F96]">{toLocaleDigits(ord.date || '۱۴۰۳', currentLang)}</td>
                   </tr>
                 ))
               )}

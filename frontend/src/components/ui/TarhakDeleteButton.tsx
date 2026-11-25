@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useEffect, useRef, useState } from 'react';
+import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { Undo2 } from 'lucide-react';
 
@@ -33,9 +33,13 @@ export function TarhakDeleteButton({
   countdownSeconds = 4,
   className = '',
 }: TarhakDeleteButtonProps) {
+  const instanceId = useId();
+  const layoutId = `tarhakDeleteBtn-${instanceId}`;
   const [isConfirming, setIsConfirming] = useState(false);
   const [count, setCount] = useState(countdownSeconds);
   const timerRef = useRef<NodeJS.Timeout | null>(null);
+  const onConfirmRef = useRef(onConfirmDelete);
+  onConfirmRef.current = onConfirmDelete;
 
   useEffect(() => {
     if (!isConfirming) {
@@ -48,8 +52,6 @@ export function TarhakDeleteButton({
       setCount((prev) => {
         if (prev <= 1) {
           if (timerRef.current) clearInterval(timerRef.current);
-          setIsConfirming(false);
-          onConfirmDelete();
           return 0;
         }
         return prev - 1;
@@ -59,7 +61,14 @@ export function TarhakDeleteButton({
     return () => {
       if (timerRef.current) clearInterval(timerRef.current);
     };
-  }, [isConfirming, countdownSeconds, onConfirmDelete]);
+  }, [isConfirming, countdownSeconds]);
+
+  useEffect(() => {
+    if (isConfirming && count === 0) {
+      setIsConfirming(false);
+      onConfirmRef.current();
+    }
+  }, [isConfirming, count]);
 
   return (
     <div className={`inline-flex items-center justify-center ${className}`}>
@@ -68,7 +77,7 @@ export function TarhakDeleteButton({
           <motion.button
             key="delete"
             type="button"
-            layoutId="tarhakDeleteBtn"
+            layoutId={layoutId}
             onClick={() => setIsConfirming(true)}
             whileTap={{ scale: 0.95 }}
             initial={{ opacity: 0, scale: 0.95 }}
@@ -89,7 +98,7 @@ export function TarhakDeleteButton({
           <motion.button
             key="cancel"
             type="button"
-            layoutId="tarhakDeleteBtn"
+            layoutId={layoutId}
             onClick={() => setIsConfirming(false)}
             whileTap={{ scale: 0.95 }}
             initial={{ opacity: 0, scale: 0.95 }}

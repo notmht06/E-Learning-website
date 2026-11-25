@@ -1,11 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useState } from 'react';
 import Link from 'next/link';
 import {
   Play,
   Headphones,
   BookOpen,
+  Layers,
+  Radio,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useData } from '@/context/DataContext';
@@ -14,6 +16,7 @@ import { getScholarName } from '@/lib/constants';
 import { getLocalizedSubject } from '@/lib/localization';
 import { COURSE_ID_ALIASES } from '@/lib/data';
 import { triggerTactileHaptic } from '@/lib/haptics';
+import { DiscreteTabs } from '@/components/ui/DiscreteTabs';
 
 function getCanonicalCourseId(id: string): string {
   return COURSE_ID_ALIASES[id] || id;
@@ -28,6 +31,7 @@ export function DashboardCoursesTab() {
   const { user } = useAuth();
   const { courses } = useData();
   const { toLocale, currentLang, dict, localizeHref } = useLanguage();
+  const [courseFilter, setCourseFilter] = useState<'all' | 'offline' | 'online'>('all');
 
   const enrolledCourseIds = user?.enrolledCourseIds || [];
   const allCourses = Object.values(courses);
@@ -42,6 +46,18 @@ export function DashboardCoursesTab() {
     return false;
   });
 
+  const filteredList = enrolledList.filter((c) => {
+    if (courseFilter === 'all') return true;
+    if (courseFilter === 'online') return c.course_type === 'online';
+    return c.course_type !== 'online';
+  });
+
+  const filterTabs = [
+    { id: 'all', label: currentLang === 'en' ? 'All Courses' : currentLang === 'ar' ? 'جميع الدورات' : 'همه دوره‌ها', icon: Layers },
+    { id: 'offline', label: dict.ui_recorded_curriculum || 'دوره‌های ضبط‌شده', icon: Headphones },
+    { id: 'online', label: dict.ui_online_workshop || 'دوره‌های آنلاین', icon: Radio },
+  ];
+
   const emptyTitle = dict.ui_no_enrolled_courses_found;
 
   const emptyDesc = dict.ui_browse_the_rational_sciences_catalog_t;
@@ -54,31 +70,39 @@ export function DashboardCoursesTab() {
 
   return (
     <div className="space-y-6 text-start">
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {bannerTitle}
           </h2>
-          <p className="text-xs text-zinc-500">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-0.5">
             {bannerSub}
           </p>
         </div>
+        {enrolledList.length > 0 && (
+          <DiscreteTabs
+            items={filterTabs}
+            value={courseFilter}
+            onChange={(id) => setCourseFilter(id as 'all' | 'offline' | 'online')}
+            ariaLabel={currentLang === 'en' ? 'Filter enrolled courses' : 'فیلتر دوره‌های من'}
+          />
+        )}
       </div>
 
-      {enrolledList.length === 0 ? (
-        <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 shadow-xs text-center">
-          <div className="w-12 h-12 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-400 mx-auto mb-3">
+      {filteredList.length === 0 ? (
+        <div className="surface-card rounded-[20px] p-10 text-center">
+          <div className="w-12 h-12 rounded-full surface-inset flex items-center justify-center text-[#8C827A] mx-auto mb-3">
             <Headphones className="w-6 h-6" />
           </div>
-          <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 mb-1">
+          <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] mb-1">
             {emptyTitle}
           </h3>
-          <p className="text-xs text-zinc-500 max-w-sm mx-auto mb-5">
+          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] max-w-sm mx-auto mb-5 leading-relaxed">
             {emptyDesc}
           </p>
           <Link
             href={localizeHref('/courses')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
           >
             <BookOpen className="w-4 h-4" />
             <span>{browseLabel}</span>
@@ -86,7 +110,7 @@ export function DashboardCoursesTab() {
         </div>
       ) : (
         <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-          {enrolledList.map((course) => {
+          {filteredList.map((course) => {
             const courseTitle = currentLang === 'en' && course.title_en
               ? course.title_en
               : (currentLang === 'ar' && course.title_ar ? course.title_ar : course.title_fa);
@@ -114,28 +138,28 @@ export function DashboardCoursesTab() {
             return (
               <div
                 key={course.id}
-                className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#B85D36]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 group"
+                className="surface-card-interactive rounded-[20px] p-5 sm:p-6 flex flex-col justify-between space-y-4 group"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="px-3 py-0.5 rounded-full bg-[#B85D36]/10 text-[#B85D36] font-mono font-medium">
+                    <span className="px-3 py-0.5 rounded-full bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-medium">
                       {getLocalizedSubject(course.subject, currentLang)}
                     </span>
-                    <span className="text-zinc-400 font-mono text-[11px]">
+                    <span className="text-[#8C827A] dark:text-[#A89F96] text-[11px]">
                       {badgeType}
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors">
+                  <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors">
                     {courseTitle}
                   </h3>
-                  <p className="text-xs text-zinc-500">
+                  <p className="text-xs text-[#6E655F] dark:text-[#A89F96]">
                     {instructorLabel}
                   </p>
                 </div>
 
-                <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between">
-                  <span className="text-xs font-mono text-zinc-400">
+                <div className="pt-3 border-t border-[#E6DFD5]/60 dark:border-[#2A2622] flex items-center justify-between">
+                  <span className="text-xs font-num tabular-nums text-[#8C827A] dark:text-[#A89F96]">
                     {sessionCountLabel}
                   </span>
 
@@ -143,14 +167,14 @@ export function DashboardCoursesTab() {
                     <Link
                       href={localizeHref(`/courses/${course.id}`)}
                       onClick={() => triggerTactileHaptic('tick')}
-                      className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition active:scale-95"
+                      className="px-3 py-2 rounded-xl surface-inset text-xs text-[#1F1A17] dark:text-[#FAF7F2] hover:bg-[#E6DFD5]/60 dark:hover:bg-[#2A2622] transition active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/40"
                     >
                       {syllabusBtnLabel}
                     </Link>
                     <Link
                       href={localizeHref(`/courses/${course.id}/learn`)}
                       onClick={() => triggerTactileHaptic('thump')}
-                      className="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition flex items-center gap-2 active:scale-95"
+                      className="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition flex items-center gap-2 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
                     >
                       <Play className="w-3.5 h-3.5 fill-current translate-x-0.5" />
                       <span>{playBtnLabel}</span>

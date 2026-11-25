@@ -150,9 +150,9 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
   const displaySessions = filteredSessions.length > 0 ? filteredSessions : sessions;
 
   return (
-    <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6 text-start">
+    <div className="surface-card rounded-[24px] p-5 sm:p-6 space-y-6 text-start">
       {/* Top Header */}
-      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-zinc-800/80">
+      <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-[#E6DFD5]/80 dark:border-[#2A2622]">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
             <span className="w-2 h-2 rounded-full bg-[#B85D36] dark:bg-[#E08A63]" />
@@ -160,20 +160,21 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
               کلاس‌های برخط اسکای‌روم و تقویم آموزشی
             </span>
           </div>
-          <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+          <h3 className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             برنامه زمانی نشست‌های زنده و جلسات پیش‌رو
           </h3>
         </div>
 
         <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
-          <span className="text-xs font-num text-zinc-500 dark:text-zinc-400">
+          <span className="text-xs font-num tabular-nums text-[#6E655F] dark:text-[#A89F96]">
             {monthGrid.monthName} {toPersianDigits(activeYear)}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
               onClick={nextMonth}
-              className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+              aria-label="ماه بعد"
+              className="p-1.5 rounded-lg surface-inset text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
               title="ماه بعد"
             >
               <ChevronRight className="w-4 h-4" />
@@ -181,7 +182,8 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
             <button
               type="button"
               onClick={prevMonth}
-              className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+              aria-label="ماه قبل"
+              className="p-1.5 rounded-lg surface-inset text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
               title="ماه قبل"
             >
               <ChevronLeft className="w-4 h-4" />
@@ -192,7 +194,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
 
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-6 items-start">
         {/* Left Side (5 cols): Interactive Jalali Calendar */}
-        <div className="lg:col-span-5 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800/80 space-y-3">
+        <div className="lg:col-span-5 p-4 rounded-[20px] surface-inset border border-[#E6DFD5]/60 dark:border-[#2A2622] space-y-3">
           <div className="flex items-center justify-between text-xs font-bold text-zinc-800 dark:text-zinc-200 pb-1">
             <span className="flex items-center gap-1.5">
               <CalendarIcon className="w-3.5 h-3.5 text-[#B85D36]" />
@@ -267,8 +269,8 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
           </div>
 
           {displaySessions.length === 0 ? (
-            <div className="p-8 text-center rounded-2xl bg-zinc-50 dark:bg-zinc-900/40 border border-zinc-200 dark:border-zinc-800">
-              <p className="text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="p-8 text-center rounded-[20px] surface-inset border border-[#E6DFD5]/60 dark:border-[#2A2622]">
+              <p className="text-xs text-[#6E655F] dark:text-[#A89F96]">
                 در این تاریخ کلاسی زمان‌بندی نشده است. می‌توانید سایر روزها را انتخاب فرمایید.
               </p>
             </div>
@@ -276,10 +278,10 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
             displaySessions.map((session) => (
               <div
                 key={session.id}
-                className={`p-4 rounded-2xl border transition-all ${
+                className={`p-4 rounded-[20px] border transition-all ${
                   session.isToday
-                    ? 'bg-emerald-950/20 border-emerald-800/40'
-                    : 'bg-zinc-50/70 dark:bg-zinc-900/40 border-zinc-200 dark:border-zinc-800 hover:border-[#B85D36]/50'
+                    ? 'bg-emerald-950/15 dark:bg-emerald-950/25 border-emerald-700/35'
+                    : 'surface-card-interactive'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">

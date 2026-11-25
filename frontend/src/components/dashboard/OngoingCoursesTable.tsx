@@ -41,19 +41,19 @@ export function OngoingCoursesTable({
         <table className="w-full text-[13px] text-start border-collapse">
           <thead>
             <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] bg-[#F7F4EF]/70 dark:bg-[#211E1B]/60 text-[#6E655F] dark:text-[#A89F96] text-xs">
-              <th className="py-3 px-4 font-medium text-start">
+              <th scope="col" className="py-3 px-4 font-medium text-start">
                 {dict.th_course_title}
               </th>
-              <th className="py-3 px-4 font-medium text-start">
+              <th scope="col" className="py-3 px-4 font-medium text-start">
                 {dict.th_current_lesson}
               </th>
-              <th className="py-3 px-4 font-medium text-start">
+              <th scope="col" className="py-3 px-4 font-medium text-start">
                 {dict.th_progress}
               </th>
-              <th className="py-3 px-4 font-medium text-start hidden sm:table-cell">
+              <th scope="col" className="py-3 px-4 font-medium text-start hidden sm:table-cell">
                 {dict.th_quality}
               </th>
-              <th className="py-3 px-4 font-medium text-end">
+              <th scope="col" className="py-3 px-4 font-medium text-end">
                 {dict.th_actions}
               </th>
             </tr>

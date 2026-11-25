@@ -268,23 +268,25 @@ export function AdminCoursesTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Filter and Actions Bar */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex flex-col sm:flex-row items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
         <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
           <div className="relative w-full sm:w-72">
-            <Search className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
+            <Search className="w-4 h-4 text-[#8C827A] absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
+              aria-label={dict.admin_courses_search_placeholder}
               placeholder={dict.admin_courses_search_placeholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
+              className="w-full ps-9 pe-3 py-2.5 rounded-xl surface-inset text-xs outline-none focus:ring-2 focus:ring-[#B85D36]/30 transition-all"
             />
           </div>
 
           <select
+            aria-label={dict.admin_courses_cat_all}
             value={selectedCategory}
             onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none text-zinc-700 dark:text-zinc-300 transition-colors"
+            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl surface-inset text-xs outline-none text-[#1F1A17] dark:text-[#FAF7F2] transition-colors"
           >
             <option value="all">{dict.admin_courses_cat_all}</option>
             {categories.map((c) => (
@@ -343,17 +345,17 @@ export function AdminCoursesTab() {
       </div>
 
       {/* Courses List Table */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
+      <div className="surface-card rounded-[20px] overflow-hidden">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead>
-              <tr className="border-b border-zinc-200 dark:border-zinc-800 text-zinc-500 font-mono bg-zinc-50/80 dark:bg-zinc-900/50">
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_courses_th_title}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_courses_th_subject}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_courses_th_type}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_courses_th_episodes}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_courses_th_price}</th>
-                <th className="py-3.5 px-4 font-normal text-start">{dict.admin_courses_th_actions}</th>
+              <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_title}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_subject}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_type}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_episodes}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_price}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
@@ -452,11 +454,16 @@ export function AdminCoursesTab() {
 
       {/* Episode Studio Modal (Manage & Upload Video/Audio Sessions) */}
       {activeStudioCourse && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="studio-course-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-4">
               <div>
-                <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+                <h3 id="studio-course-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                   {dict.admin_courses_studio_title} {activeStudioCourse.title_fa}
                 </h3>
                 <p className="text-xs text-zinc-500 mt-1">
@@ -766,10 +773,15 @@ export function AdminCoursesTab() {
 
       {/* Create / Edit Course Modal */}
       {isCourseModalOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-4xl w-full p-6 space-y-4 text-start shadow-2xl max-h-[92vh] overflow-y-auto animate-in fade-in-0 zoom-in-95 duration-200">
-            <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
-              <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+        <div
+          role="dialog"
+          aria-modal="true"
+          aria-labelledby="course-edit-modal-title"
+          className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-4xl w-full p-6 space-y-4 text-start shadow-2xl max-h-[92vh] overflow-y-auto animate-in fade-in-0 zoom-in-95 duration-200">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
+              <h3 id="course-edit-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 {editingCourseId ? 'ویرایش مشخصات و کاور درس‌گفتار' : dict.admin_courses_modal_title}
               </h3>
               <button
