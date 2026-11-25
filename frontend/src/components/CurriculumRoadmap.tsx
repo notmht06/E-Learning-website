@@ -23,7 +23,7 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
 }) => {
   const { toLocale, dict, currentLang, localizeHref } = useLanguage();
   const [completedStages, setCompletedStages] = useState<number[]>([1]);
-  const [expandedStageIds, setExpandedStageIds] = useState<string[]>(['stage-1', 'stage-2', 'stage-3', 'stage-6']);
+  const [expandedStageIds, setExpandedStageIds] = useState<string[]>(['stage-1']);
   const [selectedBranch, setSelectedBranch] = useState<'rational' | 'traditional'>('rational');
 
   const activeStages = stages && stages.length > 0 ? stages : roadmapStagesData;
@@ -64,57 +64,49 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
 
   return (
     <div className="w-full space-y-6 text-start">
-      {/* 2-Way Branch Selector: Rational (عقلی: منطق/فلسفه/عرفان) vs Traditional (نقلی: اصول/فقه) */}
-      <div className="flex flex-wrap items-center justify-between gap-3 p-2 rounded-2xl bg-zinc-100/80 dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800">
-        <div className="flex items-center gap-1.5 p-1 bg-white dark:bg-[#1F1A17] rounded-xl border border-zinc-200/80 dark:border-zinc-800 shadow-2xs">
+      {/* 2-Way Branch Selector: Rational vs Traditional */}
+      <div className="flex flex-wrap items-center justify-between gap-3">
+        <div className="inline-flex items-center gap-1 p-1 bg-[#EFECE5] dark:bg-[#211E1B] rounded-xl">
           <button
             type="button"
             onClick={() => setSelectedBranch('rational')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-lg text-[13px] font-bold transition-all duration-200 cursor-pointer ${
               selectedBranch === 'rational'
-                ? 'bg-[#B85D36] text-white shadow-xs'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-2xs'
+                : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-white'
             }`}
           >
-            <span>سیر علوم عقلی</span>
-            <span className="text-[11px] opacity-80">(منطق • فلسفه • عرفان)</span>
+            سیر علوم عقلی
           </button>
 
           <button
             type="button"
             onClick={() => setSelectedBranch('traditional')}
-            className={`px-3.5 py-1.5 rounded-lg text-xs font-bold transition-all duration-200 cursor-pointer flex items-center gap-2 ${
+            className={`px-4 py-2 rounded-lg text-[13px] font-bold transition-all duration-200 cursor-pointer ${
               selectedBranch === 'traditional'
-                ? 'bg-[#B85D36] text-white shadow-xs'
-                : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-white'
+                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-2xs'
+                : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-white'
             }`}
           >
-            <span>سیر علوم نقلی</span>
-            <span className="text-[11px] opacity-80">(اصول فقه • فقه استدلالی)</span>
+            سیر علوم نقلی
           </button>
-        </div>
-
-        <div className="text-xs text-zinc-500 dark:text-zinc-400 px-2 font-medium">
-          {selectedBranch === 'rational'
-            ? 'سیر ترتیبی از مبادی اندیشه تا شهود برهانی'
-            : 'سیر روش‌شناسی استنباط و اجتهاد در معاملات'}
         </div>
       </div>
 
-      {/* Quick Navigation Anchor Bar */}
-      <div className="flex items-center gap-2 overflow-x-auto pb-2 border-b border-zinc-200 dark:border-zinc-800 scrollbar-none">
-        <span className="text-xs font-bold text-zinc-500 shrink-0">
-          {dict.roadmap_quick_jump}
-        </span>
+      {/* Clean Quick Navigation Pill Bar (No Brackets) */}
+      <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
         {filteredStages.map((stage) => {
           const loc = getLocalizedStage(stage);
           return (
             <a
               key={stage.id}
               href={`#${stage.id}`}
-              className="text-[13px] px-3 py-1 rounded bg-zinc-100 dark:bg-zinc-800/80 hover:bg-[#B85D36]/10 hover:text-[#B85D36] dark:hover:text-[#E08A63] text-zinc-700 dark:text-zinc-300 font-num transition shrink-0"
+              className="text-[13px] px-3.5 py-1.5 rounded-xl surface-card hover:bg-[#FBF0EB] hover:text-[#B85D36] dark:hover:text-[#E08A63] text-[#1F1A17] dark:text-zinc-300 font-semibold font-num transition shrink-0 flex items-center gap-1.5"
             >
-              [ {toLocale(String(stage.stepNumber).padStart(2, '0'))} ] {loc.category}
+              <span className="w-5 h-5 rounded-md bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] text-xs font-bold flex items-center justify-center">
+                {toLocale(stage.stepNumber)}
+              </span>
+              <span>{loc.category}</span>
             </a>
           );
         })}

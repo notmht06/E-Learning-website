@@ -10,22 +10,17 @@ export function VibeFarsiMarquee() {
   const stats = [
     {
       num: dict.hero_stat_1_num || `+${toLocale('2,000')}`,
-      label: dict.hero_stat_1_title || 'فایل‌های دروس و متون',
+      label: 'فایل دروس و متون',
       icon: <Headphones className="w-4 h-4 shrink-0" />,
     },
     {
-      num: dict.hero_stat_3_num || `${toLocale(100)}٪`,
-      label: dict.hero_stat_3_title || 'متون منقح و تقریرات جلسات',
-      icon: <BookOpen className="w-4 h-4 shrink-0" />,
-    },
-    {
       num: dict.hero_stat_2_num || `${toLocale(8)} رشته تخصصی`,
-      label: dict.hero_stat_2_title || 'منطق، فلسفه، عرفان، اصول، فقه، تفسیر و...',
+      label: 'منطق، فلسفه، عرفان و اصول',
       icon: <Layers className="w-4 h-4 shrink-0" />,
     },
     {
       num: dict.hero_stat_4_num || `+${toLocale(25)} سال`,
-      label: dict.hero_stat_4_title || 'کرسی تدریس دروس خارج و سطوح عالی',
+      label: 'کرسی تدریس دروس خارج',
       icon: <Award className="w-4 h-4 shrink-0" />,
     },
   ];

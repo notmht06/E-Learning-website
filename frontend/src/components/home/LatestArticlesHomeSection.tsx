@@ -25,7 +25,7 @@ export function LatestArticlesHomeSection() {
       className="max-w-6xl mx-auto px-4 sm:px-6 w-full text-start"
     >
       {/* 1. Scholarly Section Header */}
-      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-7 pb-3 border-b border-[#E6DFD5]/80 dark:border-[#22242A]">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 mb-6 pb-1">
         <div className="space-y-1">
           <span className="text-[13px] font-bold text-[#B85D36] dark:text-[#E08A63] block">
             {dict.articles_home_badge || 'پژوهش‌های آکادمیک و رساله‌ها'}
@@ -37,7 +37,7 @@ export function LatestArticlesHomeSection() {
 
         <Link
           href={localizeHref('/articles')}
-          className="inline-flex items-center gap-1.5 text-[13px] sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline shrink-0 group"
+          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-xl text-[13px] sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63] hover:bg-[#FBF0EB] dark:hover:bg-[#211E1B] transition-colors shrink-0 group"
         >
           <span>{dict.articles_view_all || 'مشاهده همه'}</span>
           <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 group-hover:-translate-x-0.5 transition-transform" />
