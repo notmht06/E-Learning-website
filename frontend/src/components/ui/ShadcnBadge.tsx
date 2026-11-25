@@ -13,11 +13,11 @@ export function ShadcnBadge({
   className,
 }: ShadcnBadgeProps) {
   const variants = {
-    default: 'bg-stone-900 text-stone-50 dark:bg-[#1E2024] dark:border dark:border-[#C58B43]/30 dark:text-[#FAF8F5]',
+    default: 'bg-stone-900 text-stone-50 dark:bg-[#1E2024] dark:border dark:border-[#E08A63]/30 dark:text-[#F7F4EF]',
     outline: 'border border-stone-300 dark:border-neutral-700 text-stone-700 dark:text-stone-300',
     secondary: 'bg-stone-100 dark:bg-neutral-800 text-stone-700 dark:text-stone-300',
-    accent: 'bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/20',
-    emerald: 'bg-[#8A532B]/10 dark:bg-[#C58B43]/20 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/30',
+    accent: 'bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 dark:border-[#E08A63]/20',
+    emerald: 'bg-[#B85D36]/10 dark:bg-[#E08A63]/20 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/30',
   };
 
   return (

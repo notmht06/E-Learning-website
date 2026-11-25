@@ -63,14 +63,14 @@ export const NavbarMobileDrawer: React.FC<NavbarMobileDrawerProps> = ({
           }}
           className="flex-1 flex items-center gap-2 px-3 py-2 rounded-xl bg-black/[0.03] dark:bg-white/[0.05] text-xs font-bold text-book-subtext hover:text-book-text"
         >
-          <Search className="w-4 h-4 text-[#8A532B]" />
+          <Search className="w-4 h-4 text-[#B85D36]" />
           <span>{dict.nav_search_aria}</span>
         </button>
         {isAuthenticated ? (
           <Link
             href={toUrl('/dashboard')}
             onClick={onClose}
-            className="px-3 py-2 rounded-xl bg-[#8A532B] text-white text-xs font-bold flex items-center gap-2"
+            className="px-3 py-2 rounded-xl bg-[#B85D36] text-white text-xs font-bold flex items-center gap-2"
           >
             <GraduationCap className="w-4 h-4" />
             <span>{dict.nav_dashboard}</span>
@@ -79,7 +79,7 @@ export const NavbarMobileDrawer: React.FC<NavbarMobileDrawerProps> = ({
           <Link
             href={toUrl('/login')}
             onClick={onClose}
-            className="px-3 py-2 rounded-xl bg-[#8A532B] text-white text-xs font-bold flex items-center gap-2"
+            className="px-3 py-2 rounded-xl bg-[#B85D36] text-white text-xs font-bold flex items-center gap-2"
           >
             <LogIn className="w-4 h-4" />
             <span>{dict.nav_login}</span>
@@ -180,7 +180,7 @@ export const NavbarMobileDrawer: React.FC<NavbarMobileDrawerProps> = ({
               className="w-9 h-9 rounded-full bg-black/[0.04] dark:bg-white/[0.06] border border-book-border dark:border-book-darkBorder flex items-center justify-center text-stone-500 hover:text-stone-900 dark:hover:text-white cursor-pointer"
               title={dict.theme_toggle}
             >
-              {isDark ? <Sun className="w-4 h-4 text-[#8A532B]" /> : <Moon className="w-4 h-4" />}
+              {isDark ? <Sun className="w-4 h-4 text-[#B85D36]" /> : <Moon className="w-4 h-4" />}
             </button>
           )}
         </div>
@@ -194,7 +194,7 @@ export const NavbarMobileDrawer: React.FC<NavbarMobileDrawerProps> = ({
               href={siteConfig?.telegram_support || "https://t.me/Hekkmat7"}
               target="_blank"
               rel="noreferrer"
-              className="text-xs px-3 py-2 rounded-lg bg-[#8A532B]/10 text-[#8A532B] font-bold"
+              className="text-xs px-3 py-2 rounded-lg bg-[#B85D36]/10 text-[#B85D36] font-bold"
             >
               {dict.support_telegram_admin}
             </a>
@@ -202,7 +202,7 @@ export const NavbarMobileDrawer: React.FC<NavbarMobileDrawerProps> = ({
               href={siteConfig?.eitaa_channel || "https://eitaa.com/Hekkmat7"}
               target="_blank"
               rel="noreferrer"
-              className="text-xs px-3 py-2 rounded-lg bg-[#8A532B]/10 text-[#8A532B] font-bold"
+              className="text-xs px-3 py-2 rounded-lg bg-[#B85D36]/10 text-[#B85D36] font-bold"
             >
               {dict.support_eitaa_admin}
             </a>

@@ -39,12 +39,12 @@ export function AdminDrmTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Banner */}
-      <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div>
           <div className="flex items-center gap-2">
-            <span className="w-2.5 h-2.5 rounded-full bg-[#8A532B]"></span>
+            <span className="w-2.5 h-2.5 rounded-full bg-[#B85D36]"></span>
             <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-              <ShieldCheck className="w-4 h-4 text-[#8A532B]" />
+              <ShieldCheck className="w-4 h-4 text-[#B85D36]" />
               <span>{dict.admin_drm_title}</span>
             </h2>
           </div>
@@ -64,7 +64,7 @@ export function AdminDrmTab() {
       </div>
 
       {/* Sessions Table */}
-      <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead>
@@ -104,14 +104,14 @@ export function AdminDrmTab() {
                       <div>{session.ip}</div>
                       <div className="text-[11px] text-zinc-400 mt-0.5">{session.device}</div>
                     </td>
-                    <td className="py-3.5 px-4 font-mono text-[11px] text-[#8A532B] font-bold">
+                    <td className="py-3.5 px-4 font-mono text-[11px] text-[#B85D36] font-bold">
                       {session.watermarkUid}
                     </td>
                     <td className="py-3.5 px-4">
                       <span
                         className={`px-2.5 py-1 rounded-md text-[11px] font-medium ${
                           session.status === 'فعال'
-                            ? 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/20 dark:text-[#C58B43]'
+                            ? 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]'
                             : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500'
                         }`}
                       >

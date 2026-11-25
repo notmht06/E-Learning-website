@@ -26,7 +26,7 @@ export function DashboardBooksTab({ onOpenReader }: DashboardBooksTabProps) {
 
   return (
     <div className="space-y-6 text-start">
-      <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
         <div>
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {bannerTitle}
@@ -68,10 +68,10 @@ export function DashboardBooksTab({ onOpenReader }: DashboardBooksTabProps) {
           return (
             <div
               key={book.id}
-              className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 transition"
+              className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#B85D36]/40 transition"
             >
               <div className="space-y-2">
-                <span className="px-2 py-0.5 rounded-full bg-[#8A532B]/10 text-[#8A532B] font-mono text-[11px]">
+                <span className="px-2 py-0.5 rounded-full bg-[#B85D36]/10 text-[#B85D36] font-mono text-[11px]">
                   {bookFormat}
                 </span>
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
@@ -83,7 +83,7 @@ export function DashboardBooksTab({ onOpenReader }: DashboardBooksTabProps) {
               </div>
 
               <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between">
-                <span className="text-xs font-bold text-[#8A532B] font-num">{bookPrice}</span>
+                <span className="text-xs font-bold text-[#B85D36] font-num">{bookPrice}</span>
                 <div className="flex items-center gap-2">
                   {onOpenReader && (
                     <button
@@ -95,7 +95,7 @@ export function DashboardBooksTab({ onOpenReader }: DashboardBooksTabProps) {
                   )}
                   <Link
                     href={localizeHref(`/books/${book.id}`)}
-                    className="px-3 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium transition"
+                    className="px-3 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium transition"
                   >
                     {viewBtnLabel}
                   </Link>

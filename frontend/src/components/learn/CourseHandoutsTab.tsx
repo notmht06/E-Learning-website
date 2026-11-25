@@ -25,10 +25,10 @@ export function CourseHandoutsTab({ courseTitle, chapterTitle }: CourseHandoutsT
   ];
 
   return (
-    <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-5 text-start">
+    <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-5 text-start">
       <div className="border-b border-zinc-200 dark:border-zinc-800 pb-3">
         <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-          <FileText className="w-4 h-4 text-[#8A532B]" />
+          <FileText className="w-4 h-4 text-[#B85D36]" />
           <span>جزوات و اسناد آموزشی جلسه</span>
         </h3>
         <p className="text-xs text-zinc-500 mt-0.5">

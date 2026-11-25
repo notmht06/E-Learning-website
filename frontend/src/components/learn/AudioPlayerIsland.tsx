@@ -147,10 +147,10 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
     >
       {/* Expandable Playlist Drawer */}
       {isPlaylistOpen && !isMinimized && (
-        <div className="pointer-events-auto w-full max-w-xl bg-white dark:bg-[#141518] border border-stone-200 dark:border-neutral-800 rounded-2xl p-4 shadow-2xl space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-150 text-start">
+        <div className="pointer-events-auto w-full max-w-xl bg-white dark:bg-[#181614] border border-stone-200 dark:border-neutral-800 rounded-2xl p-4 shadow-2xl space-y-3 animate-in fade-in slide-in-from-bottom-2 duration-150 text-start">
           <div className="flex items-center justify-between border-b border-stone-100 dark:border-neutral-800 pb-2">
             <div className="flex items-center gap-2 text-xs font-bold text-stone-900 dark:text-stone-100">
-              <ListMusic className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+              <ListMusic className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
               <span className="truncate">
                 {dict.player_playlist}: {courseTitle}
               </span>
@@ -173,7 +173,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
                   onClick={() => setChapterIndex(idx)}
                   className={`p-3 rounded-lg text-xs font-semibold flex items-center justify-between gap-2 cursor-pointer transition ${
                     active
-                      ? 'bg-stone-900 text-white dark:bg-[#1E2024] dark:border dark:border-[#C58B43]/30 dark:text-[#FAF8F5]'
+                      ? 'bg-stone-900 text-white dark:bg-[#1E2024] dark:border dark:border-[#E08A63]/30 dark:text-[#F7F4EF]'
                       : 'hover:bg-stone-50 dark:hover:bg-neutral-800/60 text-stone-700 dark:text-stone-300'
                   }`}
                 >
@@ -223,7 +223,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
             {/* -10s skip */}
             <button
               onClick={() => skip(-10)}
-              className="hidden sm:flex relative p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-[#1E2024] text-stone-500 hover:text-stone-900 dark:hover:text-[#FAF8F5] transition items-center justify-center cursor-pointer group active:scale-95"
+              className="hidden sm:flex relative p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-[#1E2024] text-stone-500 hover:text-stone-900 dark:hover:text-[#F7F4EF] transition items-center justify-center cursor-pointer group active:scale-95"
               title={
                 dict.player_skip_10s
               }
@@ -237,7 +237,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
             {/* Play/Pause Button - Anti-Glare dark metallic bronze/obsidian */}
             <button
               onClick={togglePlay}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-[#1E2024] border border-transparent dark:border-[#C58B43]/30 text-white dark:text-[#FAF8F5] hover:border-[#C58B43] dark:hover:bg-[#25282E] flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-xl bg-stone-900 hover:bg-stone-800 dark:bg-[#1E2024] border border-transparent dark:border-[#E08A63]/30 text-white dark:text-[#F7F4EF] hover:border-[#E08A63] dark:hover:bg-[#25282E] flex items-center justify-center shadow-xs transition active:scale-95 cursor-pointer"
               title={isPlaying ? (dict.player_pause) : (dict.player_play)}
             >
               {isPlaying ? (
@@ -250,7 +250,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
             {/* +30s skip */}
             <button
               onClick={() => skip(30)}
-              className="hidden sm:flex relative p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-[#1E2024] text-stone-500 hover:text-stone-900 dark:hover:text-[#FAF8F5] transition items-center justify-center cursor-pointer group active:scale-95"
+              className="hidden sm:flex relative p-2 rounded-lg hover:bg-stone-100 dark:hover:bg-[#1E2024] text-stone-500 hover:text-stone-900 dark:hover:text-[#F7F4EF] transition items-center justify-center cursor-pointer group active:scale-95"
               title={
                 dict.player_skip_30s
               }
@@ -266,7 +266,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
           <div className="flex items-center gap-1 sm:gap-2 shrink-0">
             <button
               onClick={cycleSpeed}
-              className="hidden sm:block px-2 py-1 rounded-md bg-stone-100 dark:bg-[#1E2024] border border-transparent dark:border-[#C58B43]/20 hover:bg-stone-200 dark:hover:bg-[#25282E] text-stone-700 dark:text-[#FAF8F5] font-bold text-xs transition cursor-pointer font-num"
+              className="hidden sm:block px-2 py-1 rounded-md bg-stone-100 dark:bg-[#1E2024] border border-transparent dark:border-[#E08A63]/20 hover:bg-stone-200 dark:hover:bg-[#25282E] text-stone-700 dark:text-[#F7F4EF] font-bold text-xs transition cursor-pointer font-num"
               title={dict.player_speed}
             >
               {playbackRate.toFixed(2).replace(/\.00$/, '')}x
@@ -276,7 +276,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
               onClick={togglePlaylist}
               className={`p-2 rounded-md transition cursor-pointer ${
                 isPlaylistOpen
-                  ? 'bg-stone-900 text-white dark:bg-[#1E2024] dark:border dark:border-[#C58B43]/30 dark:text-[#FAF8F5]'
+                  ? 'bg-stone-900 text-white dark:bg-[#1E2024] dark:border dark:border-[#E08A63]/30 dark:text-[#F7F4EF]'
                   : 'text-stone-500 dark:text-stone-400 hover:bg-stone-100 dark:hover:bg-[#1E2024]'
               }`}
               title={dict.player_playlist}
@@ -286,7 +286,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
 
             <button
               onClick={toggleMute}
-              className="p-2 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-[#FAF8F5] hover:bg-stone-100 dark:hover:bg-[#1E2024] transition hidden sm:block cursor-pointer"
+              className="p-2 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-[#F7F4EF] hover:bg-stone-100 dark:hover:bg-[#1E2024] transition hidden sm:block cursor-pointer"
               title={dict.player_volume}
             >
               {isMuted ? <VolumeX className="w-4 h-4" /> : <Volume2 className="w-4 h-4" />}
@@ -294,7 +294,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
 
             <button
               onClick={() => setIsDismissed(true)}
-              className="p-2 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-[#FAF8F5] hover:bg-stone-100 dark:hover:bg-[#1E2024] transition cursor-pointer"
+              className="p-2 rounded-md text-stone-400 hover:text-stone-700 dark:hover:text-[#F7F4EF] hover:bg-stone-100 dark:hover:bg-[#1E2024] transition cursor-pointer"
               title={dict.player_close}
             >
               <X className="w-4 h-4" />
@@ -328,7 +328,7 @@ export const AudioPlayerIsland: React.FC<AudioPlayerIslandProps> = ({ currentLan
                     key={i}
                     className={`flex-1 rounded-full transition duration-100 ${
                       isPast
-                        ? 'bg-[#8A532B] dark:bg-[#C58B43]'
+                        ? 'bg-[#B85D36] dark:bg-[#E08A63]'
                         : 'bg-stone-200 dark:bg-neutral-800'
                     }`}
                     style={{

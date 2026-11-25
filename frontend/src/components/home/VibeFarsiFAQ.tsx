@@ -38,7 +38,7 @@ export function VibeFarsiFAQ() {
     <section className="max-w-4xl mx-auto px-4 sm:px-6 w-full py-8 text-start space-y-6">
       {/* Section Header */}
       <div className="space-y-1.5 text-center sm:text-start">
-        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#8A532B]/10 dark:bg-[#C58B43]/10 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/20">
+        <div className="inline-flex items-center gap-1.5 px-3 py-1 rounded-full text-xs font-bold bg-[#B85D36]/10 dark:bg-[#E08A63]/10 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 dark:border-[#E08A63]/20">
           <HelpCircle className="w-3.5 h-3.5" />
           <span>پرسش‌های متداول</span>
         </div>
@@ -57,7 +57,7 @@ export function VibeFarsiFAQ() {
           return (
             <div
               key={idx}
-              className="rounded-2xl border border-[#E6E1D8] dark:border-[#27282D] bg-white dark:bg-[#141518] overflow-hidden transition-colors shadow-2xs"
+              className="rounded-2xl border border-[#E6DFD5] dark:border-[#27282D] bg-white dark:bg-[#181614] overflow-hidden transition-colors shadow-2xs"
             >
               <button
                 type="button"
@@ -69,7 +69,7 @@ export function VibeFarsiFAQ() {
                 </span>
                 <ChevronDown
                   className={`w-4 h-4 text-zinc-500 shrink-0 transition-transform duration-300 ease-out ${
-                    isOpen ? 'rotate-180 text-[#8A532B] dark:text-[#C58B43]' : ''
+                    isOpen ? 'rotate-180 text-[#B85D36] dark:text-[#E08A63]' : ''
                   }`}
                 />
               </button>

@@ -69,15 +69,15 @@ export function LessonAttachmentsTab({
 
   return (
     <div className="space-y-4 text-start">
-      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] space-y-4 shadow-xs">
-        <header className="border-b border-[#E6E1D8] dark:border-[#22242A] pb-3 flex items-center justify-between">
-          <div className="flex items-center gap-2 text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
-            <Download className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+      <div className="p-5 sm:p-6 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] space-y-4 shadow-xs">
+        <header className="border-b border-[#E6DFD5] dark:border-[#22242A] pb-3 flex items-center justify-between">
+          <div className="flex items-center gap-2 text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF]">
+            <Download className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
             <span>{dict.learn_tab_attachments}</span>
           </div>
 
           <div className="flex items-center gap-1.5 text-xs text-zinc-500 font-mono">
-            <ShieldCheck className="w-3.5 h-3.5 text-[#C58B43]" />
+            <ShieldCheck className="w-3.5 h-3.5 text-[#E08A63]" />
             <span>DRM-VERIFIED</span>
           </div>
         </header>
@@ -90,21 +90,21 @@ export function LessonAttachmentsTab({
             return (
               <div
                 key={item.id}
-                className="p-4 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition"
+                className="p-4 rounded-xl bg-[#F7F4EF] dark:bg-[#1F1A17] border border-[#E6DFD5] dark:border-[#22242A] flex flex-col sm:flex-row sm:items-center justify-between gap-4 transition"
               >
                 <div className="flex items-start gap-3">
-                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] flex items-center justify-center text-[#8A532B] dark:text-[#C58B43] shrink-0">
+                  <div className="w-10 h-10 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] flex items-center justify-center text-[#B85D36] dark:text-[#E08A63] shrink-0">
                     <Icon className="w-5 h-5 stroke-[1.75]" />
                   </div>
 
                   <div className="space-y-1">
-                    <h4 className="text-xs sm:text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+                    <h4 className="text-xs sm:text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF]">
                       {item.title}
                     </h4>
                     <p className="text-[11px] sm:text-xs text-zinc-500 max-w-xl leading-relaxed">
                       {item.desc}
                     </p>
-                    <span className="text-[11px] font-mono text-[#C58B43] block pt-0.5">
+                    <span className="text-[11px] font-mono text-[#E08A63] block pt-0.5">
                       {item.meta}
                     </span>
                   </div>
@@ -114,7 +114,7 @@ export function LessonAttachmentsTab({
                   type="button"
                   onClick={() => handleDownload(item)}
                   disabled={isDownloading}
-                  className="px-4 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shrink-0 self-start sm:self-center shadow-xs"
+                  className="px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-[#F7F4EF] text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer shrink-0 self-start sm:self-center shadow-xs"
                 >
                   {isDownloading ? (
                     <>

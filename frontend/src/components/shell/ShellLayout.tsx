@@ -37,7 +37,7 @@ export function ShellLayout({
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   return (
-    <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 flex transition-colors">
+    <div className="min-h-screen bg-[#F7F4EF] dark:bg-[#1F1A17] text-zinc-900 dark:text-zinc-100 flex transition-colors">
       {/* Reusable Navigational Sidebar */}
       <ShellSidebar
         portalType={portalType}

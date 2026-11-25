@@ -176,7 +176,7 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
   }, [currentLang]);
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FAF8F5] transition-colors pb-12 print:bg-white print:text-black print:pb-0">
+    <div className="min-h-screen flex flex-col bg-[#F7F4EF] dark:bg-[#1F1A17] text-[#1F1A17] dark:text-[#F7F4EF] transition-colors pb-12 print:bg-white print:text-black print:pb-0">
       <div className="print:hidden">
         <Navbar
           cartCount={cartItems.length}
@@ -188,26 +188,26 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
         {/* Breadcrumb Bar */}
         <nav
           aria-label="Breadcrumb"
-          className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E1D8] dark:border-[#22242A] pb-4 text-xs print:hidden"
+          className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DFD5] dark:border-[#22242A] pb-4 text-xs print:hidden"
         >
           <div className="flex items-center gap-2 font-mono text-zinc-500">
-            <Link href={localizeHref('/')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition">
+            <Link href={localizeHref('/')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition">
               {dict.nav_home}
             </Link>
             <span>/</span>
             <Link
               href={localizeHref('/articles')}
-              className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition"
+              className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition"
             >
               {dict.nav_articles}
             </Link>
             <span>/</span>
-            <span className="text-[#8A532B] dark:text-[#C58B43] font-bold">{category}</span>
+            <span className="text-[#B85D36] dark:text-[#E08A63] font-bold">{category}</span>
           </div>
 
           <Link
             href={localizeHref('/articles')}
-            className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:text-[#8A532B] dark:hover:text-[#C58B43] transition"
+            className="inline-flex items-center gap-1.5 text-xs font-bold text-zinc-600 dark:text-zinc-300 hover:text-[#B85D36] dark:hover:text-[#E08A63] transition"
           >
             <span>
               {dict.ui_back_to_articles_archive}
@@ -231,11 +231,11 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
 
               <div className="flex items-center gap-4 text-xs text-zinc-500 font-num">
                 <span className="flex items-center gap-1.5">
-                  <Clock className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                  <Clock className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
                   <span>{toLocale(readTime)}</span>
                 </span>
                 <span className="flex items-center gap-1.5">
-                  <Calendar className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                  <Calendar className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
                   <span>{toLocale(publishDate)}</span>
                 </span>
               </div>
@@ -271,7 +271,7 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
                   onClick={() => window.print()}
                   className="text-xs font-bold gap-1.5"
                 >
-                  <Printer className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                  <Printer className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
                   <span>
                     {dict.ui_print_pdf}
                   </span>
@@ -290,7 +290,7 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
                   }
                 >
                   {copiedShare ? (
-                    <Check className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+                    <Check className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
                   ) : (
                     <Share2 className="w-4 h-4" />
                   )}
@@ -301,7 +301,7 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
 
           {/* Abstract Box */}
           <div className="p-5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 space-y-2">
-            <div className="flex items-center gap-2 text-xs font-bold text-[#8A532B] dark:text-[#C58B43]">
+            <div className="flex items-center gap-2 text-xs font-bold text-[#B85D36] dark:text-[#E08A63]">
               <Quote className="w-4 h-4" />
               <span>{dict.articles_modal_abstract}</span>
             </div>
@@ -372,14 +372,14 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
         <section className="space-y-4 print:hidden">
           <div className="flex items-center justify-between">
             <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-              <Headphones className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+              <Headphones className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
               <span>
                 {dict.ui_related_audio_video_lecture_series}
               </span>
             </h2>
             <Link
               href={localizeHref('/courses')}
-              className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline flex items-center gap-1"
+              className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline flex items-center gap-1"
             >
               <span>{dict.courses_view_all}</span>
               <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
@@ -395,12 +395,12 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
                   href={localizeHref(`/courses/${rc.id}`)}
                   className="group block"
                 >
-                  <Card className="p-5 h-full flex flex-col justify-between gap-3 hover:border-[#8A532B] dark:hover:border-[#C58B43] transition">
+                  <Card className="p-5 h-full flex flex-col justify-between gap-3 hover:border-[#B85D36] dark:hover:border-[#E08A63] transition">
                     <div className="space-y-1.5">
                       <Badge variant="accent" className="text-[11px] font-bold">
                         {locRc?.subject || rc.subject}
                       </Badge>
-                      <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition line-clamp-2 min-h-[2.5rem]">
+                      <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition line-clamp-2 min-h-[2.5rem]">
                         {locRc?.title || rc.title_fa}
                       </h3>
                     </div>
@@ -409,7 +409,7 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
                         {toLocale(rc.episodes_count)} {dict.course_unit_sessions} •{' '}
                         {locRc?.duration || rc.duration_fa}
                       </span>
-                      <span className="font-bold text-[#8A532B] dark:text-[#C58B43] flex items-center gap-1">
+                      <span className="font-bold text-[#B85D36] dark:text-[#E08A63] flex items-center gap-1">
                         <span>{dict.catalog_featured_action}</span>
                         <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
                       </span>

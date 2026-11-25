@@ -10,22 +10,24 @@ module.exports = {
     extend: {
       colors: {
         book: {
-          bg: '#FAF8F5',          // Warm editorial paper / alabaster
+          bg: '#F7F4EF',          // Warm alabaster paper
+          muted: '#EFECE5',       // Soft oatmeal recessed surface
           card: '#FFFFFF',
-          border: '#E7E4DC',      // Soft stone border
-          darkBorder: '#23252A',  // Crisp 1px obsidian border
-          accent: '#8A532B',      // Refined traditional leather / umber
-          accentHover: '#724320',
-          accentDark: '#C58B43',  // Ancient bronze / copper for dark mode
-          accentDarkHover: '#B27833',
-          accentLight: '#F5EFE6',
-          leather: '#24201C',
-          text: '#18181B',        // Deep ink black
-          subtext: '#52525B',     // Muted reading tone
-          darkBg: '#0C0D0E',      // Deep pure obsidian
-          darkCard: '#141518',    // Elevated dark surface
-          darkText: '#F4F4F6',    // Matte chalk white
-          darkSubtext: '#9CA3AF', // Balanced muted dark text
+          border: '#E6DFD5',      // Soft warm hairline divider
+          darkBorder: '#2A2622',  // Crisp obsidian-umber border
+          accent: '#B85D36',      // Warm terracotta primary
+          accentHover: '#9E4B28',
+          accentDark: '#E08A63',  // Luminous terracotta for dark mode
+          accentDarkHover: '#EA9B76',
+          accentLight: '#FBF0EB', // Soft terracotta tint
+          warm: '#D49A4E',        // Honey amber secondary
+          leather: '#2C241E',
+          text: '#1F1A17',        // Deep espresso ink
+          subtext: '#6E655F',     // Muted warm clay
+          darkBg: '#11100E',      // Deep warm obsidian
+          darkCard: '#181614',    // Elevated dark surface
+          darkText: '#FAF7F2',    // Warm chalk white
+          darkSubtext: '#A89F96', // Balanced muted dark text
         }
       },
       fontFamily: {

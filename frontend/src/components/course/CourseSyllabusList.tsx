@@ -22,7 +22,7 @@ export function CourseSyllabusList({
     <section aria-label="فهرست جلسات" className="lg:col-span-8 space-y-6">
       <div className="flex items-center justify-between pb-2 border-b border-zinc-200 dark:border-zinc-800">
         <div className="flex items-center gap-2">
-          <Disc className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43]" />
+          <Disc className="w-5 h-5 text-[#B85D36] dark:text-[#E08A63]" />
           <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100">
             {dict.dash_courses_sessions_ready}
           </h2>
@@ -43,8 +43,8 @@ export function CourseSyllabusList({
               key={ch.id || idx}
               className={`p-4 rounded-xl border transition duration-200 flex items-center justify-between gap-4 ${
                 isCurrent
-                  ? 'bg-[#8A532B]/10 border-[#8A532B] shadow-xs'
-                  : 'bg-white dark:bg-[#141518] border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B]/50'
+                  ? 'bg-[#B85D36]/10 border-[#B85D36] shadow-xs'
+                  : 'bg-white dark:bg-[#181614] border-zinc-200 dark:border-zinc-800 hover:border-[#B85D36]/50'
               }`}
             >
               <div className="flex items-center gap-3 min-w-0">
@@ -56,8 +56,8 @@ export function CourseSyllabusList({
                   }}
                   className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 transition shadow-xs cursor-pointer ${
                     isCurrent
-                      ? 'bg-[#8A532B] text-white'
-                      : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-[#8A532B] hover:text-white text-zinc-700 dark:text-zinc-200'
+                      ? 'bg-[#B85D36] text-white'
+                      : 'bg-zinc-100 dark:bg-zinc-800 hover:bg-[#B85D36] hover:text-white text-zinc-700 dark:text-zinc-200'
                   }`}
                   title={dict.btn_sample_lecture_play}
                   aria-label={dict.btn_sample_lecture_play}
@@ -70,7 +70,7 @@ export function CourseSyllabusList({
                       {dict.reader_page} {toLocale(idx + 1)}
                     </span>
                     {isSample && (
-                      <span className="px-2 py-0.5 rounded bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] text-xs font-bold">
+                      <span className="px-2 py-0.5 rounded bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] text-xs font-bold">
                         {dict.course_session_free}
                       </span>
                     )}

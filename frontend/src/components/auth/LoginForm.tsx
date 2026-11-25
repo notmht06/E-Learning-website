@@ -51,7 +51,7 @@ export function LoginForm({
             onClick={() => onToggleAuthMode('password')}
             className={`flex-1 py-1.5 px-3 rounded-lg font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
               authMode === 'password'
-                ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
@@ -63,7 +63,7 @@ export function LoginForm({
             onClick={() => onToggleAuthMode('otp')}
             className={`flex-1 py-1.5 px-3 rounded-lg font-bold transition cursor-pointer flex items-center justify-center gap-1.5 ${
               authMode === 'otp'
-                ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
+                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
@@ -102,8 +102,8 @@ export function LoginForm({
           icon={<Lock className="w-4 h-4" />}
         />
       ) : (
-        <div className="p-3 rounded-xl bg-[#8A532B]/5 dark:bg-[#C58B43]/10 border border-[#8A532B]/20 dark:border-[#C58B43]/25 text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-2">
-          <KeyRound className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+        <div className="p-3 rounded-xl bg-[#B85D36]/5 dark:bg-[#E08A63]/10 border border-[#B85D36]/20 dark:border-[#E08A63]/25 text-xs text-zinc-600 dark:text-zinc-400 flex items-center gap-2">
+          <KeyRound className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
           <span>{dict.auth_otp_login_notice}</span>
         </div>
       )}
@@ -111,7 +111,7 @@ export function LoginForm({
       <button
         type="submit"
         disabled={isSubmitting}
-        className="w-full py-3 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
+        className="w-full py-3 px-4 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2 disabled:opacity-60 disabled:cursor-not-allowed"
       >
         {isSubmitting ? (
           <>

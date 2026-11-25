@@ -43,7 +43,7 @@ export function ShellHeader({
   );
 
   return (
-    <header className="h-16 bg-white dark:bg-[#141518] border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between z-20 shrink-0 select-none transition-colors">
+    <header className="h-16 bg-white dark:bg-[#181614] border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between z-20 shrink-0 select-none transition-colors">
       {/* Left (RTL Start) Group: Mobile Hamburger + Breadcrumb Title */}
       <div className="flex items-center gap-3 min-w-0">
         {onOpenMobileNav && (
@@ -63,7 +63,7 @@ export function ShellHeader({
           </h1>
 
           {portalBadge && (
-            <span className="hidden md:inline-block px-3 py-0.5 rounded-full text-[11px] font-mono bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 shrink-0">
+            <span className="hidden md:inline-block px-3 py-0.5 rounded-full text-[11px] font-mono bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 shrink-0">
               {portalBadge}
             </span>
           )}
@@ -74,7 +74,7 @@ export function ShellHeader({
       <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
         {/* Scholar Identity Guarantee */}
         <div className="hidden xl:flex items-center gap-2 text-zinc-500 pe-2">
-          <ShieldCheck className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+          <ShieldCheck className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
           <span className="font-medium text-zinc-800 dark:text-zinc-200 text-xs">
             {getScholarName(currentLang)}
           </span>
@@ -86,7 +86,7 @@ export function ShellHeader({
           className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition text-xs font-medium"
           title={dict.ui_main_website}
         >
-          <Home className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+          <Home className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
           <span className="hidden sm:inline">
             {dict.ui_main_site}
           </span>
@@ -94,7 +94,7 @@ export function ShellHeader({
 
         {/* User Profile Trigger */}
         <div className="flex items-center gap-2 ps-2 sm:ps-3 border-s border-zinc-200 dark:border-zinc-800">
-          <div className="w-8 h-8 rounded-full bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center font-bold shrink-0 overflow-hidden border border-[#8A532B]/20">
+          <div className="w-8 h-8 rounded-full bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center font-bold shrink-0 overflow-hidden border border-[#B85D36]/20">
             {userAvatar ? (
               <img
                 src={userAvatar}

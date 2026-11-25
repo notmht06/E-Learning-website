@@ -29,7 +29,7 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
     <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-start ${className}`}>
       {metrics.map((item) => {
         const Icon = item.icon;
-        const defaultColor = 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/40 dark:text-[#C58B43]';
+        const defaultColor = 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/40 dark:text-[#E08A63]';
         const circleColor = item.colorClass || defaultColor;
 
         const displayValue = typeof item.value === 'number'
@@ -39,7 +39,7 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
         return (
           <div
             key={item.id}
-            className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between gap-3 transition-colors hover:border-zinc-300 dark:hover:border-zinc-700"
+            className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between gap-3 transition-colors hover:border-zinc-300 dark:hover:border-zinc-700"
           >
             <div className="space-y-1 min-w-0">
               <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 block font-num">
@@ -57,8 +57,8 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
                 <span
                   className={`inline-flex items-center text-[11px] font-mono font-medium rounded-md px-2 py-0.5 mt-1 ${
                     item.trend.isPositive
-                      ? 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/30 dark:text-[#C58B43]'
-                      : 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/30 dark:text-[#C58B43]'
+                      ? 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/30 dark:text-[#E08A63]'
+                      : 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/30 dark:text-[#E08A63]'
                   }`}
                 >
                   {item.trend.value}

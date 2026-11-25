@@ -54,7 +54,7 @@ export function DashboardCoursesTab() {
 
   return (
     <div className="space-y-6 text-start">
-      <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
+      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
         <div>
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {bannerTitle}
@@ -66,7 +66,7 @@ export function DashboardCoursesTab() {
       </div>
 
       {enrolledList.length === 0 ? (
-        <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 shadow-xs text-center">
+        <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-10 shadow-xs text-center">
           <div className="w-12 h-12 rounded-full bg-zinc-100 dark:bg-zinc-800 flex items-center justify-center text-zinc-400 mx-auto mb-3">
             <Headphones className="w-6 h-6" />
           </div>
@@ -78,7 +78,7 @@ export function DashboardCoursesTab() {
           </p>
           <Link
             href={localizeHref('/courses')}
-            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium shadow-xs transition"
+            className="inline-flex items-center gap-2 px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition"
           >
             <BookOpen className="w-4 h-4" />
             <span>{browseLabel}</span>
@@ -114,11 +114,11 @@ export function DashboardCoursesTab() {
             return (
               <div
                 key={course.id}
-                className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 group"
+                className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#B85D36]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200 group"
               >
                 <div className="space-y-2">
                   <div className="flex items-center justify-between text-xs">
-                    <span className="px-3 py-0.5 rounded-full bg-[#8A532B]/10 text-[#8A532B] font-mono font-medium">
+                    <span className="px-3 py-0.5 rounded-full bg-[#B85D36]/10 text-[#B85D36] font-mono font-medium">
                       {getLocalizedSubject(course.subject, currentLang)}
                     </span>
                     <span className="text-zinc-400 font-mono text-[11px]">
@@ -126,7 +126,7 @@ export function DashboardCoursesTab() {
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors">
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors">
                     {courseTitle}
                   </h3>
                   <p className="text-xs text-zinc-500">
@@ -150,7 +150,7 @@ export function DashboardCoursesTab() {
                     <Link
                       href={localizeHref(`/courses/${course.id}/learn`)}
                       onClick={() => triggerTactileHaptic('thump')}
-                      className="px-4 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium shadow-xs transition flex items-center gap-2 active:scale-95"
+                      className="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition flex items-center gap-2 active:scale-95"
                     >
                       <Play className="w-3.5 h-3.5 fill-current translate-x-0.5" />
                       <span>{playBtnLabel}</span>

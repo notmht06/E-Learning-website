@@ -149,7 +149,7 @@ export const AdminCharts: React.FC = () => {
             onClick={() => setActiveMetric('revenue')}
             className={`px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 ${
               activeMetric === 'revenue'
-                ? 'bg-[#8A532B] text-white shadow-xs'
+                ? 'bg-[#B85D36] text-white shadow-xs'
                 : 'bg-stone-100 dark:bg-zinc-800 text-book-subtext hover:text-book-text'
             }`}
           >
@@ -161,7 +161,7 @@ export const AdminCharts: React.FC = () => {
             onClick={() => setActiveMetric('audio')}
             className={`px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 ${
               activeMetric === 'audio'
-                ? 'bg-[#8A532B] text-white shadow-xs'
+                ? 'bg-[#B85D36] text-white shadow-xs'
                 : 'bg-stone-100 dark:bg-zinc-800 text-book-subtext hover:text-book-text'
             }`}
           >
@@ -173,7 +173,7 @@ export const AdminCharts: React.FC = () => {
             onClick={() => setActiveMetric('sales')}
             className={`px-3.5 py-2 rounded-full text-xs font-bold transition flex items-center gap-2 ${
               activeMetric === 'sales'
-                ? 'bg-[#8A532B] text-white shadow-xs'
+                ? 'bg-[#B85D36] text-white shadow-xs'
                 : 'bg-stone-100 dark:bg-zinc-800 text-book-subtext hover:text-book-text'
             }`}
           >
@@ -221,7 +221,7 @@ export const AdminCharts: React.FC = () => {
                 {activeMetric === 'audio' && `${toLocaleDigits(totalAudio.toLocaleString(), 'fa')} دقیقه`}
                 {activeMetric === 'sales' && `${toLocaleDigits(totalSales.toLocaleString(), 'fa')} نسخه`}
               </span>
-              <span className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] font-num flex items-center gap-0.5">
+              <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] font-num flex items-center gap-0.5">
                 <ArrowUpRight className="w-3.5 h-3.5" />
                 <span>+۱۸.۴٪ رشد</span>
               </span>
@@ -231,7 +231,7 @@ export const AdminCharts: React.FC = () => {
           {hoveredIdx !== null && (
             <div className="bg-stone-900 text-white px-3.5 py-2 rounded-2xl text-xs font-bold shadow-lg animate-in fade-in duration-200">
               <span className="text-stone-400 block text-[11px]">{data[hoveredIdx].label}</span>
-              <span className="text-[#8A532B] font-num">
+              <span className="text-[#B85D36] font-num">
                 {toLocaleDigits(getMetricValue(data[hoveredIdx]).toLocaleString(), 'fa')} {getMetricUnit()}
               </span>
             </div>
@@ -382,7 +382,7 @@ export const AdminCharts: React.FC = () => {
             <div className="space-y-3">
               <div className="flex items-center justify-between p-3 rounded-2xl bg-stone-50 dark:bg-zinc-800/60">
                 <div className="flex items-center gap-3">
-                  <Smartphone className="w-4 h-4 text-[#8A532B]" />
+                  <Smartphone className="w-4 h-4 text-[#B85D36]" />
                   <span className="text-xs font-bold">گوشی‌های هوشمند</span>
                 </div>
                 <span className="text-xs font-bold font-num">۶۸٪</span>
@@ -390,7 +390,7 @@ export const AdminCharts: React.FC = () => {
 
               <div className="flex items-center justify-between p-3 rounded-2xl bg-stone-50 dark:bg-zinc-800/60">
                 <div className="flex items-center gap-3">
-                  <Monitor className="w-4 h-4 text-[#8A532B]" />
+                  <Monitor className="w-4 h-4 text-[#B85D36]" />
                   <span className="text-xs font-bold">رایانه و لپ‌تاپ</span>
                 </div>
                 <span className="text-xs font-bold font-num">۲۸٪</span>
@@ -398,7 +398,7 @@ export const AdminCharts: React.FC = () => {
 
               <div className="flex items-center justify-between p-3 rounded-2xl bg-stone-50 dark:bg-zinc-800/60">
                 <div className="flex items-center gap-3">
-                  <Tablet className="w-4 h-4 text-[#8A532B]" />
+                  <Tablet className="w-4 h-4 text-[#B85D36]" />
                   <span className="text-xs font-bold">تبلت و کتابخوان</span>
                 </div>
                 <span className="text-xs font-bold font-num">۴٪</span>

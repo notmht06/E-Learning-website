@@ -120,13 +120,13 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
   };
 
   return (
-    <div className={`w-full bg-[#FAF8F5] dark:bg-[#121316] border border-[#EAE6DF] dark:border-[#27282D] rounded-3xl p-4 sm:p-6 shadow-sm ${className}`}>
+    <div className={`w-full bg-[#F7F4EF] dark:bg-[#121316] border border-[#EAE6DF] dark:border-[#27282D] rounded-3xl p-4 sm:p-6 shadow-sm ${className}`}>
       {/* Top Header & Discipline Filter Strip */}
       <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 pb-5 border-b border-[#EAE6DF] dark:border-[#27282D]">
         <div>
           <div className="flex items-center gap-2 mb-1">
-            <span className="w-2 h-2 rounded-full bg-[#8A532B]" />
-            <span className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43]">
+            <span className="w-2 h-2 rounded-full bg-[#B85D36]" />
+            <span className="text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63]">
               {dict.concept_graph_badge}
             </span>
           </div>
@@ -141,7 +141,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
             onClick={() => setSelectedDiscipline('all')}
             className={`px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0 ${
               selectedDiscipline === 'all'
-                ? 'bg-[#8A532B] text-white shadow-xs'
+                ? 'bg-[#B85D36] text-white shadow-xs'
                 : 'bg-black/[0.04] dark:bg-white/[0.06] text-book-subtext hover:text-book-text dark:hover:text-white'
             }`}
           >
@@ -153,7 +153,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
               onClick={() => setSelectedDiscipline(disc)}
               className={`px-3 py-1.5 rounded-xl transition cursor-pointer shrink-0 ${
                 selectedDiscipline === disc
-                  ? 'bg-[#8A532B] text-white shadow-xs'
+                  ? 'bg-[#B85D36] text-white shadow-xs'
                   : 'bg-black/[0.04] dark:bg-white/[0.06] text-book-subtext hover:text-book-text dark:hover:text-white'
               }`}
             >
@@ -182,7 +182,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                 markerHeight="6"
                 orient="auto"
               >
-                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8A532B" opacity="0.6" />
+                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#B85D36" opacity="0.6" />
               </marker>
               <marker
                 id="graph-arrow-active"
@@ -193,7 +193,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                 markerHeight="7"
                 orient="auto"
               >
-                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#8A532B" />
+                <path d="M 0 1.5 L 8 5 L 0 8.5 z" fill="#B85D36" />
               </marker>
             </defs>
 
@@ -242,7 +242,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                   <path
                     d={pathData}
                     fill="none"
-                    stroke={isHighlighted ? '#8A532B' : '#D5CFC7'}
+                    stroke={isHighlighted ? '#B85D36' : '#D5CFC7'}
                     strokeWidth={isHighlighted ? 2.5 : 1.2}
                     strokeDasharray={edge.type === 'necessity' ? '4 3' : 'none'}
                     markerEnd={isHighlighted ? 'url(#graph-arrow-active)' : 'url(#graph-arrow)'}
@@ -257,17 +257,17 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                         width="88"
                         height="20"
                         rx="6"
-                        fill="#FAF8F5"
-                        stroke="#8A532B"
+                        fill="#F7F4EF"
+                        stroke="#B85D36"
                         strokeWidth="1"
-                        className="dark:fill-[#141518] dark:stroke-[#C58B43]"
+                        className="dark:fill-[#181614] dark:stroke-[#E08A63]"
                       />
                       <text
                         x={labelX}
                         y={labelY + 2}
                         textAnchor="middle"
                         dominantBaseline="central"
-                        className="text-[9.5px] fill-[#8A532B] dark:fill-[#C58B43] font-bold select-none"
+                        className="text-[9.5px] fill-[#B85D36] dark:fill-[#E08A63] font-bold select-none"
                       >
                         {labelText}
                       </text>
@@ -307,7 +307,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                       height="56"
                       rx="18"
                       fill="none"
-                      stroke="#8A532B"
+                      stroke="#B85D36"
                       strokeWidth="2"
                       strokeDasharray="4 3"
                       className="animate-in fade-in"
@@ -321,8 +321,8 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                     width="164"
                     height="44"
                     rx="14"
-                    fill={isSelected ? '#8A532B' : '#FAF8F5'}
-                    stroke={isSelected ? '#8A532B' : isHovered ? '#8A532B' : '#D0C8BF'}
+                    fill={isSelected ? '#B85D36' : '#F7F4EF'}
+                    stroke={isSelected ? '#B85D36' : isHovered ? '#B85D36' : '#D0C8BF'}
                     strokeWidth={isSelected ? 1.5 : 1}
                     className="dark:fill-[#212328] dark:stroke-[#3D3E45] transition-colors shadow-xs"
                   />
@@ -334,11 +334,11 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                     r="4.5"
                     fill={
                       node.discipline === 'falsafe'
-                        ? '#C58B43'
+                        ? '#E08A63'
                         : node.discipline === 'mantiq'
                         ? '#5E7A8A'
                         : node.discipline === 'erfan'
-                        ? '#8A532B'
+                        ? '#B85D36'
                         : '#736357'
                     }
                   />
@@ -365,7 +365,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
           {/* Hint bar at bottom of canvas */}
           <div className="flex items-center justify-between text-[11px] text-book-subtext pt-2 border-t border-[#EAE6DF] dark:border-[#27282D]">
             <span className="flex items-center gap-1.5">
-              <Info className="w-3.5 h-3.5 text-[#8A532B]" />
+              <Info className="w-3.5 h-3.5 text-[#B85D36]" />
               <span>{dict.concept_graph_hint}</span>
             </span>
             <span className="text-[11px] bg-black/[0.04] dark:bg-white/[0.06] px-2 py-0.5 rounded-full font-num">
@@ -387,7 +387,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
             >
               {/* Discipline Tag & Tier */}
               <div className="flex items-center justify-between">
-                <span className="px-2.5 py-1 rounded-lg bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] text-xs font-bold">
+                <span className="px-2.5 py-1 rounded-lg bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] text-xs font-bold">
                   {getDisciplineName(activeNode.discipline)}
                 </span>
                 <span className="text-[11px] text-book-subtext font-num">
@@ -400,7 +400,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                 <h4 className="text-base sm:text-lg font-bold text-book-text dark:text-stone-100 font-bookTitle">
                   {getNodeTitle(activeNode)}
                 </h4>
-                <p className="text-xs text-[#8A532B] dark:text-[#C58B43] font-medium mt-0.5">
+                <p className="text-xs text-[#B85D36] dark:text-[#E08A63] font-medium mt-0.5">
                   {getNodeTagline(activeNode)}
                 </p>
               </div>
@@ -441,7 +441,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
                         <button
                           key={nid}
                           onClick={() => setActiveNodeId(nid)}
-                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#8A532B]/10 hover:bg-[#8A532B]/20 text-[#8A532B] dark:text-[#C58B43] font-bold transition cursor-pointer"
+                          className="inline-flex items-center gap-1 text-[11px] px-2 py-0.5 rounded-md bg-[#B85D36]/10 hover:bg-[#B85D36]/20 text-[#B85D36] dark:text-[#E08A63] font-bold transition cursor-pointer"
                         >
                           <span>{getNodeTitle(neighbor)}</span>
                           <ArrowLeft className="w-3 h-3 shrink-0 ltr:rotate-180" aria-hidden="true" />
@@ -458,7 +458,7 @@ export const ConceptGraphVisualizer: React.FC<ConceptGraphVisualizerProps> = ({ 
           <div className="pt-4 border-t border-[#EAE6DF] dark:border-[#27282D]">
             <Link
               href={localizeHref(`/courses/${activeNode.relatedCourseSlug}`)}
-              className="w-full py-2.5 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold transition flex items-center justify-between shadow-xs"
+              className="w-full py-2.5 px-4 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition flex items-center justify-between shadow-xs"
             >
               <span className="truncate">{getRelatedCourseTitle(activeNode)}</span>
               <ArrowLeft className="w-4 h-4 shrink-0 rtl:rotate-0 ltr:rotate-180" />

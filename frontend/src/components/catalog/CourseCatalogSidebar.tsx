@@ -63,12 +63,12 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
 
   return (
     <aside
-      className={`w-full bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] rounded-2xl p-5 space-y-6 shadow-xs text-start ${className}`}
+      className={`w-full bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#24262D] rounded-2xl p-5 space-y-6 shadow-xs text-start ${className}`}
     >
       {/* Sidebar Header */}
-      <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#24262D]">
+      <div className="flex items-center justify-between pb-3 border-b border-[#E6DFD5] dark:border-[#24262D]">
         <div className="flex items-center gap-2">
-          <SlidersHorizontal className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
+          <SlidersHorizontal className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
           <span className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {t.disciplines_title}
           </span>
@@ -80,7 +80,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
               triggerTactileHaptic('tick');
               onClearFilters();
             }}
-            className="flex items-center gap-1 text-[11px] font-mono text-[#8A532B] dark:text-[#C58B43] hover:underline cursor-pointer transition"
+            className="flex items-center gap-1 text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] hover:underline cursor-pointer transition"
           >
             <RotateCcw className="w-3 h-3" />
             <span>{t.clear_all}</span>
@@ -98,7 +98,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
           }}
           className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ease-out active:scale-[0.98] cursor-pointer ${
             selectedSubject === 'all'
-              ? 'bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] font-bold border border-[#8A532B]/20 dark:border-[#C58B43]/30 shadow-xs'
+              ? 'bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold border border-[#B85D36]/20 dark:border-[#E08A63]/30 shadow-xs'
               : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 hover:text-zinc-900 dark:hover:text-zinc-100'
           }`}
         >
@@ -106,7 +106,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
             <span
               className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center ${
                 selectedSubject === 'all'
-                  ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B] dark:bg-[#C58B43] text-white'
+                  ? 'border-[#B85D36] dark:border-[#E08A63] bg-[#B85D36] dark:bg-[#E08A63] text-white'
                   : 'border-zinc-300 dark:border-zinc-700'
               }`}
             >
@@ -136,7 +136,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
               }}
               className={`w-full flex items-center justify-between px-3 py-2 rounded-xl text-xs transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ease-out active:scale-[0.98] cursor-pointer ${
                 isSelected
-                  ? 'bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] font-bold border border-[#8A532B]/20 dark:border-[#C58B43]/30 shadow-xs'
+                  ? 'bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold border border-[#B85D36]/20 dark:border-[#E08A63]/30 shadow-xs'
                   : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60 hover:text-zinc-900 dark:hover:text-zinc-100'
               }`}
             >
@@ -144,7 +144,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
                 <span
                   className={`w-3.5 h-3.5 rounded-full border flex items-center justify-center shrink-0 ${
                     isSelected
-                      ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B] dark:bg-[#C58B43] text-white'
+                      ? 'border-[#B85D36] dark:border-[#E08A63] bg-[#B85D36] dark:bg-[#E08A63] text-white'
                       : 'border-zinc-300 dark:border-zinc-700'
                   }`}
                 >
@@ -161,7 +161,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
       </div>
 
       {/* 2. Course Delivery Type (نوع برگزاری) */}
-      <div className="pt-4 border-t border-[#E6E1D8] dark:border-[#24262D] space-y-2">
+      <div className="pt-4 border-t border-[#E6DFD5] dark:border-[#24262D] space-y-2">
         <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 block">
           {t.delivery_title}
         </span>
@@ -173,7 +173,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
             }}
             className={`py-1.5 rounded-lg transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ease-out font-medium cursor-pointer active:scale-[0.97] ${
               selectedType === 'all'
-                ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs font-bold'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
@@ -186,7 +186,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
             }}
             className={`py-1.5 rounded-lg transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ease-out font-medium cursor-pointer active:scale-[0.97] ${
               selectedType === 'offline'
-                ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs font-bold'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
@@ -200,7 +200,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
             }}
             className={`py-1.5 rounded-lg transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ease-out font-medium cursor-pointer active:scale-[0.97] ${
               selectedType === 'online'
-                ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs font-bold'
+                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs font-bold'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
             }`}
           >
@@ -211,7 +211,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
       </div>
 
       {/* 3. Tuition & Access Status (شهریه و دسترسی) */}
-      <div className="pt-4 border-t border-[#E6E1D8] dark:border-[#24262D] space-y-3">
+      <div className="pt-4 border-t border-[#E6DFD5] dark:border-[#24262D] space-y-3">
         <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 block">
           {t.access_title}
         </span>
@@ -219,7 +219,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
         {/* Free Only Toggle Switch */}
         <label className="flex items-center justify-between cursor-pointer group select-none">
           <div className="flex items-center gap-2">
-            <Gift className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+            <Gift className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
             <span className="text-xs text-zinc-700 dark:text-zinc-300 group-hover:text-zinc-900 dark:group-hover:text-zinc-100 transition">
               {t.free_only}
             </span>
@@ -237,7 +237,7 @@ export const CourseCatalogSidebar: React.FC<CourseCatalogSidebarProps> = ({
             }}
             className={`w-9 h-5 rounded-full transition-colors relative flex items-center p-0.5 cursor-pointer ${
               onlyFree
-                ? 'bg-[#8A532B] dark:bg-[#C58B43]'
+                ? 'bg-[#B85D36] dark:bg-[#E08A63]'
                 : 'bg-zinc-300 dark:bg-zinc-700'
             }`}
           >

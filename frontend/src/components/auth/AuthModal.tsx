@@ -106,7 +106,7 @@ export function AuthModal({
         onClick={() => !isSubmitting && onClose()}
       />
 
-      <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl relative text-start transition-[color,background-color,border-color,opacity,transform,box-shadow]">
+      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl max-w-md w-full p-6 sm:p-8 space-y-5 shadow-2xl relative text-start transition-[color,background-color,border-color,opacity,transform,box-shadow]">
         {/* Close button */}
         <button
           type="button"
@@ -120,7 +120,7 @@ export function AuthModal({
 
         {/* Scholar Branding & Title */}
         <div className="text-center space-y-2">
-          <div className="inline-flex w-11 h-11 rounded-xl bg-[#8A532B] text-white items-center justify-center shadow-xs mx-auto">
+          <div className="inline-flex w-11 h-11 rounded-xl bg-[#B85D36] text-white items-center justify-center shadow-xs mx-auto">
             <BookOpen className="w-5 h-5" />
           </div>
           <h2 id="auth-modal-title" className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-50 leading-tight">

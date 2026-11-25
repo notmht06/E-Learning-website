@@ -95,7 +95,7 @@ export function AdminReviewsTab() {
     <div className="space-y-6 text-start">
       {/* 3 Metrics Cards */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-4">
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
+        <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
           <div>
             <span className="text-xs text-zinc-500 dark:text-zinc-400 block font-medium">
               تعداد کل دیدگاه‌ها
@@ -104,12 +104,12 @@ export function AdminReviewsTab() {
               {toLocale(totalReviews)}
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center">
             <MessageSquare className="w-5 h-5" />
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
+        <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
           <div>
             <span className="text-xs text-zinc-500 dark:text-zinc-400 block font-medium">
               میانگین ارزیابی دوره‌ها
@@ -123,7 +123,7 @@ export function AdminReviewsTab() {
           </div>
         </div>
 
-        <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
+        <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between shadow-xs">
           <div>
             <span className="text-xs text-zinc-500 dark:text-zinc-400 block font-medium">
               کاربران مسدودشده از ثبت نظر
@@ -139,7 +139,7 @@ export function AdminReviewsTab() {
       </div>
 
       {/* Search Input Bar */}
-      <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center gap-3">
+      <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 shadow-xs flex items-center gap-3">
         <Search className="w-4 h-4 text-zinc-400 shrink-0" />
         <input
           type="text"
@@ -159,10 +159,10 @@ export function AdminReviewsTab() {
       </div>
 
       {/* Table / List */}
-      <div className="rounded-2xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
+      <div className="rounded-2xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
         {isLoading ? (
           <div className="py-16 text-center">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#8A532B]" />
+            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#B85D36]" />
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center text-zinc-400 text-xs sm:text-sm">

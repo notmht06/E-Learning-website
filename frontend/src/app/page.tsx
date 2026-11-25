@@ -42,7 +42,7 @@ export default function HomePage() {
   const allCourses = Object.values(courses);
 
   return (
-    <div className="min-h-screen flex flex-col selection:bg-[#8A532B]/20 selection:text-[#8A532B] dark:selection:text-[#C58B43] bg-[#FAF8F5] dark:bg-[#0C0D0E] text-[#18181B] dark:text-[#F4F4F6] transition-colors duration-200 font-sans antialiased">
+    <div className="min-h-screen flex flex-col selection:bg-[#B85D36]/20 selection:text-[#B85D36] dark:selection:text-[#E08A63] bg-[#F7F4EF] dark:bg-[#1F1A17] text-[#18181B] dark:text-[#F4F4F6] transition-colors duration-200 font-sans antialiased">
       {/* 1. Floating Capsule Header Navigation */}
       <Navbar
         cartCount={cartItems.length}
@@ -87,16 +87,16 @@ export default function HomePage() {
           </div>
 
           <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-400 font-medium">
-            <Link href={localizeHref('/lectures')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+            <Link href={localizeHref('/lectures')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
               {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}
             </Link>
-            <Link href={localizeHref('/courses')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+            <Link href={localizeHref('/courses')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
               {dict.nav_courses}
             </Link>
-            <Link href={localizeHref('/articles')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+            <Link href={localizeHref('/articles')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
               {dict.nav_articles}
             </Link>
-            <Link href={localizeHref('/roadmap')} className="hover:text-[#8A532B] dark:hover:text-[#C58B43] transition duration-200">
+            <Link href={localizeHref('/roadmap')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
               {dict.nav_roadmap}
             </Link>
           </div>

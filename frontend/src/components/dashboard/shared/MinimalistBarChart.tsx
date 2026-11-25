@@ -44,7 +44,7 @@ export function MinimalistBarChart({
 
   return (
     <div
-      className={`space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 text-start dark:border-zinc-800 dark:bg-[#141518] ${className}`}
+      className={`space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 text-start dark:border-zinc-800 dark:bg-[#181614] ${className}`}
     >
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
@@ -63,9 +63,9 @@ export function MinimalistBarChart({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onTimeRangeChange?.(range.id)}
-                  className={`-mb-px cursor-pointer border-b-2 pb-2 text-xs transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A532B] ${
+                  className={`-mb-px cursor-pointer border-b-2 pb-2 text-xs transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B85D36] ${
                     isActive
-                      ? 'border-[#8A532B] font-bold text-zinc-900 dark:border-[#C58B43] dark:text-zinc-100'
+                      ? 'border-[#B85D36] font-bold text-zinc-900 dark:border-[#E08A63] dark:text-zinc-100'
                       : 'border-transparent text-zinc-500 dark:text-zinc-400 [@media(hover:hover)]:hover:text-zinc-900 dark:[@media(hover:hover)]:hover:text-zinc-100'
                   }`}
                 >
@@ -106,7 +106,7 @@ export function MinimalistBarChart({
                 <span
                   role="tooltip"
                   style={{ bottom: `calc(${heightPercent}% * 0.88 + 2rem)` }}
-                  className={`pointer-events-none absolute start-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#0C0D0E] px-3 py-2 text-center text-white shadow-md transition-opacity duration-150 ease-out rtl:translate-x-1/2 dark:bg-zinc-100 dark:text-zinc-900 ${
+                  className={`pointer-events-none absolute start-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#1F1A17] px-3 py-2 text-center text-white shadow-md transition-opacity duration-150 ease-out rtl:translate-x-1/2 dark:bg-zinc-100 dark:text-zinc-900 ${
                     isActive ? 'opacity-100' : 'opacity-0'
                   }`}
                 >
@@ -116,7 +116,7 @@ export function MinimalistBarChart({
                   )}
                   <span
                     aria-hidden="true"
-                    className="absolute start-1/2 top-full h-2 w-2 -translate-y-1 -translate-x-1/2 rotate-45 bg-[#0C0D0E] rtl:translate-x-1/2 dark:bg-zinc-100"
+                    className="absolute start-1/2 top-full h-2 w-2 -translate-y-1 -translate-x-1/2 rotate-45 bg-[#1F1A17] rtl:translate-x-1/2 dark:bg-zinc-100"
                   />
                 </span>
 
@@ -124,7 +124,7 @@ export function MinimalistBarChart({
                   <span
                     style={{ height: `${heightPercent}%` }}
                     className={`w-full max-w-9 rounded-t-md transition-colors duration-150 ease-out ${
-                      isActive ? 'bg-[#724424] dark:bg-[#DB9B4F]' : 'bg-[#8A532B] dark:bg-[#C58B43]'
+                      isActive ? 'bg-[#9E4B28] dark:bg-[#DB9B4F]' : 'bg-[#B85D36] dark:bg-[#E08A63]'
                     }`}
                   />
                 </span>

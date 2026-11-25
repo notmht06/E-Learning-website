@@ -42,35 +42,35 @@ export function ScholarDispatchBento() {
 
   return (
     <section id="closing-cta" className="max-w-3xl mx-auto px-4 sm:px-6 w-full text-center">
-      <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-3xl p-6 sm:p-8 shadow-xs space-y-4">
+      <div className="surface-card rounded-[24px] p-7 sm:p-9 space-y-5">
         <div className="space-y-2">
-          <h2 className="text-lg sm:text-xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
+          <h2 className="text-lg sm:text-xl font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {dict.dispatch_title}
           </h2>
-          <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-400 leading-relaxed">
+          <p className="text-sm sm:text-base text-[#6E655F] dark:text-[#A89F96] leading-relaxed">
             {dict.dispatch_desc}
           </p>
         </div>
 
         {isSubmitted ? (
-          <div className="p-3 rounded-2xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#8A532B]/30 text-sm font-medium flex items-center justify-center gap-2 text-[#8A532B] dark:text-[#C58B43] max-w-sm mx-auto">
+          <div className="p-3 rounded-2xl bg-[#FBF0EB] dark:bg-[#211E1B] text-sm font-medium flex items-center justify-center gap-2 text-[#B85D36] dark:text-[#E08A63] max-w-sm mx-auto">
             <CheckCircle2 className="w-4 h-4 shrink-0" />
             <span>{dict.dispatch_success}</span>
           </div>
         ) : (
-          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2 max-w-md mx-auto pt-2">
+          <form onSubmit={handleSubmit} className="flex flex-col sm:flex-row gap-2.5 max-w-md mx-auto pt-1">
             <input
               type="text"
               required
               value={contactInput}
               onChange={(e) => setContactInput(e.target.value)}
               placeholder={dict.dispatch_placeholder}
-              className="flex-1 px-4 py-3 rounded-full bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-[#0C0D0E] dark:text-[#FAF8F5] placeholder-zinc-400 focus:outline-none focus:border-[#8A532B] transition"
+              className="flex-1 px-4 py-3 rounded-xl surface-inset text-sm text-[#1F1A17] dark:text-[#FAF7F2] placeholder-[#6E655F]/70 focus:outline-none focus:ring-2 focus:ring-[#B85D36]/30 transition"
             />
             <button
               type="submit"
               disabled={isSubmitting}
-              className="px-6 py-3 rounded-full bg-[#8A532B] hover:bg-[#724424] disabled:opacity-60 text-[#FAF8F5] text-sm font-bold transition flex items-center justify-center gap-2 cursor-pointer shadow-xs"
+              className="px-6 py-3 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-60 text-white text-sm font-bold transition-[background-color,transform] duration-200 active:scale-[0.97] flex items-center justify-center gap-2 cursor-pointer shadow-xs"
             >
               {isSubmitting ? (
                 <Loader2 className="w-3.5 h-3.5 animate-spin" />

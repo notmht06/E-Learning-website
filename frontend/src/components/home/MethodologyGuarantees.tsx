@@ -99,7 +99,7 @@ export function MethodologyGuarantees() {
     <section className="max-w-6xl mx-auto px-4 sm:px-6 w-full py-8 select-none">
       {/* Section Header */}
       <div className="text-center max-w-2xl mx-auto mb-10 space-y-2">
-        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#8A532B]/30 bg-[#8A532B]/5 text-[#8A532B] dark:text-[#C58B43] text-xs font-mono font-bold">
+        <div className="inline-flex items-center gap-2 px-3 py-1 rounded-full border border-[#B85D36]/30 bg-[#B85D36]/5 text-[#B85D36] dark:text-[#E08A63] text-xs font-mono font-bold">
           <span>
             {dict.ui_methodological_guarantees}
           </span>
@@ -134,11 +134,11 @@ export function MethodologyGuarantees() {
           return (
             <div
               key={item.num}
-              className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800/80 bg-white dark:bg-[#141518] p-5 sm:p-6 flex flex-col justify-between hover:border-[#8A532B]/60 dark:hover:border-[#C58B43]/60 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/40 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group"
+              className="rounded-2xl border border-zinc-200/90 dark:border-zinc-800/80 bg-white dark:bg-[#181614] p-5 sm:p-6 flex flex-col justify-between hover:border-[#B85D36]/60 dark:hover:border-[#E08A63]/60 hover:-translate-y-1.5 hover:shadow-xl hover:shadow-black/5 dark:hover:shadow-black/40 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] group"
             >
               {/* Top Row: Icon & Serial Number */}
               <div className="flex items-center justify-between gap-3 mb-4">
-                <div className="w-12 h-12 rounded-xl bg-[#8A532B]/10 dark:bg-[#C58B43]/10 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center border border-[#8A532B]/20 dark:border-[#C58B43]/20 group-hover:bg-[#8A532B] group-hover:text-white dark:group-hover:bg-[#C58B43] dark:group-hover:text-[#0C0D0E] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 shadow-xs">
+                <div className="w-12 h-12 rounded-xl bg-[#B85D36]/10 dark:bg-[#E08A63]/10 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center border border-[#B85D36]/20 dark:border-[#E08A63]/20 group-hover:bg-[#B85D36] group-hover:text-white dark:group-hover:bg-[#E08A63] dark:group-hover:text-[#1F1A17] transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300 shadow-xs">
                   <Icon className="w-6 h-6 transition-transform duration-300 group-hover:rotate-6" />
                 </div>
 
@@ -149,7 +149,7 @@ export function MethodologyGuarantees() {
 
               {/* Title & Description */}
               <div className="space-y-2 flex-1">
-                <h3 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] dark:group-hover:text-[#C58B43] transition-colors leading-snug">
+                <h3 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors leading-snug">
                   {title}
                 </h3>
                 <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed text-justify">
@@ -159,7 +159,7 @@ export function MethodologyGuarantees() {
 
               {/* Bottom Subtle Accent Line */}
               <div className="pt-4 mt-4 border-t border-zinc-100 dark:border-zinc-800/60 flex items-center gap-2">
-                <span className="w-2 h-0.5 rounded-full bg-[#8A532B] dark:bg-[#C58B43] group-hover:w-6 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300" />
+                <span className="w-2 h-0.5 rounded-full bg-[#B85D36] dark:bg-[#E08A63] group-hover:w-6 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-300" />
                 <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500">
                   DAR AL-HIKMAH VERIFIED
                 </span>

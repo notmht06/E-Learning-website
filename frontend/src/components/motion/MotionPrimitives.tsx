@@ -62,7 +62,7 @@ export const FluidTabs: React.FC<FluidTabsProps> = ({
             onClick={() => onChange(tab.id)}
             className={`relative px-3.5 py-2 rounded-lg text-xs font-bold transition-colors z-10 flex items-center gap-2 cursor-pointer ${
               isActive
-                ? 'text-[#FAF8F5] dark:text-[#0C0D0E]'
+                ? 'text-[#F7F4EF] dark:text-[#1F1A17]'
                 : 'text-stone-600 dark:text-stone-400 hover:text-stone-900 dark:hover:text-stone-200'
             } ${tabClassName}`}
           >
@@ -70,7 +70,7 @@ export const FluidTabs: React.FC<FluidTabsProps> = ({
               <motion.div
                 layoutId={layoutId}
                 transition={springTransition}
-                className="absolute inset-0 rounded-lg bg-[#8A532B] dark:bg-[#C58B43] shadow-xs z-[-1]"
+                className="absolute inset-0 rounded-lg bg-[#B85D36] dark:bg-[#E08A63] shadow-xs z-[-1]"
               />
             )}
             {tab.icon && <span className="w-3.5 h-3.5">{tab.icon}</span>}
@@ -129,7 +129,7 @@ export const FluidModal: React.FC<FluidModalProps> = ({
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.96, y: 8 }}
             transition={springTransition}
-            className={`relative w-full ${maxWidth} bg-[#FAF8F5] dark:bg-[#121316] border border-stone-200/90 dark:border-neutral-800/90 rounded-2xl shadow-2xl overflow-hidden z-10 ${className}`}
+            className={`relative w-full ${maxWidth} bg-[#F7F4EF] dark:bg-[#121316] border border-stone-200/90 dark:border-neutral-800/90 rounded-2xl shadow-2xl overflow-hidden z-10 ${className}`}
           >
             {children}
           </motion.div>

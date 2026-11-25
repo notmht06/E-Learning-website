@@ -31,24 +31,26 @@ export function VibeFarsiMarquee() {
   ];
 
   return (
-    <section className="w-full py-6 bg-white/60 dark:bg-[#111215]/60 border-y border-[#E6E1D8] dark:border-[#27282D]">
-      {/* 4 Counter Stats with Persian Numerals */}
-      <div className="max-w-6xl mx-auto px-4 sm:px-6">
+    <section className="w-full py-4">
+      {/* 4 Soft Elevated Tonal Stat Cards */}
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
         <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-start">
           {stats.map((st, idx) => (
             <div
               key={idx}
-              className="p-4 sm:p-5 rounded-2xl border border-[#E6E1D8] dark:border-[#27282D] bg-[#FAF8F5] dark:bg-[#141518] space-y-2 shadow-2xs"
+              className="p-4 sm:p-5 rounded-[20px] surface-card flex items-start gap-3"
             >
-              <div className="flex items-center gap-2 text-[#8A532B] dark:text-[#C58B43]">
+              <div className="w-9 h-9 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
                 {st.icon}
-                <span className="text-lg sm:text-xl font-extrabold tabular-nums font-sans">
+              </div>
+              <div className="space-y-0.5 min-w-0">
+                <span className="block text-base sm:text-lg font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] tabular-nums font-sans">
                   {st.num}
                 </span>
+                <p className="text-xs sm:text-[13px] text-[#6E655F] dark:text-[#A89F96] font-medium leading-snug">
+                  {st.label}
+                </p>
               </div>
-              <p className="text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-300 font-medium leading-relaxed">
-                {st.label}
-              </p>
             </div>
           ))}
         </div>

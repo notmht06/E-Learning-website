@@ -40,17 +40,17 @@ export function AdminConfirmDialog({
     variant === 'danger'
       ? 'bg-rose-700 hover:bg-rose-800 text-white'
       : variant === 'warning'
-      ? 'bg-[#8A532B] hover:bg-[#724320] text-white'
-      : 'bg-[#8A532B] hover:bg-[#724320] text-white';
+      ? 'bg-[#B85D36] hover:bg-[#9E4B28] text-white'
+      : 'bg-[#B85D36] hover:bg-[#9E4B28] text-white';
 
   const iconBg =
     variant === 'danger'
       ? 'bg-rose-50 text-rose-700 dark:bg-rose-950/40 dark:text-rose-400 border-rose-200 dark:border-rose-900/60'
-      : 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/20 dark:text-[#C58B43] border-[#8A532B]/20 dark:border-[#C58B43]/30';
+      : 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63] border-[#B85D36]/20 dark:border-[#E08A63]/30';
 
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && !isLoading && onClose()}>
-      <DialogContent className="max-w-md p-6 font-sans text-start border border-zinc-200 dark:border-zinc-800 bg-[#FAF8F5] dark:bg-[#141518] shadow-2xl rounded-2xl">
+      <DialogContent className="max-w-md p-6 font-sans text-start border border-zinc-200 dark:border-zinc-800 bg-[#F7F4EF] dark:bg-[#181614] shadow-2xl rounded-2xl">
         <DialogHeader className="gap-3 text-start">
           <div className="flex items-center gap-3">
             <div className={`w-10 h-10 rounded-xl border flex items-center justify-center shrink-0 ${iconBg}`}>

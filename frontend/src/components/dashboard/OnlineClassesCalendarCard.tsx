@@ -150,13 +150,13 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
   const displaySessions = filteredSessions.length > 0 ? filteredSessions : sessions;
 
   return (
-    <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6 text-start">
+    <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xs space-y-6 text-start">
       {/* Top Header */}
       <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3 pb-4 border-b border-zinc-100 dark:border-zinc-800/80">
         <div className="space-y-1">
           <div className="flex items-center gap-2">
-            <span className="w-2 h-2 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
-            <span className="text-[11px] font-mono font-bold text-[#8A532B] dark:text-[#C58B43]">
+            <span className="w-2 h-2 rounded-full bg-[#B85D36] dark:bg-[#E08A63]" />
+            <span className="text-[11px] font-mono font-bold text-[#B85D36] dark:text-[#E08A63]">
               کلاس‌های برخط اسکای‌روم و تقویم آموزشی
             </span>
           </div>
@@ -195,7 +195,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
         <div className="lg:col-span-5 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800/80 space-y-3">
           <div className="flex items-center justify-between text-xs font-bold text-zinc-800 dark:text-zinc-200 pb-1">
             <span className="flex items-center gap-1.5">
-              <CalendarIcon className="w-3.5 h-3.5 text-[#8A532B]" />
+              <CalendarIcon className="w-3.5 h-3.5 text-[#B85D36]" />
               <span>تقویم شمسی ماه</span>
             </span>
             <span className="text-[11px] font-num text-zinc-500">
@@ -227,9 +227,9 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                   onClick={() => setSelectedDayNumber(d.dayNumber)}
                   className={`h-8 rounded-xl font-num text-xs transition cursor-pointer flex flex-col items-center justify-center relative ${
                     isSelected
-                      ? 'bg-[#8A532B] text-white font-bold shadow-xs'
+                      ? 'bg-[#B85D36] text-white font-bold shadow-xs'
                       : d.isToday
-                      ? 'border border-[#8A532B] text-[#8A532B] font-bold bg-white dark:bg-zinc-900'
+                      ? 'border border-[#B85D36] text-[#B85D36] font-bold bg-white dark:bg-zinc-900'
                       : 'hover:bg-zinc-200/60 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
                   }`}
                 >
@@ -279,7 +279,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                 className={`p-4 rounded-2xl border transition-all ${
                   session.isToday
                     ? 'bg-emerald-950/20 border-emerald-800/40'
-                    : 'bg-zinc-50/70 dark:bg-zinc-900/40 border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B]/50'
+                    : 'bg-zinc-50/70 dark:bg-zinc-900/40 border-zinc-200 dark:border-zinc-800 hover:border-[#B85D36]/50'
                 }`}
               >
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
@@ -290,7 +290,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                           جلسه امروز
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-md bg-[#8A532B]/15 text-[#8A532B] dark:text-[#C58B43] font-medium text-[10px]">
+                        <span className="px-2 py-0.5 rounded-md bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] font-medium text-[10px]">
                           نشست آتی
                         </span>
                       )}
@@ -305,7 +305,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
 
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-500 dark:text-zinc-400 font-num">
                       <span className="flex items-center gap-1">
-                        <Clock className="w-3.5 h-3.5 text-[#8A532B]" />
+                        <Clock className="w-3.5 h-3.5 text-[#B85D36]" />
                         <span>{session.schedule}</span>
                       </span>
                       <span>•</span>

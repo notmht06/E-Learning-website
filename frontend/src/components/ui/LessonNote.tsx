@@ -39,7 +39,7 @@ export function LessonNote({
     <article className={cn("space-y-6 text-zinc-900 dark:text-zinc-100 font-sans", className)} {...props}>
       <header className="space-y-2 border-b border-stone-200/80 dark:border-stone-800 pb-4">
         {eyebrow && (
-          <p className="text-xs font-semibold text-[#8A532B] dark:text-[#C58B43]">
+          <p className="text-xs font-semibold text-[#B85D36] dark:text-[#E08A63]">
             {eyebrow}
           </p>
         )}
@@ -57,16 +57,16 @@ export function LessonNote({
       {objectives && objectives.length > 0 && (
         <section
           aria-label="مسائل و اهداف درس"
-          className="rounded-xl border border-stone-200/90 dark:border-stone-800 bg-stone-50/70 dark:bg-[#141518] p-4 space-y-3"
+          className="rounded-xl border border-stone-200/90 dark:border-stone-800 bg-stone-50/70 dark:bg-[#181614] p-4 space-y-3"
         >
-          <p className="flex items-center gap-2 text-xs font-bold text-[#8A532B] dark:text-[#C58B43]">
+          <p className="flex items-center gap-2 text-xs font-bold text-[#B85D36] dark:text-[#E08A63]">
             <Target className="w-4 h-4" />
             <span>مسائل محوری و دستاوردهای این درس‌گفتار</span>
           </p>
           <ul className="space-y-2 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
             {objectives.map((obj, i) => (
               <li key={i} className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0 mt-0.5" />
+                <CheckCircle2 className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0 mt-0.5" />
                 <span>{obj}</span>
               </li>
             ))}
@@ -90,9 +90,9 @@ const calloutMeta: Record<
   tip: {
     label: 'نکته برهانی',
     icon: Lightbulb,
-    border: 'border-[#8A532B]/30 dark:border-[#C58B43]/40',
-    bg: 'bg-[#8A532B]/5 dark:bg-[#C58B43]/10',
-    text: 'text-[#8A532B] dark:text-[#C58B43]',
+    border: 'border-[#B85D36]/30 dark:border-[#E08A63]/40',
+    bg: 'bg-[#B85D36]/5 dark:bg-[#E08A63]/10',
+    text: 'text-[#B85D36] dark:text-[#E08A63]',
   },
   definition: {
     label: 'تعریف اصطلاح',
@@ -125,9 +125,9 @@ const calloutMeta: Record<
   quote: {
     label: 'سخن قدما و کلام متن',
     icon: Quote,
-    border: 'border-[#8A532B]/40 dark:border-[#C58B43]/50',
-    bg: 'bg-[#FAF8F5] dark:bg-[#0C0D0E]',
-    text: 'text-[#8A532B] dark:text-[#C58B43]',
+    border: 'border-[#B85D36]/40 dark:border-[#E08A63]/50',
+    bg: 'bg-[#F7F4EF] dark:bg-[#1F1A17]',
+    text: 'text-[#B85D36] dark:text-[#E08A63]',
   },
 };
 
@@ -183,12 +183,12 @@ export function KeyTerms({
       {terms.map((t, idx) => (
         <div
           key={idx}
-          className="rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-[#141518] p-3 text-xs space-y-1"
+          className="rounded-xl border border-stone-200/80 dark:border-stone-800 bg-white dark:bg-[#181614] p-3 text-xs space-y-1"
         >
           <dt className="font-bold text-zinc-900 dark:text-zinc-100 text-[13px]">
             {t.term}
           </dt>
-          <dd className="text-zinc-600 dark:text-zinc-400 leading-relaxed ps-2 border-s-2 border-[#8A532B] dark:border-[#C58B43]">
+          <dd className="text-zinc-600 dark:text-zinc-400 leading-relaxed ps-2 border-s-2 border-[#B85D36] dark:border-[#E08A63]">
             {t.definition}
           </dd>
         </div>

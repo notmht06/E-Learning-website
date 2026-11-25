@@ -105,10 +105,10 @@ export function AdminOrdersTab() {
   return (
     <div className="space-y-6 text-start" dir="rtl">
       {/* Header & Sub-navigation */}
-      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#141518] p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs">
+      <div className="flex flex-col md:flex-row md:items-center justify-between gap-4 bg-white dark:bg-[#181614] p-5 rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-xs">
         <div>
           <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Users className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43]" />
+            <Users className="w-5 h-5 text-[#B85D36] dark:text-[#E08A63]" />
             <span>بانک اطلاعاتی دانشجویان و سوابق ثبت‌نام دوره‌ها</span>
           </h2>
           <p className="text-xs text-zinc-500 mt-1">
@@ -122,7 +122,7 @@ export function AdminOrdersTab() {
             onClick={() => setActiveSubTab('students')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${
               activeSubTab === 'students'
-                ? 'bg-[#8A532B] text-white shadow-xs'
+                ? 'bg-[#B85D36] text-white shadow-xs'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
             }`}
           >
@@ -133,7 +133,7 @@ export function AdminOrdersTab() {
             onClick={() => setActiveSubTab('orders')}
             className={`px-4 py-2 rounded-lg text-xs font-bold transition-all active:scale-95 cursor-pointer ${
               activeSubTab === 'orders'
-                ? 'bg-[#8A532B] text-white shadow-xs'
+                ? 'bg-[#B85D36] text-white shadow-xs'
                 : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
             }`}
           >
@@ -150,13 +150,13 @@ export function AdminOrdersTab() {
           value={searchQuery}
           onChange={(e) => setSearchQuery(e.target.value)}
           placeholder="جستجو بر اساس نام دانشجو، شماره موبایل، عنوان دوره یا شماره فاکتور..."
-          className="w-full ps-11 pe-4 py-3 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
+          className="w-full ps-11 pe-4 py-3 rounded-xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
         />
       </div>
 
       {/* SubTab 1: Students Directory & Analytics CRM */}
       {activeSubTab === 'students' && (
-        <div className="bg-white dark:bg-[#141518] rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
+        <div className="bg-white dark:bg-[#181614] rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-zinc-50/80 dark:bg-zinc-900/50 text-zinc-500 font-mono border-b border-zinc-200 dark:border-zinc-800">
@@ -185,7 +185,7 @@ export function AdminOrdersTab() {
                       <td className="py-3.5 px-4 font-bold text-zinc-900 dark:text-zinc-100">
                         {stu.full_name}
                         {stu.role === 'admin' && (
-                          <span className="ms-2 px-2 py-0.5 text-[10px] rounded-full bg-[#8A532B]/10 text-[#8A532B] font-bold">
+                          <span className="ms-2 px-2 py-0.5 text-[10px] rounded-full bg-[#B85D36]/10 text-[#B85D36] font-bold">
                             مدیر
                           </span>
                         )}
@@ -194,7 +194,7 @@ export function AdminOrdersTab() {
                         {stu.phone}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/20 dark:text-[#C58B43]">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
                           <BookOpen className="w-3.5 h-3.5" />
                           <span>{toLocale(stu.enrolled_courses_count || 0)} دوره</span>
                         </span>
@@ -213,7 +213,7 @@ export function AdminOrdersTab() {
                         <button
                           type="button"
                           onClick={() => setSelectedStudent(stu)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#8A532B]/10 hover:bg-[#8A532B]/20 text-[#8A532B] dark:text-[#C58B43] transition-all active:scale-95 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B85D36]/10 hover:bg-[#B85D36]/20 text-[#B85D36] dark:text-[#E08A63] transition-all active:scale-95 cursor-pointer"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>مشاهده پرونده</span>
@@ -230,7 +230,7 @@ export function AdminOrdersTab() {
 
       {/* SubTab 2: Course Orders & Invoices */}
       {activeSubTab === 'orders' && (
-        <div className="bg-white dark:bg-[#141518] rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
+        <div className="bg-white dark:bg-[#181614] rounded-2xl border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-zinc-50/80 dark:bg-zinc-900/50 text-zinc-500 font-mono border-b border-zinc-200 dark:border-zinc-800">
@@ -265,11 +265,11 @@ export function AdminOrdersTab() {
                       <td className="py-3.5 px-4 text-zinc-700 dark:text-zinc-300">
                         {ord.item}
                       </td>
-                      <td className="py-3.5 px-4 font-num font-bold text-[#8A532B]">
+                      <td className="py-3.5 px-4 font-num font-bold text-[#B85D36]">
                         {ord.total}
                       </td>
                       <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/20 dark:text-[#C58B43]">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>{ord.status}</span>
                         </span>
@@ -290,12 +290,12 @@ export function AdminOrdersTab() {
           onClick={() => setSelectedStudent(null)}
         >
           <div
-            className="bg-white dark:bg-[#141518] rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 border border-zinc-200 dark:border-zinc-800 shadow-2xl space-y-5 animate-in fade-in-0 zoom-in-95 duration-200"
+            className="bg-white dark:bg-[#181614] rounded-3xl max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 border border-zinc-200 dark:border-zinc-800 shadow-2xl space-y-5 animate-in fade-in-0 zoom-in-95 duration-200"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
               <div>
-                <span className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43]">
+                <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63]">
                   پرونده آموزشی و آمار دانشجو
                 </span>
                 <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100 mt-1">
@@ -339,7 +339,7 @@ export function AdminOrdersTab() {
               </div>
               <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800">
                 <span className="text-[11px] text-zinc-500 block">مجموع پرداختی</span>
-                <span className="text-sm font-extrabold text-[#8A532B] dark:text-[#C58B43] font-num mt-1.5 block">
+                <span className="text-sm font-extrabold text-[#B85D36] dark:text-[#E08A63] font-num mt-1.5 block">
                   {selectedStudent.total_spent > 0
                     ? `${Number(selectedStudent.total_spent).toLocaleString('fa-IR')} تومان`
                     : 'رایگان (وقف علمی)'}
@@ -350,7 +350,7 @@ export function AdminOrdersTab() {
             {/* Enrolled Courses List */}
             <div>
               <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mb-3 flex items-center gap-2">
-                <BookOpen className="w-4 h-4 text-[#8A532B]" />
+                <BookOpen className="w-4 h-4 text-[#B85D36]" />
                 <span>دوره‌های ثبت‌نام‌شده و میزان پیشرفت</span>
               </h4>
               {(selectedStudent.enrolled_courses || []).length === 0 ? (
@@ -377,7 +377,7 @@ export function AdminOrdersTab() {
                       <div className="flex items-center gap-3 min-w-[120px] shrink-0">
                         <div className="w-20 h-2 bg-zinc-200 dark:bg-zinc-700 rounded-full overflow-hidden">
                           <div
-                            className="h-full bg-[#8A532B] dark:bg-[#C58B43] rounded-full transition-all duration-300"
+                            className="h-full bg-[#B85D36] dark:bg-[#E08A63] rounded-full transition-all duration-300"
                             style={{ width: `${Math.max(5, ec.progress_percent || 0)}%` }}
                           />
                         </div>

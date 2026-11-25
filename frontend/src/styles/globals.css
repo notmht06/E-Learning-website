@@ -815,11 +815,11 @@ body {
   font-weight: 700;
   margin-top: 1.75rem;
   margin-bottom: 0.75rem;
-  color: #0C0D0E;
+  color: #1F1A17;
 }
 .dark .prose h2,
 .dark .cms-rich-content h2 {
-  color: #FAF8F5;
+  color: #F7F4EF;
 }
 .prose h3,
 .cms-rich-content h3 {
@@ -827,11 +827,11 @@ body {
   font-weight: 700;
   margin-top: 1.25rem;
   margin-bottom: 0.5rem;
-  color: #0C0D0E;
+  color: #1F1A17;
 }
 .dark .prose h3,
 .dark .cms-rich-content h3 {
-  color: #FAF8F5;
+  color: #F7F4EF;
 }
 .prose p,
 .cms-rich-content p {
@@ -842,18 +842,18 @@ body {
 .cms-rich-content blockquote {
   margin: 1.25rem 0;
   padding: 0.75rem 1.25rem 0.75rem 0.75rem;
-  border-inline-start: 4px solid #C58B43;
+  border-inline-start: 4px solid #E08A63;
   background-color: rgba(197, 139, 67, 0.08);
   border-radius: 0.75rem;
   font-weight: 600;
   font-style: normal;
-  color: #8A532B;
+  color: #B85D36;
 }
 .dark .prose blockquote,
 .dark .cms-rich-content blockquote {
-  border-inline-start-color: #C58B43;
+  border-inline-start-color: #E08A63;
   background-color: rgba(197, 139, 67, 0.12);
-  color: #E6CA85;
+  color: #E8B874;
 }
 .prose table,
 .cms-rich-content table {
@@ -881,7 +881,7 @@ body {
 .dark .cms-rich-content th {
   background: rgba(39, 39, 42, 0.6);
   border-color: rgba(63, 63, 70, 0.6);
-  color: #FAF8F5;
+  color: #F7F4EF;
 }
 .prose td,
 .cms-rich-content td {
@@ -967,4 +967,86 @@ body {
 
 .animate-shine-rtl {
   animation: shine-rtl 2.2s cubic-bezier(0.4, 0, 0.2, 1) infinite;
+}
+
+/* ==========================================================================
+   EduMe + @whosajid Tonal Depth, Top-Edge Highlight & Soft Shadow System
+   ========================================================================== */
+:root {
+  --surface-recessed: #EFECE5;
+  --surface-canvas: #F7F4EF;
+  --surface-card: #FFFFFF;
+  --surface-highlight: rgba(255, 255, 255, 0.9);
+  --surface-shadow: rgba(44, 32, 24, 0.06);
+  --surface-shadow-deep: rgba(44, 32, 24, 0.11);
+  --accent-primary: #B85D36;
+  --accent-hover: #9E4B28;
+  --accent-soft: #FBF0EB;
+  --accent-warm: #D49A4E;
+}
+
+.dark {
+  --surface-recessed: #11100E;
+  --surface-canvas: #141210;
+  --surface-card: #1B1916;
+  --surface-highlight: rgba(255, 248, 240, 0.07);
+  --surface-shadow: rgba(0, 0, 0, 0.35);
+  --surface-shadow-deep: rgba(0, 0, 0, 0.55);
+  --accent-primary: #E08A63;
+  --accent-hover: #EA9B76;
+  --accent-soft: rgba(224, 138, 99, 0.14);
+  --accent-warm: #E8B874;
+}
+
+.surface-card {
+  background-color: var(--surface-card);
+  border: 1px solid rgba(44, 32, 24, 0.05);
+  box-shadow:
+    inset 0 1px 0 var(--surface-highlight),
+    0 6px 22px -6px var(--surface-shadow),
+    0 2px 6px -1px rgba(44, 32, 24, 0.03);
+}
+
+.dark .surface-card {
+  border-color: rgba(255, 248, 240, 0.06);
+}
+
+.surface-card-interactive {
+  background: linear-gradient(180deg, var(--surface-card) 0%, #FDFCFA 100%);
+  border: 1px solid rgba(44, 32, 24, 0.05);
+  box-shadow:
+    inset 0 1px 0 var(--surface-highlight),
+    0 6px 22px -6px var(--surface-shadow),
+    0 2px 6px -1px rgba(44, 32, 24, 0.03);
+  transition: transform 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              box-shadow 280ms cubic-bezier(0.22, 1, 0.36, 1),
+              border-color 280ms cubic-bezier(0.22, 1, 0.36, 1);
+}
+
+.dark .surface-card-interactive {
+  background: linear-gradient(180deg, #1F1C19 0%, var(--surface-card) 100%);
+  border-color: rgba(255, 248, 240, 0.06);
+}
+
+@media (hover: hover) {
+  .surface-card-interactive:hover {
+    transform: translateY(-4px);
+    border-color: rgba(184, 93, 54, 0.25);
+    box-shadow:
+      inset 0 1px 0 var(--surface-highlight),
+      0 14px 32px -8px var(--surface-shadow-deep),
+      0 4px 10px -2px rgba(184, 93, 54, 0.08);
+  }
+  .dark .surface-card-interactive:hover {
+    border-color: rgba(224, 138, 99, 0.32);
+  }
+}
+
+.surface-inset {
+  background-color: var(--surface-recessed);
+  box-shadow: inset 0 1px 2px rgba(44, 32, 24, 0.06);
+}
+
+.dark .surface-inset {
+  box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }

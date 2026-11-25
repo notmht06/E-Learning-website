@@ -67,7 +67,7 @@ export function CourseEnrollmentCard({
     : 'https://drive.google.com/drive/folders/1sUP_2GUpJsDLK1dRkXw4Vu065y9bza30?usp=sharing';
 
   return (
-    <aside aria-label="ثبت‌نام دوره" className="lg:col-span-4 bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-6 shadow-xs sticky top-24">
+    <aside aria-label="ثبت‌نام دوره" className="lg:col-span-4 bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-6 shadow-xs sticky top-24">
       <div className="space-y-2">
         <div className="flex items-center justify-between">
           <span className="text-xs sm:text-sm text-zinc-500 block font-bold">{dict.course_tuition_label}</span>
@@ -79,12 +79,12 @@ export function CourseEnrollmentCard({
           )}
         </div>
         <div className="flex items-baseline gap-2">
-          <span className="text-2xl font-bold text-[#8A532B] dark:text-[#C58B43] font-num">{price}</span>
+          <span className="text-2xl font-bold text-[#B85D36] dark:text-[#E08A63] font-num">{price}</span>
         </div>
       </div>
 
       {schedule && (
-        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-600/20 text-xs text-[#8A532B] dark:text-[#C58B43] space-y-1">
+        <div className="p-3 rounded-xl bg-amber-500/10 border border-amber-600/20 text-xs text-[#B85D36] dark:text-[#E08A63] space-y-1">
           <span className="font-bold block">زمان برگزاری کلاس آنلاین:</span>
           <span className="leading-relaxed">{schedule}</span>
         </div>
@@ -99,8 +99,8 @@ export function CourseEnrollmentCard({
 
       {isEnrolled ? (
         <div className="space-y-3">
-          <div className="p-3.5 rounded-xl bg-[#8A532B]/10 border border-[#8A532B]/20 text-[#8A532B] dark:text-[#C58B43] text-xs sm:text-sm font-bold flex items-center gap-2">
-            <CheckCircle2 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+          <div className="p-3.5 rounded-xl bg-[#B85D36]/10 border border-[#B85D36]/20 text-[#B85D36] dark:text-[#E08A63] text-xs sm:text-sm font-bold flex items-center gap-2">
+            <CheckCircle2 className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
             <span>{dict.course_enrolled_all_sessions}</span>
           </div>
 
@@ -118,7 +118,7 @@ export function CourseEnrollmentCard({
 
           <Link
             href={localizeHref(`/courses/${courseId}/learn`)}
-            className="w-full py-3 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white font-bold text-xs sm:text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full py-3 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white font-bold text-xs sm:text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer"
           >
             <Play className="w-4 h-4 fill-current" />
             <span>{dict.course_enter_player_archive}</span>
@@ -129,7 +129,7 @@ export function CourseEnrollmentCard({
           type="button"
           onClick={onEnroll}
           disabled={isLoading}
-          className="w-full py-3 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white font-bold text-xs sm:text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
+          className="w-full py-3 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white font-bold text-xs sm:text-sm shadow-xs active:scale-95 transition flex items-center justify-center gap-2 cursor-pointer disabled:opacity-60"
         >
           <ShoppingBag className="w-4 h-4" />
           <span>{isLoading ? 'در حال ثبت‌نام...' : (dict.course_enroll_btn)}</span>
@@ -138,11 +138,11 @@ export function CourseEnrollmentCard({
 
       <div className="space-y-3 pt-4 border-t border-zinc-100 dark:border-zinc-800 text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">
         <div className="flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
           <span>{dict.hero_feature_stream}</span>
         </div>
         <div className="flex items-center gap-2">
-          <CheckCircle2 className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+          <CheckCircle2 className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
           <span>{dict.course_direct_interaction}</span>
         </div>
       </div>
@@ -154,10 +154,10 @@ export function CourseEnrollmentCard({
             href={driveHref}
             target="_blank"
             rel="noopener noreferrer"
-            className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#8A532B] hover:text-[#8A532B] flex items-center justify-between transition"
+            className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#B85D36] hover:text-[#B85D36] flex items-center justify-between transition"
           >
             <span className="flex items-center gap-2">
-              <Disc className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+              <Disc className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
               <span>پوشه صوت‌های دوره در گوگل درایو</span>
             </span>
             <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
@@ -167,10 +167,10 @@ export function CourseEnrollmentCard({
               href={telegramUrl}
               target="_blank"
               rel="noopener noreferrer"
-              className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#8A532B] hover:text-[#8A532B] flex items-center justify-between transition"
+              className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#B85D36] hover:text-[#B85D36] flex items-center justify-between transition"
             >
               <span className="flex items-center gap-2">
-                <Radio className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
+                <Radio className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
                 <span>مشاهده در کانال تلگرام (@AlNajmosageb313)</span>
               </span>
               <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />

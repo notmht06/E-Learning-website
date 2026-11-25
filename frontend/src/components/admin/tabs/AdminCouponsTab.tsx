@@ -60,7 +60,7 @@ export function AdminCouponsTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Header */}
-      <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between">
+      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between">
         <div>
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {dict.admin_coupons_title}
@@ -72,7 +72,7 @@ export function AdminCouponsTab() {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.admin_coupons_btn_add}</span>
@@ -80,7 +80,7 @@ export function AdminCouponsTab() {
       </div>
 
       {/* Coupons Table */}
-      <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
+      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl overflow-hidden shadow-xs">
         <div className="overflow-x-auto">
           <table className="w-full text-xs text-start">
             <thead>
@@ -106,7 +106,7 @@ export function AdminCouponsTab() {
                     <td className="py-3.5 px-4 font-mono font-bold text-zinc-900 dark:text-zinc-100 text-sm">
                       {c.code}
                     </td>
-                    <td className="py-3.5 px-4 font-num font-bold text-[#8A532B]">
+                    <td className="py-3.5 px-4 font-num font-bold text-[#B85D36]">
                       {toLocale(c.discountPercent)}٪
                     </td>
                     <td className="py-3.5 px-4 font-num text-zinc-600 dark:text-zinc-400">
@@ -119,7 +119,7 @@ export function AdminCouponsTab() {
                       <span
                         className={`px-2.5 py-1 rounded-md text-[11px] font-medium ${
                           c.isActive
-                            ? 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/20 dark:text-[#C58B43]'
+                            ? 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]'
                             : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500'
                         }`}
                       >
@@ -156,7 +156,7 @@ export function AdminCouponsTab() {
       {/* Add Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
               <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
                 {dict.admin_coupons_modal_title}
@@ -180,7 +180,7 @@ export function AdminCouponsTab() {
                   placeholder="مثلاً: ISHRAQ20"
                   value={code}
                   onChange={(e) => setCode(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono font-bold outline-none focus:border-[#8A532B] uppercase transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono font-bold outline-none focus:border-[#B85D36] uppercase transition-colors"
                   required
                 />
               </div>
@@ -196,7 +196,7 @@ export function AdminCouponsTab() {
                   placeholder="20"
                   value={percent}
                   onChange={(e) => setPercent(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
                   required
                 />
               </div>
@@ -212,7 +212,7 @@ export function AdminCouponsTab() {
                   placeholder="50"
                   value={maxUses}
                   onChange={(e) => setMaxUses(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
                   required
                 />
               </div>
@@ -227,7 +227,7 @@ export function AdminCouponsTab() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
+                  className="px-5 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
                 >
                   {dict.admin_coupons_btn_submit}
                 </button>

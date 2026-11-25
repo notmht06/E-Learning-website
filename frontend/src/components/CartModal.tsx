@@ -64,9 +64,9 @@ export const CartModal: React.FC<CartModalProps> = ({
   return (
     <Dialog open={isOpen} onOpenChange={(open) => !open && onClose()}>
       <DialogContent className="max-w-md p-6 space-y-4" hideCloseButton>
-        <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#22242A]">
+        <div className="flex items-center justify-between pb-3 border-b border-[#E6DFD5] dark:border-[#22242A]">
           <div className="flex items-center gap-2.5 min-w-0">
-            <ShoppingBag className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+            <ShoppingBag className="w-5 h-5 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
             <DialogTitle className="text-base font-bold truncate text-zinc-900 dark:text-zinc-50">
               {dict.cart_title}
             </DialogTitle>
@@ -91,13 +91,13 @@ export const CartModal: React.FC<CartModalProps> = ({
             {items.map((item, idx) => (
               <div
                 key={`${item.id}-${idx}`}
-                className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-[#E6E1D8] dark:border-[#24262D] hover:border-[#8A532B]/40 hover:shadow-xs flex items-center justify-between gap-3 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200"
+                className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-800/60 border border-[#E6DFD5] dark:border-[#24262D] hover:border-[#B85D36]/40 hover:shadow-xs flex items-center justify-between gap-3 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200"
               >
                 <div className="min-w-0">
                   <h5 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
                     {item.title}
                   </h5>
-                  <span className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] font-num">
+                  <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] font-num">
                     {item.price}
                   </span>
                 </div>
@@ -115,18 +115,18 @@ export const CartModal: React.FC<CartModalProps> = ({
         )}
 
         {items.length > 0 && (
-          <div className="space-y-3 pt-2 border-t border-[#E6E1D8] dark:border-[#22242A]">
+          <div className="space-y-3 pt-2 border-t border-[#E6DFD5] dark:border-[#22242A]">
             <div className="flex justify-between items-center text-xs sm:text-sm">
               <span className="font-bold text-zinc-600 dark:text-zinc-400">
                 {dict.cart_total}
               </span>
-              <span className="font-bold text-sm sm:text-base text-[#8A532B] dark:text-[#C58B43] font-num">
+              <span className="font-bold text-sm sm:text-base text-[#B85D36] dark:text-[#E08A63] font-num">
                 {formattedTotal}
               </span>
             </div>
 
             <div className="flex items-center gap-2 text-xs text-zinc-500">
-              <ShieldCheck className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
               <span>{dict.cart_security_note}</span>
             </div>
 

@@ -64,7 +64,7 @@ export function AdminCategoriesTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Header */}
-      <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between">
+      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs flex items-center justify-between">
         <div>
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
             {dict.admin_categories_title}
@@ -76,7 +76,7 @@ export function AdminCategoriesTab() {
 
         <button
           onClick={() => setIsModalOpen(true)}
-          className="px-4 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer"
+          className="px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition active:scale-95 flex items-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.admin_categories_btn_add}</span>
@@ -88,7 +88,7 @@ export function AdminCategoriesTab() {
         {categories.map((cat, idx) => (
           <div
             key={cat.id}
-            className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 transition group"
+            className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#B85D36]/40 transition group"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
@@ -103,7 +103,7 @@ export function AdminCategoriesTab() {
                 </button>
               </div>
 
-              <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] transition-colors">
+              <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#B85D36] transition-colors">
                 {cat.name_fa}
               </h3>
               <p className="text-xs text-zinc-500 dark:text-zinc-400 line-clamp-2 leading-relaxed">
@@ -113,7 +113,7 @@ export function AdminCategoriesTab() {
 
             <div className="pt-3 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-between text-[11px] font-mono text-zinc-400">
               <span className="truncate max-w-[120px]">SLUG: {cat.slug}</span>
-              <span className="text-[#8A532B] font-bold">{dict.admin_categories_badge_active}</span>
+              <span className="text-[#B85D36] font-bold">{dict.admin_categories_badge_active}</span>
             </div>
           </div>
         ))}
@@ -122,7 +122,7 @@ export function AdminCategoriesTab() {
       {/* Add Modal */}
       {isModalOpen && (
         <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
               <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
                 {dict.admin_categories_modal_title}
@@ -146,7 +146,7 @@ export function AdminCategoriesTab() {
                   placeholder="مثلاً: کلام استدلالی"
                   value={nameFa}
                   onChange={(e) => setNameFa(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
                   required
                 />
               </div>
@@ -160,7 +160,7 @@ export function AdminCategoriesTab() {
                   placeholder="مثلاً: kalam"
                   value={slug}
                   onChange={(e) => setSlug(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#8A532B] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#B85D36] transition-colors"
                   required
                 />
               </div>
@@ -174,7 +174,7 @@ export function AdminCategoriesTab() {
                   placeholder="کشف المراد، تجرید الاعتقاد و متون پایه..."
                   value={desc}
                   onChange={(e) => setDesc(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] resize-none leading-relaxed transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] resize-none leading-relaxed transition-colors"
                 />
               </div>
 
@@ -188,7 +188,7 @@ export function AdminCategoriesTab() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
+                  className="px-5 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
                 >
                   {dict.admin_categories_btn_submit}
                 </button>

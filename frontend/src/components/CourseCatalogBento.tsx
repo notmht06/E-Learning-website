@@ -75,12 +75,12 @@ function CatalogBand({
 
   return (
     <div id={id} className="space-y-6 scroll-mt-24">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6E1D8] dark:border-[#22242A] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6DFD5] dark:border-[#22242A] pb-4">
         <div className="space-y-1">
-          <span className="text-[13px] font-bold tracking-normal text-[#8A532B] dark:text-[#C58B43] block">
+          <span className="text-[13px] font-bold tracking-normal text-[#B85D36] dark:text-[#E08A63] block">
             {badge}
           </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5] tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#1F1A17] dark:text-[#F7F4EF] tracking-tight">
             {title}
           </h2>
         </div>
@@ -119,7 +119,7 @@ function CatalogBand({
           ))}
         </div>
       ) : (
-        <div className="rounded-2xl border border-dashed border-[#E6E1D8] dark:border-[#27282D] bg-white/60 dark:bg-[#141518]/60 p-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
+        <div className="rounded-2xl border border-dashed border-[#E6DFD5] dark:border-[#27282D] bg-white/60 dark:bg-[#181614]/60 p-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
           {emptyMessage || 'موردی در این بخش ثبت نشده است.'}
         </div>
       )}
@@ -131,7 +131,7 @@ function CatalogBand({
               <span>
                 {viewAllLabel} ({toLocale(items.length)} {countSuffix})
               </span>
-              <ArrowLeft className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] rtl:rotate-0 ltr:rotate-180" />
+              <ArrowLeft className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] rtl:rotate-0 ltr:rotate-180" />
             </Link>
           </Button>
         </div>
