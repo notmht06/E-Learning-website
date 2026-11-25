@@ -4,12 +4,13 @@ import * as React from 'react';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
 import { AnimatePresence, motion } from 'motion/react';
-import { ArrowLeft, Headphones, Video, Radio } from 'lucide-react';
+import { ArrowLeft, Headphones, Video, Radio, Layers } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { AudioCourse, CourseCategory, Book } from '@/lib/data';
 import { MasterpieceCourseCard } from '@/components/catalog';
 import { triggerTactileHaptic } from '@/lib/haptics';
 import { getLocalizedCourse } from '@/lib/localization';
+import { DiscreteTabs } from '@/components/ui/DiscreteTabs';
 
 interface CatalogBandProps {
   id: string;
@@ -67,9 +68,9 @@ function CatalogBand({
   }, [items, filterType, prioritizeOnlineIds]);
 
   const filterOptions = [
-    { id: 'all', label: allLabel },
-    { id: 'offline', label: offlineLabel },
-    { id: 'online', label: onlineLabel },
+    { id: 'all', label: allLabel, icon: Layers },
+    { id: 'offline', label: offlineLabel, icon: Video },
+    { id: 'online', label: onlineLabel, icon: Radio },
   ];
 
   return (
@@ -85,29 +86,16 @@ function CatalogBand({
         </div>
 
         <div className="flex flex-wrap items-center justify-between sm:justify-end gap-3">
-          {/* Minimal Clean Filter Links */}
-          <div className="flex items-center gap-1 bg-[#EFECE5]/80 dark:bg-[#211E1B] p-1 rounded-xl">
-            {filterOptions.map((opt) => {
-              const active = filterType === opt.id;
-              return (
-                <button
-                  key={opt.id}
-                  type="button"
-                  onClick={() => {
-                    triggerTactileHaptic('tick');
-                    setFilterType(opt.id);
-                  }}
-                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
-                    active
-                      ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-2xs'
-                      : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2]'
-                  }`}
-                >
-                  {opt.label}
-                </button>
-              );
-            })}
-          </div>
+          {/* Tarhak DiscreteTabs Spring-Animated Filter */}
+          <DiscreteTabs
+            items={filterOptions}
+            value={filterType}
+            onChange={(val) => {
+              triggerTactileHaptic('tick');
+              setFilterType(val);
+            }}
+            ariaLabel={title}
+          />
 
           {items.length > 0 && (
             <Link
