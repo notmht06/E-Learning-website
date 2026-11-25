@@ -210,27 +210,7 @@ export function CourseCard({
           </div>
         )}
 
-        {/* Top-Start: Single Concise Format Pill */}
-        <div className="absolute top-3 start-3 z-10">
-          <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg text-xs font-semibold bg-[#1F1A17]/75 backdrop-blur-md text-white border border-white/15">
-            {isOnline ? (
-              <>
-                <Radio className="w-3 h-3 text-[#E8B874]" />
-                <span>آنلاین</span>
-              </>
-            ) : course.media_type === 'video' ? (
-              <>
-                <Video className="w-3 h-3 text-[#E8B874]" />
-                <span>ویدیویی</span>
-              </>
-            ) : (
-              <>
-                <Headphones className="w-3 h-3 text-[#E8B874]" />
-                <span>صوتی</span>
-              </>
-            )}
-          </span>
-        </div>
+        {/* Clean 16:9 Media (no badge clutter stamped over image) */}
 
         {/* Top-End: Bookmark Icon Button */}
         <button
@@ -265,7 +245,7 @@ export function CourseCard({
       </div>
 
         {/* Body Content Stack */}
-      <div className="flex flex-col flex-1 p-5 pt-4 justify-between">
+      <div className="flex flex-col flex-1 p-5 pt-4 justify-between space-y-2">
         {/* Course Title */}
         <div className="min-h-[48px] flex items-start overflow-hidden">
           <Link href={localizeHref(`/courses/${course.id}`)} className="group/title block w-full">
@@ -273,6 +253,26 @@ export function CourseCard({
               {title}
             </h3>
           </Link>
+        </div>
+
+        {/* Concise Inline Format Tag */}
+        <div className="flex items-center gap-1.5 text-[13px] text-[#6E655F] dark:text-[#A89F96]">
+          {isOnline ? (
+            <>
+              <Radio className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
+              <span>آنلاین</span>
+            </>
+          ) : course.media_type === 'video' ? (
+            <>
+              <Video className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
+              <span>ویدیویی</span>
+            </>
+          ) : (
+            <>
+              <Headphones className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
+              <span>صوتی</span>
+            </>
+          )}
         </div>
       </div>
 

@@ -31,26 +31,15 @@ export function VibeFarsiMarquee() {
   ];
 
   return (
-    <section className="w-full py-4">
-      {/* 4 Soft Elevated Tonal Stat Cards */}
-      <div className="max-w-5xl mx-auto px-4 sm:px-6">
-        <div className="grid grid-cols-2 md:grid-cols-4 gap-4 text-start">
+    <section className="w-full py-1">
+      {/* Quiet Single-Line Editorial Stat Strip */}
+      <div className="max-w-4xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-wrap items-center justify-center gap-x-6 gap-y-2 text-[13px] sm:text-sm text-[#6E655F] dark:text-[#A89F96]">
           {stats.map((st, idx) => (
-            <div
-              key={idx}
-              className="p-4 sm:p-5 rounded-[20px] surface-card flex items-start gap-3"
-            >
-              <div className="w-9 h-9 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                {st.icon}
-              </div>
-              <div className="space-y-0.5 min-w-0">
-                <span className="block text-base sm:text-lg font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] tabular-nums font-sans">
-                  {st.num}
-                </span>
-                <p className="text-xs sm:text-[13px] text-[#6E655F] dark:text-[#A89F96] font-medium leading-snug">
-                  {st.label}
-                </p>
-              </div>
+            <div key={idx} className="inline-flex items-center gap-2">
+              <span className="text-[#B85D36] dark:text-[#E08A63]">{st.icon}</span>
+              <span className="font-bold text-[#1F1A17] dark:text-[#FAF7F2] tabular-nums">{st.num}</span>
+              <span>{st.label}</span>
             </div>
           ))}
         </div>

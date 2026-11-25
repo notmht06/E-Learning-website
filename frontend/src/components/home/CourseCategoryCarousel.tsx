@@ -112,39 +112,29 @@ export function CourseCategoryCarousel() {
         </div>
       </div>
 
-      {/* Horizontal Scrollable Carousel Container */}
+      {/* Minimal Category Pill Strip (No Clutter, No Extra Descriptions) */}
       <div
         ref={scrollContainerRef}
-        className="flex items-stretch gap-4 overflow-x-auto pb-4 pt-3 snap-x snap-mandatory scroll-smooth no-scrollbar"
+        className="flex items-center gap-3 overflow-x-auto pb-2 pt-2 snap-x snap-mandatory scroll-smooth no-scrollbar"
         style={{ scrollbarWidth: 'none', msOverflowStyle: 'none' }}
       >
         {categories.map((cat) => {
           const loc = getLocalizedCategory(cat, currentLang);
           const name = loc?.name || cat.name_fa || cat.name;
-          const description = loc?.description || cat.description_fa || cat.description;
           const IconComponent = CATEGORY_ICONS[cat.iconName] || Compass;
-          const count = getCourseCountForCategory(cat.name, cat.slug);
 
           return (
             <Link
               key={cat.id}
               href={localizeHref(`/lectures?subject=${encodeURIComponent(cat.name)}`)}
-              className="snap-start shrink-0 w-[235px] sm:w-[250px] rounded-[20px] surface-card-interactive p-5 sm:p-6 flex flex-col gap-3.5 group cursor-pointer"
+              className="snap-start shrink-0 rounded-2xl surface-card-interactive px-4 py-3 flex items-center gap-2.5 group cursor-pointer"
             >
-              {/* Soft Tinted Icon Halo */}
-              <div className="w-11 h-11 rounded-2xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center group-hover:bg-[#B85D36] group-hover:text-white dark:group-hover:bg-[#E08A63] dark:group-hover:text-[#1F1A17] transition-colors duration-300">
-                <IconComponent className="w-5 h-5" />
+              <div className="w-8 h-8 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center group-hover:bg-[#B85D36] group-hover:text-white dark:group-hover:bg-[#E08A63] dark:group-hover:text-[#1F1A17] transition-colors duration-200 shrink-0">
+                <IconComponent className="w-4 h-4" />
               </div>
-
-              {/* Card Body: Title & Concise Excerpt */}
-              <div className="space-y-1.5">
-                <h3 className="font-bold text-base text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors leading-snug">
-                  {name}
-                </h3>
-                <p className="text-[13px] text-[#6E655F] dark:text-[#A89F96] line-clamp-2 leading-relaxed">
-                  {description}
-                </p>
-              </div>
+              <span className="font-bold text-sm text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors whitespace-nowrap">
+                {name}
+              </span>
             </Link>
           );
         })}

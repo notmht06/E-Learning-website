@@ -3,12 +3,12 @@
 import * as React from 'react';
 import { useState, useMemo } from 'react';
 import Link from 'next/link';
-import { ArrowLeft } from 'lucide-react';
+import { ArrowLeft, Headphones, Video, Radio } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { AudioCourse, CourseCategory, Book } from '@/lib/data';
 import { MasterpieceCourseCard } from '@/components/catalog';
 import { triggerTactileHaptic } from '@/lib/haptics';
-import { Tabs, TabsList, TabsTrigger, Button } from '@/components/ui';
+import { getLocalizedCourse } from '@/lib/localization';
 
 interface CatalogBandProps {
   id: string;
@@ -17,7 +17,6 @@ interface CatalogBandProps {
   items: AudioCourse[];
   viewAllHref: string;
   viewAllLabel: string;
-  countSuffix: string;
   allLabel: string;
   offlineLabel: string;
   onlineLabel: string;
@@ -25,6 +24,7 @@ interface CatalogBandProps {
   localizeHref: (path: string) => string;
   prioritizeOnlineIds?: string[];
   emptyMessage?: string;
+  variant?: 'list' | 'cards';
 }
 
 function CatalogBand({
@@ -34,7 +34,6 @@ function CatalogBand({
   items,
   viewAllHref,
   viewAllLabel,
-  countSuffix,
   allLabel,
   offlineLabel,
   onlineLabel,
@@ -42,17 +41,10 @@ function CatalogBand({
   localizeHref,
   prioritizeOnlineIds = [],
   emptyMessage,
+  variant = 'cards',
 }: CatalogBandProps) {
+  const { currentLang, dict } = useLanguage();
   const [filterType, setFilterType] = useState<string>('all');
-
-  const offlineCount = useMemo(
-    () => items.filter((c) => c.course_type === 'offline').length,
-    [items]
-  );
-  const onlineCount = useMemo(
-    () => items.filter((c) => c.course_type === 'online').length,
-    [items]
-  );
 
   const filteredItems = useMemo(() => {
     const matched = items.filter((c) => {
@@ -73,67 +65,118 @@ function CatalogBand({
     return matched.slice(0, 6);
   }, [items, filterType, prioritizeOnlineIds]);
 
+  const filterOptions = [
+    { id: 'all', label: allLabel },
+    { id: 'offline', label: offlineLabel },
+    { id: 'online', label: onlineLabel },
+  ];
+
   return (
     <div id={id} className="space-y-6 scroll-mt-24">
-      <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4 border-b border-[#E6DFD5] dark:border-[#22242A] pb-4">
+      <div className="flex flex-col sm:flex-row sm:items-end justify-between gap-4 pb-3 border-b border-[#E6DFD5]/80 dark:border-[#22242A]">
         <div className="space-y-1">
-          <span className="text-[13px] font-bold tracking-normal text-[#B85D36] dark:text-[#E08A63] block">
+          <span className="text-[13px] font-bold text-[#B85D36] dark:text-[#E08A63] block">
             {badge}
           </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#1F1A17] dark:text-[#F7F4EF] tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#1F1A17] dark:text-[#FAF7F2] tracking-tight">
             {title}
           </h2>
         </div>
 
-        <Tabs
-          value={filterType}
-          onValueChange={(val) => {
-            triggerTactileHaptic('tick');
-            setFilterType(val);
-          }}
-        >
-          <TabsList>
-            <TabsTrigger value="all" className="gap-1.5 text-[13px]">
-              <span>{allLabel}</span>
-              <span className="text-xs opacity-75">({toLocale(items.length)})</span>
-            </TabsTrigger>
-            <TabsTrigger value="offline" className="gap-1.5 text-[13px]">
-              <span>{offlineLabel}</span>
-              <span className="text-xs opacity-75">({toLocale(offlineCount)})</span>
-            </TabsTrigger>
-            <TabsTrigger value="online" className="gap-1.5 text-[13px]">
-              <span>{onlineLabel}</span>
-              <span className="text-xs opacity-75">({toLocale(onlineCount)})</span>
-            </TabsTrigger>
-          </TabsList>
-        </Tabs>
+        <div className="flex flex-wrap items-center justify-between sm:justify-end gap-4">
+          {/* Minimal Clean Filter Links */}
+          <div className="flex items-center gap-1 bg-[#EFECE5]/80 dark:bg-[#211E1B] p-1 rounded-xl">
+            {filterOptions.map((opt) => {
+              const active = filterType === opt.id;
+              return (
+                <button
+                  key={opt.id}
+                  type="button"
+                  onClick={() => {
+                    triggerTactileHaptic('tick');
+                    setFilterType(opt.id);
+                  }}
+                  className={`px-3 py-1.5 rounded-lg text-[13px] font-semibold transition-colors cursor-pointer ${
+                    active
+                      ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-2xs'
+                      : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2]'
+                  }`}
+                >
+                  {opt.label}
+                </button>
+              );
+            })}
+          </div>
+
+          {items.length > 0 && (
+            <Link
+              href={localizeHref(viewAllHref)}
+              className="inline-flex items-center gap-1.5 text-[13px] sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline shrink-0 group"
+            >
+              <span>{viewAllLabel}</span>
+              <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 group-hover:-translate-x-0.5 transition-transform" />
+            </Link>
+          )}
+        </div>
       </div>
 
       {filteredItems.length > 0 ? (
-        <div
-          key={`${id}-${filterType}`}
-          className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch animate-in fade-in zoom-in-[0.99] duration-200 ease-out"
-        >
-          {filteredItems.map((course, idx) => (
-            <MasterpieceCourseCard key={course.id} course={course} index={idx} />
-          ))}
-        </div>
-      ) : (
-        <div className="rounded-2xl border border-dashed border-[#E6DFD5] dark:border-[#27282D] bg-white/60 dark:bg-[#181614]/60 p-8 text-center text-sm text-zinc-600 dark:text-zinc-400">
-          {emptyMessage || 'موردی در این بخش ثبت نشده است.'}
-        </div>
-      )}
+        variant === 'list' ? (
+          <div
+            key={`${id}-${filterType}`}
+            className="grid grid-cols-1 md:grid-cols-2 gap-3.5 animate-in fade-in duration-200"
+          >
+            {filteredItems.map((course) => {
+              const loc = getLocalizedCourse(course, currentLang);
+              const itemTitle = loc?.title || course.title_fa;
+              const isOnline = course.course_type === 'online';
+              const priceText = loc?.price || course.price_fa || dict.ui_free_endowment;
+              const formatLabel = isOnline
+                ? 'آنلاین'
+                : course.media_type === 'video'
+                ? 'ویدیویی'
+                : 'صوتی';
+              const Icon = isOnline ? Radio : course.media_type === 'video' ? Video : Headphones;
 
-      {items.length > 0 && (
-        <div className="pt-2 flex justify-center">
-          <Button asChild variant="outline" size="default" className="font-bold text-[13px] sm:text-sm gap-2 px-5 py-2.5">
-            <Link href={localizeHref(viewAllHref)}>
-              <span>
-                {viewAllLabel} ({toLocale(items.length)} {countSuffix})
-              </span>
-              <ArrowLeft className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] rtl:rotate-0 ltr:rotate-180" />
-            </Link>
-          </Button>
+              return (
+                <Link
+                  key={course.id}
+                  href={localizeHref(`/courses/${course.id}`)}
+                  className="rounded-[18px] surface-card-interactive p-4 flex items-center justify-between gap-4 group cursor-pointer"
+                >
+                  <div className="flex items-center gap-3.5 min-w-0">
+                    <div className="w-11 h-11 rounded-2xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 group-hover:bg-[#B85D36] group-hover:text-white dark:group-hover:bg-[#E08A63] dark:group-hover:text-[#1F1A17] transition-colors">
+                      <Icon className="w-5 h-5" />
+                    </div>
+                    <div className="min-w-0 space-y-1">
+                      <h3 className="text-[15px] font-bold text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors truncate">
+                        {itemTitle}
+                      </h3>
+                      <div className="flex items-center gap-2 text-[13px] text-[#6E655F] dark:text-[#A89F96]">
+                        <span>{formatLabel}</span>
+                        <span>·</span>
+                        <span className="font-medium text-[#B85D36] dark:text-[#E08A63]">{priceText}</span>
+                      </div>
+                    </div>
+                  </div>
+                  <ArrowLeft className="w-4 h-4 text-[#6E655F] group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] rtl:rotate-0 ltr:rotate-180 group-hover:-translate-x-1 transition-all shrink-0" />
+                </Link>
+              );
+            })}
+          </div>
+        ) : (
+          <div
+            key={`${id}-${filterType}`}
+            className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-5 items-stretch animate-in fade-in duration-200"
+          >
+            {filteredItems.map((course, idx) => (
+              <MasterpieceCourseCard key={course.id} course={course} index={idx} />
+            ))}
+          </div>
+        )
+      ) : (
+        <div className="rounded-[20px] surface-card p-8 text-center text-sm text-[#6E655F] dark:text-[#A89F96]">
+          {emptyMessage || 'موردی در این بخش ثبت نشده است.'}
         </div>
       )}
     </div>
@@ -161,19 +204,19 @@ export function CourseCatalogBento({ courses }: CourseCatalogBentoProps) {
   );
 
   return (
-    <section id="catalog" className="max-w-6xl mx-auto px-4 sm:px-6 w-full space-y-16 text-start">
-      {/* بخش اول: دروس و نشست‌ها (حوزوی، دانشگاهی، اسکای‌روم و تلگرام‌ها) */}
+    <section id="catalog" className="max-w-6xl mx-auto px-4 sm:px-6 w-full space-y-14 text-start">
+      {/* بخش اول: دروس و نشست‌ها (لیست ردیفی تمیز بدون تصاویر تکراری) */}
       <CatalogBand
         id="lectures"
+        variant="list"
         badge={dict.lectures_section_badge || 'آرشیو دروس حوزوی و دانشگاهی'}
         title={dict.lectures_section_title || 'دروس و نشست‌ها'}
         items={lecturesList}
         viewAllHref="/lectures"
-        viewAllLabel={dict.lectures_view_all || 'مشاهده همه دروس و نشست‌ها'}
-        countSuffix={dict.lectures_count_suffix || 'درس و نشست'}
-        allLabel={dict.catalog_type_all || 'همه موارد'}
-        offlineLabel={dict.catalog_type_offline || 'آفلاین (صوتی و ویدیویی)'}
-        onlineLabel={dict.catalog_type_online || 'دروس آنلاین'}
+        viewAllLabel={dict.lectures_view_all || 'مشاهده همه'}
+        allLabel="همه"
+        offlineLabel="آفلاین"
+        onlineLabel="آنلاین"
         toLocale={toLocale}
         localizeHref={localizeHref}
         prioritizeOnlineIds={['course-online-nihayat-al-dirayah', 'course-online-shifa-ilahiyyat']}
@@ -182,15 +225,15 @@ export function CourseCatalogBento({ courses }: CourseCatalogBentoProps) {
       {/* بخش دوم: دوره‌های آموزشی (ویژه و استودیویی) */}
       <CatalogBand
         id="courses"
+        variant="cards"
         badge={dict.courses_section_badge || 'دوره‌های ویژه و استودیویی'}
         title={dict.courses_section_title || 'دوره‌های آموزشی'}
         items={studioCoursesList}
         viewAllHref="/courses"
-        viewAllLabel={dict.courses_view_all || 'مشاهده تمام دوره‌ها'}
-        countSuffix={dict.courses_count_suffix || 'دوره'}
-        allLabel={dict.catalog_type_all || 'همه موارد'}
-        offlineLabel={dict.catalog_type_offline || 'آفلاین (ویدیویی)'}
-        onlineLabel={dict.catalog_type_online || 'دوره‌های آنلاین'}
+        viewAllLabel={dict.courses_view_all || 'مشاهده همه'}
+        allLabel="همه"
+        offlineLabel="ویدیویی"
+        onlineLabel="آنلاین"
         toLocale={toLocale}
         localizeHref={localizeHref}
         emptyMessage="دوره‌های ویژه استودیویی به‌زودی در این بخش منتشر می‌شوند."

@@ -38,32 +38,18 @@ export function VibeFarsiHero() {
   const roadmapBtn = dict.hero_roadmap_btn || dict.nav_roadmap || 'سیر مطالعاتی';
 
   return (
-    <section id="hero" className="max-w-5xl mx-auto px-4 sm:px-6 w-full pt-5 sm:pt-8 pb-2">
-      {/* EduMe + @whosajid Soft Elevated Card */}
-      <div className="relative rounded-[24px] surface-card p-7 sm:p-11 space-y-6 sm:space-y-7 text-center overflow-hidden">
-        {/* 1. Scholar Status Pill */}
-        <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full text-[13px] font-bold bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] mx-auto">
-          <span className="w-1.5 h-1.5 rounded-full bg-[#D49A4E]" />
-          <span>{heroBadge}</span>
-        </div>
+    <section id="hero" className="max-w-4xl mx-auto px-4 sm:px-6 w-full pt-8 sm:pt-12 pb-2 text-center">
+      <div className="space-y-5">
+        {/* Official Scholar Title H1 & Concise Subtitle */}
+        <h1 className="text-2xl sm:text-4xl font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] tracking-tight leading-snug">
+          {getScholarName(currentLang)}
+        </h1>
+        <p className="text-sm sm:text-base text-[#6E655F] dark:text-[#A89F96] font-normal leading-relaxed max-w-xl mx-auto text-balance">
+          {subtitle}
+        </p>
 
-        {/* 2. Official Scholar Title H1 & Subtitle */}
-        <div className="space-y-3 max-w-2xl mx-auto">
-          <h1 className="text-2xl sm:text-4xl font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] tracking-tight leading-snug">
-            {getScholarName(currentLang)}
-          </h1>
-          <p className="text-sm sm:text-base text-[#6E655F] dark:text-[#A89F96] font-normal leading-relaxed max-w-xl mx-auto text-balance">
-            {subtitle}
-          </p>
-        </div>
-
-        {/* 3. Hero Instant Search Console */}
-        <div className="pt-1">
-          <HeroInstantSearch />
-        </div>
-
-        {/* 4. Action CTAs */}
-        <div className="flex flex-wrap items-center justify-center gap-3 pt-1">
+        {/* Clean Action CTAs */}
+        <div className="flex flex-wrap items-center justify-center gap-3 pt-2">
           <Link
             href={localizeHref('/lectures')}
             className="px-6 py-3 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-sm font-bold shadow-xs transition-[background-color,transform,box-shadow] duration-200 flex items-center gap-2 cursor-pointer active:scale-[0.97]"
@@ -79,7 +65,7 @@ export function VibeFarsiHero() {
           </Link>
           <Link
             href={localizeHref('/roadmap')}
-            className="px-5 py-3 rounded-xl bg-[#EFECE5] hover:bg-[#E6DFD5] dark:bg-[#211E1B] dark:hover:bg-[#2A2622] text-[#1F1A17] dark:text-[#FAF7F2] text-sm font-semibold transition-[background-color,transform] duration-200 flex items-center gap-2 cursor-pointer active:scale-[0.97]"
+            className="px-4 py-3 rounded-xl text-[#6E655F] hover:text-[#1F1A17] dark:text-[#A89F96] dark:hover:text-[#FAF7F2] text-sm font-semibold transition-colors flex items-center gap-1.5 cursor-pointer"
           >
             <Compass className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
             <span>{roadmapBtn}</span>
