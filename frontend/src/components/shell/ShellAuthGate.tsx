@@ -39,10 +39,10 @@ export function ShellAuthGate({
   const defaultReturnLabel = dict.nav_home_return;
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#0C0D0E] flex items-center justify-center p-4 sm:p-6 transition-colors">
+    <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#0C0D0E] flex items-center justify-center p-4 sm:p-6 transition-colors">
       <div className="max-w-md w-full bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-6 sm:p-8 space-y-6 text-start shadow-xs">
         {/* Soft-colored circular icon wrapper */}
-        <div className="w-12 h-12 rounded-full bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center mx-auto shrink-0">
+        <div className="w-12 h-12 rounded-full bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center mx-auto shrink-0">
           {portalType === 'admin' ? (
             <ShieldAlert className="w-6 h-6" />
           ) : (
@@ -52,7 +52,7 @@ export function ShellAuthGate({
 
         {/* Header Texts */}
         <div className="text-center space-y-2">
-          <span className="text-[11px] font-mono text-[#1B3B6F] dark:text-[#6B94E8] block">
+          <span className="text-[11px] font-mono text-[#8A532B] dark:text-[#C58B43] block">
             {portalType === 'admin' ? dict.auth_tag_admin : dict.auth_tag_student}
           </span>
           <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 tracking-tight">
@@ -76,7 +76,7 @@ export function ShellAuthGate({
           <button
             type="button"
             onClick={onLogin}
-            className="w-full py-3 px-4 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] active:scale-[0.99] text-white text-xs font-medium transition cursor-pointer shadow-xs text-center"
+            className="w-full py-3 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724320] active:scale-[0.99] text-white text-xs font-medium transition cursor-pointer shadow-xs text-center"
           >
             {demoActionLabel || defaultDemoBtn}
           </button>

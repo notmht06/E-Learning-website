@@ -519,7 +519,7 @@ export function AudioVideoPlayerEngine({
         <div className="flex items-center justify-between pb-3 border-b border-white/10" dir="rtl">
           <div className="space-y-0.5 text-start">
             <div className="flex items-center gap-2">
-              <Headphones className="w-4 h-4 text-[#6B94E8]" />
+              <Headphones className="w-4 h-4 text-[#C58B43]" />
               <span className="text-sm font-bold text-white font-dana">{chapterTitle}</span>
             </div>
             <div className="text-xs text-zinc-400 font-dana">{instructorName}</div>
@@ -530,7 +530,7 @@ export function AudioVideoPlayerEngine({
             onClick={handleSwitchToVideo}
             className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer"
           >
-            <VideoIcon className="w-3.5 h-3.5 text-[#6B94E8]" />
+            <VideoIcon className="w-3.5 h-3.5 text-[#C58B43]" />
             <span>حالت ویدیویی</span>
           </button>
         </div>
@@ -579,7 +579,7 @@ export function AudioVideoPlayerEngine({
             className="bg-black/85 backdrop-blur-md text-white text-xs px-3.5 py-1.5 rounded-full border border-white/15 shadow-xl font-dana flex items-center gap-2"
             style={{ fontFamily: 'var(--font-dana), Dana, sans-serif' }}
           >
-            <span className="w-1.5 h-1.5 rounded-full bg-[#6B94E8]" />
+            <span className="w-1.5 h-1.5 rounded-full bg-[#C58B43]" />
             <span>{qualityNotice}</span>
           </div>
         </div>

@@ -100,7 +100,7 @@ export function AdminQATab() {
               placeholder="جستجو در پرسش‌های شاگردان..."
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] transition-colors"
+              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
             />
           </div>
 
@@ -137,7 +137,7 @@ export function AdminQATab() {
           filtered.map((q) => (
             <div
               key={q.id}
-              className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs space-y-3 hover:border-[#1B3B6F]/40 transition group"
+              className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs space-y-3 hover:border-[#8A532B]/40 transition group"
             >
               <div className="flex items-start justify-between gap-4">
                 <div className="space-y-1">
@@ -146,7 +146,7 @@ export function AdminQATab() {
                       className={`inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-medium ${
                         (q.is_answered || q.is_resolved || q.answer_text)
                           ? 'bg-emerald-500/10 text-emerald-600 dark:text-emerald-400'
-                          : 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/20 dark:text-[#6B94E8]'
+                          : 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/20 dark:text-[#C58B43]'
                       }`}
                     >
                       {(q.is_answered || q.is_resolved || q.answer_text) ? (
@@ -166,7 +166,7 @@ export function AdminQATab() {
                     </span>
                   </div>
 
-                  <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#1B3B6F] transition-colors">
+                  <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#8A532B] transition-colors">
                     {q.title}
                   </h3>
                 </div>
@@ -174,7 +174,7 @@ export function AdminQATab() {
                 <button
                   type="button"
                   onClick={() => handleOpenAnswer(q)}
-                  className="px-3.5 py-1.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0 shadow-xs"
+                  className="px-3.5 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition active:scale-95 cursor-pointer flex items-center gap-1.5 shrink-0 shadow-xs"
                 >
                   <Send className="w-3 h-3" />
                   <span>{(q.is_answered || q.is_resolved || q.answer_text) ? 'ویرایش پاسخ' : 'پاسخ استاد'}</span>
@@ -183,15 +183,15 @@ export function AdminQATab() {
 
               <div className="p-3.5 rounded-xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-100 dark:border-zinc-800 text-xs text-zinc-700 dark:text-zinc-300 leading-relaxed">
                 <div className="flex items-center gap-1.5 text-zinc-400 text-[11px] mb-1 font-medium">
-                  <User className="w-3 h-3 text-[#1B3B6F]" />
+                  <User className="w-3 h-3 text-[#8A532B]" />
                   <span>پرسشگر: {q.user_name}</span>
                 </div>
                 {q.question_text}
               </div>
 
               {Boolean(q.answer_text) && (
-                <div className="p-3.5 rounded-xl bg-[#1B3B6F]/5 border border-[#1B3B6F]/20 text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">
-                  <div className="flex items-center gap-1.5 text-[#1B3B6F] text-[11px] mb-1 font-bold">
+                <div className="p-3.5 rounded-xl bg-[#8A532B]/5 border border-[#8A532B]/20 text-xs text-zinc-800 dark:text-zinc-200 leading-relaxed">
+                  <div className="flex items-center gap-1.5 text-[#8A532B] text-[11px] mb-1 font-bold">
                     <span>پاسخ حجت الاسلام دکتر زنجیرزن حسینی:</span>
                   </div>
                   {q.answer_text}
@@ -236,7 +236,7 @@ export function AdminQATab() {
                   value={answerText}
                   onChange={(e) => setAnswerText(e.target.value)}
                   placeholder="پاسخ برهانی و ارجاع به ابواب حکمت متعالیه و نصوص حکمی..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] resize-none leading-relaxed transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] resize-none leading-relaxed transition-colors"
                   required
                 />
               </div>
@@ -252,7 +252,7 @@ export function AdminQATab() {
                 <button
                   type="submit"
                   disabled={isSubmitting}
-                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition active:scale-95 cursor-pointer disabled:opacity-50 shadow-xs"
+                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition active:scale-95 cursor-pointer disabled:opacity-50 shadow-xs"
                 >
                   {isSubmitting ? 'در حال ثبت...' : 'انتشار پاسخ'}
                 </button>

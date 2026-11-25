@@ -120,7 +120,7 @@ export function DashboardCertificatesTab() {
       <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between">
         <div>
           <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Award className="w-4 h-4 text-[#1B3B6F]" />
+            <Award className="w-4 h-4 text-[#8A532B]" />
             <span>{bannerTitle}</span>
           </h2>
           <p className="text-xs text-zinc-500 mt-1">
@@ -145,12 +145,12 @@ export function DashboardCertificatesTab() {
         {certs.map((cert) => (
           <div
             key={cert.id}
-            className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#1B3B6F]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
+            className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex flex-col justify-between space-y-4 hover:border-[#8A532B]/40 hover:-translate-y-0.5 hover:shadow-md transition-all duration-200"
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
                 <span className="font-mono text-zinc-400 font-semibold">{toLocaleDigits(cert.id, currentLang)}</span>
-                <span className="text-[#1B3B6F] font-medium flex items-center gap-1">
+                <span className="text-[#8A532B] font-medium flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5 text-emerald-600 dark:text-emerald-400" />
                   <span>{verifiedLabel}</span>
                 </span>
@@ -166,7 +166,7 @@ export function DashboardCertificatesTab() {
                 </div>
                 <div className="flex justify-between">
                   <span>{scoreLabel}</span>
-                  <span className="font-bold text-[#1B3B6F]">{cert.score}</span>
+                  <span className="font-bold text-[#8A532B]">{cert.score}</span>
                 </div>
               </div>
             </div>
@@ -178,15 +178,15 @@ export function DashboardCertificatesTab() {
               <div className="flex items-center gap-2">
                 <Link
                   href={localizeHref(`/verify/${encodeURIComponent(cert.id)}`)}
-                  className="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-[#1B3B6F] text-zinc-700 dark:text-zinc-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs active:scale-95"
+                  className="px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-700 hover:border-[#8A532B] text-zinc-700 dark:text-zinc-300 text-xs font-semibold transition flex items-center gap-1.5 shadow-2xs active:scale-95"
                 >
-                  <QrCode className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                  <QrCode className="w-3.5 h-3.5 text-[#8A532B]" />
                   <span>{verifyBtn}</span>
                 </Link>
                 <button
                   type="button"
                   onClick={() => window.print()}
-                  className="px-3 py-1.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
+                  className="px-3 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium transition flex items-center gap-1.5 cursor-pointer shadow-2xs active:scale-95"
                 >
                   <Printer className="w-3.5 h-3.5" />
                   <span>{printBtn}</span>

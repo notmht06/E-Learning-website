@@ -332,11 +332,11 @@ export function DashboardSettingsTab() {
   return (
     <div className="space-y-8 text-start max-w-5xl mx-auto">
       {/* 1. Header Banner with Avatar & Basic Identity */}
-      <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
+      <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
         <div className="flex items-center gap-4">
           {/* Avatar Upload Bubble */}
           <div className="relative group shrink-0">
-            <div className="w-16 h-16 rounded-2xl bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center border border-[#1B3B6F]/20 overflow-hidden shadow-xs">
+            <div className="w-16 h-16 rounded-2xl bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center border border-[#8A532B]/20 overflow-hidden shadow-xs">
               {user?.avatar || user?.avatar_url ? (
                 <img
                   src={user.avatar || user.avatar_url}
@@ -352,7 +352,7 @@ export function DashboardSettingsTab() {
               type="button"
               disabled={isUploadingAvatar}
               onClick={() => fileInputRef.current?.click()}
-              className="absolute -bottom-1 -left-1 w-7 h-7 rounded-xl bg-[#1B3B6F] dark:bg-[#6B94E8] text-white flex items-center justify-center hover:opacity-90 transition shadow-md cursor-pointer disabled:opacity-50"
+              className="absolute -bottom-1 -left-1 w-7 h-7 rounded-xl bg-[#8A532B] dark:bg-[#C58B43] text-white flex items-center justify-center hover:opacity-90 transition shadow-md cursor-pointer disabled:opacity-50"
               title="بارگذاری تصویر نمایه"
             >
               {isUploadingAvatar ? (
@@ -371,7 +371,7 @@ export function DashboardSettingsTab() {
           </div>
 
           <div>
-            <h2 className="text-base font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
+            <h2 className="text-base font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
               {fullName.trim() || 'دانشجوی حکمت و معارف عقلی'}
             </h2>
             <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5 leading-relaxed">
@@ -380,20 +380,20 @@ export function DashboardSettingsTab() {
           </div>
         </div>
 
-        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-xs font-mono text-[#1B3B6F] dark:text-[#6B94E8]">
+        <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs font-mono text-[#8A532B] dark:text-[#C58B43]">
           <FileBadge className="w-4 h-4" />
           <span>احراز هویت دانشنامه</span>
         </div>
       </div>
 
       {/* 2. Primary Sub-Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#E5E7EB] dark:border-[#22242A] pb-1 overflow-x-auto">
+      <div className="flex items-center gap-2 border-b border-[#E6E1D8] dark:border-[#22242A] pb-1 overflow-x-auto">
         <button
           type="button"
           onClick={() => setActiveSection('identity')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
             activeSection === 'identity'
-              ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8] shadow-xs'
+              ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] shadow-xs'
               : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
           }`}
         >
@@ -406,7 +406,7 @@ export function DashboardSettingsTab() {
           onClick={() => setActiveSection('education')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
             activeSection === 'education'
-              ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8] shadow-xs'
+              ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] shadow-xs'
               : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
           }`}
         >
@@ -419,7 +419,7 @@ export function DashboardSettingsTab() {
           onClick={() => setActiveSection('addresses')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
             activeSection === 'addresses'
-              ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8] shadow-xs'
+              ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] shadow-xs'
               : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
           }`}
         >
@@ -432,7 +432,7 @@ export function DashboardSettingsTab() {
           onClick={() => setActiveSection('security')}
           className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
             activeSection === 'security'
-              ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8] shadow-xs'
+              ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] shadow-xs'
               : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
           }`}
         >
@@ -447,9 +447,9 @@ export function DashboardSettingsTab() {
         <div className="lg:col-span-7 space-y-6">
           {/* TAB 1: IDENTITY & CIVIL REGISTRATION */}
           {activeSection === 'identity' && (
-            <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+            <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
               <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <Award className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <Award className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
                 <span>مشخصات هویتی جهت درج بر روی مدارک رسمی کرسی</span>
               </h3>
 
@@ -472,7 +472,7 @@ export function DashboardSettingsTab() {
                     onChange={(e) => setFullName(e.target.value)}
                     placeholder="مثال: سید محمد موسوی"
                     required
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
                   />
                   <p className="text-[11px] text-zinc-500 mt-1">
                     از درج پیشوندها و پسوندهای غیررسمی خودداری نمایید تا مدرک استعلام‌پذیر باشد.
@@ -492,7 +492,7 @@ export function DashboardSettingsTab() {
                       onChange={(e) => setNationalCode(e.target.value)}
                       placeholder="۰۰۱۲۳۴۵۶۷۸"
                       dir="ltr"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition-colors font-mono"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors font-mono"
                     />
                   </div>
 
@@ -505,7 +505,7 @@ export function DashboardSettingsTab() {
                       value={fatherName}
                       onChange={(e) => setFatherName(e.target.value)}
                       placeholder="مثال: علی"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
                     />
                   </div>
                 </div>
@@ -522,7 +522,7 @@ export function DashboardSettingsTab() {
                         name="gender"
                         checked={gender === 'male'}
                         onChange={() => setGender('male')}
-                        className="accent-[#1B3B6F] dark:accent-[#6B94E8]"
+                        className="accent-[#8A532B] dark:accent-[#C58B43]"
                       />
                       <span>برادر (مرد)</span>
                     </label>
@@ -533,7 +533,7 @@ export function DashboardSettingsTab() {
                         name="gender"
                         checked={gender === 'female'}
                         onChange={() => setGender('female')}
-                        className="accent-[#1B3B6F] dark:accent-[#6B94E8]"
+                        className="accent-[#8A532B] dark:accent-[#C58B43]"
                       />
                       <span>خواهر (زن)</span>
                     </label>
@@ -549,7 +549,7 @@ export function DashboardSettingsTab() {
                     <select
                       value={birthDay}
                       onChange={(e) => setBirthDay(e.target.value)}
-                      className="px-3 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                      className="px-3 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
                     >
                       {Array.from({ length: 31 }, (_, i) => String(i + 1)).map((d) => (
                         <option key={d} value={d}>
@@ -561,7 +561,7 @@ export function DashboardSettingsTab() {
                     <select
                       value={birthMonth}
                       onChange={(e) => setBirthMonth(e.target.value)}
-                      className="px-3 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                      className="px-3 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
                     >
                       {['فروردین', 'اردیبهشت', 'خرداد', 'تیر', 'مرداد', 'شهریور', 'مهر', 'آبان', 'آذر', 'دی', 'بهمن', 'اسفند'].map((m) => (
                         <option key={m} value={m}>
@@ -573,7 +573,7 @@ export function DashboardSettingsTab() {
                     <select
                       value={birthYear}
                       onChange={(e) => setBirthYear(e.target.value)}
-                      className="px-3 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
+                      className="px-3 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
                     >
                       {Array.from({ length: 70 }, (_, i) => String(1335 + i)).map((y) => (
                         <option key={y} value={y}>
@@ -595,7 +595,7 @@ export function DashboardSettingsTab() {
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="student@example.com"
                     dir="ltr"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition-colors font-mono"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors font-mono"
                   />
                   <p className="text-[11px] text-zinc-500 mt-1">
                     نسخه الکترونیک گواهی‌نامه پایان دوره به این نشانی نیز ارسال می‌شود.
@@ -620,7 +620,7 @@ export function DashboardSettingsTab() {
                   <button
                     type="submit"
                     disabled={isSavingProfile}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#1B3B6F] hover:bg-[#724423] dark:bg-[#6B94E8] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724423] dark:bg-[#C58B43] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     {isSavingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
                     <span>ذخیره تغییرات مشخصات هویتی</span>
@@ -632,21 +632,21 @@ export function DashboardSettingsTab() {
 
           {/* TAB 2: EDUCATION (ACADEMIC & HAWZAH) */}
           {activeSection === 'education' && (
-            <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
-              <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#22242A] pb-3">
+            <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+              <div className="flex items-center justify-between border-b border-[#E6E1D8] dark:border-[#22242A] pb-3">
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                  <GraduationCap className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                  <GraduationCap className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
                   <span>تنظیمات و مدارک تحصیلی</span>
                 </h3>
 
                 {/* Sub Tab Switcher: دانشگاهی / حوزوی */}
-                <div className="flex items-center bg-[#FFFFFF] dark:bg-[#18191D] p-1 rounded-xl border border-[#E5E7EB] dark:border-[#22242A]">
+                <div className="flex items-center bg-[#FAF8F5] dark:bg-[#18191D] p-1 rounded-xl border border-[#E6E1D8] dark:border-[#22242A]">
                   <button
                     type="button"
                     onClick={() => setEduSubTab('academic')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                       eduSubTab === 'academic'
-                        ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8]'
+                        ? 'bg-[#8A532B] text-white dark:bg-[#C58B43]'
                         : 'text-zinc-600 dark:text-zinc-400'
                     }`}
                   >
@@ -657,7 +657,7 @@ export function DashboardSettingsTab() {
                     onClick={() => setEduSubTab('hawzah')}
                     className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
                       eduSubTab === 'hawzah'
-                        ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8]'
+                        ? 'bg-[#8A532B] text-white dark:bg-[#C58B43]'
                         : 'text-zinc-600 dark:text-zinc-400'
                     }`}
                   >
@@ -676,7 +676,7 @@ export function DashboardSettingsTab() {
                       <select
                         value={academicDegree}
                         onChange={(e) => setAcademicDegree(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
                       >
                         <option value="دیپلم">دیپلم متوسطه</option>
                         <option value="کاردانی">کاردانی (فوق دیپلم)</option>
@@ -695,7 +695,7 @@ export function DashboardSettingsTab() {
                         value={academicMajor}
                         onChange={(e) => setAcademicMajor(e.target.value)}
                         placeholder="مثال: فلسفه و کلام اسلامی / الهیات / فیزیک"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43]"
                       />
                     </div>
 
@@ -708,7 +708,7 @@ export function DashboardSettingsTab() {
                         value={academicUniversity}
                         onChange={(e) => setAcademicUniversity(e.target.value)}
                         placeholder="مثال: دانشگاه تهران / دانشگاه باقرالعلوم"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43]"
                       />
                     </div>
 
@@ -717,7 +717,7 @@ export function DashboardSettingsTab() {
                         تصویر آخرین مدرک یا کارت دانشجویی
                       </label>
                       <div className="flex items-center gap-3">
-                        <label className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-dashed border-[#1B3B6F]/40 dark:border-[#6B94E8]/40 text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:bg-[#1B3B6F]/5 transition cursor-pointer">
+                        <label className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-dashed border-[#8A532B]/40 dark:border-[#C58B43]/40 text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/5 transition cursor-pointer">
                           <Upload className="w-4 h-4" />
                           <span>انتخاب فایل مدرک</span>
                           <input
@@ -747,7 +747,7 @@ export function DashboardSettingsTab() {
                       <select
                         value={hawzahLevel}
                         onChange={(e) => setHawzahLevel(e.target.value)}
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
                       >
                         <option value="مقدمات">مقدمات (پایه‌های ۱ تا ۳)</option>
                         <option value="سطح ۱">سطح ۱ (پایه‌های ۴ تا ۶ - اتمام لمعه و اصول فقه)</option>
@@ -767,7 +767,7 @@ export function DashboardSettingsTab() {
                         value={hawzahSchool}
                         onChange={(e) => setHawzahSchool(e.target.value)}
                         placeholder="مثال: حوزه علمیه قم / مدرسه فیضیه / حوزه علمیه مشهد"
-                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8]"
+                        className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43]"
                       />
                     </div>
 
@@ -776,7 +776,7 @@ export function DashboardSettingsTab() {
                         تصویر ارزیابی تحصیلی یا کارت تحصیلی حوزه
                       </label>
                       <div className="flex items-center gap-3">
-                        <label className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-dashed border-[#1B3B6F]/40 dark:border-[#6B94E8]/40 text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:bg-[#1B3B6F]/5 transition cursor-pointer">
+                        <label className="flex items-center gap-2 px-3.5 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-dashed border-[#8A532B]/40 dark:border-[#C58B43]/40 text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/5 transition cursor-pointer">
                           <Upload className="w-4 h-4" />
                           <span>انتخاب فایل مدرک حوزوی</span>
                           <input
@@ -802,7 +802,7 @@ export function DashboardSettingsTab() {
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#1B3B6F] hover:bg-[#724423] dark:bg-[#6B94E8] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#8A532B] hover:bg-[#724423] dark:bg-[#C58B43] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>ثبت و تأیید سوابق تحصیلی</span>
                   </button>
@@ -813,11 +813,11 @@ export function DashboardSettingsTab() {
 
           {/* TAB 3: POSTAL ADDRESSES (دفترچه نشانی‌ها) */}
           {activeSection === 'addresses' && (
-            <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
-              <div className="flex items-center justify-between border-b border-[#E5E7EB] dark:border-[#22242A] pb-3">
+            <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-5">
+              <div className="flex items-center justify-between border-b border-[#E6E1D8] dark:border-[#22242A] pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                    <MapPin className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                    <MapPin className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
                     <span>آدرس‌های ارسال پستی کتب و اسناد</span>
                   </h3>
                   <p className="text-xs text-zinc-500 dark:text-zinc-400 mt-0.5">
@@ -828,7 +828,7 @@ export function DashboardSettingsTab() {
                 <button
                   type="button"
                   onClick={() => setIsAddressModalOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#1B3B6F] text-white dark:bg-[#6B94E8] text-xs font-bold transition shadow-xs cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#8A532B] text-white dark:bg-[#C58B43] text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>افزودن نشانی جدید</span>
@@ -845,7 +845,7 @@ export function DashboardSettingsTab() {
                   <button
                     type="button"
                     onClick={() => setIsAddressModalOpen(true)}
-                    className="text-xs text-[#1B3B6F] dark:text-[#6B94E8] font-bold underline cursor-pointer"
+                    className="text-xs text-[#8A532B] dark:text-[#C58B43] font-bold underline cursor-pointer"
                   >
                     ثبت نخستین آدرس پستی
                   </button>
@@ -857,8 +857,8 @@ export function DashboardSettingsTab() {
                       key={addr.id}
                       className={`p-4 rounded-xl border transition-all ${
                         addr.isDefault
-                          ? 'border-[#1B3B6F] dark:border-[#6B94E8] bg-[#1B3B6F]/5 dark:bg-[#6B94E8]/5'
-                          : 'border-zinc-200 dark:border-zinc-800 bg-[#FFFFFF] dark:bg-[#18191D]'
+                          ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B]/5 dark:bg-[#C58B43]/5'
+                          : 'border-zinc-200 dark:border-zinc-800 bg-[#FAF8F5] dark:bg-[#18191D]'
                       }`}
                     >
                       <div className="flex items-start justify-between gap-3 mb-2">
@@ -881,7 +881,7 @@ export function DashboardSettingsTab() {
                             <button
                               type="button"
                               onClick={() => handleSetDefaultAddress(addr.id)}
-                              className="text-[11px] text-[#1B3B6F] dark:text-[#6B94E8] font-bold px-2 py-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer"
+                              className="text-[11px] text-[#8A532B] dark:text-[#C58B43] font-bold px-2 py-1 rounded-lg hover:bg-zinc-200 dark:hover:bg-zinc-800 transition cursor-pointer"
                             >
                               انتخاب به عنوان پیش‌فرض
                             </button>
@@ -913,7 +913,7 @@ export function DashboardSettingsTab() {
                 <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs">
                   <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-6 max-w-lg w-full shadow-2xl space-y-4">
                     <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                      <Plus className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                      <Plus className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
                       <span>ثبت نشانی پستی جدید</span>
                     </h4>
 
@@ -929,7 +929,7 @@ export function DashboardSettingsTab() {
                             onChange={(e) => setNewAddrRecipient(e.target.value)}
                             placeholder="مثال: سید محمد موسوی"
                             required
-                            className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
                           />
                         </div>
 
@@ -943,7 +943,7 @@ export function DashboardSettingsTab() {
                             onChange={(e) => setNewAddrPhone(e.target.value)}
                             placeholder={user?.phone || '۰۹۱۲...'}
                             dir="ltr"
-                            className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
                           />
                         </div>
                       </div>
@@ -957,7 +957,7 @@ export function DashboardSettingsTab() {
                             type="text"
                             value={newAddrProvince}
                             onChange={(e) => setNewAddrProvince(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
                           />
                         </div>
 
@@ -969,7 +969,7 @@ export function DashboardSettingsTab() {
                             type="text"
                             value={newAddrCity}
                             onChange={(e) => setNewAddrCity(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
                           />
                         </div>
 
@@ -985,7 +985,7 @@ export function DashboardSettingsTab() {
                             placeholder="۱۲۳۴۵۶۷۸۹۰"
                             dir="ltr"
                             required
-                            className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
+                            className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
                           />
                         </div>
                       </div>
@@ -1000,7 +1000,7 @@ export function DashboardSettingsTab() {
                           onChange={(e) => setNewAddrDetail(e.target.value)}
                           placeholder="خیابان اصلی، کوچه فرعی، پلاک، زنگ یا واحد"
                           required
-                          className="w-full px-3 py-2 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
+                          className="w-full px-3 py-2 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
                         />
                       </div>
 
@@ -1009,7 +1009,7 @@ export function DashboardSettingsTab() {
                           type="checkbox"
                           checked={newAddrIsDefault}
                           onChange={(e) => setNewAddrIsDefault(e.target.checked)}
-                          className="accent-[#1B3B6F] dark:accent-[#6B94E8]"
+                          className="accent-[#8A532B] dark:accent-[#C58B43]"
                         />
                         <span>تنظیم به عنوان آدرس پیش‌فرض جهت ارسال مرسولات</span>
                       </label>
@@ -1024,7 +1024,7 @@ export function DashboardSettingsTab() {
                         </button>
                         <button
                           type="submit"
-                          className="px-4 py-2 rounded-xl bg-[#1B3B6F] dark:bg-[#6B94E8] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                          className="px-4 py-2 rounded-xl bg-[#8A532B] dark:bg-[#C58B43] text-white text-xs font-bold transition shadow-xs cursor-pointer"
                         >
                           ثبت آدرس
                         </button>
@@ -1038,9 +1038,9 @@ export function DashboardSettingsTab() {
 
           {/* TAB 4: PASSWORD & SECURITY */}
           {activeSection === 'security' && (
-            <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-4">
+            <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-6 shadow-xs space-y-4">
               <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 mb-2">
-                <KeyRound className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <KeyRound className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
                 <span>تغییر کلمه عبور حساب کاربری</span>
               </h3>
 
@@ -1061,7 +1061,7 @@ export function DashboardSettingsTab() {
                     value={currentPassword}
                     onChange={(e) => setCurrentPassword(e.target.value)}
                     placeholder="••••••••"
-                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition-colors"
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
                   />
                 </div>
 
@@ -1076,7 +1076,7 @@ export function DashboardSettingsTab() {
                       onChange={(e) => setNewPassword(e.target.value)}
                       placeholder="••••••••"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
                     />
                   </div>
 
@@ -1090,7 +1090,7 @@ export function DashboardSettingsTab() {
                       onChange={(e) => setConfirmPassword(e.target.value)}
                       placeholder="••••••••"
                       required
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition-colors"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition-colors"
                     />
                   </div>
                 </div>
@@ -1099,7 +1099,7 @@ export function DashboardSettingsTab() {
                   <button
                     type="submit"
                     disabled={isSavingPassword}
-                    className="w-full py-2.5 px-4 rounded-xl border border-[#1B3B6F] dark:border-[#6B94E8] text-[#1B3B6F] dark:text-[#6B94E8] hover:bg-[#1B3B6F]/10 dark:hover:bg-[#6B94E8]/10 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="w-full py-2.5 px-4 rounded-xl border border-[#8A532B] dark:border-[#C58B43] text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/10 dark:hover:bg-[#C58B43]/10 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     {isSavingPassword && <Loader2 className="w-4 h-4 animate-spin" />}
                     <span>به‌روزرسانی کلمه عبور</span>
@@ -1112,10 +1112,10 @@ export function DashboardSettingsTab() {
 
         {/* Right Column: Live Certificate Card Preview (5 cols) */}
         <div className="lg:col-span-5 space-y-4">
-          <div className="bg-[#FFFFFF] dark:bg-[#101114] border border-[#E5E7EB] dark:border-[#22242A] rounded-2xl p-5 shadow-xs">
+          <div className="bg-[#FAF8F5] dark:bg-[#101114] border border-[#E6E1D8] dark:border-[#22242A] rounded-2xl p-5 shadow-xs">
             <div className="flex items-center justify-between mb-3">
               <span className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                <FileBadge className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <FileBadge className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
                 پیش‌نمایش نام در دانشنامه رسمی
               </span>
               <span className="text-[10px] px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 font-bold">
@@ -1124,12 +1124,12 @@ export function DashboardSettingsTab() {
             </div>
 
             {/* Bespoke Antique Certificate Simulation */}
-            <div className="relative rounded-xl p-5 border-2 border-dashed border-[#1B3B6F]/30 dark:border-[#6B94E8]/30 bg-white/80 dark:bg-[#18191D]/80 backdrop-blur-xs space-y-4 text-center">
+            <div className="relative rounded-xl p-5 border-2 border-dashed border-[#8A532B]/30 dark:border-[#C58B43]/30 bg-white/80 dark:bg-[#18191D]/80 backdrop-blur-xs space-y-4 text-center">
               <div className="space-y-1">
                 <p className="text-[10px] text-zinc-400 uppercase tracking-widest font-mono">
                   ACADEMIC COMPLETION CERTIFICATE
                 </p>
-                <h4 className="text-sm font-bold text-[#1B3B6F] dark:text-[#6B94E8]">
+                <h4 className="text-sm font-bold text-[#8A532B] dark:text-[#C58B43]">
                   گواهی‌نامه رسمی پایان درس‌گفتار
                 </h4>
                 <p className="text-[11px] text-zinc-500">
@@ -1137,11 +1137,11 @@ export function DashboardSettingsTab() {
                 </p>
               </div>
 
-              <div className="py-2 px-3 rounded-lg bg-[#FFFFFF] dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A]">
+              <div className="py-2 px-3 rounded-lg bg-[#FAF8F5] dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A]">
                 <p className="text-[11px] text-zinc-500 mb-1">
                   اعطاشده به پژوهشگر ارجمند:
                 </p>
-                <p className="text-base font-extrabold text-[#0C0D0E] dark:text-[#FFFFFF]">
+                <p className="text-base font-extrabold text-[#0C0D0E] dark:text-[#FAF8F5]">
                   {fullName.trim() || 'دانشجوی گرامی'}
                 </p>
                 {fatherName.trim() && (

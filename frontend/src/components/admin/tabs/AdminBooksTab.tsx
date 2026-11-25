@@ -129,13 +129,13 @@ export function AdminBooksTab() {
             placeholder={dict.admin_books_search_placeholder}
             value={search}
             onChange={(e) => setSearch(e.target.value)}
-            className="w-full ps-8 pe-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+            className="w-full ps-8 pe-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
           />
         </div>
 
         <button
           onClick={() => setIsAddBookModalOpen(true)}
-          className="w-full sm:w-auto px-4 py-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-medium shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full sm:w-auto px-4 py-3 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.admin_books_btn_add}</span>
@@ -173,7 +173,7 @@ export function AdminBooksTab() {
                       {toLocale(book.stock || 50)} {dict.admin_books_unit_copies}
                     </span>
                   </td>
-                  <td className="py-3 px-4 font-bold text-[#1B3B6F]">
+                  <td className="py-3 px-4 font-bold text-[#8A532B]">
                     {book.price_fa}
                   </td>
                   <td className="py-3 px-4">
@@ -226,7 +226,7 @@ export function AdminBooksTab() {
                   placeholder="مثال: کتاب برهان صدیقین"
                   value={newTitle}
                   onChange={(e) => setNewTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   required
                 />
               </div>
@@ -238,7 +238,7 @@ export function AdminBooksTab() {
                     type="text"
                     value={newAuthor}
                     onChange={(e) => setNewAuthor(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                     required
                   />
                 </div>
@@ -248,7 +248,7 @@ export function AdminBooksTab() {
                     type="text"
                     value={newCategory}
                     onChange={(e) => setNewCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
               </div>
@@ -260,7 +260,7 @@ export function AdminBooksTab() {
                     type="text"
                     value={newPrice}
                     onChange={(e) => setNewPrice(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
                 <div>
@@ -269,7 +269,7 @@ export function AdminBooksTab() {
                     type="number"
                     value={newStock}
                     onChange={(e) => setNewStock(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
                 <div>
@@ -278,13 +278,13 @@ export function AdminBooksTab() {
                     type="text"
                     value={newIsbn}
                     onChange={(e) => setNewIsbn(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
               </div>
 
               <div className="p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-500 space-y-1">
-                <span className="font-mono text-[11px] text-[#1B3B6F] block">{dict.admin_books_spec_label}</span>
+                <span className="font-mono text-[11px] text-[#8A532B] block">{dict.admin_books_spec_label}</span>
                 <p>{dict.admin_books_spec_value}</p>
               </div>
 
@@ -298,7 +298,7 @@ export function AdminBooksTab() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-medium"
+                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium"
                 >
                   {dict.admin_books_btn_submit}
                 </button>
@@ -331,7 +331,7 @@ export function AdminBooksTab() {
                   type="text"
                   value={editTitle}
                   onChange={(e) => setEditTitle(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   required
                 />
               </div>
@@ -343,7 +343,7 @@ export function AdminBooksTab() {
                     type="text"
                     value={editAuthor}
                     onChange={(e) => setEditAuthor(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                     required
                   />
                 </div>
@@ -353,7 +353,7 @@ export function AdminBooksTab() {
                     type="text"
                     value={editCategory}
                     onChange={(e) => setEditCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
               </div>
@@ -365,7 +365,7 @@ export function AdminBooksTab() {
                     type="text"
                     value={editPrice}
                     onChange={(e) => setEditPrice(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
                 <div>
@@ -374,7 +374,7 @@ export function AdminBooksTab() {
                     type="number"
                     value={editStock}
                     onChange={(e) => setEditStock(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
                 <div>
@@ -383,7 +383,7 @@ export function AdminBooksTab() {
                     type="number"
                     value={editPages}
                     onChange={(e) => setEditPages(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
               </div>
@@ -395,7 +395,7 @@ export function AdminBooksTab() {
                     type="text"
                     value={editIsbn}
                     onChange={(e) => setEditIsbn(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
                 <div>
@@ -405,7 +405,7 @@ export function AdminBooksTab() {
                     value={editPdfSample}
                     placeholder="/assets/sample.pdf"
                     onChange={(e) => setEditPdfSample(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F]"
+                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B]"
                   />
                 </div>
               </div>
@@ -416,7 +416,7 @@ export function AdminBooksTab() {
                   value={editDesc}
                   rows={3}
                   onChange={(e) => setEditDesc(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] resize-none"
+                  className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] resize-none"
                 />
               </div>
 
@@ -426,7 +426,7 @@ export function AdminBooksTab() {
                   id="editComingSoonCheckbox"
                   checked={editComingSoon}
                   onChange={(e) => setEditComingSoon(e.target.checked)}
-                  className="w-4 h-4 rounded text-[#1B3B6F] focus:ring-[#1B3B6F]"
+                  className="w-4 h-4 rounded text-[#8A532B] focus:ring-[#8A532B]"
                 />
                 <label htmlFor="editComingSoonCheckbox" className="text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
                   {dict.admin_books_field_coming_soon}
@@ -443,7 +443,7 @@ export function AdminBooksTab() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-medium"
+                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-medium"
                 >
                   {dict.admin_books_modal_btn_edit_submit}
                 </button>

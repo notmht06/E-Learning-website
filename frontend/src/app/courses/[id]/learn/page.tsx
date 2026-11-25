@@ -138,7 +138,7 @@ export default function CourseLearnTheaterPage({
 
   if (isLoading || !isAuthenticated || !user) {
     return (
-      <div className="min-h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors pb-8">
+      <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors pb-8">
         <Navbar />
         <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 w-full text-start">
           {/* Breadcrumb Skeleton */}
@@ -178,23 +178,23 @@ export default function CourseLearnTheaterPage({
   }
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FFFFFF] transition-colors pb-8">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-[#0C0D0E] dark:text-[#FAF8F5] transition-colors pb-8">
       <Navbar />
 
       <main className="flex-1 max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-6 space-y-6 w-full text-start">
         {/* Breadcrumb Header */}
-        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#22242A] pb-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-[#E6E1D8] dark:border-[#22242A] pb-4">
           <div className="space-y-1">
             <div className="flex items-center gap-2 text-xs font-mono text-zinc-400">
               <Link href={localizeHref('/courses')} className="hover:text-zinc-700 dark:hover:text-zinc-200">
                 {dict.learn_breadcrumb_courses || dict.nav_lectures}
               </Link>
               <span>/</span>
-              <span className="text-[#1B3B6F] dark:text-[#6B94E8]">
+              <span className="text-[#8A532B] dark:text-[#C58B43]">
                 {getLocalizedSubject(course.subject, currentLang)}
               </span>
             </div>
-            <h1 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
+            <h1 className="text-xl sm:text-2xl font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
               {courseTitle}
             </h1>
             <p className="text-xs text-zinc-500">
@@ -205,7 +205,7 @@ export default function CourseLearnTheaterPage({
 
           <Link
             href={localizeHref(`/courses/${course.id}`)}
-            className="px-4 py-2 rounded-xl border border-[#E5E7EB] dark:border-[#22242A] text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F] transition flex items-center gap-2 self-start sm:self-auto"
+            className="px-4 py-2 rounded-xl border border-[#E6E1D8] dark:border-[#22242A] text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B] transition flex items-center gap-2 self-start sm:self-auto"
           >
             <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
             <span>{dict.learn_view_course_intro}</span>
@@ -217,12 +217,12 @@ export default function CourseLearnTheaterPage({
           {/* Main Media & Interaction Column (8 Cols) */}
           <div className="lg:col-span-8 space-y-6">
             {course.course_type === 'online' && (
-              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] space-y-3 shadow-xs">
+              <div className="p-4 sm:p-5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] space-y-3 shadow-xs">
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex items-center gap-2">
-                      <span className="w-2 h-2 rounded-full bg-[#1B3B6F]" />
-                      <span className="text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8]">
+                      <span className="w-2 h-2 rounded-full bg-[#8A532B]" />
+                      <span className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43]">
                         {dict.ui_live_online_session_gateway}
                       </span>
                     </div>
@@ -238,9 +238,9 @@ export default function CourseLearnTheaterPage({
                       href={course.skyroomUrl}
                       target="_blank"
                       rel="noopener noreferrer"
-                      className="px-5 py-2.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-[#FFFFFF] font-bold text-xs shadow-xs transition flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto"
+                      className="px-5 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-[#FAF8F5] font-bold text-xs shadow-xs transition flex items-center justify-center gap-2 cursor-pointer self-start sm:self-auto"
                     >
-                      <Radio className="w-4 h-4 text-[#D4A15E]" />
+                      <Radio className="w-4 h-4 text-[#E6CA85]" />
                       <span>
                         {dict.ui_join_live_skyroom_class}
                       </span>
@@ -278,7 +278,7 @@ export default function CourseLearnTheaterPage({
             />
 
             {/* Lesson Navigation & Completion Action Bar */}
-            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] flex flex-wrap items-center justify-between gap-3 shadow-xs">
+            <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] flex flex-wrap items-center justify-between gap-3 shadow-xs">
               {/* Previous Lesson Button */}
               <button
                 type="button"
@@ -288,7 +288,7 @@ export default function CourseLearnTheaterPage({
                   }
                 }}
                 disabled={activeChapterIndex === 0}
-                className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#1B3B6F] dark:hover:border-[#6B94E8] text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B] dark:hover:border-[#C58B43] text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
                 title="رفتن به جلسه قبلی"
               >
                 <ChevronRight className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
@@ -303,7 +303,7 @@ export default function CourseLearnTheaterPage({
                   className={`px-3.5 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer shadow-xs active:scale-95 ${
                     isChapterCompleted
                       ? 'bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-400 border border-emerald-200 dark:border-emerald-800'
-                      : 'bg-zinc-100 dark:bg-[#1E2024] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F]'
+                      : 'bg-zinc-100 dark:bg-[#1E2024] border border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B]'
                   }`}
                   title={isChapterCompleted ? 'علامت‌گذاری به عنوان مطالعه‌نشده' : 'علامت‌گذاری به عنوان پایان‌یافته'}
                 >
@@ -325,7 +325,7 @@ export default function CourseLearnTheaterPage({
                   }
                 }}
                 disabled={activeChapterIndex >= (course.chapters?.length || 1) - 1}
-                className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#1B3B6F] dark:hover:border-[#6B94E8] text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
+                className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B] dark:hover:border-[#C58B43] text-xs font-bold text-zinc-700 dark:text-zinc-200 disabled:opacity-40 disabled:pointer-events-none transition flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95"
                 title="رفتن به جلسه بعدی"
               >
                 <span>جلسه بعدی</span>
@@ -354,8 +354,8 @@ export default function CourseLearnTheaterPage({
             />
 
             {/* Scholar Office Notice */}
-            <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] text-xs space-y-2 text-start">
-              <div className="flex items-center gap-2 text-[#1B3B6F] dark:text-[#6B94E8]">
+            <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] text-xs space-y-2 text-start">
+              <div className="flex items-center gap-2 text-[#8A532B] dark:text-[#C58B43]">
                 <ShieldCheck className="w-4 h-4" />
                 <span className="font-bold">
                   {dict.learn_drm_title}

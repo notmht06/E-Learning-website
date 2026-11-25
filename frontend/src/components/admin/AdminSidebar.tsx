@@ -61,7 +61,7 @@ export function AdminSidebar({
         <div className="h-16 flex items-center justify-between px-3 border-b border-zinc-200 dark:border-zinc-800">
           {!isCollapsed && (
             <div className="ps-2">
-              <span className="text-[11px] font-medium tracking-wider text-[#1B3B6F] dark:text-[#6B94E8] block">
+              <span className="text-[11px] font-medium tracking-wider text-[#8A532B] dark:text-[#C58B43] block">
                 {dict.auth_tag_admin}
               </span>
               <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate block">
@@ -90,7 +90,7 @@ export function AdminSidebar({
                 className={cn(
                   'w-full flex items-center gap-3 px-3 py-3 rounded-xl text-xs font-medium transition cursor-pointer',
                   isActive
-                    ? 'bg-[#1B3B6F] text-white shadow-xs'
+                    ? 'bg-[#8A532B] text-white shadow-xs'
                     : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 hover:text-zinc-900 dark:hover:text-zinc-100'
                 )}
                 title={isCollapsed ? item.label : undefined}
@@ -115,7 +115,7 @@ export function AdminSidebar({
         </Link>
         <button
           onClick={onLogout}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-[#1B3B6F] dark:text-[#6B94E8] hover:bg-[#1B3B6F]/10 dark:hover:bg-[#6B94E8]/20 transition cursor-pointer"
+          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-[#8A532B] dark:text-[#C58B43] hover:bg-[#8A532B]/10 dark:hover:bg-[#C58B43]/20 transition cursor-pointer"
           title={isCollapsed ? (dict.admin_btn_logout) : undefined}
         >
           <LogOut className="w-4 h-4 shrink-0" />

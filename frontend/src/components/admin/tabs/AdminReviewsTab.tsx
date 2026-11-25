@@ -104,7 +104,7 @@ export function AdminReviewsTab() {
               {toLocale(totalReviews)}
             </span>
           </div>
-          <div className="w-10 h-10 rounded-xl bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center">
+          <div className="w-10 h-10 rounded-xl bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center">
             <MessageSquare className="w-5 h-5" />
           </div>
         </div>
@@ -162,7 +162,7 @@ export function AdminReviewsTab() {
       <div className="rounded-2xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 overflow-hidden shadow-xs">
         {isLoading ? (
           <div className="py-16 text-center">
-            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#1B3B6F]" />
+            <Loader2 className="w-6 h-6 animate-spin mx-auto text-[#8A532B]" />
           </div>
         ) : filtered.length === 0 ? (
           <div className="py-16 text-center text-zinc-400 text-xs sm:text-sm">

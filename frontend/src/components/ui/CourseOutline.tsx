@@ -99,7 +99,7 @@ export function CourseOutline({
             </>
           )}
           {doneCount > 0 && (
-            <span className="ms-auto font-medium text-[#1B3B6F] dark:text-[#6B94E8]">
+            <span className="ms-auto font-medium text-[#8A532B] dark:text-[#C58B43]">
               {toPersianDigits(doneCount)} از {toPersianDigits(allLessons.length)} درس تلمذ شده
             </span>
           )}
@@ -152,7 +152,7 @@ export function CourseOutline({
                         className={cn(
                           "flex items-center justify-between px-4 py-3 text-xs transition cursor-pointer select-none",
                           isCurrent
-                            ? "bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] font-bold"
+                            ? "bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] font-bold"
                             : "text-zinc-700 dark:text-zinc-300 hover:bg-stone-100/70 dark:hover:bg-zinc-800/50",
                           lesson.locked && "opacity-60 cursor-not-allowed hover:bg-transparent"
                         )}

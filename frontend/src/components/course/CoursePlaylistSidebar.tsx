@@ -33,7 +33,7 @@ export function CoursePlaylistSidebar({
     >
       <header className="mb-3 flex items-center justify-between pb-2.5 border-b border-zinc-100 dark:border-zinc-800/60">
         <h3 className="flex items-center gap-2 text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100">
-          <Headphones className="h-4 w-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+          <Headphones className="h-4 w-4 text-[#8A532B] dark:text-[#C58B43]" />
           <span>{dict.learn_playlist_title || 'سرفصل جلسات درس‌گفتار'}</span>
         </h3>
         <span className="font-num text-xs font-bold text-zinc-500 dark:text-zinc-400 tabular-nums">
@@ -63,7 +63,7 @@ export function CoursePlaylistSidebar({
                 aria-current={isActive ? 'step' : undefined}
                 className={`group w-full flex items-center justify-between gap-3 rounded-xl px-3 py-2.5 text-start transition-colors duration-150 cursor-pointer ${
                   isActive
-                    ? 'bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#D4A15E] font-bold border border-[#1B3B6F]/30 dark:border-[#6B94E8]/40'
+                    ? 'bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#E6CA85] font-bold border border-[#8A532B]/30 dark:border-[#C58B43]/40'
                     : isLocked
                     ? 'opacity-60 hover:bg-zinc-50 dark:hover:bg-zinc-900/40 text-zinc-400'
                     : 'hover:bg-zinc-50 dark:hover:bg-zinc-900/60 text-zinc-700 dark:text-zinc-300'

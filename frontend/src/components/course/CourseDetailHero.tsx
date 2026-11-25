@@ -76,7 +76,7 @@ function getDisciplineBanner(subject: string = '', dict: Record<string, string>)
   }
   return {
     gradient: 'bg-gradient-to-br from-[#3D2314] via-[#2A180E] to-[#170C06]',
-    accent: '#6B94E8',
+    accent: '#C58B43',
     label: dict.discipline_hikmat,
   };
 }
@@ -158,7 +158,7 @@ export function CourseDetailHero({
         <span>/</span>
         <Link
           href={localizeHref(`${catalogHref}?subject=${encodeURIComponent(course.subject)}`)}
-          className="hover:text-zinc-800 dark:hover:text-zinc-200 text-[#1B3B6F] dark:text-[#6B94E8]"
+          className="hover:text-zinc-800 dark:hover:text-zinc-200 text-[#8A532B] dark:text-[#C58B43]"
         >
           {disciplineBanner.label}
         </Link>
@@ -173,7 +173,7 @@ export function CourseDetailHero({
           {/* Top Badges Strip */}
           <div className="flex flex-wrap items-center justify-between gap-3">
             <div className="flex items-center gap-2">
-              <span className="px-3 py-1 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30 text-xs font-bold">
+              <span className="px-3 py-1 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/30 text-xs font-bold">
                 {level}
               </span>
               <span className="px-3 py-1 rounded-lg bg-zinc-100 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
@@ -210,12 +210,12 @@ export function CourseDetailHero({
           )}
 
           {/* Official Scholar Bio */}
-          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] flex items-center gap-3 shadow-xs min-w-0">
+          <div className="p-4 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] flex items-center gap-3 shadow-xs min-w-0">
             <div className="flex items-center gap-3 min-w-0 flex-1">
               <img
                 src="/images/ostad_zanjirzan.jpg"
                 alt={scholarName}
-                className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#1B3B6F]/40 dark:border-[#6B94E8]/50 shadow-xs"
+                className="w-12 h-12 rounded-full object-cover shrink-0 border border-[#8A532B]/40 dark:border-[#C58B43]/50 shadow-xs"
               />
               <div className="min-w-0 flex-1">
                 <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
@@ -231,9 +231,9 @@ export function CourseDetailHero({
           {/* 4-Item Key Info Bento Grid (Responsive 2-col on compact/lg, 4-col on xl) */}
           <div className="grid grid-cols-2 md:grid-cols-2 xl:grid-cols-4 gap-3 pt-2">
             {/* Box 1: Status */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#1B3B6F]/30 transition min-w-0">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition min-w-0">
               <div className="flex items-center gap-1.5 text-zinc-400">
-                <CheckCircle2 className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <CheckCircle2 className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.status_label}</span>
               </div>
               <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
@@ -242,9 +242,9 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 2: Duration */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#1B3B6F]/30 transition min-w-0">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition min-w-0">
               <div className="flex items-center gap-1.5 text-zinc-400">
-                <Clock className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <Clock className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.duration_label}</span>
               </div>
               <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100 font-num truncate">
@@ -253,9 +253,9 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 3: Sessions */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#1B3B6F]/30 transition min-w-0">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition min-w-0">
               <div className="flex items-center gap-1.5 text-zinc-400">
-                <BookOpen className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <BookOpen className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.sessions_label}</span>
               </div>
               <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100 font-num truncate">
@@ -264,9 +264,9 @@ export function CourseDetailHero({
             </div>
 
             {/* Box 4: Delivery */}
-            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#1B3B6F]/30 transition min-w-0">
+            <div className="p-3.5 rounded-2xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] space-y-1 shadow-xs hover:border-[#8A532B]/30 transition min-w-0">
               <div className="flex items-center gap-1.5 text-zinc-400">
-                <Headphones className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <Headphones className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                 <span className="text-[11px] font-mono">{t.delivery_label}</span>
               </div>
               <span className="block text-[11px] sm:text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate">
@@ -331,11 +331,11 @@ export function CourseDetailHero({
           </div>
 
           {/* Quick Tuition & Primary Action Box */}
-          <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] rounded-3xl p-5 space-y-4 shadow-xs text-start">
-            <div className="flex items-baseline justify-between gap-2 border-b border-[#E5E7EB] dark:border-[#24262D] pb-3">
+          <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] rounded-3xl p-5 space-y-4 shadow-xs text-start">
+            <div className="flex items-baseline justify-between gap-2 border-b border-[#E6E1D8] dark:border-[#24262D] pb-3">
               <span className="text-[13px] text-zinc-600 dark:text-zinc-400 font-bold">{t.tuition_label}</span>
               <div className="text-end">
-                <span className="text-lg sm:text-xl font-bold text-[#1B3B6F] dark:text-[#6B94E8] font-num">
+                <span className="text-lg sm:text-xl font-bold text-[#8A532B] dark:text-[#C58B43] font-num">
                   {price}
                 </span>
               </div>
@@ -346,7 +346,7 @@ export function CourseDetailHero({
               <Link
                 href={localizeHref(`/courses/${course.id}/learn`)}
                 onClick={() => triggerTactileHaptic('tick')}
-                className="w-full py-3 px-5 rounded-2xl bg-[#1B3B6F] hover:bg-[#724423] dark:bg-[#6B94E8] dark:hover:bg-[#B37932] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                className="w-full py-3 px-5 rounded-2xl bg-[#8A532B] hover:bg-[#724423] dark:bg-[#C58B43] dark:hover:bg-[#B37932] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
               >
                 <Play className="w-4 h-4 fill-current" />
                 <span>{t.enter_btn}</span>
@@ -364,7 +364,7 @@ export function CourseDetailHero({
                   onEnroll();
                 }}
                 disabled={isLoading}
-                className="w-full py-3 px-5 rounded-2xl bg-[#1B3B6F] hover:bg-[#724423] dark:bg-[#6B94E8] dark:hover:bg-[#B37932] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                className="w-full py-3 px-5 rounded-2xl bg-[#8A532B] hover:bg-[#724423] dark:bg-[#C58B43] dark:hover:bg-[#B37932] text-white text-xs font-bold transition shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
               >
                 <ShoppingBag className="w-4 h-4" />
                 <span>{t.enroll_btn}</span>
@@ -373,7 +373,7 @@ export function CourseDetailHero({
 
             {/* Guarantee Footnote */}
             <div className="flex items-center justify-center gap-2 text-[11px] text-zinc-500 dark:text-zinc-400 pt-1">
-              <ShieldCheck className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0" />
+              <ShieldCheck className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0" />
               <span>{t.lifetime_support}</span>
             </div>
           </div>

@@ -61,7 +61,7 @@ export function MasterpieceBookCard({
   };
 
   return (
-    <Card className="flex flex-col justify-between hover:border-[#1B3B6F]/50 dark:hover:border-[#6B94E8]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200">
+    <Card className="flex flex-col justify-between hover:border-[#8A532B]/50 dark:hover:border-[#C58B43]/50 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200">
       <CardHeader className="space-y-2 pb-3">
         <div className="flex items-center justify-between gap-2">
           <Badge variant="accent" className="text-[11px]">
@@ -72,9 +72,9 @@ export function MasterpieceBookCard({
             size="icon"
             onClick={handleBookmarkClick}
             aria-label={dict.action_bookmark}
-            className="h-7 w-7 text-zinc-400 hover:text-[#1B3B6F] dark:hover:text-[#6B94E8]"
+            className="h-7 w-7 text-zinc-400 hover:text-[#8A532B] dark:hover:text-[#C58B43]"
           >
-            <Bookmark className={`h-4 w-4 ${bookmarked ? 'fill-[#1B3B6F] text-[#1B3B6F] dark:fill-[#6B94E8] dark:text-[#6B94E8]' : ''}`} />
+            <Bookmark className={`h-4 w-4 ${bookmarked ? 'fill-[#8A532B] text-[#8A532B] dark:fill-[#C58B43] dark:text-[#C58B43]' : ''}`} />
           </Button>
         </div>
 

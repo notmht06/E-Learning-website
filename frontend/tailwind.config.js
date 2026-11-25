@@ -10,21 +10,18 @@ module.exports = {
     extend: {
       colors: {
         book: {
-          bg: '#FFFFFF',          // Crisp pure white canvas
-          muted: '#F6F7F9',       // Cool ivory-slate alternating band
+          bg: '#FAF8F5',          // Warm editorial paper / alabaster
           card: '#FFFFFF',
-          border: '#E5E7EB',      // Crisp 1px hairline border
+          border: '#E7E4DC',      // Soft stone border
           darkBorder: '#23252A',  // Crisp 1px obsidian border
-          accent: '#1B3B6F',      // Nishapur mineral lapis
-          accentHover: '#142D57',
-          accentDark: '#6B94E8',  // Luminous lapis for dark mode
-          accentDarkHover: '#89ACFA',
-          accentLight: '#EEF2F9', // Soft lapis tint
-          warm: '#B47B38',        // Warm bronze secondary accent
-          warmDark: '#D4A15E',
-          leather: '#1B3B6F',
-          text: '#111827',        // Deep charcoal ink
-          subtext: '#4B5563',     // Muted reading tone
+          accent: '#8A532B',      // Refined traditional leather / umber
+          accentHover: '#724320',
+          accentDark: '#C58B43',  // Ancient bronze / copper for dark mode
+          accentDarkHover: '#B27833',
+          accentLight: '#F5EFE6',
+          leather: '#24201C',
+          text: '#18181B',        // Deep ink black
+          subtext: '#52525B',     // Muted reading tone
           darkBg: '#0C0D0E',      // Deep pure obsidian
           darkCard: '#141518',    // Elevated dark surface
           darkText: '#F4F4F6',    // Matte chalk white

@@ -55,7 +55,7 @@ export function DashboardOverviewTab() {
       value: `${toLocale(enrolledCourses.length)} ${currentLang === 'en' ? 'Courses' : 'دوره'}`,
       sublabel: text.kpi_courses_sub,
       icon: Headphones,
-      colorClass: 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/40 dark:text-[#6B94E8]',
+      colorClass: 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/40 dark:text-[#C58B43]',
     },
     {
       id: 'study_progress',
@@ -64,7 +64,7 @@ export function DashboardOverviewTab() {
       value: `${toLocale(45)}٪`,
       sublabel: text.kpi_progress_sub,
       icon: TrendingUp,
-      colorClass: 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/40 dark:text-[#6B94E8]',
+      colorClass: 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/40 dark:text-[#C58B43]',
     },
     {
       id: 'notes_count',
@@ -73,7 +73,7 @@ export function DashboardOverviewTab() {
       value: `${toLocale(2)} ${currentLang === 'en' ? 'Notes' : 'یادداشت'}`,
       sublabel: text.kpi_notes_sub,
       icon: BookMarked,
-      colorClass: 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/40 dark:text-[#6B94E8]',
+      colorClass: 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/40 dark:text-[#C58B43]',
     },
     {
       id: 'orders_count',
@@ -82,7 +82,7 @@ export function DashboardOverviewTab() {
       value: `${toLocale(orders.length)} ${currentLang === 'en' ? 'Invoices' : 'فاکتور'}`,
       sublabel: text.kpi_orders_sub,
       icon: Award,
-      colorClass: 'bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/15 dark:text-[#6B94E8]',
+      colorClass: 'bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/15 dark:text-[#C58B43]',
     },
   ];
 
@@ -134,7 +134,7 @@ export function DashboardOverviewTab() {
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#1B3B6F]/10 text-[#1B3B6F] dark:bg-[#6B94E8]/20 dark:text-[#6B94E8]">
+              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#8A532B]/10 text-[#8A532B] dark:bg-[#C58B43]/20 dark:text-[#C58B43]">
                 میز کار پژوهشی دانشجو
               </span>
               <span className="text-xs text-zinc-400">•</span>
@@ -153,7 +153,7 @@ export function DashboardOverviewTab() {
           <div className="flex items-center gap-2">
             <Link
               href={localizeHref('/courses')}
-              className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F] hover:text-[#1B3B6F] transition active:scale-95 cursor-pointer shadow-xs"
+              className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B] hover:text-[#8A532B] transition active:scale-95 cursor-pointer shadow-xs"
             >
               کاتالوگ دوره‌ها
             </Link>
@@ -166,8 +166,8 @@ export function DashboardOverviewTab() {
         <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors">
           <div className="space-y-2 flex-1">
             <div className="flex items-center gap-2">
-              <span className="w-2 h-2 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8]" />
-              <span className="text-[11px] font-mono text-[#1B3B6F] dark:text-[#6B94E8] font-bold block">
+              <span className="w-2 h-2 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
+              <span className="text-[11px] font-mono text-[#8A532B] dark:text-[#C58B43] font-bold block">
                 {text.continue_session}
               </span>
             </div>
@@ -185,13 +185,13 @@ export function DashboardOverviewTab() {
             </div>
             {/* Visual mini progress track */}
             <div className="w-full max-w-md h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-              <div className="h-full bg-[#1B3B6F] dark:bg-[#6B94E8] rounded-full" style={{ width: '45%' }} />
+              <div className="h-full bg-[#8A532B] dark:bg-[#C58B43] rounded-full" style={{ width: '45%' }} />
             </div>
           </div>
 
           <Link
             href={localizeHref(`/courses/${firstCourse.id}/learn`)}
-            className="px-5 py-3 rounded-2xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
+            className="px-5 py-3 rounded-2xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
           >
             <Play className="w-4 h-4 fill-current translate-x-0.5" />
             <span>{text.resume_btn}</span>

@@ -55,10 +55,10 @@ export function CourseInstructorCard({ className = '' }: CourseInstructorCardPro
   return (
     <section
       aria-label="کارت معرفی استاد"
-      className={`bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs text-start ${className}`}
+      className={`bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs text-start ${className}`}
     >
-      <div className="flex items-center gap-2 pb-3 border-b border-[#E5E7EB] dark:border-[#24262D]">
-        <GraduationCap className="w-5 h-5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+      <div className="flex items-center gap-2 pb-3 border-b border-[#E6E1D8] dark:border-[#24262D]">
+        <GraduationCap className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43]" />
         <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100">
           {t.heading}
         </h2>
@@ -69,7 +69,7 @@ export function CourseInstructorCard({ className = '' }: CourseInstructorCardPro
           <img
             src="/images/ostad_zanjirzan.jpg"
             alt={scholarName}
-            className="w-20 h-20 rounded-full object-cover border-2 border-[#1B3B6F]/50 dark:border-[#6B94E8]/60 shadow-md p-0.5"
+            className="w-20 h-20 rounded-full object-cover border-2 border-[#8A532B]/50 dark:border-[#C58B43]/60 shadow-md p-0.5"
           />
         </div>
 
@@ -77,7 +77,7 @@ export function CourseInstructorCard({ className = '' }: CourseInstructorCardPro
           <h3 className="text-lg font-bold text-zinc-900 dark:text-zinc-100">
             {scholarName}
           </h3>
-          <p className="text-xs font-mono text-[#1B3B6F] dark:text-[#6B94E8]">
+          <p className="text-xs font-mono text-[#8A532B] dark:text-[#C58B43]">
             {scholarTitle}
           </p>
           <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pt-1 text-justify">
@@ -89,21 +89,21 @@ export function CourseInstructorCard({ className = '' }: CourseInstructorCardPro
       {/* 3 Pillars / Stats */}
       <div className="grid grid-cols-1 sm:grid-cols-3 gap-3 pt-2">
         <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 space-y-1">
-          <Layers className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+          <Layers className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
           <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100">
             {t.stat_courses}
           </span>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 space-y-1">
-          <Calendar className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+          <Calendar className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
           <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100">
             {t.stat_experience}
           </span>
         </div>
 
         <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 space-y-1">
-          <BookOpen className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+          <BookOpen className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
           <span className="block text-xs font-bold text-zinc-900 dark:text-zinc-100">
             {t.stat_books}
           </span>
@@ -115,7 +115,7 @@ export function CourseInstructorCard({ className = '' }: CourseInstructorCardPro
         <Link
           href={localizeHref('/courses')}
           onClick={() => triggerTactileHaptic('tick')}
-          className="inline-flex items-center gap-2 text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline cursor-pointer"
         >
           <span>{t.btn_courses}</span>
           {currentLang === 'en' ? (

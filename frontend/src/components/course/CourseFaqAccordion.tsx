@@ -46,10 +46,10 @@ export function CourseFaqAccordion({ className = '' }: CourseFaqAccordionProps) 
   return (
     <section
       aria-label="پرسش‌های متداول"
-      className={`bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs text-start ${className}`}
+      className={`bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] rounded-3xl p-6 sm:p-8 space-y-6 shadow-xs text-start ${className}`}
     >
-      <div className="flex items-center gap-2 pb-3 border-b border-[#E5E7EB] dark:border-[#24262D]">
-        <HelpCircle className="w-5 h-5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+      <div className="flex items-center gap-2 pb-3 border-b border-[#E6E1D8] dark:border-[#24262D]">
+        <HelpCircle className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43]" />
         <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100">
           {t.heading}
         </h2>
@@ -60,7 +60,7 @@ export function CourseFaqAccordion({ className = '' }: CourseFaqAccordionProps) 
           <AccordionItem
             key={faq.id}
             value={faq.id}
-            className="border border-[#E5E7EB] dark:border-[#24262D] rounded-2xl px-4 last:border-b transition"
+            className="border border-[#E6E1D8] dark:border-[#24262D] rounded-2xl px-4 last:border-b transition"
           >
             <AccordionTrigger className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 py-3.5 hover:no-underline">
               {faq.q}

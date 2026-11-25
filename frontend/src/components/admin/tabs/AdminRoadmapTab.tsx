@@ -338,7 +338,7 @@ export function AdminRoadmapTab() {
       {/* Top Header Card */}
       <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xs flex flex-col md:flex-row md:items-center justify-between gap-4">
         <div>
-          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 mb-2">
+          <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 mb-2">
             <Compass className="w-3.5 h-3.5" />
             <span>مدیریت سیر مطالعاتی و مراحل علمی</span>
           </div>
@@ -360,7 +360,7 @@ export function AdminRoadmapTab() {
           </div>
           <div className="px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-center">
             <span className="block text-[11px] text-zinc-500 font-mono">دوره‌های متصل</span>
-            <span className="text-base font-bold text-[#1B3B6F] dark:text-[#6B94E8] font-num">
+            <span className="text-base font-bold text-[#8A532B] dark:text-[#C58B43] font-num">
               {toLocale(totalConnectedCourses)}
             </span>
           </div>
@@ -377,13 +377,13 @@ export function AdminRoadmapTab() {
       <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
         <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
           <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-            <Edit2 className="w-4 h-4 text-[#1B3B6F]" />
+            <Edit2 className="w-4 h-4 text-[#8A532B]" />
             <span>تنظیمات سربرگ و عنوان صفحه عمومی سیر مطالعاتی</span>
           </h3>
           <button
             onClick={handleSaveHeader}
             disabled={isSavingHeader}
-            className="px-3.5 py-1.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
+            className="px-3.5 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer disabled:opacity-50"
           >
             <Save className="w-3.5 h-3.5" />
             <span>{isSavingHeader ? 'در حال ذخیره...' : 'ذخیره سربرگ'}</span>
@@ -399,7 +399,7 @@ export function AdminRoadmapTab() {
               type="text"
               value={headerTitle}
               onChange={(e) => setHeaderTitle(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#1B3B6F]"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#8A532B]"
               placeholder="مثال: سیر مطالعاتی و مراحل علمی"
             />
           </div>
@@ -412,7 +412,7 @@ export function AdminRoadmapTab() {
               type="text"
               value={headerSubtitle}
               onChange={(e) => setHeaderSubtitle(e.target.value)}
-              className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#1B3B6F]"
+              className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-hidden focus:border-[#8A532B]"
               placeholder="توضیح کوتاه درباره ماهیت و روش سیر مطالعاتی..."
             />
           </div>
@@ -425,7 +425,7 @@ export function AdminRoadmapTab() {
           onClick={() => setActiveSubTab('stages')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'stages'
-              ? 'bg-[#1B3B6F] text-white shadow-xs'
+              ? 'bg-[#8A532B] text-white shadow-xs'
               : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
           }`}
         >
@@ -437,7 +437,7 @@ export function AdminRoadmapTab() {
           onClick={() => setActiveSubTab('faqs')}
           className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer ${
             activeSubTab === 'faqs'
-              ? 'bg-[#1B3B6F] text-white shadow-xs'
+              ? 'bg-[#8A532B] text-white shadow-xs'
               : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
           }`}
         >
@@ -455,7 +455,7 @@ export function AdminRoadmapTab() {
             </h3>
             <button
               onClick={handleOpenCreateStage}
-              className="px-4 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>افزودن مرحله جدید</span>
@@ -466,12 +466,12 @@ export function AdminRoadmapTab() {
             {roadmapStages?.map((stage) => (
               <div
                 key={stage.id}
-                className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs space-y-4 transition hover:border-[#1B3B6F]/40"
+                className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs space-y-4 transition hover:border-[#8A532B]/40"
               >
                 {/* Stage Header Info */}
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 border-b border-zinc-200 dark:border-zinc-800 pb-3">
                   <div className="flex items-center gap-2.5 flex-wrap">
-                    <span className="w-8 h-8 rounded-full bg-[#1B3B6F] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
+                    <span className="w-8 h-8 rounded-full bg-[#8A532B] text-white font-mono text-xs font-bold flex items-center justify-center shrink-0">
                       {toLocale(stage.stepNumber)}
                     </span>
                     <h4 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100">
@@ -480,7 +480,7 @@ export function AdminRoadmapTab() {
                     <span className="px-2.5 py-0.5 rounded-md text-[11px] font-medium bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-300">
                       {stage.category_fa}
                     </span>
-                    <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8]">
+                    <span className="px-2 py-0.5 rounded-md text-[11px] font-medium bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43]">
                       سطح: {stage.level_fa}
                     </span>
                     {stage.sessionEstimate_fa && (
@@ -497,7 +497,7 @@ export function AdminRoadmapTab() {
                       onClick={() => handleOpenEditStage(stage)}
                       className="px-3 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                     >
-                      <Edit2 className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                      <Edit2 className="w-3.5 h-3.5 text-[#8A532B]" />
                       <span>ویرایش</span>
                     </button>
                     <button
@@ -513,7 +513,7 @@ export function AdminRoadmapTab() {
                 {/* Subtitle & Description */}
                 <div className="space-y-1.5">
                   {stage.subtitle_fa && (
-                    <p className="text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8]">
+                    <p className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43]">
                       {stage.subtitle_fa}
                     </p>
                   )}
@@ -527,7 +527,7 @@ export function AdminRoadmapTab() {
                   {/* Key Books */}
                   <div className="space-y-1.5 bg-zinc-50 dark:bg-zinc-900/60 p-3 rounded-xl border border-zinc-200/60 dark:border-zinc-800">
                     <span className="text-[11px] font-bold text-zinc-500 flex items-center gap-1.5">
-                      <BookOpen className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                      <BookOpen className="w-3.5 h-3.5 text-[#8A532B]" />
                       <span>کتب و متون محوری تدریس:</span>
                     </span>
                     <div className="flex flex-wrap gap-1.5">
@@ -551,7 +551,7 @@ export function AdminRoadmapTab() {
                     <ul className="space-y-1 text-[11px] text-zinc-600 dark:text-zinc-300">
                       {stage.outcomes_fa?.map((outc, oIdx) => (
                         <li key={oIdx} className="flex items-start gap-1.5">
-                          <span className="text-[#1B3B6F] font-bold">•</span>
+                          <span className="text-[#8A532B] font-bold">•</span>
                           <span>{outc}</span>
                         </li>
                       ))}
@@ -563,7 +563,7 @@ export function AdminRoadmapTab() {
                 <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80">
                   <div className="flex items-center justify-between mb-2">
                     <span className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-                      <GraduationCap className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                      <GraduationCap className="w-3.5 h-3.5 text-[#8A532B]" />
                       <span>دوره‌های متصل به این مرحله ({toLocale(stage.coursesList?.length || 0)} دوره):</span>
                     </span>
                   </div>
@@ -610,7 +610,7 @@ export function AdminRoadmapTab() {
             </h3>
             <button
               onClick={handleOpenCreateFaq}
-              className="px-4 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+              className="px-4 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
             >
               <Plus className="w-4 h-4" />
               <span>افزودن پرسش جدید</span>
@@ -621,11 +621,11 @@ export function AdminRoadmapTab() {
             {roadmapFaqs?.map((faq, idx) => (
               <div
                 key={faq.id || idx}
-                className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2.5 transition hover:border-[#1B3B6F]/40"
+                className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-4 sm:p-5 shadow-xs space-y-2.5 transition hover:border-[#8A532B]/40"
               >
                 <div className="flex items-start justify-between gap-4">
                   <div className="flex items-start gap-2.5">
-                    <span className="font-mono text-[#1B3B6F] text-xs font-bold mt-0.5">
+                    <span className="font-mono text-[#8A532B] text-xs font-bold mt-0.5">
                       [{toLocale(idx + 1)}]
                     </span>
                     <h4 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 leading-snug">
@@ -639,7 +639,7 @@ export function AdminRoadmapTab() {
                       className="p-1.5 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300 transition cursor-pointer"
                       title="ویرایش"
                     >
-                      <Edit2 className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                      <Edit2 className="w-3.5 h-3.5 text-[#8A532B]" />
                     </button>
                     <button
                       onClick={() => setFaqToDelete(faq)}
@@ -666,7 +666,7 @@ export function AdminRoadmapTab() {
           <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
               <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <Compass className="w-5 h-5 text-[#1B3B6F]" />
+                <Compass className="w-5 h-5 text-[#8A532B]" />
                 <span>{editingStageId ? 'ویرایش مرحله سیر مطالعاتی' : 'افزودن مرحله جدید به سیر مطالعاتی'}</span>
               </h3>
               <button
@@ -782,7 +782,7 @@ export function AdminRoadmapTab() {
               {/* Key Books Section */}
               <div className="space-y-2 border-t border-zinc-200 dark:border-zinc-800 pt-3">
                 <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-                  <BookOpen className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                  <BookOpen className="w-3.5 h-3.5 text-[#8A532B]" />
                   <span>کتب محوری این مرحله</span>
                 </label>
                 <div className="flex gap-2">
@@ -876,7 +876,7 @@ export function AdminRoadmapTab() {
               {/* Connected Courses Management */}
               <div className="space-y-2 border-t border-zinc-200 dark:border-zinc-800 pt-3">
                 <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-                  <GraduationCap className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                  <GraduationCap className="w-3.5 h-3.5 text-[#8A532B]" />
                   <span>اتصال دوره‌های آموزشی سامانه به این مرحله</span>
                 </label>
                 <div className="flex gap-2">
@@ -896,7 +896,7 @@ export function AdminRoadmapTab() {
                     type="button"
                     onClick={handleAddCourseToStage}
                     disabled={!selectedCourseSlug}
-                    className="px-3 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition disabled:opacity-50"
+                    className="px-3 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold transition disabled:opacity-50"
                   >
                     افزودن دوره
                   </button>
@@ -939,7 +939,7 @@ export function AdminRoadmapTab() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>{editingStageId ? 'ذخیره تغییرات مرحله' : 'ثبت مرحله جدید'}</span>
@@ -956,7 +956,7 @@ export function AdminRoadmapTab() {
           <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-xl w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
             <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
               <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
-                <HelpCircle className="w-5 h-5 text-[#1B3B6F]" />
+                <HelpCircle className="w-5 h-5 text-[#8A532B]" />
                 <span>{editingFaqId ? 'ویرایش پرسش متداول' : 'افزودن پرسش متداول جدید'}</span>
               </h3>
               <button
@@ -1007,7 +1007,7 @@ export function AdminRoadmapTab() {
                 </button>
                 <button
                   type="submit"
-                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center gap-1.5 cursor-pointer"
                 >
                   <Check className="w-4 h-4" />
                   <span>{editingFaqId ? 'ذخیره تغییرات' : 'افزودن پرسش'}</span>

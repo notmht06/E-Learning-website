@@ -156,15 +156,15 @@ export function CourseScopedAITutor({
   };
 
   return (
-    <div className="bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] rounded-3xl p-5 sm:p-6 shadow-xs space-y-5 text-start">
+    <div className="bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] rounded-3xl p-5 sm:p-6 shadow-xs space-y-5 text-start">
       {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E5E7EB] dark:border-[#22242A] pb-4">
+      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6E1D8] dark:border-[#22242A] pb-4">
         <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#1B3B6F] text-[#FFFFFF] flex items-center justify-center shrink-0">
-            <Sparkles className="w-5 h-5 text-[#D4A15E]" />
+          <div className="w-10 h-10 rounded-2xl bg-[#8A532B] text-[#FAF8F5] flex items-center justify-center shrink-0">
+            <Sparkles className="w-5 h-5 text-[#E6CA85]" />
           </div>
           <div>
-            <h3 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
+            <h3 className="text-sm font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
               {dict.ai_tutor_title}
             </h3>
             <p className="text-xs text-zinc-500 font-dana">
@@ -185,7 +185,7 @@ export function CourseScopedAITutor({
               },
             ])
           }
-          className="px-3 py-1.5 rounded-xl border border-[#E5E7EB] dark:border-[#22242A] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#1B3B6F] flex items-center gap-1.5 cursor-pointer transition"
+          className="px-3 py-1.5 rounded-xl border border-[#E6E1D8] dark:border-[#22242A] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#8A532B] flex items-center gap-1.5 cursor-pointer transition"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>{dict.ai_tutor_reset}</span>
@@ -202,8 +202,8 @@ export function CourseScopedAITutor({
             <div
               className={`max-w-[90%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
                 msg.role === 'user'
-                  ? 'bg-[#1B3B6F] text-[#FFFFFF]'
-                  : 'bg-[#FFFFFF] dark:bg-[#18191D] border border-[#E5E7EB] dark:border-[#22242A] text-[#0C0D0E] dark:text-zinc-200'
+                  ? 'bg-[#8A532B] text-[#FAF8F5]'
+                  : 'bg-[#FAF8F5] dark:bg-[#18191D] border border-[#E6E1D8] dark:border-[#22242A] text-[#0C0D0E] dark:text-zinc-200'
               }`}
             >
               <p className="whitespace-pre-line text-justify font-dana">
@@ -211,8 +211,8 @@ export function CourseScopedAITutor({
               </p>
 
               {msg.citations && msg.citations.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-[#E5E7EB] dark:border-[#22242A] space-y-2">
-                  <span className="text-[11px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] flex items-center gap-1">
+                <div className="mt-3 pt-3 border-t border-[#E6E1D8] dark:border-[#22242A] space-y-2">
+                  <span className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43] flex items-center gap-1">
                     <BookOpen className="w-3.5 h-3.5" />
                     <span>
                       {dict.ai_tutor_citations_title}
@@ -221,7 +221,7 @@ export function CourseScopedAITutor({
                   {msg.citations.map((cite, idx) => (
                     <div
                       key={idx}
-                      className="p-3 rounded-xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#22242A] text-xs space-y-1"
+                      className="p-3 rounded-xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#22242A] text-xs space-y-1"
                     >
                       <div className="flex items-center justify-between gap-2">
                         <span className="font-bold text-[#0C0D0E] dark:text-zinc-100">
@@ -235,7 +235,7 @@ export function CourseScopedAITutor({
                                 onSeekToSecond(cite.start_sec);
                               }
                             }}
-                            className="px-2 py-0.5 rounded-md bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] font-num text-[11px] flex items-center gap-1 cursor-pointer hover:bg-[#1B3B6F] hover:text-white transition"
+                            className="px-2 py-0.5 rounded-md bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] font-num text-[11px] flex items-center gap-1 cursor-pointer hover:bg-[#8A532B] hover:text-white transition"
                           >
                             <Clock className="w-3 h-3" />
                             <span>{toLocale(cite.timestamp_label)}</span>
@@ -259,7 +259,7 @@ export function CourseScopedAITutor({
                     key={i}
                     type="button"
                     onClick={() => handleSend(fup)}
-                    className="px-3 py-1 rounded-lg bg-[#FFFFFF] dark:bg-[#18191D] hover:border-[#1B3B6F] border border-[#E5E7EB] dark:border-[#22242A] text-[11px] text-zinc-700 dark:text-zinc-300 transition cursor-pointer font-dana"
+                    className="px-3 py-1 rounded-lg bg-[#FAF8F5] dark:bg-[#18191D] hover:border-[#8A532B] border border-[#E6E1D8] dark:border-[#22242A] text-[11px] text-zinc-700 dark:text-zinc-300 transition cursor-pointer font-dana"
                   >
                     {fup}
                   </button>
@@ -276,19 +276,19 @@ export function CourseScopedAITutor({
           e.preventDefault();
           handleSend();
         }}
-        className="flex items-center gap-2 pt-2 border-t border-[#E5E7EB] dark:border-[#22242A]"
+        className="flex items-center gap-2 pt-2 border-t border-[#E6E1D8] dark:border-[#22242A]"
       >
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={dict.ai_tutor_input_placeholder}
-          className="flex-1 px-4 py-3 rounded-xl bg-[#FFFFFF] dark:bg-[#0C0D0E] border border-[#E5E7EB] dark:border-[#22242A] text-xs sm:text-sm outline-none focus:border-[#1B3B6F] font-dana"
+          className="flex-1 px-4 py-3 rounded-xl bg-[#FAF8F5] dark:bg-[#0C0D0E] border border-[#E6E1D8] dark:border-[#22242A] text-xs sm:text-sm outline-none focus:border-[#8A532B] font-dana"
         />
         <button
           type="submit"
           disabled={!input.trim() || isLoading}
-          className="px-5 py-3 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] disabled:opacity-50 text-[#FFFFFF] text-xs font-bold flex items-center gap-2 transition cursor-pointer shrink-0"
+          className="px-5 py-3 rounded-xl bg-[#8A532B] hover:bg-[#724424] disabled:opacity-50 text-[#FAF8F5] text-xs font-bold flex items-center gap-2 transition cursor-pointer shrink-0"
         >
           <span>{dict.ai_tutor_submit_btn}</span>
           <Send className="w-3.5 h-3.5" />

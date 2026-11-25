@@ -149,14 +149,14 @@ export function RichTextEditor({
   const btnInactive =
     "text-zinc-600 dark:text-zinc-300 hover:bg-zinc-200/70 dark:hover:bg-zinc-800";
   const btnActive =
-    "bg-[#1B3B6F]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/30 font-bold";
+    "bg-[#8A532B]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/30 font-bold";
 
   const isEmpty = !value || value === "<br>" || value.trim() === "";
 
   return (
     <div
       dir="rtl"
-      className={`rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] overflow-hidden focus-within:ring-2 focus-within:ring-[#1B3B6F]/40 transition-shadow ${className}`}
+      className={`rounded-xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] overflow-hidden focus-within:ring-2 focus-within:ring-[#8A532B]/40 transition-shadow ${className}`}
     >
       {/* Toolbar: Every button uses onMouseDown preventDefault so editor NEVER loses focus/selection */}
       <div className="flex flex-wrap items-center gap-1 p-2 border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-950/60">
@@ -388,8 +388,8 @@ export function RichTextEditor({
             [&_ul]:list-disc [&_ul]:pr-6 [&_ul]:my-2
             [&_ol]:list-decimal [&_ol]:pr-6 [&_ol]:my-2
             [&_li]:my-1
-            [&_blockquote]:border-r-4 [&_blockquote]:border-[#1B3B6F] dark:[&_blockquote]:border-[#6B94E8] [&_blockquote]:bg-[#1B3B6F]/5 dark:[&_blockquote]:bg-[#6B94E8]/10 [&_blockquote]:pr-4 [&_blockquote]:py-1.5 [&_blockquote]:my-2 [&_blockquote]:rounded-l-lg [&_blockquote]:font-semibold
-            [&_a]:text-[#1B3B6F] dark:[&_a]:text-[#6B94E8] [&_a]:underline"
+            [&_blockquote]:border-r-4 [&_blockquote]:border-[#8A532B] dark:[&_blockquote]:border-[#C58B43] [&_blockquote]:bg-[#8A532B]/5 dark:[&_blockquote]:bg-[#C58B43]/10 [&_blockquote]:pr-4 [&_blockquote]:py-1.5 [&_blockquote]:my-2 [&_blockquote]:rounded-l-lg [&_blockquote]:font-semibold
+            [&_a]:text-[#8A532B] dark:[&_a]:text-[#C58B43] [&_a]:underline"
         />
       </div>
     </div>

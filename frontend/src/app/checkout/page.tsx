@@ -258,7 +258,7 @@ export default function CheckoutPage() {
   };
 
   return (
-    <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#0C0D0E] text-book-text dark:text-stone-100 flex flex-col font-sans transition-colors">
+    <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#0C0D0E] text-book-text dark:text-stone-100 flex flex-col font-sans transition-colors">
 
       {/* Checkout Minimal Header */}
       <header className="border-b border-book-border dark:border-[#22242A] bg-white/80 dark:bg-[#141518]/90 backdrop-blur-md sticky top-0 z-40">
@@ -313,7 +313,7 @@ export default function CheckoutPage() {
         {/* Loading state before client mount */}
         {!isMounted ? (
           <div className="bg-white dark:bg-[#141518] rounded-xl p-12 text-center border border-book-border dark:border-[#22242A] shadow-xs">
-            <RefreshCw className="w-8 h-8 text-[#1B3B6F] dark:text-[#6B94E8] animate-spin mx-auto mb-3" />
+            <RefreshCw className="w-8 h-8 text-[#8A532B] dark:text-[#C58B43] animate-spin mx-auto mb-3" />
             <p className="text-xs sm:text-sm text-book-subtext dark:text-stone-400">در حال فراخوانی سبد خرید...</p>
           </div>
         ) : (
@@ -324,7 +324,7 @@ export default function CheckoutPage() {
                 <div className="lg:col-span-2 space-y-4">
                   <div className="flex items-center justify-between pb-2 border-b border-book-border dark:border-[#22242A]">
                     <h2 className="text-sm sm:text-base font-bold text-book-text dark:text-white flex items-center gap-2">
-                      <ShoppingBag className="w-5 h-5 text-[#1B3B6F]" />
+                      <ShoppingBag className="w-5 h-5 text-[#8A532B]" />
                       <span>{dict.cart_title}</span>
                     </h2>
                     <span className="text-xs sm:text-sm font-bold text-book-subtext dark:text-stone-400 font-num">
@@ -341,7 +341,7 @@ export default function CheckoutPage() {
                       <div className="flex items-center justify-center gap-3 pt-2">
                         <Link
                           href={localizeHref('/courses')}
-                          className="inline-flex px-6 py-3 rounded-full bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs sm:text-sm font-bold shadow-xs transition"
+                          className="inline-flex px-6 py-3 rounded-full bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold shadow-xs transition"
                         >
                           {dict.hero_btn_courses}
                         </Link>
@@ -352,10 +352,10 @@ export default function CheckoutPage() {
                       {items.map(item => (
                         <div
                           key={item.id}
-                          className="bg-white dark:bg-[#141518] rounded-xl p-4 sm:p-5 border border-book-border dark:border-[#22242A] shadow-xs flex items-center justify-between gap-4 transition hover:border-[#1B3B6F]/40"
+                          className="bg-white dark:bg-[#141518] rounded-xl p-4 sm:p-5 border border-book-border dark:border-[#22242A] shadow-xs flex items-center justify-between gap-4 transition hover:border-[#8A532B]/40"
                         >
                           <div className="flex items-center gap-3 min-w-0">
-                            <div className="w-10 h-10 rounded-lg bg-[#1B3B6F]/10 border border-[#1B3B6F]/20 text-[#1B3B6F] flex items-center justify-center shrink-0">
+                            <div className="w-10 h-10 rounded-lg bg-[#8A532B]/10 border border-[#8A532B]/20 text-[#8A532B] flex items-center justify-center shrink-0">
                               <ShoppingBag className="w-5 h-5" />
                             </div>
                             <div className="min-w-0 text-start">
@@ -369,12 +369,12 @@ export default function CheckoutPage() {
                           </div>
 
                           <div className="flex items-center gap-4 shrink-0">
-                            <span className="text-xs sm:text-sm font-bold text-[#1B3B6F] dark:text-[#6B94E8] font-num">
+                            <span className="text-xs sm:text-sm font-bold text-[#8A532B] dark:text-[#C58B43] font-num">
                               {item.price}
                             </span>
                             <button
                               onClick={() => handleRemoveItem(item.id)}
-                              className="p-2 rounded-lg text-stone-400 hover:text-[#1B3B6F] hover:bg-stone-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                              className="p-2 rounded-lg text-stone-400 hover:text-[#8A532B] hover:bg-stone-100 dark:hover:bg-zinc-800 transition cursor-pointer"
                               title={dict.cart_remove_btn}
                             >
                               <X className="w-4 h-4" />
@@ -386,7 +386,7 @@ export default function CheckoutPage() {
                       {/* Coupon Box */}
                       <div className="bg-white dark:bg-[#141518] rounded-xl p-4 border border-book-border dark:border-[#22242A] shadow-xs space-y-2">
                         <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white flex items-center gap-2">
-                          <Tag className="w-4 h-4 text-[#1B3B6F]" />
+                          <Tag className="w-4 h-4 text-[#8A532B]" />
                           <span>{dict.checkout_coupon_label}</span>
                         </label>
                         <div className="flex gap-2">
@@ -395,7 +395,7 @@ export default function CheckoutPage() {
                             placeholder="مثال: HEKMAT20 یا ZANJIRZAN"
                             value={couponCode}
                             onChange={e => setCouponCode(e.target.value)}
-                            className="flex-1 px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-mono outline-none focus:border-[#1B3B6F] transition"
+                            className="flex-1 px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-mono outline-none focus:border-[#8A532B] transition"
                           />
                           <button
                             onClick={handleApplyCoupon}
@@ -405,13 +405,13 @@ export default function CheckoutPage() {
                           </button>
                         </div>
                         {couponError && (
-                          <p className="text-xs text-[#1B3B6F] font-bold flex items-center gap-1">
+                          <p className="text-xs text-[#8A532B] font-bold flex items-center gap-1">
                             <AlertCircle className="w-3.5 h-3.5" />
                             <span>{couponError}</span>
                           </p>
                         )}
                         {appliedCoupon && (
-                          <p className="text-xs text-[#1B3B6F] font-bold flex items-center gap-1">
+                          <p className="text-xs text-[#8A532B] font-bold flex items-center gap-1">
                             <CheckCircle2 className="w-3.5 h-3.5" />
                             <span>{dict.checkout_coupon_success} ({appliedCoupon.code} - {appliedCoupon.percent}٪)</span>
                           </p>
@@ -434,7 +434,7 @@ export default function CheckoutPage() {
                     </div>
 
                     {appliedCoupon && (
-                      <div className="flex justify-between text-[#1B3B6F] dark:text-[#6B94E8] font-bold">
+                      <div className="flex justify-between text-[#8A532B] dark:text-[#C58B43] font-bold">
                         <span>{dict.checkout_discount}</span>
                         <span className="font-num">-{formatPrice(discountAmount)}</span>
                       </div>
@@ -442,14 +442,14 @@ export default function CheckoutPage() {
 
                     <div className="flex justify-between text-book-subtext dark:text-stone-400">
                       <span>{dict.checkout_shipping_fee}</span>
-                      <span className="font-bold text-[#1B3B6F] dark:text-[#6B94E8]">{dict.checkout_shipping_free}</span>
+                      <span className="font-bold text-[#8A532B] dark:text-[#C58B43]">{dict.checkout_shipping_free}</span>
                     </div>
 
                     <div className="pt-3 border-t border-book-border dark:border-[#22242A] flex justify-between items-center">
                       <span className="font-bold text-sm sm:text-base text-book-text dark:text-white">
                         {dict.checkout_payable}
                       </span>
-                      <span className="font-bold text-base sm:text-lg text-[#1B3B6F] dark:text-[#6B94E8] font-num">
+                      <span className="font-bold text-base sm:text-lg text-[#8A532B] dark:text-[#C58B43] font-num">
                         {formatPrice(payableTotal)}
                       </span>
                     </div>
@@ -458,7 +458,7 @@ export default function CheckoutPage() {
                   {!user && !isAuthenticated ? (
                     <button
                       onClick={() => router.push(localizeHref('/login?redirect=/checkout'))}
-                      className="w-full py-3.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
+                      className="w-full py-3.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
                     >
                       <LogIn className="w-4 h-4" />
                       <span>{dict.checkout_btn_login_to_continue}</span>
@@ -467,7 +467,7 @@ export default function CheckoutPage() {
                     <button
                       onClick={handleGoToShipping}
                       disabled={items.length === 0}
-                      className="w-full py-3.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] disabled:opacity-40 text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
+                      className="w-full py-3.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] disabled:opacity-40 text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
                     >
                       <span>{dict.checkout_btn_continue_shipping}</span>
                       <ChevronLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
@@ -482,7 +482,7 @@ export default function CheckoutPage() {
               <div className="max-w-2xl mx-auto bg-white dark:bg-[#141518] rounded-xl p-6 sm:p-8 border border-book-border dark:border-[#22242A] shadow-xs space-y-6 text-start">
                 <div className="flex items-center justify-between border-b border-book-border dark:border-[#22242A] pb-3">
                   <h2 className="text-sm sm:text-base font-bold text-book-text dark:text-white flex items-center gap-2">
-                    <Truck className="w-5 h-5 text-[#1B3B6F]" />
+                    <Truck className="w-5 h-5 text-[#8A532B]" />
                     <span>{dict.checkout_step_shipping}</span>
                   </h2>
                   <button
@@ -503,9 +503,9 @@ export default function CheckoutPage() {
                       type="text"
                       value={shippingData.fullName}
                       onChange={e => setShippingData({ ...shippingData, fullName: e.target.value })}
-                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#1B3B6F] transition"
+                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#8A532B] transition"
                     />
-                    {shippingErrors.fullName && <p className="text-xs text-[#1B3B6F] mt-1">{shippingErrors.fullName}</p>}
+                    {shippingErrors.fullName && <p className="text-xs text-[#8A532B] mt-1">{shippingErrors.fullName}</p>}
                   </div>
 
                   <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
@@ -517,9 +517,9 @@ export default function CheckoutPage() {
                         type="tel"
                         value={shippingData.phone}
                         onChange={e => setShippingData({ ...shippingData, phone: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-num outline-none focus:border-[#1B3B6F] transition"
+                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-num outline-none focus:border-[#8A532B] transition"
                       />
-                      {shippingErrors.phone && <p className="text-xs text-[#1B3B6F] mt-1">{shippingErrors.phone}</p>}
+                      {shippingErrors.phone && <p className="text-xs text-[#8A532B] mt-1">{shippingErrors.phone}</p>}
                     </div>
 
                     <div>
@@ -530,9 +530,9 @@ export default function CheckoutPage() {
                         type="text"
                         value={shippingData.postalCode}
                         onChange={e => setShippingData({ ...shippingData, postalCode: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-num outline-none focus:border-[#1B3B6F] transition"
+                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-num outline-none focus:border-[#8A532B] transition"
                       />
-                      {shippingErrors.postalCode && <p className="text-xs text-[#1B3B6F] mt-1">{shippingErrors.postalCode}</p>}
+                      {shippingErrors.postalCode && <p className="text-xs text-[#8A532B] mt-1">{shippingErrors.postalCode}</p>}
                     </div>
                   </div>
 
@@ -545,7 +545,7 @@ export default function CheckoutPage() {
                         type="text"
                         value={shippingData.province}
                         onChange={e => setShippingData({ ...shippingData, province: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#1B3B6F] transition"
+                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#8A532B] transition"
                       />
                     </div>
 
@@ -557,7 +557,7 @@ export default function CheckoutPage() {
                         type="text"
                         value={shippingData.city}
                         onChange={e => setShippingData({ ...shippingData, city: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#1B3B6F] transition"
+                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#8A532B] transition"
                       />
                     </div>
                   </div>
@@ -570,14 +570,14 @@ export default function CheckoutPage() {
                       rows={3}
                       value={shippingData.address}
                       onChange={e => setShippingData({ ...shippingData, address: e.target.value })}
-                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#1B3B6F] resize-none transition"
+                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#8A532B] resize-none transition"
                     />
-                    {shippingErrors.address && <p className="text-xs text-[#1B3B6F] mt-1">{shippingErrors.address}</p>}
+                    {shippingErrors.address && <p className="text-xs text-[#8A532B] mt-1">{shippingErrors.address}</p>}
                   </div>
 
                   <button
                     onClick={handleGoToPayment}
-                    className="w-full py-3.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     <span>{dict.checkout_btn_to_payment}</span>
                     <ChevronLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
@@ -591,12 +591,12 @@ export default function CheckoutPage() {
               <div className="max-w-xl mx-auto bg-white dark:bg-[#141518] rounded-xl p-6 sm:p-8 border border-book-border dark:border-[#22242A] shadow-md space-y-6 text-start">
                 <div className="flex items-center justify-between border-b border-book-border dark:border-[#22242A] pb-3">
                   <div className="flex items-center gap-2">
-                    <CreditCard className="w-5 h-5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                    <CreditCard className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43]" />
                     <h2 className="text-sm sm:text-base font-bold text-book-text dark:text-white">
                       {dict.checkout_gateway_title}
                     </h2>
                   </div>
-                  <span className="text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8] bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 px-3 py-1 rounded-full">
+                  <span className="text-xs font-bold text-[#8A532B] dark:text-[#C58B43] bg-[#8A532B]/10 dark:bg-[#C58B43]/15 px-3 py-1 rounded-full">
                     شبکه الکترونیکی پرداخت (شاپرک)
                   </span>
                 </div>
@@ -605,7 +605,7 @@ export default function CheckoutPage() {
                   <span className="text-xs sm:text-sm font-bold text-book-subtext dark:text-stone-400">
                     {dict.checkout_payable}
                   </span>
-                  <span className="text-base sm:text-lg font-bold text-[#1B3B6F] dark:text-[#6B94E8] font-num">
+                  <span className="text-base sm:text-lg font-bold text-[#8A532B] dark:text-[#C58B43] font-num">
                     {formatPrice(payableTotal)}
                   </span>
                 </div>
@@ -620,18 +620,18 @@ export default function CheckoutPage() {
                     onClick={() => setSelectedGateway('zarinpal')}
                     className={`p-4 rounded-xl border transition cursor-pointer flex items-center justify-between gap-4 ${
                       selectedGateway === 'zarinpal'
-                        ? 'border-[#1B3B6F] dark:border-[#6B94E8] bg-[#1B3B6F]/5 dark:bg-[#6B94E8]/10 shadow-xs'
+                        ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B]/5 dark:bg-[#C58B43]/10 shadow-xs'
                         : 'border-book-border dark:border-zinc-700 hover:border-stone-400 dark:hover:border-zinc-600 bg-white dark:bg-[#141518]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                         selectedGateway === 'zarinpal'
-                          ? 'border-[#1B3B6F] dark:border-[#6B94E8]'
+                          ? 'border-[#8A532B] dark:border-[#C58B43]'
                           : 'border-stone-400 dark:border-zinc-600'
                       }`}>
                         {selectedGateway === 'zarinpal' && (
-                          <div className="w-2 h-2 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8]" />
+                          <div className="w-2 h-2 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
                         )}
                       </div>
                       <div>
@@ -653,18 +653,18 @@ export default function CheckoutPage() {
                     onClick={() => setSelectedGateway('mellat')}
                     className={`p-4 rounded-xl border transition cursor-pointer flex items-center justify-between gap-4 ${
                       selectedGateway === 'mellat'
-                        ? 'border-[#1B3B6F] dark:border-[#6B94E8] bg-[#1B3B6F]/5 dark:bg-[#6B94E8]/10 shadow-xs'
+                        ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B]/5 dark:bg-[#C58B43]/10 shadow-xs'
                         : 'border-book-border dark:border-zinc-700 hover:border-stone-400 dark:hover:border-zinc-600 bg-white dark:bg-[#141518]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                         selectedGateway === 'mellat'
-                          ? 'border-[#1B3B6F] dark:border-[#6B94E8]'
+                          ? 'border-[#8A532B] dark:border-[#C58B43]'
                           : 'border-stone-400 dark:border-zinc-600'
                       }`}>
                         {selectedGateway === 'mellat' && (
-                          <div className="w-2 h-2 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8]" />
+                          <div className="w-2 h-2 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
                         )}
                       </div>
                       <div>
@@ -686,18 +686,18 @@ export default function CheckoutPage() {
                     onClick={() => setSelectedGateway('saman')}
                     className={`p-4 rounded-xl border transition cursor-pointer flex items-center justify-between gap-4 ${
                       selectedGateway === 'saman'
-                        ? 'border-[#1B3B6F] dark:border-[#6B94E8] bg-[#1B3B6F]/5 dark:bg-[#6B94E8]/10 shadow-xs'
+                        ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B]/5 dark:bg-[#C58B43]/10 shadow-xs'
                         : 'border-book-border dark:border-zinc-700 hover:border-stone-400 dark:hover:border-zinc-600 bg-white dark:bg-[#141518]'
                     }`}
                   >
                     <div className="flex items-center gap-3">
                       <div className={`w-4 h-4 rounded-full border flex items-center justify-center ${
                         selectedGateway === 'saman'
-                          ? 'border-[#1B3B6F] dark:border-[#6B94E8]'
+                          ? 'border-[#8A532B] dark:border-[#C58B43]'
                           : 'border-stone-400 dark:border-zinc-600'
                       }`}>
                         {selectedGateway === 'saman' && (
-                          <div className="w-2 h-2 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8]" />
+                          <div className="w-2 h-2 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
                         )}
                       </div>
                       <div>
@@ -715,8 +715,8 @@ export default function CheckoutPage() {
                   </div>
                 </div>
 
-                <div className="p-3.5 rounded-lg border border-stone-200 dark:border-[#22242A] bg-[#FFFFFF]/80 dark:bg-[#18191D] flex items-start gap-2.5 text-xs text-book-subtext dark:text-stone-400">
-                  <ShieldCheck className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8] shrink-0 mt-0.5" />
+                <div className="p-3.5 rounded-lg border border-stone-200 dark:border-[#22242A] bg-[#FAF8F5]/80 dark:bg-[#18191D] flex items-start gap-2.5 text-xs text-book-subtext dark:text-stone-400">
+                  <ShieldCheck className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43] shrink-0 mt-0.5" />
                   <span>
                     تراکنش در بستر امن پروتکل شاپرک انجام می‌شود. اطلاعات کارت بانکی منحصراً در سرورهای مرکزی شاپرک ثبت می‌شود و در پایگاه «حیات» ذخیره نمی‌شود.
                   </span>
@@ -731,7 +731,7 @@ export default function CheckoutPage() {
                     {!user && !isAuthenticated && (
                       <Link
                         href={localizeHref('/login?redirect=/checkout')}
-                        className="inline-flex items-center gap-1.5 font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:underline pt-1 text-xs"
+                        className="inline-flex items-center gap-1.5 font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline pt-1 text-xs"
                       >
                         <LogIn className="w-3.5 h-3.5" />
                         <span>ورود به حساب کاربری و بازگشت به پرداخت</span>
@@ -744,7 +744,7 @@ export default function CheckoutPage() {
                   <button
                     onClick={handleInitiatePayment}
                     disabled={isProcessingPayment || items.length === 0}
-                    className="w-full py-3.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] dark:bg-[#6B94E8] dark:hover:bg-[#a57335] disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
+                    className="w-full py-3.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] dark:bg-[#C58B43] dark:hover:bg-[#a57335] disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
                   >
                     {isProcessingPayment ? (
                       <>

@@ -120,7 +120,7 @@ export function AuthModal({
 
         {/* Scholar Branding & Title */}
         <div className="text-center space-y-2">
-          <div className="inline-flex w-11 h-11 rounded-xl bg-[#1B3B6F] text-white items-center justify-center shadow-xs mx-auto">
+          <div className="inline-flex w-11 h-11 rounded-xl bg-[#8A532B] text-white items-center justify-center shadow-xs mx-auto">
             <BookOpen className="w-5 h-5" />
           </div>
           <h2 id="auth-modal-title" className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-50 leading-tight">

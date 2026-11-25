@@ -40,7 +40,7 @@ export default function SearchPage() {
   });
 
   return (
-    <div className="min-h-screen flex flex-col selection:bg-[#1B3B6F]/20 selection:text-[#1B3B6F] pb-8 bg-[#FFFFFF] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors">
+    <div className="min-h-screen flex flex-col selection:bg-[#8A532B]/20 selection:text-[#8A532B] pb-8 bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors">
       <Navbar
         cartCount={cartItems.length}
         onOpenCart={openCart}
@@ -66,7 +66,7 @@ export default function SearchPage() {
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             autoFocus
-            className="w-full ps-11 pe-4 py-3 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 focus:border-[#1B3B6F] shadow-xs text-sm outline-none transition font-sans"
+            className="w-full ps-11 pe-4 py-3 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 focus:border-[#8A532B] shadow-xs text-sm outline-none transition font-sans"
           />
         </div>
 
@@ -76,7 +76,7 @@ export default function SearchPage() {
             onClick={() => setActiveTab('all')}
             className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
               activeTab === 'all'
-                ? 'bg-[#1B3B6F] text-white shadow-xs'
+                ? 'bg-[#8A532B] text-white shadow-xs'
                 : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -88,7 +88,7 @@ export default function SearchPage() {
             onClick={() => setActiveTab('courses')}
             className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
               activeTab === 'courses'
-                ? 'bg-[#1B3B6F] text-white shadow-xs'
+                ? 'bg-[#8A532B] text-white shadow-xs'
                 : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -99,7 +99,7 @@ export default function SearchPage() {
             onClick={() => setActiveTab('articles')}
             className={`px-3.5 py-2 rounded-lg transition cursor-pointer ${
               activeTab === 'articles'
-                ? 'bg-[#1B3B6F] text-white shadow-xs'
+                ? 'bg-[#8A532B] text-white shadow-xs'
                 : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-white'
             }`}
           >
@@ -115,7 +115,7 @@ export default function SearchPage() {
                 className="p-4 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-4 shadow-xs"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[#1B3B6F]/10 text-[#1B3B6F] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#8A532B]/10 text-[#8A532B] flex items-center justify-center shrink-0">
                     <Headphones className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
@@ -130,7 +130,7 @@ export default function SearchPage() {
                 </div>
                 <Link
                   href={localizeHref(`/courses/${c.id}`)}
-                  className="px-3.5 py-2 rounded-lg bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs sm:text-sm font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
                 >
                   <span>{dict.btn_enroll_course}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />
@@ -145,7 +145,7 @@ export default function SearchPage() {
                 className="p-4 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-4 shadow-xs"
               >
                 <div className="flex items-center gap-3.5 min-w-0">
-                  <div className="w-10 h-10 rounded-lg bg-[#1B3B6F]/10 text-[#1B3B6F] flex items-center justify-center shrink-0">
+                  <div className="w-10 h-10 rounded-lg bg-[#8A532B]/10 text-[#8A532B] flex items-center justify-center shrink-0">
                     <FileText className="w-5 h-5" />
                   </div>
                   <div className="min-w-0">
@@ -160,7 +160,7 @@ export default function SearchPage() {
                 </div>
                 <Link
                   href={localizeHref(`/articles/${a.slug}`)}
-                  className="px-3.5 py-2 rounded-lg bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs sm:text-sm font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
+                  className="px-3.5 py-2 rounded-lg bg-[#8A532B] hover:bg-[#724424] text-white text-xs sm:text-sm font-bold transition flex items-center gap-1 shrink-0 cursor-pointer"
                 >
                   <span>{dict.nav_articles}</span>
                   <ArrowUpRight className="w-3.5 h-3.5" />

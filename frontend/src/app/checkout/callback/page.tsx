@@ -53,7 +53,7 @@ function formatPersianDate(dateStr?: string): string {
 function CallbackLoadingFallback() {
   return (
     <div className="max-w-md mx-auto my-16 p-8 bg-white dark:bg-[#141518] rounded-2xl border border-book-border dark:border-[#22242A] shadow-sm text-center space-y-4">
-      <RefreshCw className="w-10 h-10 text-[#1B3B6F] dark:text-[#6B94E8] animate-spin mx-auto" />
+      <RefreshCw className="w-10 h-10 text-[#8A532B] dark:text-[#C58B43] animate-spin mx-auto" />
       <h2 className="text-base font-bold text-book-text dark:text-white">
         در حال اتصال به سرور و تایید تراکنش...
       </h2>
@@ -146,7 +146,7 @@ function CallbackContent() {
     <div className="flex-1 max-w-2xl w-full mx-auto px-4 py-8 sm:py-12">
       {isLoading && (
         <div className="p-8 sm:p-12 bg-white dark:bg-[#141518] rounded-2xl border border-book-border dark:border-[#22242A] shadow-sm text-center space-y-4">
-          <RefreshCw className="w-12 h-12 text-[#1B3B6F] dark:text-[#6B94E8] animate-spin mx-auto" />
+          <RefreshCw className="w-12 h-12 text-[#8A532B] dark:text-[#C58B43] animate-spin mx-auto" />
           <h2 className="text-base sm:text-lg font-bold text-book-text dark:text-white">
             در حال تایید و ثبت نهایی تراکنش با شبکه شاپرک...
           </h2>
@@ -159,8 +159,8 @@ function CallbackContent() {
       {!isLoading && isSuccess && receipt && (
         <div className="space-y-6">
           {/* Header Status Card */}
-          <div className="p-6 bg-white dark:bg-[#141518] rounded-2xl border border-[#1B3B6F]/30 dark:border-[#6B94E8]/30 shadow-sm text-center space-y-3">
-            <div className="w-14 h-14 rounded-full bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center mx-auto">
+          <div className="p-6 bg-white dark:bg-[#141518] rounded-2xl border border-[#8A532B]/30 dark:border-[#C58B43]/30 shadow-sm text-center space-y-3">
+            <div className="w-14 h-14 rounded-full bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center mx-auto">
               <CheckCircle2 className="w-8 h-8" />
             </div>
             <h1 className="text-lg sm:text-xl font-bold text-book-text dark:text-white">
@@ -175,7 +175,7 @@ function CallbackContent() {
           <div className="p-6 sm:p-8 bg-white dark:bg-[#141518] rounded-2xl border border-book-border dark:border-[#22242A] shadow-sm space-y-6 text-start print:border-none print:shadow-none print:p-0 print:bg-white print:text-black">
             <div className="flex items-center justify-between border-b border-book-border dark:border-[#22242A] pb-4">
               <div className="flex items-center gap-2">
-                <ShieldCheck className="w-5 h-5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <ShieldCheck className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43]" />
                 <h2 className="text-sm sm:text-base font-bold text-book-text dark:text-white print:text-black">
                   رسید الکترونیکی پرداخت شاپرک
                 </h2>
@@ -201,7 +201,7 @@ function CallbackContent() {
                   <ShieldCheck className="w-4 h-4 text-stone-400" />
                   شماره پیگیری بانکی (مرجع):
                 </span>
-                <span className="font-bold font-mono text-[#1B3B6F] dark:text-[#6B94E8] print:text-stone-800">
+                <span className="font-bold font-mono text-[#8A532B] dark:text-[#C58B43] print:text-stone-800">
                   {toPersianDigits(receipt.referenceId)}
                 </span>
               </div>
@@ -211,7 +211,7 @@ function CallbackContent() {
                   <CreditCard className="w-4 h-4 text-stone-400" />
                   مبلغ پرداخت‌شده:
                 </span>
-                <span className="font-bold text-base text-[#1B3B6F] dark:text-[#6B94E8] font-num print:text-stone-800">
+                <span className="font-bold text-base text-[#8A532B] dark:text-[#C58B43] font-num print:text-stone-800">
                   {formatTomanPrice(receipt.amount)}
                 </span>
               </div>
@@ -246,7 +246,7 @@ function CallbackContent() {
               </div>
             </div>
 
-            <div className="p-3.5 rounded-lg border border-stone-200 dark:border-[#22242A] bg-[#FFFFFF]/80 dark:bg-[#18191D] text-xs text-book-subtext dark:text-stone-400 print:text-stone-600 print:bg-stone-50">
+            <div className="p-3.5 rounded-lg border border-stone-200 dark:border-[#22242A] bg-[#FAF8F5]/80 dark:bg-[#18191D] text-xs text-book-subtext dark:text-stone-400 print:text-stone-600 print:bg-stone-50">
               این رسید به منزله سند پرداخت رسمی در پایگاه «حیات» متعلق به حجت الاسلام دکتر زنجیرزن حسینی است. لطفاً شماره پیگیری بانکی را جهت مراجعات بعدی نزد خود نگه دارید.
             </div>
           </div>
@@ -263,7 +263,7 @@ function CallbackContent() {
 
             <Link
               href={localizeHref('/dashboard')}
-              className="flex-1 py-3.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] dark:bg-[#6B94E8] dark:hover:bg-[#a57335] text-white text-xs sm:text-sm font-bold shadow-xs transition text-center flex items-center justify-center gap-2"
+              className="flex-1 py-3.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] dark:bg-[#C58B43] dark:hover:bg-[#a57335] text-white text-xs sm:text-sm font-bold shadow-xs transition text-center flex items-center justify-center gap-2"
             >
               <span>ورود به پنل کاربری و مشاهده دوره‌ها</span>
             </Link>
@@ -296,7 +296,7 @@ function CallbackContent() {
 
             <div className="p-4 rounded-xl bg-stone-50 dark:bg-[#18191D] border border-book-border dark:border-[#22242A] text-xs text-book-subtext dark:text-stone-400 text-start space-y-2">
               <div className="flex items-center gap-2 font-bold text-stone-700 dark:text-stone-300">
-                <AlertCircle className="w-4 h-4 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                <AlertCircle className="w-4 h-4 text-[#8A532B] dark:text-[#C58B43]" />
                 <span>نکته مهم بانکی:</span>
               </div>
               <p>
@@ -307,7 +307,7 @@ function CallbackContent() {
             <div className="flex flex-col sm:flex-row gap-3 pt-3">
               <Link
                 href={localizeHref('/checkout')}
-                className="flex-1 py-3.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] dark:bg-[#6B94E8] dark:hover:bg-[#a57335] text-white text-xs sm:text-sm font-bold shadow-xs transition text-center flex items-center justify-center gap-2"
+                className="flex-1 py-3.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] dark:bg-[#C58B43] dark:hover:bg-[#a57335] text-white text-xs sm:text-sm font-bold shadow-xs transition text-center flex items-center justify-center gap-2"
               >
                 <ArrowRight className="w-4 h-4 rtl:rotate-180" />
                 <span>تلاش مجدد و بازگشت به سبد خرید</span>
@@ -329,12 +329,12 @@ function CallbackContent() {
 export default function CheckoutCallbackPage() {
   const { localizeHref } = useLanguage();
   return (
-    <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#0C0D0E] text-book-text dark:text-stone-100 flex flex-col font-sans transition-colors">
+    <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#0C0D0E] text-book-text dark:text-stone-100 flex flex-col font-sans transition-colors">
       {/* Minimal Header */}
       <header className="border-b border-book-border dark:border-[#22242A] bg-white/80 dark:bg-[#141518]/90 backdrop-blur-md sticky top-0 z-40 print:hidden">
         <div className="max-w-4xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
           <Link href={localizeHref('/')} className="flex items-center gap-3 text-book-accent hover:opacity-80 transition group">
-            <div className="w-9 h-9 rounded-2xl bg-[#1B3B6F] dark:bg-[#6B94E8] text-white flex items-center justify-center font-bold text-sm shadow-md">
+            <div className="w-9 h-9 rounded-2xl bg-[#8A532B] dark:bg-[#C58B43] text-white flex items-center justify-center font-bold text-sm shadow-md">
               <ShoppingBag className="w-5 h-5" />
             </div>
             <div className="text-start">

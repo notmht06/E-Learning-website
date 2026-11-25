@@ -277,7 +277,7 @@ export function AdminCoursesTab() {
               placeholder={dict.admin_courses_search_placeholder}
               value={search}
               onChange={(e) => setSearch(e.target.value)}
-              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] transition-colors"
+              className="w-full ps-9 pe-3 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
             />
           </div>
 
@@ -301,7 +301,7 @@ export function AdminCoursesTab() {
               onClick={() => setSelectedKindFilter('all')}
               className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                 selectedKindFilter === 'all'
-                  ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
+                  ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
                   : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
@@ -312,7 +312,7 @@ export function AdminCoursesTab() {
               onClick={() => setSelectedKindFilter('lecture_session')}
               className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                 selectedKindFilter === 'lecture_session'
-                  ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
+                  ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
                   : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
@@ -323,7 +323,7 @@ export function AdminCoursesTab() {
               onClick={() => setSelectedKindFilter('studio_course')}
               className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
                 selectedKindFilter === 'studio_course'
-                  ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
+                  ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
                   : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
               }`}
             >
@@ -335,7 +335,7 @@ export function AdminCoursesTab() {
         <button
           type="button"
           onClick={openCreateCourseModal}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#8A532B] hover:bg-[#724320] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
         >
           <Plus className="w-4 h-4" />
           <span>{dict.admin_courses_btn_add}</span>
@@ -379,7 +379,7 @@ export function AdminCoursesTab() {
                             <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
                               course.content_kind === 'studio_course'
                                 ? 'bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
-                                : 'bg-amber-100/70 dark:bg-amber-950/40 text-[#1B3B6F] dark:text-[#6B94E8] border border-amber-200 dark:border-amber-900/40'
+                                : 'bg-amber-100/70 dark:bg-amber-950/40 text-[#8A532B] dark:text-[#C58B43] border border-amber-200 dark:border-amber-900/40'
                             }`}>
                               {course.content_kind === 'studio_course' ? 'دوره استودیویی' : 'دروس و نشست‌ها'}
                             </span>
@@ -398,9 +398,9 @@ export function AdminCoursesTab() {
                     <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400">
                       <div className="flex items-center gap-1.5">
                         {course.media_type === 'video' ? (
-                          <Video className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                          <Video className="w-3.5 h-3.5 text-[#8A532B]" />
                         ) : (
-                          <Headphones className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                          <Headphones className="w-3.5 h-3.5 text-[#8A532B]" />
                         )}
                         <span>
                           {course.course_type === 'online'
@@ -412,7 +412,7 @@ export function AdminCoursesTab() {
                     <td className="py-3 px-4 font-num text-zinc-600 dark:text-zinc-400">
                       {toLocale(course.chapters?.length || 0)} {dict.admin_courses_unit_session}
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#1B3B6F]">
+                    <td className="py-3 px-4 font-bold text-[#8A532B]">
                       {course.price_fa || dict.admin_courses_price_free}
                     </td>
                     <td className="py-3 px-4">
@@ -420,14 +420,14 @@ export function AdminCoursesTab() {
                         <button
                           type="button"
                           onClick={() => setSelectedCourseForStudio(course.id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#1B3B6F] hover:bg-[#142D57] text-white text-[11px] font-bold transition active:scale-95 cursor-pointer shadow-xs"
+                          className="px-3 py-1.5 rounded-lg bg-[#8A532B] hover:bg-[#724320] text-white text-[11px] font-bold transition active:scale-95 cursor-pointer shadow-xs"
                         >
                           {dict.admin_courses_btn_studio}
                         </button>
                         <button
                           type="button"
                           onClick={() => openEditCourseModal(course)}
-                          className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-[#1B3B6F] hover:text-[#1B3B6F] transition active:scale-95 cursor-pointer"
+                          className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-[#8A532B] hover:text-[#8A532B] transition active:scale-95 cursor-pointer"
                           title="ویرایش مشخصات و کاور"
                         >
                           <Edit className="w-3.5 h-3.5" />
@@ -478,7 +478,7 @@ export function AdminCoursesTab() {
                   {dict.admin_courses_studio_episodes_list} ({toLocale(activeStudioCourse.chapters?.length || 0)})
                 </h4>
                 {activeStudioCourse.seasons && activeStudioCourse.seasons.length > 0 && (
-                  <span className="px-2 py-0.5 rounded-md bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] text-[11px] font-bold">
+                  <span className="px-2 py-0.5 rounded-md bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] text-[11px] font-bold">
                     {toLocale(activeStudioCourse.seasons.length)} سرفصل
                   </span>
                 )}
@@ -487,10 +487,10 @@ export function AdminCoursesTab() {
                 <button
                   type="button"
                   onClick={() => setIsAddingSeason(true)}
-                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#1B3B6F] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition"
+                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition"
                   title="افزودن سرفصل جدید برای گروه‌بندی فصلی جلسات (مانند سبزلرن)"
                 >
-                  <FolderPlus className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                  <FolderPlus className="w-3.5 h-3.5 text-[#8A532B]" />
                   <span>+ افزودن سرفصل جدید</span>
                 </button>
                 <button
@@ -500,10 +500,10 @@ export function AdminCoursesTab() {
                     handoutFileInputRef.current?.click();
                   }}
                   disabled={isUploadingHandout}
-                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#1B3B6F] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition disabled:opacity-50"
                   title="آپلود جزوه PDF و ایندکس خودکار در هوش مصنوعی دوره"
                 >
-                  <FileText className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                  <FileText className="w-3.5 h-3.5 text-[#8A532B]" />
                   <span>{isUploadingHandout ? 'درحال ایندکس...' : 'آپلود جزوه درس (PDF)'}</span>
                 </button>
                 <button
@@ -512,7 +512,7 @@ export function AdminCoursesTab() {
                     setTargetSeasonForUpload(null);
                     setIsMediaUploaderOpen(true);
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs active:scale-95 transition"
+                  className="px-4 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs active:scale-95 transition"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>+ آپلود جلسه جدید</span>
@@ -522,13 +522,13 @@ export function AdminCoursesTab() {
 
             {/* Inline Add Season Input */}
             {isAddingSeason && (
-              <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-[#1B3B6F]/40 flex items-center gap-3">
+              <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-[#8A532B]/40 flex items-center gap-3">
                 <input
                   type="text"
                   placeholder="عنوان سرفصل یا فصل جدید (مثلاً: فصل اول: مبادی تصوریه علم اصول)..."
                   value={newSeasonTitle}
                   onChange={(e) => setNewSeasonTitle(e.target.value)}
-                  className="flex-1 bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#1B3B6F]"
+                  className="flex-1 bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#8A532B]"
                 />
                 <button
                   type="button"
@@ -543,7 +543,7 @@ export function AdminCoursesTab() {
                     setNewSeasonTitle('');
                     setIsAddingSeason(false);
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#1B3B6F] text-white text-xs font-bold transition active:scale-95 cursor-pointer"
+                  className="px-4 py-2 rounded-xl bg-[#8A532B] text-white text-xs font-bold transition active:scale-95 cursor-pointer"
                 >
                   ثبت سرفصل
                 </button>
@@ -583,7 +583,7 @@ export function AdminCoursesTab() {
                       {/* Season Header */}
                       <div className="flex items-center justify-between pb-2 border-b border-zinc-200/60 dark:border-zinc-800/60">
                         <div className="flex items-center gap-2">
-                          <span className="w-6 h-6 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center font-bold text-xs font-num">
+                          <span className="w-6 h-6 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center font-bold text-xs font-num">
                             {toLocale(sIdx + 1)}
                           </span>
                           <span className="font-bold text-xs text-zinc-900 dark:text-zinc-100">
@@ -600,7 +600,7 @@ export function AdminCoursesTab() {
                               setTargetSeasonForUpload(season.id);
                               setIsMediaUploaderOpen(true);
                             }}
-                            className="px-2.5 py-1 rounded-lg bg-[#1B3B6F]/10 hover:bg-[#1B3B6F]/20 text-[#1B3B6F] dark:text-[#6B94E8] text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                            className="px-2.5 py-1 rounded-lg bg-[#8A532B]/10 hover:bg-[#8A532B]/20 text-[#8A532B] dark:text-[#C58B43] text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
                             title="افزودن جلسه به این فصل"
                           >
                             <Plus className="w-3 h-3" />
@@ -635,14 +635,14 @@ export function AdminCoursesTab() {
                             return (
                               <div
                                 key={ch.id}
-                                className="p-3 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs hover:border-[#1B3B6F]/40 transition"
+                                className="p-3 rounded-xl bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs hover:border-[#8A532B]/40 transition"
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <span className="font-mono text-zinc-400 font-num">[{toLocale(idx + 1)}]</span>
                                   {hasVideo ? (
-                                    <FileVideo className="w-4 h-4 text-[#1B3B6F] shrink-0" />
+                                    <FileVideo className="w-4 h-4 text-[#8A532B] shrink-0" />
                                   ) : (
-                                    <FileAudio className="w-4 h-4 text-[#1B3B6F] shrink-0" />
+                                    <FileAudio className="w-4 h-4 text-[#8A532B] shrink-0" />
                                   )}
                                   <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
                                     {ch.title_fa}
@@ -651,7 +651,7 @@ export function AdminCoursesTab() {
                                     {hasVideo ? 'ویدیو' : 'صوت'}
                                   </span>
                                   {ch.isFreePreview && (
-                                    <span className="px-2 py-0.5 rounded-md bg-[#1B3B6F]/15 text-[#1B3B6F] text-[10px] font-bold">
+                                    <span className="px-2 py-0.5 rounded-md bg-[#8A532B]/15 text-[#8A532B] text-[10px] font-bold">
                                       رایگان
                                     </span>
                                   )}
@@ -664,7 +664,7 @@ export function AdminCoursesTab() {
                                       setSelectedChapterForHandout({ id: ch.id, title: ch.title_fa });
                                       handoutFileInputRef.current?.click();
                                     }}
-                                    className="p-1.5 rounded-lg text-zinc-500 hover:text-[#1B3B6F] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
+                                    className="p-1.5 rounded-lg text-zinc-500 hover:text-[#8A532B] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
                                     title="آپلود جزوه PDF این جلسه"
                                   >
                                     <FileText className="w-4 h-4" />
@@ -705,14 +705,14 @@ export function AdminCoursesTab() {
                     return (
                       <div
                         key={ch.id}
-                        className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs hover:border-[#1B3B6F]/40 transition"
+                        className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 flex items-center justify-between gap-3 text-xs hover:border-[#8A532B]/40 transition"
                       >
                         <div className="flex items-center gap-2.5 min-w-0">
                           <span className="font-mono text-zinc-400 font-num">[{toLocale(idx + 1)}]</span>
                           {hasVideo ? (
-                            <FileVideo className="w-4 h-4 text-[#1B3B6F] shrink-0" />
+                            <FileVideo className="w-4 h-4 text-[#8A532B] shrink-0" />
                           ) : (
-                            <FileAudio className="w-4 h-4 text-[#1B3B6F] shrink-0" />
+                            <FileAudio className="w-4 h-4 text-[#8A532B] shrink-0" />
                           )}
                           <span className="font-bold text-zinc-900 dark:text-zinc-100 truncate">
                             {ch.title_fa}
@@ -721,7 +721,7 @@ export function AdminCoursesTab() {
                             {hasVideo ? 'ویدیو' : 'صوت'}
                           </span>
                           {ch.isFreePreview && (
-                            <span className="px-2 py-0.5 rounded-md bg-[#1B3B6F]/15 text-[#1B3B6F] text-[10px] font-bold">
+                            <span className="px-2 py-0.5 rounded-md bg-[#8A532B]/15 text-[#8A532B] text-[10px] font-bold">
                               رایگان
                             </span>
                           )}
@@ -734,7 +734,7 @@ export function AdminCoursesTab() {
                               setSelectedChapterForHandout({ id: ch.id, title: ch.title_fa });
                               handoutFileInputRef.current?.click();
                             }}
-                            className="p-1.5 rounded-lg text-zinc-500 hover:text-[#1B3B6F] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
+                            className="p-1.5 rounded-lg text-zinc-500 hover:text-[#8A532B] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
                             title="آپلود جزوه PDF این جلسه"
                           >
                             <FileText className="w-4 h-4" />
@@ -786,7 +786,7 @@ export function AdminCoursesTab() {
               <div className="p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 space-y-3">
                 <div className="flex items-center justify-between">
                   <label className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
-                    <ImageIcon className="w-4 h-4 text-[#1B3B6F]" />
+                    <ImageIcon className="w-4 h-4 text-[#8A532B]" />
                     <span>تصویر کاور درس‌گفتار:</span>
                   </label>
                   <input
@@ -800,7 +800,7 @@ export function AdminCoursesTab() {
                     type="button"
                     onClick={() => coverInputRef.current?.click()}
                     disabled={isUploadingCover}
-                    className="px-3 py-1.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition"
+                    className="px-3 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold flex items-center gap-1.5 cursor-pointer active:scale-95 transition"
                   >
                     {isUploadingCover ? (
                       <RotateCw className="w-3.5 h-3.5 animate-spin" />
@@ -844,14 +844,14 @@ export function AdminCoursesTab() {
                     onClick={() => setFormContentKind('lecture_session')}
                     className={`p-3 rounded-xl border text-start transition flex items-start gap-2.5 cursor-pointer ${
                       formContentKind === 'lecture_session'
-                        ? 'bg-white dark:bg-[#1C1E22] border-[#1B3B6F] dark:border-[#6B94E8] shadow-xs ring-1 ring-[#1B3B6F]/30'
+                        ? 'bg-white dark:bg-[#1C1E22] border-[#8A532B] dark:border-[#C58B43] shadow-xs ring-1 ring-[#8A532B]/30'
                         : 'bg-transparent border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
                     }`}
                   >
                     <div
                       className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center shrink-0 ${
                         formContentKind === 'lecture_session'
-                          ? 'border-[#1B3B6F] dark:border-[#6B94E8] bg-[#1B3B6F] dark:bg-[#6B94E8]'
+                          ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B] dark:bg-[#C58B43]'
                           : 'border-zinc-400'
                       }`}
                     >
@@ -874,14 +874,14 @@ export function AdminCoursesTab() {
                     onClick={() => setFormContentKind('studio_course')}
                     className={`p-3 rounded-xl border text-start transition flex items-start gap-2.5 cursor-pointer ${
                       formContentKind === 'studio_course'
-                        ? 'bg-white dark:bg-[#1C1E22] border-[#1B3B6F] dark:border-[#6B94E8] shadow-xs ring-1 ring-[#1B3B6F]/30'
+                        ? 'bg-white dark:bg-[#1C1E22] border-[#8A532B] dark:border-[#C58B43] shadow-xs ring-1 ring-[#8A532B]/30'
                         : 'bg-transparent border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800/50'
                     }`}
                   >
                     <div
                       className={`w-4 h-4 rounded-full border mt-0.5 flex items-center justify-center shrink-0 ${
                         formContentKind === 'studio_course'
-                          ? 'border-[#1B3B6F] dark:border-[#6B94E8] bg-[#1B3B6F] dark:bg-[#6B94E8]'
+                          ? 'border-[#8A532B] dark:border-[#C58B43] bg-[#8A532B] dark:bg-[#C58B43]'
                           : 'border-zinc-400'
                       }`}
                     >
@@ -910,7 +910,7 @@ export function AdminCoursesTab() {
                   placeholder={dict.admin_courses_modal_title_placeholder}
                   value={formTitle}
                   onChange={(e) => setFormTitle(e.target.value)}
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold outline-none focus:border-[#1B3B6F] transition-colors"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold outline-none focus:border-[#8A532B] transition-colors"
                   required
                 />
               </div>
@@ -971,7 +971,7 @@ export function AdminCoursesTab() {
                       placeholder="https://www.skyroom.online/ch/zanjirzan/live"
                       value={formSkyroomUrl}
                       onChange={(e) => setFormSkyroomUrl(e.target.value)}
-                      className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#1B3B6F] transition-colors"
+                      className="w-full px-3.5 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#8A532B] transition-colors"
                     />
                   </div>
                 </div>
@@ -1003,7 +1003,7 @@ export function AdminCoursesTab() {
                   placeholder={dict.admin_courses_modal_price_placeholder}
                   value={formPrice}
                   onChange={(e) => setFormPrice(e.target.value)}
-                  className="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#1B3B6F] transition-colors"
+                  className="w-full px-3.5 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#8A532B] transition-colors"
                 />
               </div>
 
@@ -1022,7 +1022,7 @@ export function AdminCoursesTab() {
               <div className="p-4 rounded-2xl bg-zinc-100/70 dark:bg-[#0E0F12] border border-zinc-200 dark:border-zinc-800 space-y-2">
                 <div className="flex items-center justify-between">
                   <span className="text-[11px] font-bold text-zinc-700 dark:text-zinc-300 flex items-center gap-1.5">
-                    <Eye className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                    <Eye className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
                     <span>پیش‌نمایش زنده کارت در ویترین سایت:</span>
                   </span>
                   <span className="text-[10px] font-mono text-zinc-400">پیش‌نمایش در لحظه</span>
@@ -1039,7 +1039,7 @@ export function AdminCoursesTab() {
                       <span className="px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] font-bold text-white">
                         {formCategory}
                       </span>
-                      <span className="px-2 py-0.5 rounded-md bg-[#1B3B6F] text-[10px] font-bold text-white">
+                      <span className="px-2 py-0.5 rounded-md bg-[#8A532B] text-[10px] font-bold text-white">
                         {formContentKind === 'studio_course' ? 'دوره استودیویی' : 'دروس و نشست‌ها'}
                       </span>
                     </div>
@@ -1058,7 +1058,7 @@ export function AdminCoursesTab() {
                     </h4>
                     <div className="flex items-center justify-between text-[11px] text-zinc-500 dark:text-zinc-400">
                       <span>مدرس: حجت الاسلام دکتر زنجیرزن حسینی</span>
-                      <span className="font-bold text-[#1B3B6F] dark:text-[#6B94E8]">
+                      <span className="font-bold text-[#8A532B] dark:text-[#C58B43]">
                         {formPrice || 'رایگان'}
                       </span>
                     </div>
@@ -1077,7 +1077,7 @@ export function AdminCoursesTab() {
                 <button
                   type="submit"
                   disabled={isSubmittingCourse}
-                  className="px-5 py-2 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] disabled:opacity-50 text-white text-xs font-bold transition active:scale-95 cursor-pointer"
+                  className="px-5 py-2 rounded-xl bg-[#8A532B] hover:bg-[#724320] disabled:opacity-50 text-white text-xs font-bold transition active:scale-95 cursor-pointer"
                 >
                   {isSubmittingCourse
                     ? dict.admin_courses_submitting

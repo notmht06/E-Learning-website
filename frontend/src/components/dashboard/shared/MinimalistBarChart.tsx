@@ -63,9 +63,9 @@ export function MinimalistBarChart({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onTimeRangeChange?.(range.id)}
-                  className={`-mb-px cursor-pointer border-b-2 pb-2 text-xs transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#1B3B6F] ${
+                  className={`-mb-px cursor-pointer border-b-2 pb-2 text-xs transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#8A532B] ${
                     isActive
-                      ? 'border-[#1B3B6F] font-bold text-zinc-900 dark:border-[#6B94E8] dark:text-zinc-100'
+                      ? 'border-[#8A532B] font-bold text-zinc-900 dark:border-[#C58B43] dark:text-zinc-100'
                       : 'border-transparent text-zinc-500 dark:text-zinc-400 [@media(hover:hover)]:hover:text-zinc-900 dark:[@media(hover:hover)]:hover:text-zinc-100'
                   }`}
                 >
@@ -124,7 +124,7 @@ export function MinimalistBarChart({
                   <span
                     style={{ height: `${heightPercent}%` }}
                     className={`w-full max-w-9 rounded-t-md transition-colors duration-150 ease-out ${
-                      isActive ? 'bg-[#142D57] dark:bg-[#DB9B4F]' : 'bg-[#1B3B6F] dark:bg-[#6B94E8]'
+                      isActive ? 'bg-[#724424] dark:bg-[#DB9B4F]' : 'bg-[#8A532B] dark:bg-[#C58B43]'
                     }`}
                   />
                 </span>

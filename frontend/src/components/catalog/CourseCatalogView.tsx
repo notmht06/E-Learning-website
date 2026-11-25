@@ -297,24 +297,24 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
   };
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors pb-12">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors pb-12">
       <Navbar cartCount={cartItems.length} onOpenCart={openCart} />
 
       <main className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-6 flex-1 w-full text-start">
         {/* Page Header */}
-        <div className="space-y-3 border-b border-[#E5E7EB] dark:border-[#24262D] pb-5">
+        <div className="space-y-3 border-b border-[#E6E1D8] dark:border-[#24262D] pb-5">
           <div className="flex items-center justify-between flex-wrap gap-3">
             <div className="flex items-center gap-2 text-[13px] text-zinc-500">
               <Link href={localizeHref('/')} className="hover:text-zinc-800 dark:hover:text-zinc-200">
                 {t.breadcrumb_home}
               </Link>
               <span>/</span>
-              <span className="text-[#1B3B6F] dark:text-[#6B94E8] font-bold">{t.breadcrumb_current}</span>
+              <span className="text-[#8A532B] dark:text-[#C58B43] font-bold">{t.breadcrumb_current}</span>
             </div>
 
             <Link
               href={localizeHref(t.siblingHref)}
-              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] hover:border-[#1B3B6F] text-[13px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] transition shadow-2xs"
+              className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-xl bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] hover:border-[#8A532B] text-[13px] font-bold text-[#8A532B] dark:text-[#C58B43] transition shadow-2xs"
             >
               {isLectures ? <BookOpen className="w-3.5 h-3.5" /> : <Headphones className="w-3.5 h-3.5" />}
               <span>{t.siblingLabel}</span>
@@ -336,8 +336,8 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
               </p>
             </div>
 
-            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] text-[13px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs shrink-0 self-start sm:self-auto">
-              <span className="w-2 h-2 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8]" />
+            <div className="inline-flex items-center gap-2 px-4 py-1.5 rounded-full bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] text-[13px] font-bold text-[#8A532B] dark:text-[#C58B43] shadow-xs shrink-0 self-start sm:self-auto">
+              <span className="w-2 h-2 rounded-full bg-[#8A532B] dark:bg-[#C58B43]" />
               <span>
                 {toLocaleDigits(sortedCourses.length, currentLang)} {t.total_count_label}
               </span>
@@ -346,7 +346,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
         </div>
 
         {/* Control Bar (Search, Mobile Filter Trigger, Sort) */}
-        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white dark:bg-[#141518] border border-[#E5E7EB] dark:border-[#24262D] rounded-2xl shadow-xs">
+        <div className="flex flex-wrap items-center justify-between gap-3 p-3 bg-white dark:bg-[#141518] border border-[#E6E1D8] dark:border-[#24262D] rounded-2xl shadow-xs">
           <div className="relative flex-1 min-w-[200px] sm:max-w-xs">
             <Search className="w-4 h-4 text-zinc-400 absolute start-3 top-1/2 -translate-y-1/2" />
             <input
@@ -354,7 +354,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
               placeholder={t.search_ph}
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full ps-9 pe-8 py-2.5 rounded-xl bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 text-sm outline-none focus:border-[#1B3B6F] dark:focus:border-[#6B94E8] transition"
+              className="w-full ps-9 pe-8 py-2.5 rounded-xl bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 text-sm outline-none focus:border-[#8A532B] dark:focus:border-[#C58B43] transition"
             />
             {searchQuery && (
               <button
@@ -376,10 +376,10 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
               }}
               className="lg:hidden flex items-center gap-2 px-3.5 py-2 rounded-xl bg-zinc-100 dark:bg-[#1C1E22] hover:bg-zinc-200 dark:hover:bg-zinc-800 text-[13px] font-medium text-zinc-800 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-800 transition cursor-pointer"
             >
-              <SlidersHorizontal className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+              <SlidersHorizontal className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
               <span>{t.mobile_filter_btn}</span>
               {activeFiltersCount > 0 && (
-                <span className="w-5 h-5 rounded-full bg-[#1B3B6F] dark:bg-[#6B94E8] text-white text-xs font-num flex items-center justify-center">
+                <span className="w-5 h-5 rounded-full bg-[#8A532B] dark:bg-[#C58B43] text-white text-xs font-num flex items-center justify-center">
                   {toLocaleDigits(activeFiltersCount, currentLang)}
                 </span>
               )}
@@ -400,7 +400,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
                   }}
                   className={`px-3 py-1.5 rounded-lg transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 ease-out font-medium cursor-pointer active:scale-95 ${
                     sortBy === opt.id
-                      ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs font-bold'
+                      ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs font-bold'
                       : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
                   }`}
                 >
@@ -412,7 +412,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
             <div className="flex items-center p-1 bg-zinc-50 dark:bg-[#1C1E22] border border-zinc-200 dark:border-zinc-800 rounded-xl">
               <div
                 title={t.view_grid}
-                className="p-1.5 rounded-lg bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs cursor-default flex items-center justify-center"
+                className="p-1.5 rounded-lg bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs cursor-default flex items-center justify-center"
               >
                 <LayoutGrid className="w-4 h-4" />
               </div>
@@ -426,7 +426,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
             <span className="text-zinc-500 text-xs">{t.active_filters_label}</span>
 
             {selectedSubject !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/30">
                 <span>{t.discipline_prefix} {getCategoryDisplayName(selectedSubject)}</span>
                 <button onClick={() => setSelectedSubject('all')} className="hover:opacity-75 cursor-pointer">
                   <X className="w-3 h-3" />
@@ -435,7 +435,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
             )}
 
             {selectedType !== 'all' && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/30">
                 <span>
                   {t.type_prefix} {selectedType === 'offline' ? t.type_offline : t.type_online}
                 </span>
@@ -446,7 +446,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
             )}
 
             {onlyFree && (
-              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30">
+              <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/30">
                 <span>{t.free_badge}</span>
                 <button onClick={() => setOnlyFree(false)} className="hover:opacity-75 cursor-pointer">
                   <X className="w-3 h-3" />
@@ -465,7 +465,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
 
             <button
               onClick={handleClearAllFilters}
-              className="inline-flex items-center gap-1 text-xs font-bold text-[#1B3B6F] dark:text-[#6B94E8] hover:underline cursor-pointer ms-2"
+              className="inline-flex items-center gap-1 text-xs font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline cursor-pointer ms-2"
             >
               <RotateCcw className="w-3 h-3" />
               <span>{t.clear_all}</span>
@@ -506,7 +506,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
                         type="button"
                         onClick={() => handlePageChange(currentPage - 1)}
                         disabled={currentPage === 1}
-                        className="px-3.5 py-2 rounded-xl text-[13px] font-bold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F] dark:hover:border-[#6B94E8] hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] disabled:opacity-30 disabled:pointer-events-none transition flex items-center gap-1 shadow-xs cursor-pointer select-none"
+                        className="px-3.5 py-2 rounded-xl text-[13px] font-bold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B] dark:hover:border-[#C58B43] hover:text-[#8A532B] dark:hover:text-[#C58B43] disabled:opacity-30 disabled:pointer-events-none transition flex items-center gap-1 shadow-xs cursor-pointer select-none"
                         aria-label={dict.reader_btn_prev || 'صفحه قبل'}
                       >
                         {currentLang === 'en' ? (
@@ -538,8 +538,8 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
                             aria-current={isCurrent ? 'page' : undefined}
                             className={`min-w-9 h-9 px-2.5 rounded-xl text-[13px] font-bold font-num tabular-nums transition flex items-center justify-center cursor-pointer select-none ${
                               isCurrent
-                                ? 'bg-[#1B3B6F] text-white dark:bg-[#6B94E8] dark:text-[#0C0D0E] shadow-sm ring-1 ring-[#1B3B6F]/30'
-                                : 'border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F] dark:hover:border-[#6B94E8] hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] shadow-xs'
+                                ? 'bg-[#8A532B] text-white dark:bg-[#C58B43] dark:text-[#0C0D0E] shadow-sm ring-1 ring-[#8A532B]/30'
+                                : 'border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B] dark:hover:border-[#C58B43] hover:text-[#8A532B] dark:hover:text-[#C58B43] shadow-xs'
                             }`}
                           >
                             {toLocaleDigits(item, currentLang)}
@@ -551,7 +551,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
                         type="button"
                         onClick={() => handlePageChange(currentPage + 1)}
                         disabled={currentPage === totalPages}
-                        className="px-3.5 py-2 rounded-xl text-[13px] font-bold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#1B3B6F] dark:hover:border-[#6B94E8] hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] disabled:opacity-30 disabled:pointer-events-none transition flex items-center gap-1 shadow-xs cursor-pointer select-none"
+                        className="px-3.5 py-2 rounded-xl text-[13px] font-bold border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#141518] text-zinc-700 dark:text-zinc-300 hover:border-[#8A532B] dark:hover:border-[#C58B43] hover:text-[#8A532B] dark:hover:text-[#C58B43] disabled:opacity-30 disabled:pointer-events-none transition flex items-center gap-1 shadow-xs cursor-pointer select-none"
                         aria-label={dict.reader_btn_next || 'صفحه بعد'}
                       >
                         <span>{dict.reader_btn_next || 'صفحه بعد'}</span>
@@ -572,7 +572,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
               </>
             ) : (
               <div className="bg-white dark:bg-[#141518] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-12 text-center space-y-4">
-                <div className="w-12 h-12 rounded-full bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center mx-auto">
+                <div className="w-12 h-12 rounded-full bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center mx-auto">
                   <SlidersHorizontal className="w-6 h-6" />
                 </div>
                 <div className="space-y-1.5">
@@ -581,7 +581,7 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
                 </div>
                 <button
                   onClick={handleClearAllFilters}
-                  className="px-4 py-2 rounded-xl bg-[#1B3B6F] dark:bg-[#6B94E8] text-white text-[13px] font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-1.5"
+                  className="px-4 py-2 rounded-xl bg-[#8A532B] dark:bg-[#C58B43] text-white text-[13px] font-bold transition shadow-xs cursor-pointer inline-flex items-center gap-1.5"
                 >
                   <RotateCcw className="w-3.5 h-3.5" />
                   <span>{t.clear_all}</span>

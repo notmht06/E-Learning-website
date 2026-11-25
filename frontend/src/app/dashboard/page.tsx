@@ -123,8 +123,8 @@ export default function UserDashboardPage() {
 
   if (isLoading) {
     return (
-      <div className="min-h-screen bg-[#FFFFFF] dark:bg-[#0C0D0E] flex items-center justify-center">
-        <div className="w-8 h-8 rounded-full border-2 border-[#1B3B6F] border-t-transparent animate-spin" />
+      <div className="min-h-screen bg-[#FAF8F5] dark:bg-[#0C0D0E] flex items-center justify-center">
+        <div className="w-8 h-8 rounded-full border-2 border-[#8A532B] border-t-transparent animate-spin" />
       </div>
     );
   }

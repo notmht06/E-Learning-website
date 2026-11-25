@@ -24,7 +24,7 @@ export function AuthTabs({
         onClick={() => onTabChange('login')}
         className={`py-2 px-3 text-xs sm:text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
           activeTab === 'login'
-            ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
+            ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
             : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
         }`}
       >
@@ -37,7 +37,7 @@ export function AuthTabs({
         onClick={() => onTabChange('register')}
         className={`py-2 px-3 text-xs sm:text-sm font-bold rounded-lg flex items-center justify-center gap-1.5 transition cursor-pointer ${
           activeTab === 'register'
-            ? 'bg-white dark:bg-[#141518] text-[#1B3B6F] dark:text-[#6B94E8] shadow-xs'
+            ? 'bg-white dark:bg-[#141518] text-[#8A532B] dark:text-[#C58B43] shadow-xs'
             : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-200'
         }`}
       >

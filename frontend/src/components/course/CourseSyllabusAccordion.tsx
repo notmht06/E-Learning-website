@@ -102,7 +102,7 @@ export function CourseSyllabusAccordion({
     return (
       <div
         key={ch.id || idx}
-        className="p-3.5 sm:p-4 rounded-2xl border transition duration-200 flex items-center justify-between gap-4 bg-white dark:bg-[#141518] border-[#E5E7EB] dark:border-[#24262D] hover:border-[#1B3B6F]/40 dark:hover:border-[#6B94E8]/40"
+        className="p-3.5 sm:p-4 rounded-2xl border transition duration-200 flex items-center justify-between gap-4 bg-white dark:bg-[#141518] border-[#E6E1D8] dark:border-[#24262D] hover:border-[#8A532B]/40 dark:hover:border-[#C58B43]/40"
       >
         <div className="flex items-center gap-3.5 min-w-0">
           {/* Play / Lock Action Button */}
@@ -116,7 +116,7 @@ export function CourseSyllabusAccordion({
                   onRequestLogin(idx);
                 }
               }}
-              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition shadow-xs cursor-pointer bg-zinc-100 dark:bg-[#1E2024] hover:bg-[#1B3B6F] hover:text-white dark:hover:bg-[#6B94E8] text-zinc-700 dark:text-zinc-300"
+              className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition shadow-xs cursor-pointer bg-zinc-100 dark:bg-[#1E2024] hover:bg-[#8A532B] hover:text-white dark:hover:bg-[#C58B43] text-zinc-700 dark:text-zinc-300"
               title={isSample ? (dict.btn_sample_lecture_play || 'مشاهده جلسه رایگان') : (dict.course_sticky_enter_btn || 'مشاهده جلسه')}
               aria-label={`مشاهده جلسه ${idx + 1}`}
             >
@@ -139,7 +139,7 @@ export function CourseSyllabusAccordion({
               </span>
 
               {isSample && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 dark:border-[#6B94E8]/30 text-[11px] font-bold">
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 dark:border-[#C58B43]/30 text-[11px] font-bold">
                   <Eye className="w-2.5 h-2.5" />
                   <span>{t.free_preview}</span>
                 </span>
@@ -162,7 +162,7 @@ export function CourseSyllabusAccordion({
                     onRequestLogin(idx);
                   }
                 }}
-                className="block text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-0.5 hover:text-[#1B3B6F] dark:hover:text-[#6B94E8] transition-colors"
+                className="block text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-0.5 hover:text-[#8A532B] dark:hover:text-[#C58B43] transition-colors"
               >
                 {chTitle}
               </Link>
@@ -188,9 +188,9 @@ export function CourseSyllabusAccordion({
   return (
     <section aria-label="فهرست جلسات" className={`space-y-4 text-start ${className}`}>
       {/* Header Bar */}
-      <div className="flex items-center justify-between pb-3 border-b border-[#E5E7EB] dark:border-[#24262D]">
+      <div className="flex items-center justify-between pb-3 border-b border-[#E6E1D8] dark:border-[#24262D]">
         <div className="flex items-center gap-2">
-          <Disc className="w-5 h-5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+          <Disc className="w-5 h-5 text-[#8A532B] dark:text-[#C58B43]" />
           <h2 className="text-base sm:text-lg font-bold text-zinc-900 dark:text-zinc-100">
             {t.title}
           </h2>
@@ -199,7 +199,7 @@ export function CourseSyllabusAccordion({
         <div className="flex items-center gap-2 text-xs font-mono">
           {seasonsMap && seasonsMap.length > 0 && (
             <span className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5">
-              <Layers className="w-3.5 h-3.5 text-[#1B3B6F] dark:text-[#6B94E8]" />
+              <Layers className="w-3.5 h-3.5 text-[#8A532B] dark:text-[#C58B43]" />
               <span>{toLocale(seasonsMap.length)} سرفصل</span>
             </span>
           )}
@@ -217,7 +217,7 @@ export function CourseSyllabusAccordion({
             return (
               <div
                 key={season.id}
-                className="rounded-2xl border border-[#E5E7EB] dark:border-[#24262D] bg-[#FCFBF9] dark:bg-[#101113] overflow-hidden transition-colors"
+                className="rounded-2xl border border-[#E6E1D8] dark:border-[#24262D] bg-[#FCFBF9] dark:bg-[#101113] overflow-hidden transition-colors"
               >
                 {/* Season Accordion Header */}
                 <button
@@ -227,7 +227,7 @@ export function CourseSyllabusAccordion({
                   aria-expanded={isOpen}
                 >
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="w-7 h-7 rounded-lg bg-[#1B3B6F]/10 dark:bg-[#6B94E8]/15 text-[#1B3B6F] dark:text-[#6B94E8] flex items-center justify-center font-bold text-xs font-num shrink-0">
+                    <span className="w-7 h-7 rounded-lg bg-[#8A532B]/10 dark:bg-[#C58B43]/15 text-[#8A532B] dark:text-[#C58B43] flex items-center justify-center font-bold text-xs font-num shrink-0">
                       {toLocale(sIdx + 1)}
                     </span>
                     <h3 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 truncate">
@@ -249,7 +249,7 @@ export function CourseSyllabusAccordion({
 
                 {/* Season Sessions Container */}
                 {isOpen && (
-                  <div className="p-3 sm:p-4 pt-1 space-y-2.5 border-t border-[#E5E7EB]/60 dark:border-[#24262D]/60 animate-in fade-in-50 duration-150">
+                  <div className="p-3 sm:p-4 pt-1 space-y-2.5 border-t border-[#E6E1D8]/60 dark:border-[#24262D]/60 animate-in fade-in-50 duration-150">
                     {season.chapters.length === 0 ? (
                       <p className="text-xs text-zinc-400 py-3 text-center">
                         جلسه‌ای در این سرفصل ثبت نشده است.

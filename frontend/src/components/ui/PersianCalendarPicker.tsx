@@ -100,7 +100,7 @@ export function PersianCalendarPicker({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-900 dark:text-zinc-100 outline-none focus:border-[#1B3B6F] transition-colors"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-900 dark:text-zinc-100 outline-none focus:border-[#8A532B] transition-colors"
           />
         </div>
 
@@ -109,8 +109,8 @@ export function PersianCalendarPicker({
           onClick={() => setIsOpen(!isOpen)}
           className={`px-3.5 py-2.5 rounded-xl border text-xs font-bold flex items-center gap-2 cursor-pointer transition active:scale-95 ${
             isOpen
-              ? 'bg-[#1B3B6F] text-white border-[#1B3B6F]'
-              : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-[#1B3B6F]'
+              ? 'bg-[#8A532B] text-white border-[#8A532B]'
+              : 'bg-white dark:bg-zinc-900 text-zinc-700 dark:text-zinc-300 border-zinc-200 dark:border-zinc-800 hover:border-[#8A532B]'
           }`}
           title="انتخاب از تقویم شمسی و زمان‌بندی"
         >
@@ -164,7 +164,7 @@ export function PersianCalendarPicker({
                     onClick={() => setSelectedRecurringDay(day)}
                     className={`py-2 px-2.5 rounded-xl border text-xs font-bold transition cursor-pointer flex items-center justify-center gap-1 ${
                       selectedRecurringDay === day
-                        ? 'bg-[#1B3B6F]/10 border-[#1B3B6F] text-[#1B3B6F] dark:text-[#6B94E8]'
+                        ? 'bg-[#8A532B]/10 border-[#8A532B] text-[#8A532B] dark:text-[#C58B43]'
                         : 'border-zinc-200 dark:border-zinc-800 text-zinc-700 dark:text-zinc-300 hover:bg-zinc-50 dark:hover:bg-zinc-900'
                     }`}
                   >
@@ -226,9 +226,9 @@ export function PersianCalendarPicker({
                       onClick={() => setSelectedDay(d.dayNumber)}
                       className={`h-7 rounded-lg font-num text-xs transition cursor-pointer flex items-center justify-center relative ${
                         isSelected
-                          ? 'bg-[#1B3B6F] text-white font-bold shadow-xs'
+                          ? 'bg-[#8A532B] text-white font-bold shadow-xs'
                           : d.isToday
-                          ? 'border border-[#1B3B6F] text-[#1B3B6F] font-bold'
+                          ? 'border border-[#8A532B] text-[#8A532B] font-bold'
                           : 'hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-700 dark:text-zinc-300'
                       }`}
                     >
@@ -247,14 +247,14 @@ export function PersianCalendarPicker({
           <div className="space-y-2 pt-2 border-t border-zinc-100 dark:border-zinc-800">
             <div className="flex items-center justify-between">
               <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-400 flex items-center gap-1.5">
-                <Clock className="w-3.5 h-3.5 text-[#1B3B6F]" />
+                <Clock className="w-3.5 h-3.5 text-[#8A532B]" />
                 <span>ساعت آغاز نشست:</span>
               </label>
               <input
                 type="text"
                 value={selectedHour}
                 onChange={(e) => setSelectedHour(e.target.value)}
-                className="w-20 px-2 py-1 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-num text-center outline-none focus:border-[#1B3B6F]"
+                className="w-20 px-2 py-1 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-num text-center outline-none focus:border-[#8A532B]"
               />
             </div>
 
@@ -266,7 +266,7 @@ export function PersianCalendarPicker({
                   onClick={() => setSelectedHour(t)}
                   className={`px-2.5 py-1 rounded-lg text-[11px] font-num transition cursor-pointer border ${
                     selectedHour === t
-                      ? 'bg-[#1B3B6F] text-white border-[#1B3B6F] font-bold'
+                      ? 'bg-[#8A532B] text-white border-[#8A532B] font-bold'
                       : 'border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-50 dark:hover:bg-zinc-900'
                   }`}
                 >
@@ -288,7 +288,7 @@ export function PersianCalendarPicker({
             <button
               type="button"
               onClick={applySchedule}
-              className="px-4 py-1.5 rounded-xl bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
+              className="px-4 py-1.5 rounded-xl bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold transition active:scale-95 cursor-pointer shadow-xs"
             >
               درج زمان‌بندی در دوره
             </button>

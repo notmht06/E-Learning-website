@@ -26,7 +26,7 @@ export default function RoadmapPage() {
       : dict.roadmap_stage_subtitle;
 
   return (
-    <div className="min-h-screen flex flex-col bg-[#FFFFFF] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors pb-12">
+    <div className="min-h-screen flex flex-col bg-[#FAF8F5] dark:bg-[#0C0D0E] text-zinc-900 dark:text-zinc-100 transition-colors pb-12">
       <Navbar />
 
       <main className="flex-1 max-w-6xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8">
@@ -37,12 +37,12 @@ export default function RoadmapPage() {
               {dict.nav_home}
             </Link>
             <span>/</span>
-            <span className="text-[#1B3B6F]">{dict.nav_roadmap}</span>
+            <span className="text-[#8A532B]">{dict.nav_roadmap}</span>
           </div>
 
           <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
             <div>
-              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8] border border-[#1B3B6F]/20 mb-2">
+              <div className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-mono font-medium bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43] border border-[#8A532B]/20 mb-2">
                 <Compass className="w-3.5 h-3.5" />
                 <span>{dict.roadmap_tab_timeline || 'سیر مطالعاتی ترتیبی'}</span>
               </div>

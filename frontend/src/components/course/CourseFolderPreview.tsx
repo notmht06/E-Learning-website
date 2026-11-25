@@ -95,8 +95,8 @@ export function CourseFolderPreview({ course, className = '' }: CourseFolderPrev
         aria-expanded={isOpen}
         className={`flex h-8 w-8 items-center justify-center rounded-xl border transition-colors cursor-pointer ${
           isOpen
-            ? 'border-[#1B3B6F] bg-[#1B3B6F]/15 text-[#1B3B6F] dark:border-[#6B94E8] dark:text-[#6B94E8]'
-            : 'border-[#E5E7EB] bg-white text-zinc-600 hover:border-[#1B3B6F] hover:text-[#1B3B6F] dark:border-[#262830] dark:bg-[#18191D] dark:text-zinc-300 dark:hover:border-[#6B94E8] dark:hover:text-[#6B94E8]'
+            ? 'border-[#8A532B] bg-[#8A532B]/15 text-[#8A532B] dark:border-[#C58B43] dark:text-[#C58B43]'
+            : 'border-[#E6E1D8] bg-white text-zinc-600 hover:border-[#8A532B] hover:text-[#8A532B] dark:border-[#262830] dark:bg-[#18191D] dark:text-zinc-300 dark:hover:border-[#C58B43] dark:hover:text-[#C58B43]'
         }`}
       >
         {isOpen ? (
@@ -115,19 +115,19 @@ export function CourseFolderPreview({ course, className = '' }: CourseFolderPrev
             animate={{ opacity: 1, scale: 1, y: 0 }}
             exit={{ opacity: 0, scale: 0.95, y: 6 }}
             transition={FOLDER_SPRING}
-            className="absolute bottom-full mb-2 start-0 z-50 w-72 sm:w-80 rounded-2xl border border-[#E5E7EB] bg-[#FFFFFF] p-4 text-start shadow-[0_16px_36px_-12px_rgba(0,0,0,0.22)] dark:border-[#262830] dark:bg-[#121316]"
+            className="absolute bottom-full mb-2 start-0 z-50 w-72 sm:w-80 rounded-2xl border border-[#E6E1D8] bg-[#FAF8F5] p-4 text-start shadow-[0_16px_36px_-12px_rgba(0,0,0,0.22)] dark:border-[#262830] dark:bg-[#121316]"
           >
             {/* Top Folder Tab Aesthetic */}
-            <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#E5E7EB] dark:border-[#22242A]">
+            <div className="flex items-center justify-between pb-2 mb-3 border-b border-[#E6E1D8] dark:border-[#22242A]">
               <div className="flex items-center gap-2">
-                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8]">
+                <span className="flex h-6 w-6 items-center justify-center rounded-lg bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43]">
                   <FolderArchive className="h-3.5 w-3.5" />
                 </span>
                 <div>
-                  <span className="block text-[11px] font-medium text-[#1B3B6F] dark:text-[#6B94E8]">
+                  <span className="block text-[11px] font-medium text-[#8A532B] dark:text-[#C58B43]">
                     {dict.course_folder_title}
                   </span>
-                  <h4 className="text-xs font-bold text-[#0C0D0E] dark:text-[#FFFFFF]">
+                  <h4 className="text-xs font-bold text-[#0C0D0E] dark:text-[#FAF8F5]">
                     {folderTitle}
                   </h4>
                 </div>
@@ -153,14 +153,14 @@ export function CourseFolderPreview({ course, className = '' }: CourseFolderPrev
               <Link
                 href={localizeHref(`/courses/${course.id}#syllabus`)}
                 onClick={() => setIsOpen(false)}
-                className="group flex items-start gap-2.5 rounded-xl border border-[#ECE8E0] bg-white/80 p-2.5 transition-colors hover:border-[#1B3B6F]/60 dark:border-[#202228] dark:bg-[#18191D] dark:hover:border-[#6B94E8]/60"
+                className="group flex items-start gap-2.5 rounded-xl border border-[#ECE8E0] bg-white/80 p-2.5 transition-colors hover:border-[#8A532B]/60 dark:border-[#202228] dark:bg-[#18191D] dark:hover:border-[#C58B43]/60"
               >
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8]">
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43]">
                   <FileText className="h-3.5 w-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] font-bold text-zinc-900 group-hover:text-[#1B3B6F] dark:text-zinc-100 dark:group-hover:text-[#6B94E8]">
+                    <span className="text-[11px] font-bold text-zinc-900 group-hover:text-[#8A532B] dark:text-zinc-100 dark:group-hover:text-[#C58B43]">
                       {handoutsTitle}
                     </span>
                     <span className="flex items-center gap-1 text-[11px] text-zinc-500 font-num">
@@ -180,17 +180,17 @@ export function CourseFolderPreview({ course, className = '' }: CourseFolderPrev
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setIsOpen(false)}
-                className="group flex items-start gap-2.5 rounded-xl border border-[#ECE8E0] bg-white/80 p-2.5 transition-colors hover:border-[#1B3B6F]/60 dark:border-[#202228] dark:bg-[#18191D] dark:hover:border-[#6B94E8]/60"
+                className="group flex items-start gap-2.5 rounded-xl border border-[#ECE8E0] bg-white/80 p-2.5 transition-colors hover:border-[#8A532B]/60 dark:border-[#202228] dark:bg-[#18191D] dark:hover:border-[#C58B43]/60"
               >
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8]">
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43]">
                   <ExternalLink className="h-3.5 w-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center justify-between gap-1">
-                    <span className="text-[11px] font-bold text-zinc-900 group-hover:text-[#1B3B6F] dark:text-zinc-100 dark:group-hover:text-[#6B94E8]">
+                    <span className="text-[11px] font-bold text-zinc-900 group-hover:text-[#8A532B] dark:text-zinc-100 dark:group-hover:text-[#C58B43]">
                       {driveArchiveTitle}
                     </span>
-                    <CheckCircle2 className="h-3 w-3 text-[#1B3B6F] dark:text-[#6B94E8]" />
+                    <CheckCircle2 className="h-3 w-3 text-[#8A532B] dark:text-[#C58B43]" />
                   </div>
                   <p className="mt-0.5 line-clamp-1 text-[11px] text-zinc-500 dark:text-zinc-400">
                     {driveArchiveDesc}
@@ -204,13 +204,13 @@ export function CourseFolderPreview({ course, className = '' }: CourseFolderPrev
                 target="_blank"
                 rel="noopener noreferrer"
                 onClick={() => setIsOpen(false)}
-                className="group flex items-start gap-2.5 rounded-xl border border-[#ECE8E0] bg-white/80 p-2.5 transition-colors hover:border-[#1B3B6F]/60 dark:border-[#202228] dark:bg-[#18191D] dark:hover:border-[#6B94E8]/60"
+                className="group flex items-start gap-2.5 rounded-xl border border-[#ECE8E0] bg-white/80 p-2.5 transition-colors hover:border-[#8A532B]/60 dark:border-[#202228] dark:bg-[#18191D] dark:hover:border-[#C58B43]/60"
               >
-                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#1B3B6F]/10 text-[#1B3B6F] dark:text-[#6B94E8]">
+                <div className="mt-0.5 flex h-7 w-7 shrink-0 items-center justify-center rounded-lg bg-[#8A532B]/10 text-[#8A532B] dark:text-[#C58B43]">
                   <Send className="h-3.5 w-3.5" />
                 </div>
                 <div className="min-w-0 flex-1">
-                  <span className="text-[11px] font-bold text-zinc-900 group-hover:text-[#1B3B6F] dark:text-zinc-100 dark:group-hover:text-[#6B94E8]">
+                  <span className="text-[11px] font-bold text-zinc-900 group-hover:text-[#8A532B] dark:text-zinc-100 dark:group-hover:text-[#C58B43]">
                     {telegramArchiveTitle}
                   </span>
                   <p className="mt-0.5 line-clamp-1 text-[11px] text-zinc-500 dark:text-zinc-400">

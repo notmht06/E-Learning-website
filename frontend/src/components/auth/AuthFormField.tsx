@@ -66,7 +66,7 @@ export function AuthFormField({
           } ${isPasswordField ? 'pe-10' : 'pe-3.5'} ${
             error
               ? 'border-red-400 dark:border-red-600 focus:border-red-500'
-              : 'border-zinc-200 dark:border-zinc-700 focus:border-[#1B3B6F] dark:focus:border-[#6B94E8]'
+              : 'border-zinc-200 dark:border-zinc-700 focus:border-[#8A532B] dark:focus:border-[#C58B43]'
           }`}
         />
 

@@ -135,7 +135,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
       <div className="bg-white dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-xl p-6 sm:p-8 shadow-2xl space-y-5 relative max-h-[92vh] overflow-y-auto text-start">
         <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
           <div>
-            <span className="text-[11px] font-bold text-[#1B3B6F] dark:text-[#6B94E8] block">
+            <span className="text-[11px] font-bold text-[#8A532B] dark:text-[#C58B43] block">
               استودیو آپلود واقعی ویدیو و صوت جلسات
             </span>
             <h3 className="text-base font-bold text-zinc-900 dark:text-white mt-0.5">
@@ -170,7 +170,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
                 onClick={() => setMediaKind('video')}
                 className={`py-2.5 px-4 rounded-xl text-xs font-bold border flex items-center justify-center gap-2 cursor-pointer transition ${
                   mediaKind === 'video'
-                    ? 'bg-[#1B3B6F] text-white border-[#1B3B6F]'
+                    ? 'bg-[#8A532B] text-white border-[#8A532B]'
                     : 'bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300'
                 }`}
               >
@@ -183,7 +183,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
                 onClick={() => setMediaKind('audio')}
                 className={`py-2.5 px-4 rounded-xl text-xs font-bold border flex items-center justify-center gap-2 cursor-pointer transition ${
                   mediaKind === 'audio'
-                    ? 'bg-[#1B3B6F] text-white border-[#1B3B6F]'
+                    ? 'bg-[#8A532B] text-white border-[#8A532B]'
                     : 'bg-zinc-50 dark:bg-zinc-900 border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-300'
                 }`}
               >
@@ -202,7 +202,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
               value={title}
               onChange={(e) => setTitle(e.target.value)}
               placeholder="مثلاً: جلسه اول - تعریف موضوع فلسفه و اصالت وجود"
-              className="w-full px-4 py-3 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold focus:outline-none focus:border-[#1B3B6F] text-zinc-900 dark:text-white"
+              className="w-full px-4 py-3 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-bold focus:outline-none focus:border-[#8A532B] text-zinc-900 dark:text-white"
             />
           </div>
 
@@ -232,7 +232,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
                   onClick={() => setIsFreePreview(false)}
                   className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border cursor-pointer ${
                     !isFreePreview
-                      ? 'bg-[#1B3B6F]/15 border-[#1B3B6F] text-[#1B3B6F] dark:text-[#6B94E8]'
+                      ? 'bg-[#8A532B]/15 border-[#8A532B] text-[#8A532B] dark:text-[#C58B43]'
                       : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
                   }`}
                 >
@@ -244,7 +244,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
                   onClick={() => setIsFreePreview(true)}
                   className={`flex-1 py-3 px-3 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 border cursor-pointer ${
                     isFreePreview
-                      ? 'bg-[#1B3B6F]/15 border-[#1B3B6F] text-[#1B3B6F] dark:text-[#6B94E8]'
+                      ? 'bg-[#8A532B]/15 border-[#8A532B] text-[#8A532B] dark:text-[#C58B43]'
                       : 'border-zinc-200 dark:border-zinc-800 text-zinc-500'
                   }`}
                 >
@@ -269,14 +269,14 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
             />
             <div
               onClick={() => fileInputRef.current?.click()}
-              className="border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-[#1B3B6F] rounded-3xl p-6 text-center cursor-pointer transition bg-zinc-50/70 dark:bg-zinc-900/50 space-y-2"
+              className="border-2 border-dashed border-zinc-300 dark:border-zinc-700 hover:border-[#8A532B] rounded-3xl p-6 text-center cursor-pointer transition bg-zinc-50/70 dark:bg-zinc-900/50 space-y-2"
             >
               {selectedFile ? (
                 <div className="flex items-center justify-center gap-3">
                   {mediaKind === 'video' ? (
-                    <FileVideo className="w-8 h-8 text-[#1B3B6F]" />
+                    <FileVideo className="w-8 h-8 text-[#8A532B]" />
                   ) : (
-                    <FileAudio className="w-8 h-8 text-[#1B3B6F]" />
+                    <FileAudio className="w-8 h-8 text-[#8A532B]" />
                   )}
                   <div className="text-start">
                     <span className="text-xs font-bold text-zinc-900 dark:text-white block">
@@ -289,7 +289,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
                 </div>
               ) : (
                 <>
-                  <UploadCloud className="w-10 h-10 text-[#1B3B6F] mx-auto" />
+                  <UploadCloud className="w-10 h-10 text-[#8A532B] mx-auto" />
                   <div>
                     <span className="text-xs font-bold text-zinc-900 dark:text-white block">
                       کلیک کنید و فایل ویدیو (.mp4) یا صوت (.mp3/.wav) را انتخاب نمایید
@@ -332,7 +332,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
             type="button"
             onClick={handleUploadAndSave}
             disabled={!title.trim() || isUploading}
-            className="px-6 py-2.5 rounded-full bg-[#1B3B6F] hover:bg-[#142D57] text-white text-xs font-bold shadow-md transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
+            className="px-6 py-2.5 rounded-full bg-[#8A532B] hover:bg-[#724424] text-white text-xs font-bold shadow-md transition disabled:opacity-50 flex items-center gap-2 cursor-pointer"
           >
             {isUploading ? (
               <>

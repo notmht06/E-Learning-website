@@ -424,7 +424,7 @@ export const booksDatabase: Record<string, Book> = {
     badge_ar: 'قريباً • قيد التحضير والنشر',
     badge_en: 'Coming Soon • In Preparation',
     coverGradient: 'bg-[#241812]',
-    coverBorder: '#6B94E8',
+    coverBorder: '#C58B43',
     ribbonClass: 'bg-[#B91C1C]',
     leatherTexture: 'leather-pattern-cordovan',
     motif: 'geometric-frame',
@@ -435,7 +435,7 @@ export const booksDatabase: Record<string, Book> = {
           r_header: 'مبادی حکمت • معرفی و تقریظ',
           r_num: 12,
           r_body: `
-            <div class="p-3 bg-[#1B3B6F]/10 rounded-xl border border-[#1B3B6F]/30 text-center mb-3">
+            <div class="p-3 bg-[#8A532B]/10 rounded-xl border border-[#8A532B]/30 text-center mb-3">
               <span class="font-bold text-book-accent block text-xs">نشر قائم آل علی (ع) — قم المقدسة</span>
               <span class="text-[11px] text-book-subtext block font-num">شابک: ۹۷۸-۶۲۲-۰۲-۱۹۴۸-۱ • نوبت چاپ: دوم ۱۴۰۳</span>
             </div>
@@ -466,7 +466,7 @@ export const booksDatabase: Record<string, Book> = {
           r_header: 'مبادئ الحكمة • التعريف والتقديم',
           r_num: 12,
           r_body: `
-            <div class="p-3 bg-[#1B3B6F]/10 rounded-xl border border-[#1B3B6F]/30 text-center mb-3">
+            <div class="p-3 bg-[#8A532B]/10 rounded-xl border border-[#8A532B]/30 text-center mb-3">
               <span class="font-bold text-book-accent block text-xs">دار قائم آل محمد (ع) — قم المقدسة</span>
               <span class="text-[11px] text-book-subtext block font-num">الترقيم الدولي: 978-622-02-1948-1 • الطبعة: الثانية</span>
             </div>
@@ -497,7 +497,7 @@ export const booksDatabase: Record<string, Book> = {
           r_header: 'Mabadi al-Hikmah • Colophon & Preface',
           r_num: 12,
           r_body: `
-            <div class="p-3 bg-[#1B3B6F]/10 rounded-xl border border-[#1B3B6F]/30 text-center mb-3">
+            <div class="p-3 bg-[#8A532B]/10 rounded-xl border border-[#8A532B]/30 text-center mb-3">
               <span class="font-bold text-book-accent block text-xs">Ghaem Publishing — Academic Series</span>
               <span class="text-[11px] text-book-subtext block font-num">ISBN: 978-622-02-1948-1 • 2nd Edition 2024</span>
             </div>
@@ -617,7 +617,7 @@ export const booksDatabase: Record<string, Book> = {
               </p>
             </div>
             <div class="text-center pt-2">
-              <span class="text-[11px] text-[#1B3B6F] font-bold block">برای مطالعه ادامه متن، می‌توانید نسخه چاپی را سفارش دهید.</span>
+              <span class="text-[11px] text-[#8A532B] font-bold block">برای مطالعه ادامه متن، می‌توانید نسخه چاپی را سفارش دهید.</span>
             </div>
           `
         },
@@ -797,7 +797,7 @@ export const booksDatabase: Record<string, Book> = {
     badge_en: 'Coming Soon • In Preparation',
     coverGradient: 'bg-[#14221A]',
     coverBorder: '#B87333',
-    ribbonClass: 'bg-[#1B3B6F]',
+    ribbonClass: 'bg-[#8A532B]',
     leatherTexture: 'cloth-pattern-jade',
     motif: 'copper-filigree',
     pages: {
@@ -902,8 +902,8 @@ export const booksDatabase: Record<string, Book> = {
     badge_ar: 'قريباً • قيد التحضير والنشر',
     badge_en: 'Coming Soon • In Preparation',
     coverGradient: 'bg-[#25141C]',
-    coverBorder: '#6B94E8',
-    ribbonClass: 'bg-[#1B3B6F]',
+    coverBorder: '#C58B43',
+    ribbonClass: 'bg-[#8A532B]',
     leatherTexture: 'leather-pattern-burgundy',
     motif: 'gilded-frame',
     pages: {
