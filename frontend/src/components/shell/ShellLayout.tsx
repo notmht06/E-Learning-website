@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { AnimatePresence, motion } from 'motion/react';
 import { ShellSidebar, ShellNavItem } from './ShellSidebar';
 import { ShellHeader } from './ShellHeader';
 
@@ -66,9 +67,19 @@ export function ShellLayout({
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
         />
 
-        {/* Content Viewport */}
+        {/* Content Viewport with Smooth Tab Transition */}
         <main className="flex-1 p-4 sm:p-6 lg:p-8 max-w-7xl w-full mx-auto overflow-y-auto">
-          {children}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={activeTab}
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -4 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+            >
+              {children}
+            </motion.div>
+          </AnimatePresence>
         </main>
       </div>
     </div>

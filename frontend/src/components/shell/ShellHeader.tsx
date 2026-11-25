@@ -7,6 +7,7 @@ import {
   ShieldCheck,
   User,
   Home,
+  Search,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { getScholarName } from '@/lib/constants';
@@ -42,8 +43,14 @@ export function ShellHeader({
       : (currentLang === 'en' ? 'Philosophy Student' : 'دانشجوی حکمت')
   );
 
+  const handleOpenSearch = () => {
+    if (typeof window !== 'undefined') {
+      window.dispatchEvent(new CustomEvent('open-command-palette'));
+    }
+  };
+
   return (
-    <header className="h-16 bg-white dark:bg-[#181614] border-b border-zinc-200 dark:border-zinc-800 px-4 sm:px-6 flex items-center justify-between z-20 shrink-0 select-none transition-colors">
+    <header className="h-16 bg-white/85 dark:bg-[#181614]/85 backdrop-blur-md border-b border-[#E6DFD5]/80 dark:border-[#2A2622] px-4 sm:px-6 flex items-center justify-between z-20 shrink-0 select-none transition-colors">
       {/* Left (RTL Start) Group: Mobile Hamburger + Breadcrumb Title */}
       <div className="flex items-center gap-3 min-w-0">
         {onOpenMobileNav && (
@@ -80,10 +87,21 @@ export function ShellHeader({
           </span>
         </div>
 
+        {/* Quick Search Trigger (Tarhak Command Palette) */}
+        <button
+          type="button"
+          onClick={handleOpenSearch}
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#EFECE5]/80 dark:bg-[#211E1B] text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] transition text-xs font-medium cursor-pointer"
+          title={dict.nav_search_aria || 'جست‌وجو'}
+        >
+          <Search className="w-3.5 h-3.5" />
+          <span className="hidden md:inline">{dict.nav_search_aria || 'جست‌وجو'}</span>
+        </button>
+
         {/* Quick Link to Main Website */}
         <Link
           href={localizeHref('/')}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/80 transition text-xs font-medium"
+          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#E6DFD5] dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] hover:bg-[#FBF0EB] hover:text-[#B85D36] dark:hover:bg-[#211E1B] transition text-xs font-medium"
           title={dict.ui_main_website}
         >
           <Home className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />

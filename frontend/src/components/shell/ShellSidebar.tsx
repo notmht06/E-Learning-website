@@ -105,8 +105,8 @@ export function ShellSidebar({
           )}
         </div>
 
-        {/* Navigation Items */}
-        <nav className="p-2 space-y-1" role="tablist" aria-label="Portal Navigation">
+        {/* Navigation Items (EduMe Soft Tint + Tarhak Spring Sliding Pill) */}
+        <nav className="p-2.5 space-y-1" role="tablist" aria-label="Portal Navigation">
           {navItems.filter((item) => !item.hidden).map((item) => {
             const Icon = item.icon;
             const isActive = activeTab === item.id;
@@ -120,17 +120,25 @@ export function ShellSidebar({
                   onTabChange(item.id);
                   if (onCloseMobile) onCloseMobile();
                 }}
-                className={`w-full flex items-center justify-between px-3 py-3 rounded-xl text-xs font-medium transition-all duration-200 ease-out active:scale-[0.98] cursor-pointer ${
+                className={`relative w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-medium transition-colors duration-200 active:scale-[0.98] cursor-pointer ${
                   isActive
-                    ? 'bg-[#B85D36] text-white shadow-xs font-semibold'
-                    : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/70 hover:text-zinc-900 dark:hover:text-zinc-100'
+                    ? 'text-[#B85D36] dark:text-[#E08A63] font-bold'
+                    : 'text-[#6E655F] dark:text-[#A89F96] hover:bg-[#F7F4EF] dark:hover:bg-[#211E1B] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2]'
                 }`}
                 title={isCollapsed ? item.label : undefined}
               >
-                <div className="flex items-center gap-3 min-w-0">
+                {isActive && (
+                  <motion.span
+                    layoutId={`shell-active-pill-${portalType}`}
+                    transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                    className="absolute inset-0 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 -z-0"
+                    aria-hidden="true"
+                  />
+                )}
+                <div className="relative z-10 flex items-center gap-3 min-w-0">
                   <Icon
                     className={`w-4 h-4 shrink-0 ${
-                      isActive ? 'text-white' : 'text-zinc-500 dark:text-zinc-400'
+                      isActive ? 'text-[#B85D36] dark:text-[#E08A63]' : 'text-[#6E655F] dark:text-[#A89F96]'
                     }`}
                   />
                   {!isCollapsed && <span className="truncate">{item.label}</span>}
@@ -138,10 +146,10 @@ export function ShellSidebar({
 
                 {!isCollapsed && item.badge !== undefined && (
                   <span
-                    className={`px-2 py-0.5 text-[11px] font-mono rounded-md font-num tabular-nums shrink-0 ${
+                    className={`relative z-10 px-2 py-0.5 text-xs rounded-lg font-num tabular-nums shrink-0 ${
                       isActive
-                        ? 'bg-white/20 text-white'
-                        : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400'
+                        ? 'bg-white/80 dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] font-bold'
+                        : 'bg-[#EFECE5] dark:bg-[#211E1B] text-[#6E655F] dark:text-[#A89F96]'
                     }`}
                   >
                     {typeof item.badge === 'number' ? toLocale(item.badge) : item.badge}

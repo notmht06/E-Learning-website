@@ -39,35 +39,31 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
         return (
           <div
             key={item.id}
-            className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 shadow-xs flex items-center justify-between gap-3 transition-colors hover:border-zinc-300 dark:hover:border-zinc-700"
+            className="surface-card-interactive rounded-[20px] p-5 flex items-center justify-between gap-3"
           >
             <div className="space-y-1 min-w-0">
-              <span className="text-[11px] font-mono text-zinc-400 dark:text-zinc-500 block font-num">
-                {item.serial} {item.title}
+              <span className="text-[13px] font-medium text-[#6E655F] dark:text-[#A89F96] block">
+                {item.title}
               </span>
-              <span className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 font-num tabular-nums tracking-tight block">
+              <span className="text-2xl font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] font-num tabular-nums tracking-tight block">
                 {displayValue}
               </span>
               {item.sublabel && (
-                <span className="text-[11px] text-zinc-500 dark:text-zinc-400 block truncate">
+                <span className="text-xs text-[#6E655F] dark:text-[#A89F96] block truncate">
                   {item.sublabel}
                 </span>
               )}
               {item.trend && (
                 <span
-                  className={`inline-flex items-center text-[11px] font-mono font-medium rounded-md px-2 py-0.5 mt-1 ${
-                    item.trend.isPositive
-                      ? 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/30 dark:text-[#E08A63]'
-                      : 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/30 dark:text-[#E08A63]'
-                  }`}
+                  className="inline-flex items-center text-xs font-semibold rounded-lg px-2 py-0.5 mt-1 bg-[#FBF0EB] text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]"
                 >
                   {item.trend.value}
                 </span>
               )}
             </div>
 
-            {/* Soft-colored circular icon wrapper (strictly rounded-full) */}
-            <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${circleColor}`}>
+            {/* Soft-tinted rounded icon halo */}
+            <div className={`w-11 h-11 rounded-2xl flex items-center justify-center shrink-0 ${circleColor}`}>
               <Icon className="w-5 h-5" />
             </div>
           </div>
