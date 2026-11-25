@@ -44,16 +44,16 @@ export function MinimalistBarChart({
 
   return (
     <div
-      className={`space-y-4 rounded-2xl border border-zinc-200 bg-white p-6 text-start dark:border-zinc-800 dark:bg-[#181614] ${className}`}
+      className={`space-y-4 rounded-[20px] surface-card p-6 text-start ${className}`}
     >
       <div className="flex flex-col justify-between gap-3 sm:flex-row sm:items-center">
         <div>
-          <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">{title}</h2>
-          {subtitle && <p className="text-xs text-zinc-500 dark:text-zinc-400">{subtitle}</p>}
+          <h2 className="text-[15px] font-bold text-[#1F1A17] dark:text-[#FAF7F2]">{title}</h2>
+          {subtitle && <p className="text-[13px] text-[#6E655F] dark:text-[#A89F96]">{subtitle}</p>}
         </div>
 
         {timeRanges && timeRanges.length > 0 && (
-          <div role="tablist" className="flex items-center gap-4 self-start border-b border-zinc-200 dark:border-zinc-800 sm:self-auto">
+          <div role="tablist" className="flex items-center gap-1 self-start rounded-xl bg-[#EFECE5]/80 p-1 dark:bg-[#211E1B] sm:self-auto">
             {timeRanges.map((range) => {
               const isActive = activeTimeRange === range.id;
               return (
@@ -63,10 +63,10 @@ export function MinimalistBarChart({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onTimeRangeChange?.(range.id)}
-                  className={`-mb-px cursor-pointer border-b-2 pb-2 text-xs transition-colors duration-150 ease-out focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B85D36] ${
+                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B85D36] ${
                     isActive
-                      ? 'border-[#B85D36] font-bold text-zinc-900 dark:border-[#E08A63] dark:text-zinc-100'
-                      : 'border-transparent text-zinc-500 dark:text-zinc-400 [@media(hover:hover)]:hover:text-zinc-900 dark:[@media(hover:hover)]:hover:text-zinc-100'
+                      ? 'bg-white font-bold text-[#B85D36] shadow-2xs dark:bg-[#181614] dark:text-[#E08A63]'
+                      : 'text-[#6E655F] dark:text-[#A89F96] [@media(hover:hover)]:hover:text-[#1F1A17] dark:[@media(hover:hover)]:hover:text-[#FAF7F2]'
                   }`}
                 >
                   {range.label}

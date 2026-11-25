@@ -130,22 +130,22 @@ export function DashboardOverviewTab() {
   return (
     <div className="space-y-6 text-start">
       {/* 1. Academic Personalized Welcome Header */}
-      <div className="p-6 rounded-3xl bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 shadow-xs relative overflow-hidden">
+      <div className="p-6 rounded-[20px] surface-card relative overflow-hidden">
         <div className="relative z-10 flex flex-col md:flex-row items-start md:items-center justify-between gap-4">
           <div className="space-y-1.5">
             <div className="flex items-center gap-2">
-              <span className="px-2.5 py-0.5 rounded-full text-[10px] font-bold bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
+              <span className="px-3 py-0.5 rounded-full text-xs font-bold bg-[#FBF0EB] text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
                 میز کار پژوهشی دانشجو
               </span>
-              <span className="text-xs text-zinc-400">•</span>
-              <span className="text-xs text-zinc-500 font-num">
+              <span className="text-xs text-[#6E655F]">•</span>
+              <span className="text-[13px] text-[#6E655F] dark:text-[#A89F96] font-num">
                 {toPersianDigits(enrolledCourses.length)} دوره فعال
               </span>
             </div>
-            <h1 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-50">
+            <h1 className="text-lg sm:text-xl font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
               سلام، {studentName}؛ به پیشخوان درسی خوش آمدید
             </h1>
-            <p className="text-xs text-zinc-500 dark:text-zinc-400 max-w-2xl">
+            <p className="text-[13px] text-[#6E655F] dark:text-[#A89F96] max-w-2xl">
               سلسله مباحث و دروس خارج حکمت، کلام و علوم عقلی تحت اشراف علمی {SCHOLAR_NAME}.
             </p>
           </div>
@@ -153,7 +153,7 @@ export function DashboardOverviewTab() {
           <div className="flex items-center gap-2">
             <Link
               href={localizeHref('/courses')}
-              className="px-4 py-2.5 rounded-xl border border-zinc-200 dark:border-zinc-800 text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] transition active:scale-95 cursor-pointer shadow-xs"
+              className="px-4 py-2.5 rounded-xl bg-[#FBF0EB] hover:bg-[#F5E2D8] dark:bg-[#211E1B] text-[13px] font-bold text-[#B85D36] dark:text-[#E08A63] transition active:scale-[0.97] cursor-pointer"
             >
               کاتالوگ دوره‌ها
             </Link>
@@ -163,35 +163,35 @@ export function DashboardOverviewTab() {
 
       {/* 2. Hero Quick-Resume Player Card */}
       {firstCourse && (
-        <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl p-5 sm:p-6 shadow-xs flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4 transition-colors">
+        <div className="surface-card-interactive rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-2 flex-1">
             <div className="flex items-center gap-2">
               <span className="w-2 h-2 rounded-full bg-[#B85D36] dark:bg-[#E08A63]" />
-              <span className="text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] font-bold block">
+              <span className="text-xs text-[#B85D36] dark:text-[#E08A63] font-bold block">
                 {text.continue_session}
               </span>
             </div>
-            <h2 className="text-base font-bold text-zinc-900 dark:text-zinc-50">
+            <h2 className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
               {currentLang === 'en' && firstCourse.title_en
                 ? firstCourse.title_en
                 : currentLang === 'ar' && firstCourse.title_ar
                 ? firstCourse.title_ar
                 : firstCourse.title_fa}
             </h2>
-            <div className="flex items-center gap-3 text-xs text-zinc-500 dark:text-zinc-400">
+            <div className="flex items-center gap-3 text-[13px] text-[#6E655F] dark:text-[#A89F96]">
               <span>{text.scholar_line}</span>
               <span>•</span>
               <span className="font-num">پیشرفت کلی: ۴۵٪</span>
             </div>
             {/* Visual mini progress track */}
-            <div className="w-full max-w-md h-1.5 rounded-full bg-zinc-100 dark:bg-zinc-800 overflow-hidden">
-              <div className="h-full bg-[#B85D36] dark:bg-[#E08A63] rounded-full" style={{ width: '45%' }} />
+            <div className="w-full max-w-md h-2 rounded-full bg-[#EFECE5] dark:bg-[#211E1B] overflow-hidden">
+              <div className="h-full bg-[#B85D36] dark:bg-[#E08A63] rounded-full transition-all duration-500" style={{ width: '45%' }} />
             </div>
           </div>
 
           <Link
             href={localizeHref(`/courses/${firstCourse.id}/learn`)}
-            className="px-5 py-3 rounded-2xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition flex items-center gap-2 cursor-pointer shrink-0 active:scale-95"
+            className="px-5 py-3 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-[13px] font-bold shadow-xs transition flex items-center gap-2 cursor-pointer shrink-0 active:scale-[0.97]"
           >
             <Play className="w-4 h-4 fill-current translate-x-0.5" />
             <span>{text.resume_btn}</span>

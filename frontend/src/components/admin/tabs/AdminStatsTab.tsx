@@ -101,10 +101,10 @@ export function AdminStatsTab() {
       />
 
       {/* System Audit Logs */}
-      <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-5 sm:p-6 shadow-xs space-y-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 space-y-4">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+            <h2 className="text-[15px] font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
               {dict.admin_audit_title}
             </h2>
           </div>

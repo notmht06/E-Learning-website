@@ -37,10 +37,10 @@ export function OngoingCoursesTable({
 
   return (
     <div className={`space-y-3 text-start ${className}`}>
-      <div className="overflow-x-auto rounded-2xl border border-zinc-200 dark:border-zinc-800 bg-white dark:bg-[#181614] shadow-xs">
-        <table className="w-full text-xs text-start border-collapse">
+      <div className="overflow-x-auto rounded-[20px] surface-card">
+        <table className="w-full text-[13px] text-start border-collapse">
           <thead>
-            <tr className="border-b border-zinc-200 dark:border-zinc-800 bg-zinc-50 dark:bg-zinc-900/50 text-zinc-500 dark:text-zinc-400 font-mono text-[11px]">
+            <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] bg-[#F7F4EF]/70 dark:bg-[#211E1B]/60 text-[#6E655F] dark:text-[#A89F96] text-xs">
               <th className="py-3 px-4 font-medium text-start">
                 {dict.th_course_title}
               </th>
