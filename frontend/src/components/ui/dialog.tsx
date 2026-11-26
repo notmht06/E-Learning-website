@@ -31,18 +31,22 @@ DialogOverlay.displayName = DialogPrimitive.Overlay.displayName;
 export interface DialogContentProps
   extends React.ComponentPropsWithoutRef<typeof DialogPrimitive.Content> {
   hideCloseButton?: boolean;
+  variant?: 'center' | 'bottom';
 }
 
 const DialogContent = React.forwardRef<
   React.ComponentRef<typeof DialogPrimitive.Content>,
   DialogContentProps
->(({ className, children, hideCloseButton = false, ...props }, ref) => (
+>(({ className, children, hideCloseButton = false, variant = 'center', ...props }, ref) => (
   <DialogPortal>
     <DialogOverlay />
     <DialogPrimitive.Content
       ref={ref}
+      data-variant={variant}
       className={cn(
-        'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-[#E6DFD5] dark:border-[#24262D] bg-[#F7F4EF] dark:bg-[#181614] p-6 shadow-2xl shadow-black/20 dark:shadow-black/70 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] rounded-2xl outline-none',
+        variant === 'bottom'
+          ? 'fixed left-0 right-0 bottom-0 top-auto z-50 grid w-full max-w-xl mx-auto gap-4 border-t border-x border-b-0 border-[#E6DFD5] dark:border-[#24262D] bg-[#F7F4EF] dark:bg-[#181614] p-0 shadow-2xl rounded-t-3xl rounded-b-none outline-none'
+          : 'fixed left-[50%] top-[50%] z-50 grid w-full max-w-lg translate-x-[-50%] translate-y-[-50%] gap-4 border border-[#E6DFD5] dark:border-[#24262D] bg-[#F7F4EF] dark:bg-[#181614] p-6 shadow-2xl shadow-black/20 dark:shadow-black/70 duration-300 ease-[cubic-bezier(0.16,1,0.3,1)] rounded-2xl outline-none',
         className
       )}
       {...props}

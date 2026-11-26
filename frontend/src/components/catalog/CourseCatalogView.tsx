@@ -479,13 +479,13 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
           <div id="courses-catalog-main" className="lg:col-span-8 xl:col-span-9 space-y-8 scroll-mt-24">
             {displayedCourses.length > 0 ? (
               <>
-                <AnimatePresence mode="wait">
+                <AnimatePresence mode="popLayout" initial={false}>
                   <motion.div
                     key={`catalog-grid-${mode}-${selectedSubject}-${selectedType}-${onlyFree}-${sortBy}-${searchQuery}-${currentPage}`}
-                    initial={{ opacity: 0, y: 8 }}
+                    initial={{ opacity: 0, y: 6 }}
                     animate={{ opacity: 1, y: 0 }}
-                    exit={{ opacity: 0, y: -6 }}
-                    transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+                    exit={{ opacity: 0, y: -4 }}
+                    transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
                     className="grid grid-cols-1 sm:grid-cols-2 xl:grid-cols-3 gap-5 items-stretch"
                   >
                     {displayedCourses.map((c, idx) => {
@@ -493,9 +493,9 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
                       return (
                         <motion.div
                           key={c.id}
-                          initial={{ opacity: 0, y: 12 }}
+                          initial={{ opacity: 0, y: 8 }}
                           animate={{ opacity: 1, y: 0 }}
-                          transition={{ duration: 0.25, delay: idx * 0.04, ease: [0.22, 1, 0.36, 1] }}
+                          transition={{ duration: 0.18, delay: Math.min(idx, 5) * 0.025, ease: [0.22, 1, 0.36, 1] }}
                           className="h-full"
                         >
                           <CourseCard
