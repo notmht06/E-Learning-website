@@ -105,7 +105,7 @@ export function MethodologyGuarantees() {
           </span>
         </div>
 
-        <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight">
+        <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100 leading-snug">
           {dict.ui_six_core_pillars_of_instruction}
         </h2>
 
@@ -152,7 +152,7 @@ export function MethodologyGuarantees() {
                 <h3 className="text-sm sm:text-base font-bold text-zinc-900 dark:text-zinc-100 group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors leading-snug">
                   {title}
                 </h3>
-                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-relaxed text-justify">
+                <p className="text-xs text-zinc-600 dark:text-zinc-400 leading-[1.75] text-start">
                   {desc}
                 </p>
               </div>

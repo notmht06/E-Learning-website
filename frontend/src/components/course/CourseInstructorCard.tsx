@@ -80,7 +80,7 @@ export function CourseInstructorCard({ className = '' }: CourseInstructorCardPro
           <p className="text-xs font-mono text-[#B85D36] dark:text-[#E08A63]">
             {scholarTitle}
           </p>
-          <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed pt-1 text-justify">
+          <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-[1.75] pt-1 text-start">
             {bio}
           </p>
         </div>

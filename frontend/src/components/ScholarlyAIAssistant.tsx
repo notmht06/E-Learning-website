@@ -491,7 +491,7 @@ export function ScholarlyAIAssistant() {
                           </span>
                         </div>
                       ) : (
-                        <p className="whitespace-pre-line text-justify">{msg.content}</p>
+                        <p className="whitespace-pre-line text-start leading-[1.75]">{msg.content}</p>
                       )}
 
                       {/* Citations Card */}

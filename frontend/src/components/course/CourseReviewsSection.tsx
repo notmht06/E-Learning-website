@@ -327,7 +327,7 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
                 </div>
 
                 {/* Comment Text */}
-                <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed text-justify">
+                <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-[1.75] text-start">
                   {rev.comment}
                 </p>
 

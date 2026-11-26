@@ -25,6 +25,14 @@ import { toast } from 'sonner';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
+import {
+  isIranianMobile,
+  isNationalId,
+  isPostalCode,
+  normalizeIranianDigits,
+  normalizeIranianMobile,
+  normalizePostalCode,
+} from '@/lib/iranValidation';
 
 export interface UserAddress {
   id: string;
@@ -166,6 +174,12 @@ export function DashboardSettingsTab() {
       return;
     }
 
+    const trimmedNationalCode = nationalCode.trim();
+    if (trimmedNationalCode && !isNationalId(trimmedNationalCode)) {
+      toast.error('کد ملی ۱۰ رقمی واردشده معتبر نیست.');
+      return;
+    }
+
     setIsSavingProfile(true);
     setProfileSuccessMsg(null);
     triggerTactileHaptic('tick');
@@ -178,7 +192,7 @@ export function DashboardSettingsTab() {
 
       if (typeof window !== 'undefined') {
         const meta = {
-          nationalCode: nationalCode.trim(),
+          nationalCode: trimmedNationalCode ? normalizeIranianDigits(trimmedNationalCode).replace(/[\s-]+/g, '') : '',
           gender,
           fatherName: fatherName.trim(),
           birthDay,
@@ -236,13 +250,23 @@ export function DashboardSettingsTab() {
       return;
     }
 
+    if (!isPostalCode(newAddrPostalCode)) {
+      toast.error(dict.ui_10_digit_postal_code_required);
+      return;
+    }
+
+    if (newAddrPhone.trim() && !isIranianMobile(newAddrPhone)) {
+      toast.error(dict.ui_valid_mobile_number_required);
+      return;
+    }
+
     const newAddr: UserAddress = {
       id: `addr-${Date.now()}`,
       recipientName: newAddrRecipient.trim(),
-      phone: newAddrPhone.trim() || user?.phone || '',
+      phone: newAddrPhone.trim() ? normalizeIranianMobile(newAddrPhone) : (user?.phone || ''),
       province: newAddrProvince,
       city: newAddrCity,
-      postalCode: newAddrPostalCode.trim(),
+      postalCode: normalizePostalCode(newAddrPostalCode),
       address: newAddrDetail.trim(),
       isDefault: addresses.length === 0 ? true : newAddrIsDefault,
     };
@@ -487,12 +511,13 @@ export function DashboardSettingsTab() {
                     </label>
                     <input
                       type="text"
-                      maxLength={10}
+                      inputMode="numeric"
+                      maxLength={12}
                       value={nationalCode}
                       onChange={(e) => setNationalCode(e.target.value)}
                       placeholder="۰۰۱۲۳۴۵۶۷۸"
                       dir="ltr"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-[#E6DFD5] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] dark:focus:border-[#E08A63] transition-colors font-mono"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-[#E6DFD5] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] dark:focus:border-[#E08A63] transition-colors font-mono tabular-nums"
                     />
                   </div>
 
@@ -591,6 +616,8 @@ export function DashboardSettingsTab() {
                   </label>
                   <input
                     type="email"
+                    inputMode="email"
+                    autoComplete="email"
                     value={email}
                     onChange={(e) => setEmail(e.target.value)}
                     placeholder="student@example.com"
@@ -609,7 +636,7 @@ export function DashboardSettingsTab() {
                   </label>
                   <div className="flex items-center gap-2 px-3.5 py-2.5 rounded-xl bg-zinc-100/70 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800 text-sm text-zinc-500 font-mono" dir="ltr">
                     <Phone className="w-4 h-4 text-zinc-400" />
-                    <span>{user?.phone || '—'}</span>
+                    <span className="tabular-nums">{user?.phone || '—'}</span>
                     <span className="ms-auto text-[11px] text-emerald-600 dark:text-emerald-400 font-sans font-medium">
                       تاییدشده
                     </span>
@@ -901,7 +928,7 @@ export function DashboardSettingsTab() {
                         استان {addr.province}، شهر {addr.city}، {addr.address}
                       </p>
                       <p className="text-[11px] text-zinc-500 mt-1.5 font-mono">
-                        کد پستی ۱۰ رقمی: {toLocale(addr.postalCode)}
+                        کد پستی ۱۰ رقمی: <bdi dir="ltr" className="tabular-nums">{toLocale(addr.postalCode)}</bdi>
                       </p>
                     </div>
                   ))}
@@ -943,12 +970,14 @@ export function DashboardSettingsTab() {
                             شماره تماس گیرنده
                           </label>
                           <input
-                            type="text"
+                            type="tel"
+                            inputMode="tel"
+                            autoComplete="tel"
                             value={newAddrPhone}
                             onChange={(e) => setNewAddrPhone(e.target.value)}
                             placeholder={user?.phone || '۰۹۱۲...'}
                             dir="ltr"
-                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
+                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono tabular-nums"
                           />
                         </div>
                       </div>
@@ -984,13 +1013,15 @@ export function DashboardSettingsTab() {
                           </label>
                           <input
                             type="text"
-                            maxLength={10}
+                            inputMode="numeric"
+                            autoComplete="postal-code"
+                            maxLength={11}
                             value={newAddrPostalCode}
                             onChange={(e) => setNewAddrPostalCode(e.target.value)}
                             placeholder="۱۲۳۴۵۶۷۸۹۰"
                             dir="ltr"
                             required
-                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono"
+                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono tabular-nums"
                           />
                         </div>
                       </div>
@@ -1156,12 +1187,12 @@ export function DashboardSettingsTab() {
                 )}
                 {nationalCode.trim() && (
                   <p className="text-[10px] text-zinc-400 font-mono mt-0.5">
-                    کد ملی: {toLocale(nationalCode.trim())}
+                    کد ملی: <bdi dir="ltr" className="tabular-nums">{toLocale(nationalCode.trim())}</bdi>
                   </p>
                 )}
               </div>
 
-              <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-relaxed text-justify px-1">
+              <p className="text-[11px] text-zinc-600 dark:text-zinc-400 leading-[1.75] text-start px-1">
                 بدین‌وسیله گواهی می‌شود که نامبرده با موفقیت مباحث و سرفصل‌های تخصصی دوره را سپری کرده و حائز رتبه علمی شایسته شده است.
               </p>
 

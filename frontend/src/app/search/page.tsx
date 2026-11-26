@@ -48,7 +48,7 @@ export default function SearchPage() {
 
       <main className="max-w-5xl mx-auto px-4 sm:px-6 lg:px-8 py-8 space-y-8 flex-1 w-full text-start">
         <div className="text-center space-y-2">
-          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 tracking-tight">
+          <h1 className="text-2xl font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
             {dict.ui_global_search_in_treatises_curricula}
           </h1>
           <p className="text-xs sm:text-sm text-zinc-500 dark:text-zinc-400">

@@ -200,11 +200,11 @@ export const WisdomStationsSheet: React.FC = () => {
             <span>{dict.stations_badge}</span>
           </div>
 
-          <h2 className="text-lg sm:text-xl font-bold text-[#1F1A17] dark:text-[#F7F4EF] tracking-tight leading-snug">
+          <h2 className="text-lg sm:text-xl font-bold text-[#1F1A17] dark:text-[#F7F4EF] leading-snug">
             {dict.stations_title}
           </h2>
 
-          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed text-justify sm:text-center">
+          <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 leading-relaxed text-start sm:text-center">
             {dict.stations_desc}
           </p>
         </div>
@@ -311,7 +311,7 @@ export const WisdomStationsSheet: React.FC = () => {
                   </div>
 
                   {/* Scholarly Thesis Summary */}
-                  <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed text-justify">
+                  <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-[1.75] text-start">
                     {lookupDictionary(dict, station.descKey)}
                   </p>
 

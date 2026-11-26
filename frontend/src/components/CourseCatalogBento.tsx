@@ -80,7 +80,7 @@ function CatalogBand({
           <span className="text-[13px] font-bold text-[#B85D36] dark:text-[#E08A63] block">
             {badge}
           </span>
-          <h2 className="text-xl sm:text-2xl font-bold text-[#1F1A17] dark:text-[#FAF7F2] tracking-tight">
+          <h2 className="text-xl sm:text-2xl font-bold text-[#1F1A17] dark:text-[#FAF7F2] leading-snug">
             {title}
           </h2>
         </div>

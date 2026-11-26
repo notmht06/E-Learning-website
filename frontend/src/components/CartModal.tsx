@@ -97,7 +97,7 @@ export const CartModal: React.FC<CartModalProps> = ({
                   <h5 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate">
                     {item.title}
                   </h5>
-                  <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] font-num">
+                  <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] font-num tabular-nums">
                     {item.price}
                   </span>
                 </div>
@@ -120,7 +120,7 @@ export const CartModal: React.FC<CartModalProps> = ({
               <span className="font-bold text-zinc-600 dark:text-zinc-400">
                 {dict.cart_total}
               </span>
-              <span className="font-bold text-sm sm:text-base text-[#B85D36] dark:text-[#E08A63] font-num">
+              <span className="font-bold text-sm sm:text-base text-[#B85D36] dark:text-[#E08A63] font-num tabular-nums">
                 {formattedTotal}
               </span>
             </div>

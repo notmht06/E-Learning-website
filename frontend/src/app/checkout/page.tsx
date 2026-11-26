@@ -22,6 +22,12 @@ import { useCart } from '@/context/CartContext';
 import { useAuth } from '@/context/AuthContext';
 import { apiClient } from '@/services/apiClient';
 import { parseNumericPrice } from '@/lib/utils';
+import {
+  isIranianMobile,
+  isPostalCode,
+  normalizeIranianMobile,
+  normalizePostalCode,
+} from '@/lib/iranValidation';
 
 export default function CheckoutPage() {
   const router = useRouter();
@@ -153,10 +159,10 @@ export default function CheckoutPage() {
     if (!shippingData.fullName.trim()) {
       errors.fullName = dict.ui_full_name_is_required;
     }
-    if (!/^09\d{9}$/.test(shippingData.phone.replace(/\s+/g, ''))) {
+    if (!isIranianMobile(shippingData.phone)) {
       errors.phone = dict.ui_valid_mobile_number_required;
     }
-    if (!/^\d{10}$/.test(shippingData.postalCode.replace(/\s+/g, ''))) {
+    if (!isPostalCode(shippingData.postalCode)) {
       errors.postalCode = dict.ui_10_digit_postal_code_required;
     }
     if (!shippingData.address.trim() || shippingData.address.length < 8) {
@@ -211,9 +217,9 @@ export default function CheckoutPage() {
       const order = await apiClient.orders.create({
         items: orderItems,
         shipping_address: `${shippingData.province}، ${shippingData.city}، ${shippingData.address}`,
-        postal_code: shippingData.postalCode.replace(/\s+/g, ''),
+        postal_code: normalizePostalCode(shippingData.postalCode),
         recipient_name: shippingData.fullName,
-        recipient_phone: shippingData.phone.replace(/\s+/g, ''),
+        recipient_phone: normalizeIranianMobile(shippingData.phone),
         coupon_code: appliedCoupon ? appliedCoupon.code : undefined,
       });
 
@@ -515,6 +521,9 @@ export default function CheckoutPage() {
                       </label>
                       <input
                         type="tel"
+                        dir="ltr"
+                        inputMode="tel"
+                        autoComplete="tel"
                         value={shippingData.phone}
                         onChange={e => setShippingData({ ...shippingData, phone: e.target.value })}
                         className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-num outline-none focus:border-[#B85D36] transition"
@@ -528,6 +537,10 @@ export default function CheckoutPage() {
                       </label>
                       <input
                         type="text"
+                        dir="ltr"
+                        inputMode="numeric"
+                        autoComplete="postal-code"
+                        maxLength={11}
                         value={shippingData.postalCode}
                         onChange={e => setShippingData({ ...shippingData, postalCode: e.target.value })}
                         className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-num outline-none focus:border-[#B85D36] transition"

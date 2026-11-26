@@ -87,7 +87,7 @@ export function BentoHero({}: BentoHeroProps) {
 
         {/* 2. Official Scholar Title & Subtitle */}
         <div className="space-y-3 max-w-3xl mx-auto">
-          <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-50 tracking-tight leading-snug">
+          <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
             {scholarTitle}
           </h1>
           <p className="text-sm sm:text-base text-zinc-600 dark:text-zinc-300 font-medium leading-relaxed max-w-2xl mx-auto">

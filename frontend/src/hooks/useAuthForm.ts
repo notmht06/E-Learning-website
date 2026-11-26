@@ -4,6 +4,11 @@ import { useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuth, UserProfile } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
+import {
+  isIranianMobile,
+  normalizeIranianDigits,
+  normalizeIranianMobile,
+} from '@/lib/iranValidation';
 
 export type AuthTab = 'login' | 'register';
 export type AuthMode = 'password' | 'otp';
@@ -59,9 +64,9 @@ export function useAuthForm(options?: {
   };
 
   const validatePhone = (val: string): string | null => {
-    const cleanPhone = val.trim();
+    const cleanPhone = normalizeIranianDigits(val).trim();
     if (!cleanPhone) return 'شماره تلفن همراه را وارد کنید.';
-    if (!/^09\d{9}$/.test(cleanPhone)) {
+    if (!isIranianMobile(cleanPhone)) {
       return 'شماره موبایل باید ۱۱ رقم باشد و با ۰۹ شروع شود.';
     }
     return null;
@@ -109,7 +114,7 @@ export function useAuthForm(options?: {
     setIsSubmitting(true);
     setErrors({});
     try {
-      const user = await login(phone.trim(), password);
+      const user = await login(normalizeIranianMobile(phone), password);
       triggerSuccess(user);
     } catch (err: any) {
       const msg = err?.message || 'خطا در برقراری ارتباط با سامانه.';
@@ -131,7 +136,7 @@ export function useAuthForm(options?: {
     setIsSubmitting(true);
     setErrors({});
     try {
-      const res = await sendOtp(phone.trim());
+      const res = await sendOtp(normalizeIranianMobile(phone));
       if (res?.expires_in_seconds) {
         setExpiresIn(res.expires_in_seconds);
       }
@@ -157,7 +162,7 @@ export function useAuthForm(options?: {
     setIsSubmitting(true);
     setErrors({});
     try {
-      const user = await register(fullName.trim(), phone.trim(), password);
+      const user = await register(fullName.trim(), normalizeIranianMobile(phone), password);
       triggerSuccess(user);
     } catch (err: any) {
       const msg = err?.message || 'خطا در ثبت‌نام.';
@@ -180,7 +185,7 @@ export function useAuthForm(options?: {
     setIsSubmitting(true);
     setErrors({});
     try {
-      const res = await sendOtp(phone.trim());
+      const res = await sendOtp(normalizeIranianMobile(phone));
       if (res?.expires_in_seconds) {
         setExpiresIn(res.expires_in_seconds);
       }
@@ -210,7 +215,7 @@ export function useAuthForm(options?: {
     setIsSubmitting(true);
     setErrors({});
     try {
-      const res = await sendOtp(phone.trim());
+      const res = await sendOtp(normalizeIranianMobile(phone));
       if (res?.expires_in_seconds) {
         setExpiresIn(res.expires_in_seconds);
       }
@@ -231,8 +236,8 @@ export function useAuthForm(options?: {
     try {
       const isRegistering = activeTab === 'register';
       const user = await verifyOtp(
-        phone.trim(),
-        code.trim(),
+        normalizeIranianMobile(phone),
+        normalizeIranianDigits(code).trim(),
         isRegistering ? (fullName.trim() || undefined) : undefined,
         isRegistering && password ? password : undefined,
       );

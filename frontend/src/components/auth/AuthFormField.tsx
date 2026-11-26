@@ -15,6 +15,8 @@ interface AuthFormFieldProps {
   icon?: React.ReactNode;
   autoComplete?: string;
   dir?: 'rtl' | 'ltr';
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
+  pattern?: string;
 }
 
 export function AuthFormField({
@@ -29,6 +31,8 @@ export function AuthFormField({
   icon,
   autoComplete,
   dir,
+  inputMode,
+  pattern,
 }: AuthFormFieldProps) {
   const [showPassword, setShowPassword] = useState(false);
   const isPasswordField = type === 'password';
@@ -44,7 +48,7 @@ export function AuthFormField({
         {required && <span className="text-red-500 ms-1">*</span>}
       </label>
 
-      <div className="relative">
+      <div className="relative" dir={dir}>
         {icon && (
           <div className="absolute start-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none flex items-center">
             {icon}
@@ -61,6 +65,8 @@ export function AuthFormField({
           required={required}
           autoComplete={autoComplete}
           dir={dir}
+          inputMode={inputMode}
+          pattern={pattern}
           className={`w-full py-2.5 text-sm rounded-lg border bg-transparent font-medium transition outline-none ${
             icon ? 'ps-9' : 'ps-3.5'
           } ${isPasswordField ? 'pe-10' : 'pe-3.5'} ${

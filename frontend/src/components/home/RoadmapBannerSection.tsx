@@ -67,7 +67,7 @@ export function RoadmapBannerSection() {
               </span>
             </div>
 
-            <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100 tracking-tight leading-snug">
+            <h2 className="text-lg sm:text-xl font-bold text-zinc-900 dark:text-zinc-100 leading-snug">
               {dict.ui_from_foundations_of_logic_to_the_heigh}
             </h2>
 

@@ -241,7 +241,7 @@ function parseSolarDate(str: string): Date | null {
                   />
                 </div>
                 <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">{note.title}</h3>
-                <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed text-justify">
+                <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-[1.75] text-start">
                   {note.content}
                 </p>
               </div>

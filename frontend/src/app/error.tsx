@@ -25,7 +25,7 @@ export default function GlobalErrorPage({
         </div>
 
         <div className="space-y-1.5">
-          <span className="text-xs font-medium tracking-wide text-[#B85D36] dark:text-[#E08A63] block">
+          <span className="text-xs font-medium text-[#B85D36] dark:text-[#E08A63] block">
             سامانه بازیابی و پایش پایداری
           </span>
           <h1 className="text-lg sm:text-xl font-bold">

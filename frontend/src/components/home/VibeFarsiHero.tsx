@@ -41,7 +41,7 @@ export function VibeFarsiHero() {
     <section id="hero" className="max-w-4xl mx-auto px-4 sm:px-6 w-full pt-8 sm:pt-12 pb-2 text-center">
       <div className="space-y-5">
         {/* Official Scholar Title H1 & Concise Subtitle */}
-        <h1 className="text-2xl sm:text-4xl font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] tracking-tight leading-snug">
+        <h1 className="text-2xl sm:text-4xl font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] leading-snug">
           {getScholarName(currentLang)}
         </h1>
         <p className="text-sm sm:text-base text-[#6E655F] dark:text-[#A89F96] font-normal leading-relaxed max-w-xl mx-auto text-balance">

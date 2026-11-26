@@ -46,10 +46,10 @@ export default function RoadmapPage() {
                 <Compass className="w-3.5 h-3.5" />
                 <span>{dict.roadmap_tab_timeline || 'سیر مطالعاتی ترتیبی'}</span>
               </div>
-              <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 tracking-tight">
+              <h1 className="text-2xl sm:text-3xl font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
                 {pageTitle}
               </h1>
-              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-3xl leading-relaxed mt-2 text-justify">
+              <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400 max-w-3xl leading-[1.75] mt-2 text-start">
                 {pageSubtitle}
               </p>
             </div>

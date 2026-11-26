@@ -55,7 +55,7 @@ export function ShellAuthGate({
           <span className="text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] block">
             {portalType === 'admin' ? dict.auth_tag_admin : dict.auth_tag_student}
           </span>
-          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 tracking-tight">
+          <h1 className="text-xl font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
             {title || defaultTitle}
           </h1>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed max-w-xs mx-auto">

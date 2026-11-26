@@ -207,7 +207,7 @@ export const DiscoursePlayerSection: React.FC<DiscoursePlayerSectionProps> = ({
               <Headphones className="w-3.5 h-3.5" />
               <span>{dict.discourse_badge}</span>
             </div>
-            <h2 className="text-xl sm:text-2xl font-bold text-[#1F1A17] dark:text-[#F7F4EF] tracking-tight">
+            <h2 className="text-xl sm:text-2xl font-bold text-[#1F1A17] dark:text-[#F7F4EF] leading-snug">
               {dict.discourse_title}
             </h2>
             <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">

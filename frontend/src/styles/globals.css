@@ -350,7 +350,7 @@ html[dir="rtl"] *,
 html[lang="fa"] *,
 html[lang="ar"] *,
 [dir="rtl"] * {
-  letter-spacing: normal !important;
+  letter-spacing: 0 !important;
 }
 
 html[dir="rtl"] input,

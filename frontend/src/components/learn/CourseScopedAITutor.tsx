@@ -206,7 +206,7 @@ export function CourseScopedAITutor({
                   : 'bg-[#F7F4EF] dark:bg-[#18191D] border border-[#E6DFD5] dark:border-[#22242A] text-[#1F1A17] dark:text-zinc-200'
               }`}
             >
-              <p className="whitespace-pre-line text-justify font-dana">
+              <p className="whitespace-pre-line text-start font-dana leading-[1.75]">
                 {msg.content || (isLoading ? '...' : '')}
               </p>
 

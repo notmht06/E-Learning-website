@@ -197,14 +197,14 @@ export function CourseDetailHero({
           </div>
 
           {/* Course Main Heading */}
-          <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-50 tracking-tight leading-snug">
+          <h1 className="text-xl sm:text-2xl font-bold text-zinc-900 dark:text-zinc-50 leading-snug">
             {title}
           </h1>
 
           {/* Academic Abstract / Description */}
           {description && (
             <div
-              className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-relaxed text-justify cms-rich-content prose dark:prose-invert max-w-none"
+              className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-[1.75] text-start cms-rich-content prose dark:prose-invert max-w-none"
               dangerouslySetInnerHTML={{ __html: description }}
             />
           )}

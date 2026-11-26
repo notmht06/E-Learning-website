@@ -517,7 +517,7 @@ export function AdminRoadmapTab() {
                       {stage.subtitle_fa}
                     </p>
                   )}
-                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed text-justify">
+                  <p className="text-xs text-zinc-600 dark:text-zinc-300 leading-[1.75] text-start">
                     {stage.description_fa}
                   </p>
                 </div>
@@ -651,7 +651,7 @@ export function AdminRoadmapTab() {
                   </div>
                 </div>
 
-                <div className="text-xs text-zinc-600 dark:text-zinc-300 leading-relaxed ps-7 text-justify">
+                <div className="text-xs text-zinc-600 dark:text-zinc-300 leading-[1.75] ps-7 text-start">
                   {faq.a}
                 </div>
               </div>

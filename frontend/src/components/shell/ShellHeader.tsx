@@ -65,7 +65,7 @@ export function ShellHeader({
         )}
 
         <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-base font-bold text-zinc-900 dark:text-zinc-50 truncate tracking-tight">
+          <h1 className="text-base font-bold text-zinc-900 dark:text-zinc-50 truncate">
             {activeTabTitle}
           </h1>
 

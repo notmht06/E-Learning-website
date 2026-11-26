@@ -42,7 +42,7 @@ export function VibeFarsiFAQ() {
           <HelpCircle className="w-3.5 h-3.5" />
           <span>پرسش‌های متداول</span>
         </div>
-        <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-900 dark:text-zinc-50 tracking-tight">
+        <h2 className="text-xl sm:text-2xl font-extrabold text-zinc-900 dark:text-zinc-50 leading-snug">
           پاسخ به ابهامات بنیادین دانشجویان
         </h2>
         <p className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-400">

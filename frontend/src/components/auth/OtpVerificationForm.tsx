@@ -3,6 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { KeyRound, ArrowRight, RotateCw, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { normalizeIranianDigits } from '@/lib/iranValidation';
 
 interface OtpVerificationFormProps {
   phone: string;
@@ -64,15 +65,7 @@ export function OtpVerificationForm({
     return toLocale(formattedStr);
   };
 
-  const normalizeDigit = (char: string): string => {
-    const persianArabicDigits: Record<string, string> = {
-      '۰': '0', '۱': '1', '۲': '2', '۳': '3', '۴': '4',
-      '۵': '5', '۶': '6', '۷': '7', '۸': '8', '۹': '9',
-      '٠': '0', '١': '1', '٢': '2', '٣': '3', '٤': '4',
-      '٥': '5', '٦': '6', '٧': '7', '٨': '8', '٩': '9',
-    };
-    return persianArabicDigits[char] || char;
-  };
+  const normalizeDigit = (char: string): string => normalizeIranianDigits(char);
 
   const handleDigitChange = (index: number, val: string) => {
     setErrorMessage(null);
@@ -199,9 +192,9 @@ export function OtpVerificationForm({
           </div>
           <p className="text-xs text-zinc-500 dark:text-zinc-400 leading-relaxed">
             <span>{dict.auth_otp_sent_prefix}</span>
-            <span className="font-num font-bold text-zinc-800 dark:text-zinc-200 dir-ltr inline-block">
+            <bdi dir="ltr" className="font-num font-bold text-zinc-800 dark:text-zinc-200 inline-block tabular-nums">
               {toLocale(phone)}
-            </span>
+            </bdi>
             <span>{dict.auth_otp_sent_suffix}</span>
           </p>
         </div>
@@ -232,7 +225,7 @@ export function OtpVerificationForm({
         <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300">
           {dict.auth_otp_code_label}
         </label>
-        <div className="flex items-center justify-between gap-2 dir-ltr" onPaste={handlePaste}>
+        <div className="flex items-center justify-between gap-2" dir="ltr" onPaste={handlePaste}>
           {digits.map((digit, index) => (
             <input
               key={index}
@@ -240,9 +233,10 @@ export function OtpVerificationForm({
                 inputRefs.current[index] = el;
               }}
               type="text"
+              dir="ltr"
               inputMode="numeric"
               pattern="[0-9۰-۹٠-٩]*"
-              maxLength={1}
+              maxLength={index === 0 ? 6 : 1}
               value={digit ? toLocale(digit) : ''}
               onFocus={(e) => e.target.select()}
               onChange={(e) => handleDigitChange(index, e.target.value)}
@@ -278,9 +272,9 @@ export function OtpVerificationForm({
         {countdown > 0 ? (
           <div className="flex items-center gap-1 text-zinc-500 dark:text-zinc-400">
             <span>{dict.auth_otp_resend_prefix}</span>
-            <span className="font-num font-bold text-[#B85D36] dark:text-[#E08A63] dir-ltr inline-block">
+            <bdi dir="ltr" className="font-num font-bold text-[#B85D36] dark:text-[#E08A63] tabular-nums inline-block">
               {formatTimer(countdown)}
-            </span>
+            </bdi>
           </div>
         ) : (
           <button

@@ -66,6 +66,7 @@ export function RegisterForm({
         error={errors.phone}
         required
         autoComplete="tel"
+        inputMode="tel"
         dir="ltr"
         icon={<Smartphone className="w-4 h-4" />}
       />

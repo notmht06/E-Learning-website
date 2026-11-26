@@ -45,7 +45,7 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
               <span className="text-[13px] font-medium text-[#6E655F] dark:text-[#A89F96] block">
                 {item.title}
               </span>
-              <span className="text-2xl font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] font-num tabular-nums tracking-tight block">
+              <span className="text-2xl font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] font-num tabular-nums block">
                 {displayValue}
               </span>
               {item.sublabel && (

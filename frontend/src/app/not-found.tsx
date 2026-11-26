@@ -67,7 +67,7 @@ export default function NotFoundPage() {
 
       <main className="flex-1 max-w-5xl mx-auto w-full px-4 sm:px-6 lg:px-8 py-10 sm:py-16 flex flex-col items-center justify-center text-center">
         {/* Architectural 404 Badge */}
-        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#B85D36]/30 dark:border-[#E08A63]/30 bg-[#B85D36]/5 dark:bg-[#E08A63]/10 text-[#B85D36] dark:text-[#E08A63] text-xs font-medium tracking-wide mb-6">
+        <div className="inline-flex items-center gap-2 px-3.5 py-1.5 rounded-full border border-[#B85D36]/30 dark:border-[#E08A63]/30 bg-[#B85D36]/5 dark:bg-[#E08A63]/10 text-[#B85D36] dark:text-[#E08A63] text-xs font-medium mb-6">
           <span className="w-1.5 h-1.5 rounded-full bg-[#B85D36] dark:bg-[#E08A63]" />
           <span>مقام حیرت • خطای ۴۰۴</span>
           <span className="text-zinc-400 dark:text-zinc-500">|</span>
@@ -76,11 +76,11 @@ export default function NotFoundPage() {
 
         {/* Large Monolithic 404 Display */}
         <div className="relative mb-6 select-none">
-          <h1 className="text-7xl sm:text-9xl font-black tracking-tight text-[#1F1A17]/10 dark:text-white/5 font-mono select-none">
+          <h1 className="text-7xl sm:text-9xl font-black text-[#1F1A17]/10 dark:text-white/5 font-mono select-none">
             ۴۰۴
           </h1>
           <div className="absolute inset-0 flex flex-col items-center justify-center">
-            <span className="text-2xl sm:text-3xl font-extrabold text-[#1F1A17] dark:text-[#F7F4EF] tracking-tight">
+            <span className="text-2xl sm:text-3xl font-extrabold text-[#1F1A17] dark:text-[#F7F4EF] leading-snug">
               مسیر درخواستی یافت نشد
             </span>
             <span className="text-xs sm:text-sm text-[#B85D36] dark:text-[#E08A63] font-medium mt-1">

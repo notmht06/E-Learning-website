@@ -143,12 +143,12 @@ export default function CertificateVerifyPage({
             <div className="w-14 h-14 rounded-2xl bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center mx-auto border border-[#B85D36]/20 shadow-xs">
               <Award className="w-7 h-7" />
             </div>
-            <h1 className="text-lg sm:text-xl font-bold tracking-tight">
+            <h1 className="text-lg sm:text-xl font-bold leading-snug">
               {dict.ui_academic_certificate_authentication}
             </h1>
             <p className="text-xs text-zinc-500 font-mono flex items-center justify-center gap-1.5" dir="rtl">
               <span>{dict.ui_code}</span>
-              <span className="font-bold text-[#B85D36] dark:text-[#E08A63] font-mono" dir="ltr">{safeCertCode}</span>
+              <bdi className="font-bold text-[#B85D36] dark:text-[#E08A63] font-mono tabular-nums" dir="ltr">{safeCertCode}</bdi>
             </p>
           </div>
 
