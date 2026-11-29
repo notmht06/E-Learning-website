@@ -72,11 +72,11 @@ export function LatestArticlesHomeSection() {
               <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 space-y-4">
                 <div className="space-y-3">
                   <div className="flex items-center justify-between gap-2 text-[13px] text-[#6E655F] dark:text-[#A89F96] font-num">
-                    <span className="px-2.5 py-0.5 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold">
+                    <span className="inline-flex items-center px-2.5 py-1 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold leading-none">
                       {loc.category}
                     </span>
-                    <span className="flex items-center gap-1 tabular-nums">
-                      <Clock className="w-3.5 h-3.5" />
+                    <span className="inline-flex items-center gap-1.5 tabular-nums leading-none">
+                      <Clock className="w-3.5 h-3.5 shrink-0" />
                       <span>{toLocale(loc.readTime)}</span>
                     </span>
                   </div>
@@ -86,9 +86,9 @@ export function LatestArticlesHomeSection() {
                   </h3>
                 </div>
 
-                <div className="pt-1 flex items-center gap-1.5 text-[13px] font-bold text-[#B85D36] dark:text-[#E08A63]">
+                <div className="pt-1 inline-flex items-center gap-1.5 text-[13px] font-bold text-[#B85D36] dark:text-[#E08A63] leading-none">
                   <span>مطالعه</span>
-                  <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 group-hover:-translate-x-0.5 transition-transform" />
+                  <ArrowLeft className="w-3.5 h-3.5 shrink-0 rtl:rotate-0 ltr:rotate-180 group-hover:-translate-x-0.5 transition-transform" />
                 </div>
               </div>
             </Link>

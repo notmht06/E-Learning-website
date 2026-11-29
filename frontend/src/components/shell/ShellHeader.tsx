@@ -147,21 +147,25 @@ export function ShellHeader({
           >
             <DropdownMenuItem
               asChild
-              className="rounded-xl px-3 py-2.5 gap-2.5 font-medium text-[#1F1A17] dark:text-[#FAF7F2] focus:bg-[#FBF0EB] focus:text-[#B85D36] dark:focus:bg-[#E08A63]/15 dark:focus:text-[#E08A63] cursor-pointer"
+              className="group rounded-xl px-3 py-2.5 gap-2.5 font-medium text-[#1F1A17] dark:text-[#FAF7F2] hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] data-[highlighted]:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 dark:data-[highlighted]:bg-[#E08A63]/15 transition-colors cursor-pointer"
             >
-              <Link href={localizeHref('/')} className="flex items-center gap-2.5 w-full text-[#1F1A17] dark:text-[#FAF7F2]">
+              <Link href={localizeHref('/')} className="flex items-center gap-2.5 w-full">
                 <Home className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
-                <span className="text-[#1F1A17] dark:text-[#FAF7F2]">{dict.ui_main_website}</span>
+                <span className="leading-none text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] group-focus:text-[#B85D36] group-data-[highlighted]:text-[#B85D36] dark:group-hover:text-[#E08A63] dark:group-data-[highlighted]:text-[#E08A63] transition-colors">
+                  {dict.nav_home || 'صفحه اصلی'}
+                </span>
               </Link>
             </DropdownMenuItem>
 
             {onEditProfile && (
               <DropdownMenuItem
                 onSelect={onEditProfile}
-                className="rounded-xl px-3 py-2.5 gap-2.5 font-medium text-[#1F1A17] dark:text-[#FAF7F2] focus:bg-[#FBF0EB] focus:text-[#B85D36] dark:focus:bg-[#E08A63]/15 dark:focus:text-[#E08A63] cursor-pointer"
+                className="group rounded-xl px-3 py-2.5 gap-2.5 font-medium text-[#1F1A17] dark:text-[#FAF7F2] hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] data-[highlighted]:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 dark:data-[highlighted]:bg-[#E08A63]/15 transition-colors cursor-pointer"
               >
                 <Settings className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
-                <span className="text-[#1F1A17] dark:text-[#FAF7F2]">{dict.ui_edit_profile}</span>
+                <span className="leading-none text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] group-focus:text-[#B85D36] group-data-[highlighted]:text-[#B85D36] dark:group-hover:text-[#E08A63] dark:group-data-[highlighted]:text-[#E08A63] transition-colors">
+                  {dict.ui_edit_profile}
+                </span>
               </DropdownMenuItem>
             )}
 
@@ -170,10 +174,12 @@ export function ShellHeader({
                 <DropdownMenuSeparator className="my-1.5 bg-[#E6DFD5]/70 dark:bg-[#2A2622]" />
                 <DropdownMenuItem
                   onSelect={onLogout}
-                  className="rounded-xl px-3 py-2.5 gap-2.5 font-bold text-[#B85D36] dark:text-[#E08A63] focus:bg-[#FBF0EB] focus:text-[#9E4B28] dark:focus:bg-[#E08A63]/15 dark:focus:text-[#E08A63] cursor-pointer"
+                  className="group rounded-xl px-3 py-2.5 gap-2.5 font-bold text-[#B85D36] dark:text-[#E08A63] hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] data-[highlighted]:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 dark:data-[highlighted]:bg-[#E08A63]/15 transition-colors cursor-pointer"
                 >
                   <LogOut className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
-                  <span className="text-[#B85D36] dark:text-[#E08A63]">{dict.ui_sign_out}</span>
+                  <span className="leading-none text-[#B85D36] dark:text-[#E08A63] group-hover:text-[#9E4B28] group-data-[highlighted]:text-[#9E4B28] dark:group-hover:text-[#E08A63]">
+                    {dict.ui_sign_out}
+                  </span>
                 </DropdownMenuItem>
               </>
             )}

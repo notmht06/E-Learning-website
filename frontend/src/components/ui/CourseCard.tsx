@@ -212,11 +212,11 @@ export function CourseCard({
 
         {/* Clean 16:9 Media (no badge clutter stamped over image) */}
 
-        {/* Top-End: Bookmark Icon Button */}
+        {/* Top-End: Bookmark Icon Button (z-20 so hover Play overlay never intercepts clicks) */}
         <button
           type="button"
           onClick={handleBookmarkClick}
-          className="absolute top-2.5 end-2.5 z-10 flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-md border border-white/15 transition-transform duration-150 active:scale-90 [@media(hover:hover)]:hover:bg-black/80"
+          className="absolute top-2.5 end-2.5 z-20 flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-md border border-white/15 transition-transform duration-150 active:scale-90 [@media(hover:hover)]:hover:bg-black/80 cursor-pointer"
           title={bookmarkLabel}
           aria-label={bookmarkLabel}
           aria-pressed={bookmarked}
@@ -239,7 +239,7 @@ export function CourseCard({
           aria-label={enterButtonText || "ورود به قاعه الدرس"}
         >
           <span className="flex h-11 w-11 items-center justify-center rounded-full bg-white/95 text-[#B85D36] dark:bg-[#181614]/95 dark:text-[#E08A63] dark:border dark:border-[#E08A63]/50 transition-transform duration-200 hover:scale-110 active:scale-95 shadow-xl">
-            <Play className="h-5 w-5 fill-current translate-x-0.5" />
+            <Play className="h-5 w-5 fill-current" />
           </span>
         </Link>
       </div>
@@ -256,20 +256,20 @@ export function CourseCard({
         </div>
 
         {/* Concise Inline Format Tag */}
-        <div className="flex items-center gap-1.5 text-[13px] text-[#6E655F] dark:text-[#A89F96]">
+        <div className="inline-flex items-center gap-1.5 text-[13px] text-[#6E655F] dark:text-[#A89F96] leading-none">
           {isOnline ? (
             <>
-              <Radio className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
+              <Radio className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
               <span>آنلاین</span>
             </>
           ) : course.media_type === 'video' ? (
             <>
-              <Video className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
+              <Video className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
               <span>ویدیویی</span>
             </>
           ) : (
             <>
-              <Headphones className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
+              <Headphones className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
               <span>صوتی</span>
             </>
           )}

@@ -189,7 +189,7 @@ export function DashboardCoursesTab() {
                       title={playBtnLabel}
                       className="w-9 h-9 rounded-full bg-[#B85D36] hover:bg-[#9E4B28] text-white shadow-xs transition flex items-center justify-center active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 shrink-0"
                     >
-                      <Play className="w-4 h-4 fill-current translate-x-0.5" />
+                      <Play className="w-4 h-4 fill-current" />
                     </Link>
                   </div>
                 </div>

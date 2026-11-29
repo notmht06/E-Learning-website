@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Send, BookOpen, Clock, RotateCcw, User, Bot, Copy, Check } from 'lucide-react';
+import { Sparkles, Send, BookOpen, Clock, RotateCcw, User, Bot, Copy, Check, RefreshCw, ThumbsUp, ThumbsDown, Download } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
 import { SCHOLAR_NAME } from '@/lib/constants';
@@ -65,6 +65,7 @@ export function CourseScopedAITutor({
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
+  const [feedbackMap, setFeedbackMap] = useState<Record<string, 'up' | 'down'>>({});
   const threadRef = useRef<HTMLDivElement>(null);
 
   const handleCopyMessage = (msgId: string, content: string) => {
@@ -72,6 +73,29 @@ export function CourseScopedAITutor({
     navigator.clipboard?.writeText(content).catch(() => {});
     setCopiedMsgId(msgId);
     setTimeout(() => setCopiedMsgId((prev) => (prev === msgId ? null : prev)), 2000);
+  };
+
+  const handleExportChat = () => {
+    const lines = messages.map((m) =>
+      `${m.role === 'user' ? 'پرسش دانشجو' : 'دستیار هوشمند'}:\n${m.content}\n`
+    );
+    const blob = new Blob([lines.join('\n---\n\n')], { type: 'text/plain;charset=utf-8' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `chat-${courseId}.txt`;
+    a.click();
+    URL.revokeObjectURL(url);
+  };
+
+  const handleRegenerate = (msgIndex: number) => {
+    if (isLoading) return;
+    for (let i = msgIndex - 1; i >= 0; i--) {
+      if (messages[i].role === 'user' && messages[i].content) {
+        handleSend(messages[i].content);
+        break;
+      }
+    }
   };
 
   const welcomeText =
@@ -216,24 +240,37 @@ export function CourseScopedAITutor({
           </div>
         </div>
 
-        <motion.button
-          type="button"
-          whileTap={{ scale: 0.95 }}
-          onClick={() =>
-            setMessages([
-              {
-                id: 'welcome-reset',
-                role: 'assistant',
-                content: welcomeText,
-                suggestedFollowups: defaultFollowups,
-              },
-            ])
-          }
-          className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63] flex items-center gap-1.5 cursor-pointer transition"
-        >
-          <RotateCcw className="w-3.5 h-3.5" />
-          <span>{dict.ai_tutor_reset}</span>
-        </motion.button>
+        <div className="flex items-center gap-2">
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={handleExportChat}
+            title="ذخیره گفتگو"
+            aria-label="ذخیره گفتگو"
+            className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63] inline-flex items-center gap-1.5 leading-none cursor-pointer transition"
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">ذخیره</span>
+          </motion.button>
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={() =>
+              setMessages([
+                {
+                  id: 'welcome-reset',
+                  role: 'assistant',
+                  content: welcomeText,
+                  suggestedFollowups: defaultFollowups,
+                },
+              ])
+            }
+            className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63] inline-flex items-center gap-1.5 leading-none cursor-pointer transition"
+          >
+            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <span>{dict.ai_tutor_reset}</span>
+          </motion.button>
+        </div>
       </div>
 
       {/* Scrollable Chat Thread */}
@@ -242,7 +279,7 @@ export function CourseScopedAITutor({
         className="flex-1 p-4 sm:p-5 space-y-4 max-h-[460px] min-h-[300px] overflow-y-auto bg-[#FBF9F6]/60 dark:bg-[#12100E]/40"
       >
         <AnimatePresence initial={false}>
-          {messages.map((msg) => {
+          {messages.map((msg, msgIdx) => {
             const isUser = msg.role === 'user';
             return (
               <motion.div
@@ -282,22 +319,71 @@ export function CourseScopedAITutor({
                           {msg.content}
                         </p>
                         {!isUser && (
-                          <div className="flex items-center justify-end pt-1">
+                          <div className="flex items-center justify-end gap-1 pt-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFeedbackMap((prev) => ({
+                                  ...prev,
+                                  [msg.id]: prev[msg.id] === 'up' ? (undefined as unknown as 'up') : 'up',
+                                }))
+                              }
+                              aria-label="پاسخ مفید بود"
+                              title="پاسخ مفید بود"
+                              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                feedbackMap[msg.id] === 'up'
+                                  ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30'
+                                  : 'text-[#8C827A] hover:text-[#B85D36] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15'
+                              }`}
+                            >
+                              <ThumbsUp className="w-3 h-3" />
+                            </button>
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setFeedbackMap((prev) => ({
+                                  ...prev,
+                                  [msg.id]: prev[msg.id] === 'down' ? (undefined as unknown as 'down') : 'down',
+                                }))
+                              }
+                              aria-label="پاسخ نیاز به بهبود دارد"
+                              title="پاسخ نیاز به بهبود دارد"
+                              className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
+                                feedbackMap[msg.id] === 'down'
+                                  ? 'text-red-600 bg-red-50 dark:bg-red-950/30'
+                                  : 'text-[#8C827A] hover:text-[#B85D36] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15'
+                              }`}
+                            >
+                              <ThumbsDown className="w-3 h-3" />
+                            </button>
+                            {msgIdx === messages.length - 1 && msgIdx > 0 && (
+                              <button
+                                type="button"
+                                onClick={() => handleRegenerate(msgIdx)}
+                                disabled={isLoading}
+                                aria-label="بازتولید پاسخ"
+                                title="بازتولید پاسخ"
+                                className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] leading-none text-[#8C827A] hover:text-[#B85D36] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition-colors cursor-pointer disabled:opacity-50"
+                              >
+                                <RefreshCw className="w-3 h-3 shrink-0" />
+                                <span>بازتولید</span>
+                              </button>
+                            )}
                             <button
                               type="button"
                               onClick={() => handleCopyMessage(msg.id, msg.content)}
                               aria-label={copiedMsgId === msg.id ? 'کپی شد' : 'کپی پاسخ'}
                               title={copiedMsgId === msg.id ? 'کپی شد' : 'کپی پاسخ'}
-                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-[#8C827A] hover:text-[#B85D36] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition-colors cursor-pointer"
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] leading-none text-[#8C827A] hover:text-[#B85D36] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition-colors cursor-pointer"
                             >
                               {copiedMsgId === msg.id ? (
                                 <>
-                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <Check className="w-3 h-3 text-emerald-600 shrink-0" />
                                   <span className="text-emerald-600">کپی شد</span>
                                 </>
                               ) : (
                                 <>
-                                  <Copy className="w-3 h-3" />
+                                  <Copy className="w-3 h-3 shrink-0" />
                                   <span>کپی</span>
                                 </>
                               )}
@@ -399,7 +485,7 @@ export function CourseScopedAITutor({
           title={dict.ai_tutor_submit_btn || 'ارسال'}
           className="w-9 h-9 rounded-full bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-45 text-[#F7F4EF] flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-xs"
         >
-          <Send className={`w-4 h-4 ${isRtl ? '-scale-x-100' : ''}`} />
+          <Send className="w-4 h-4" />
         </motion.button>
       </form>
     </div>

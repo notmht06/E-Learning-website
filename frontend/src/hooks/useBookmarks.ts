@@ -63,12 +63,14 @@ export function useBookmarks() {
       setBookmarks((prev) => {
         const next = prev.includes(id) ? prev.filter((item) => item !== id) : [...prev, id];
         if (typeof window !== 'undefined') {
-          try {
-            localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
-            window.dispatchEvent(new Event(BOOKMARK_EVENT));
-          } catch (err) {
-            console.error('Failed to save bookmarks to localStorage', err);
-          }
+          queueMicrotask(() => {
+            try {
+              localStorage.setItem(STORAGE_KEY, JSON.stringify(next));
+              window.dispatchEvent(new Event(BOOKMARK_EVENT));
+            } catch (err) {
+              console.error('Failed to save bookmarks to localStorage', err);
+            }
+          });
         }
         return next;
       });
