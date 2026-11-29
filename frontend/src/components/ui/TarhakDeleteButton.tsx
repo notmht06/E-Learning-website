@@ -2,7 +2,7 @@
 
 import React, { useEffect, useId, useRef, useState } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { Undo2 } from 'lucide-react';
+import { Undo2, Trash2 } from 'lucide-react';
 
 const FA_DIGITS = '۰۱۲۳۴۵۶۷۸۹';
 
@@ -20,6 +20,7 @@ export interface TarhakDeleteButtonProps {
   cancelText?: string;
   countdownSeconds?: number;
   className?: string;
+  iconOnly?: boolean;
 }
 
 /**
@@ -32,6 +33,7 @@ export function TarhakDeleteButton({
   cancelText = 'لغو حذف',
   countdownSeconds = 4,
   className = '',
+  iconOnly = false,
 }: TarhakDeleteButtonProps) {
   const instanceId = useId();
   const layoutId = `tarhakDeleteBtn-${instanceId}`;
@@ -84,15 +86,25 @@ export function TarhakDeleteButton({
             animate={{ opacity: 1, scale: 1 }}
             exit={{ opacity: 0, scale: 0.95 }}
             transition={{ duration: 0.25, ease: [0.22, 1, 0.36, 1] }}
-            className="rounded-xl bg-red-600 hover:bg-red-700 px-3.5 py-2 text-xs font-bold text-white cursor-pointer shadow-xs"
+            aria-label={deleteText}
+            title={deleteText}
+            className={
+              iconOnly
+                ? 'p-1.5 rounded-lg text-[#8C827A] hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition-colors cursor-pointer'
+                : 'rounded-xl bg-red-600 hover:bg-red-700 px-3.5 py-2 text-xs font-bold text-white cursor-pointer shadow-xs'
+            }
           >
-            <span className="inline-flex">
-              {splitLabel(deleteText).map((part, i) => (
-                <span key={`del-${i}`} className="inline-block whitespace-pre">
-                  {part}
-                </span>
-              ))}
-            </span>
+            {iconOnly ? (
+              <Trash2 className="w-4 h-4" />
+            ) : (
+              <span className="inline-flex">
+                {splitLabel(deleteText).map((part, i) => (
+                  <span key={`del-${i}`} className="inline-block whitespace-pre">
+                    {part}
+                  </span>
+                ))}
+              </span>
+            )}
           </motion.button>
         ) : (
           <motion.button

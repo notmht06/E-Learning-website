@@ -79,15 +79,9 @@ export function ShellHeader({
         )}
 
         <div className="flex items-center gap-3 min-w-0">
-          <h1 className="text-base font-bold text-zinc-900 dark:text-zinc-50 truncate">
+          <h1 className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] truncate">
             {activeTabTitle}
           </h1>
-
-          {portalBadge && (
-            <span className="hidden md:inline-block px-3 py-0.5 rounded-full text-[11px] font-mono bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 shrink-0">
-              {portalBadge}
-            </span>
-          )}
         </div>
       </div>
 
@@ -146,33 +140,40 @@ export function ShellHeader({
             </button>
           </DropdownMenuTrigger>
 
-          <DropdownMenuContent align="end" sideOffset={8} className="w-52 p-1.5 rounded-2xl shadow-xl">
-            <DropdownMenuItem asChild className="rounded-xl px-3 py-2.5 gap-2.5 font-medium">
-              <Link href={localizeHref('/')}>
+          <DropdownMenuContent
+            align="end"
+            sideOffset={8}
+            className="w-52 p-1.5 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] shadow-xl text-[#1F1A17] dark:text-[#FAF7F2]"
+          >
+            <DropdownMenuItem
+              asChild
+              className="rounded-xl px-3 py-2.5 gap-2.5 font-medium text-[#1F1A17] dark:text-[#FAF7F2] focus:bg-[#FBF0EB] focus:text-[#B85D36] dark:focus:bg-[#E08A63]/15 dark:focus:text-[#E08A63] cursor-pointer"
+            >
+              <Link href={localizeHref('/')} className="flex items-center gap-2.5 w-full text-[#1F1A17] dark:text-[#FAF7F2]">
                 <Home className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
-                <span>{dict.ui_main_website}</span>
+                <span className="text-[#1F1A17] dark:text-[#FAF7F2]">{dict.ui_main_website}</span>
               </Link>
             </DropdownMenuItem>
 
             {onEditProfile && (
               <DropdownMenuItem
                 onSelect={onEditProfile}
-                className="rounded-xl px-3 py-2.5 gap-2.5 font-medium"
+                className="rounded-xl px-3 py-2.5 gap-2.5 font-medium text-[#1F1A17] dark:text-[#FAF7F2] focus:bg-[#FBF0EB] focus:text-[#B85D36] dark:focus:bg-[#E08A63]/15 dark:focus:text-[#E08A63] cursor-pointer"
               >
                 <Settings className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
-                <span>{dict.ui_edit_profile}</span>
+                <span className="text-[#1F1A17] dark:text-[#FAF7F2]">{dict.ui_edit_profile}</span>
               </DropdownMenuItem>
             )}
 
             {onLogout && (
               <>
-                <DropdownMenuSeparator className="my-1.5" />
+                <DropdownMenuSeparator className="my-1.5 bg-[#E6DFD5]/70 dark:bg-[#2A2622]" />
                 <DropdownMenuItem
                   onSelect={onLogout}
-                  className="rounded-xl px-3 py-2.5 gap-2.5 font-bold text-rose-600 dark:text-rose-400 focus:bg-rose-500/10 focus:text-rose-600 dark:focus:text-rose-400"
+                  className="rounded-xl px-3 py-2.5 gap-2.5 font-bold text-[#B85D36] dark:text-[#E08A63] focus:bg-[#FBF0EB] focus:text-[#9E4B28] dark:focus:bg-[#E08A63]/15 dark:focus:text-[#E08A63] cursor-pointer"
                 >
-                  <LogOut className="w-4 h-4 shrink-0" />
-                  <span>{dict.ui_sign_out}</span>
+                  <LogOut className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
+                  <span className="text-[#B85D36] dark:text-[#E08A63]">{dict.ui_sign_out}</span>
                 </DropdownMenuItem>
               </>
             )}

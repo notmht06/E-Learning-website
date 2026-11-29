@@ -8,10 +8,12 @@ import {
   BookOpen,
   Layers,
   Radio,
+  Bookmark,
 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
+import { useBookmarks } from '@/hooks/useBookmarks';
 import { getScholarName } from '@/lib/constants';
 import { getLocalizedSubject } from '@/lib/localization';
 import { COURSE_ID_ALIASES } from '@/lib/data';
@@ -30,8 +32,9 @@ function isCourseEnrolled(courseId: string, enrolledIds: string[]): boolean {
 export function DashboardCoursesTab() {
   const { user } = useAuth();
   const { courses } = useData();
+  const { bookmarks } = useBookmarks();
   const { toLocale, currentLang, dict, localizeHref } = useLanguage();
-  const [courseFilter, setCourseFilter] = useState<'all' | 'offline' | 'online'>('all');
+  const [courseFilter, setCourseFilter] = useState<'all' | 'offline' | 'online' | 'saved'>('all');
 
   const enrolledCourseIds = user?.enrolledCourseIds || [];
   const allCourses = Object.values(courses);
@@ -46,16 +49,24 @@ export function DashboardCoursesTab() {
     return false;
   });
 
-  const filteredList = enrolledList.filter((c) => {
-    if (courseFilter === 'all') return true;
-    if (courseFilter === 'online') return c.course_type === 'online';
-    return c.course_type !== 'online';
-  });
+  const savedList = allCourses.filter(
+    (c) => bookmarks.includes(c.id) || bookmarks.includes(getCanonicalCourseId(c.id))
+  );
+
+  const filteredList =
+    courseFilter === 'saved'
+      ? savedList
+      : enrolledList.filter((c) => {
+          if (courseFilter === 'all') return true;
+          if (courseFilter === 'online') return c.course_type === 'online';
+          return c.course_type !== 'online';
+        });
 
   const filterTabs = [
     { id: 'all', label: currentLang === 'en' ? 'All Courses' : currentLang === 'ar' ? 'جميع الدورات' : 'همه دوره‌ها', icon: Layers },
     { id: 'offline', label: dict.ui_recorded_curriculum || 'دوره‌های ضبط‌شده', icon: Headphones },
     { id: 'online', label: dict.ui_online_workshop || 'دوره‌های آنلاین', icon: Radio },
+    { id: 'saved', label: currentLang === 'en' ? 'Saved' : 'ذخیره‌شده‌ها', icon: Bookmark },
   ];
 
   const emptyTitle = dict.ui_no_enrolled_courses_found;
@@ -79,11 +90,11 @@ export function DashboardCoursesTab() {
             {bannerSub}
           </p>
         </div>
-        {enrolledList.length > 0 && (
+        {(enrolledList.length > 0 || savedList.length > 0) && (
           <DiscreteTabs
             items={filterTabs}
             value={courseFilter}
-            onChange={(id) => setCourseFilter(id as 'all' | 'offline' | 'online')}
+            onChange={(id) => setCourseFilter(id as 'all' | 'offline' | 'online' | 'saved')}
             ariaLabel={currentLang === 'en' ? 'Filter enrolled courses' : 'فیلتر دوره‌های من'}
           />
         )}
@@ -174,10 +185,11 @@ export function DashboardCoursesTab() {
                     <Link
                       href={localizeHref(`/courses/${course.id}/learn`)}
                       onClick={() => triggerTactileHaptic('thump')}
-                      className="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-medium shadow-xs transition flex items-center gap-2 active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
+                      aria-label={playBtnLabel}
+                      title={playBtnLabel}
+                      className="w-9 h-9 rounded-full bg-[#B85D36] hover:bg-[#9E4B28] text-white shadow-xs transition flex items-center justify-center active:scale-95 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 shrink-0"
                     >
-                      <Play className="w-3.5 h-3.5 fill-current translate-x-0.5" />
-                      <span>{playBtnLabel}</span>
+                      <Play className="w-4 h-4 fill-current translate-x-0.5" />
                     </Link>
                   </div>
                 </div>

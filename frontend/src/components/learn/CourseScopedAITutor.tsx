@@ -2,7 +2,7 @@
 
 import React, { useState, useEffect, useRef } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Send, BookOpen, Clock, RotateCcw, User, Bot } from 'lucide-react';
+import { Sparkles, Send, BookOpen, Clock, RotateCcw, User, Bot, Copy, Check } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
 import { SCHOLAR_NAME } from '@/lib/constants';
@@ -64,7 +64,15 @@ export function CourseScopedAITutor({
   const { currentLang, toLocale, dict, isRtl } = useLanguage();
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const threadRef = useRef<HTMLDivElement>(null);
+
+  const handleCopyMessage = (msgId: string, content: string) => {
+    if (!content) return;
+    navigator.clipboard?.writeText(content).catch(() => {});
+    setCopiedMsgId(msgId);
+    setTimeout(() => setCopiedMsgId((prev) => (prev === msgId ? null : prev)), 2000);
+  };
 
   const welcomeText =
     currentLang === 'en'
@@ -269,9 +277,34 @@ export function CourseScopedAITutor({
                     }`}
                   >
                     {msg.content ? (
-                      <p className="whitespace-pre-line text-start font-dana leading-[1.75]">
-                        {msg.content}
-                      </p>
+                      <div className="space-y-2">
+                        <p className="whitespace-pre-line text-start font-dana leading-[1.75]">
+                          {msg.content}
+                        </p>
+                        {!isUser && (
+                          <div className="flex items-center justify-end pt-1">
+                            <button
+                              type="button"
+                              onClick={() => handleCopyMessage(msg.id, msg.content)}
+                              aria-label={copiedMsgId === msg.id ? 'کپی شد' : 'کپی پاسخ'}
+                              title={copiedMsgId === msg.id ? 'کپی شد' : 'کپی پاسخ'}
+                              className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] text-[#8C827A] hover:text-[#B85D36] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition-colors cursor-pointer"
+                            >
+                              {copiedMsgId === msg.id ? (
+                                <>
+                                  <Check className="w-3 h-3 text-emerald-600" />
+                                  <span className="text-emerald-600">کپی شد</span>
+                                </>
+                              ) : (
+                                <>
+                                  <Copy className="w-3 h-3" />
+                                  <span>کپی</span>
+                                </>
+                              )}
+                            </button>
+                          </div>
+                        )}
+                      </div>
                     ) : isLoading ? (
                       <TypingDots />
                     ) : null}
@@ -359,12 +392,14 @@ export function CourseScopedAITutor({
         />
         <motion.button
           type="submit"
-          whileTap={{ scale: 0.96 }}
+          whileTap={{ scale: 0.92 }}
+          whileHover={{ scale: 1.04 }}
           disabled={!input.trim() || isLoading}
-          className="px-4 sm:px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-50 text-[#F7F4EF] text-xs font-bold flex items-center gap-2 transition cursor-pointer shrink-0"
+          aria-label={dict.ai_tutor_submit_btn || 'ارسال'}
+          title={dict.ai_tutor_submit_btn || 'ارسال'}
+          className="w-9 h-9 rounded-full bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-45 text-[#F7F4EF] flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-xs"
         >
-          <span>{dict.ai_tutor_submit_btn}</span>
-          <Send className={`w-3.5 h-3.5 ${isRtl ? '-scale-x-100' : ''}`} />
+          <Send className={`w-4 h-4 ${isRtl ? '-scale-x-100' : ''}`} />
         </motion.button>
       </form>
     </div>

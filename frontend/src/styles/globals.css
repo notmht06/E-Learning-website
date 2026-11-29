@@ -1083,7 +1083,7 @@ body {
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
 
-/* Liquid Bottom-to-Top Fill Hover Button */
+/* Liquid Right-to-Left Fill Hover Button */
 .btn-fill-hover {
   position: relative;
   overflow: hidden;
@@ -1108,9 +1108,9 @@ body {
   position: absolute;
   inset: 0;
   background-color: #B85D36;
-  transform: scaleY(0);
-  transform-origin: bottom;
-  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  transform: scaleX(0);
+  transform-origin: right;
+  transition: transform 0.36s cubic-bezier(0.22, 1, 0.36, 1);
   z-index: -1;
 }
 
@@ -1122,7 +1122,7 @@ body {
 
 .btn-fill-hover:not(:disabled):hover::before,
 .btn-fill-hover:not(:disabled):focus-visible::before {
-  transform: scaleY(1);
+  transform: scaleX(1);
 }
 
 .btn-fill-hover:not(:disabled):active {

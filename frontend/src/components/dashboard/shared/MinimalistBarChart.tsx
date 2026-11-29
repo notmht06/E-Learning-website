@@ -1,6 +1,7 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useId, useState } from 'react';
+import { motion } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
 
 export interface BarChartDataPoint {
@@ -39,6 +40,7 @@ export function MinimalistBarChart({
 }: MinimalistBarChartProps) {
   const { toLocale } = useLanguage();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
+  const tabId = useId();
 
   const maxValue = Math.max(...data.map((d) => d.value), 1);
 
@@ -63,13 +65,21 @@ export function MinimalistBarChart({
                   role="tab"
                   aria-selected={isActive}
                   onClick={() => onTimeRangeChange?.(range.id)}
-                  className={`cursor-pointer rounded-lg px-3 py-1.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B85D36] ${
+                  className={`relative cursor-pointer rounded-lg px-3 py-1.5 text-[13px] transition-colors duration-150 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-[#B85D36] ${
                     isActive
-                      ? 'bg-white font-bold text-[#B85D36] shadow-2xs dark:bg-[#181614] dark:text-[#E08A63]'
+                      ? 'font-bold text-[#B85D36] dark:text-[#E08A63]'
                       : 'text-[#6E655F] dark:text-[#A89F96] [@media(hover:hover)]:hover:text-[#1F1A17] dark:[@media(hover:hover)]:hover:text-[#FAF7F2]'
                   }`}
                 >
-                  {range.label}
+                  {isActive && (
+                    <motion.span
+                      layoutId={`chart-range-pill-${tabId}`}
+                      transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-white shadow-2xs dark:bg-[#181614]"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{range.label}</span>
                 </button>
               );
             })}
@@ -121,8 +131,11 @@ export function MinimalistBarChart({
                 </span>
 
                 <span className="flex h-full w-full items-end justify-center">
-                  <span
-                    style={{ height: `${heightPercent}%` }}
+                  <motion.span
+                    key={`${activeTimeRange}-${item.id}`}
+                    initial={{ height: 0, opacity: 0.4 }}
+                    animate={{ height: `${heightPercent}%`, opacity: 1 }}
+                    transition={{ type: 'spring', stiffness: 280, damping: 28, delay: index * 0.03 }}
                     className={`w-full max-w-9 rounded-t-md transition-colors duration-150 ease-out ${
                       isActive ? 'bg-[#9E4B28] dark:bg-[#DB9B4F]' : 'bg-[#B85D36] dark:bg-[#E08A63]'
                     }`}

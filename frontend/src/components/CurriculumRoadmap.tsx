@@ -68,32 +68,48 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
       {/* 2-Way Branch Selector: Rational vs Traditional */}
       <div className="flex flex-wrap items-center justify-between gap-3">
         <div className="inline-flex items-center gap-1 p-1 bg-[#EFECE5] dark:bg-[#211E1B] rounded-xl">
-          <button
-            type="button"
-            onClick={() => setSelectedBranch('rational')}
-            className={`px-4 py-2 rounded-lg text-[13px] font-bold transition-all duration-200 cursor-pointer ${
-              selectedBranch === 'rational'
-                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-2xs'
-                : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-white'
-            }`}
-          >
-            سیر علوم عقلی
-          </button>
-
-          <button
-            type="button"
-            onClick={() => setSelectedBranch('traditional')}
-            className={`px-4 py-2 rounded-lg text-[13px] font-bold transition-all duration-200 cursor-pointer ${
-              selectedBranch === 'traditional'
-                ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-2xs'
-                : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-white'
-            }`}
-          >
-            سیر علوم نقلی
-          </button>
+          {(
+            [
+              { id: 'rational', label: 'سیر علوم عقلی' },
+              { id: 'traditional', label: 'سیر علوم نقلی' },
+            ] as const
+          ).map((branch) => {
+            const isSelected = selectedBranch === branch.id;
+            return (
+              <button
+                key={branch.id}
+                type="button"
+                onClick={() => setSelectedBranch(branch.id)}
+                className={`relative px-4 py-2 rounded-lg text-[13px] font-bold transition-colors duration-200 cursor-pointer ${
+                  isSelected
+                    ? 'text-[#B85D36] dark:text-[#E08A63]'
+                    : 'text-[#6E655F] dark:text-[#A89F96] hover:text-[#1F1A17] dark:hover:text-white'
+                }`}
+              >
+                {isSelected && (
+                  <motion.span
+                    layoutId="roadmap-branch-pill"
+                    transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+                    className="pointer-events-none absolute inset-0 bg-white dark:bg-[#181614] rounded-lg shadow-2xs"
+                  />
+                )}
+                <span className="relative z-10">{branch.label}</span>
+              </button>
+            );
+          })}
         </div>
       </div>
 
+      {/* Animated Branch Content */}
+      <AnimatePresence mode="wait">
+        <motion.div
+          key={selectedBranch}
+          initial={{ opacity: 0, y: 8 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={{ opacity: 0, y: -6 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className="space-y-6"
+        >
       {/* Clean Quick Navigation Pill Bar (No Brackets) */}
       <div className="flex items-center gap-2 overflow-x-auto pb-2 scrollbar-none">
         {filteredStages.map((stage) => {
@@ -158,22 +174,6 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
                 <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
                   <div className="space-y-1">
                     <div className="flex flex-wrap items-center gap-2">
-                      <span
-                        className={`text-xs font-bold px-3 py-0.5 rounded border font-num ${
-                          isCompleted
-                            ? 'bg-[#B85D36]/10 dark:bg-[#E08A63]/60 text-[#B85D36] dark:text-[#E08A63] border-[#B85D36]/30 dark:border-[#E08A63]/30'
-                            : isCurrent
-                            ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] border-[#B85D36]/20'
-                            : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-600 dark:text-zinc-400 border-zinc-200 dark:border-zinc-700'
-                        }`}
-                      >
-                        {isCompleted
-                          ? dict.roadmap_step_completed
-                          : isCurrent
-                          ? dict.roadmap_step_current
-                          : dict.roadmap_step_pending}{' '}
-                        • {dict.roadmap_step_prefix} {toLocale(stage.stepNumber)} {dict.reader_of} {toLocale(filteredStages.length)}
-                      </span>
                       <span className="text-xs text-zinc-500 font-num flex items-center gap-1">
                         <Clock className="w-3.5 h-3.5 text-zinc-400" />
                         <span>{stage.sessionEstimate}</span>
@@ -275,6 +275,8 @@ export const CurriculumRoadmap: React.FC<{ compact?: boolean; stages?: StageData
           );
         })}
       </div>
+        </motion.div>
+      </AnimatePresence>
     </div>
   );
 };

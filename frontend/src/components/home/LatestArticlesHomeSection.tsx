@@ -50,40 +50,46 @@ export function LatestArticlesHomeSection() {
           const loc = getLocalizedArticle(art, currentLang);
           if (!loc) return null;
 
-          const cleanAbstract =
-            loc.abstract && loc.abstract.trim().length > 10
-              ? loc.abstract
-              : 'مطالعه چکیده تحلیلی و ساختار استدلالی این پژوهش علمی.';
+          const coverImg = (art as { cover_image?: string; thumbnail?: string }).cover_image || (art as { thumbnail?: string }).thumbnail;
 
           return (
             <Link
               key={art.id}
               href={localizeHref(`/articles/${loc.slug}`)}
-              className="p-5 sm:p-6 rounded-[20px] surface-card-interactive group flex flex-col justify-between space-y-4 cursor-pointer"
+              className="rounded-[20px] surface-card-interactive group flex flex-col justify-between overflow-hidden cursor-pointer"
             >
-              <div className="space-y-3">
-                <div className="flex items-center justify-between gap-2 text-[13px] text-[#6E655F] dark:text-[#A89F96] font-num">
-                  <span className="px-2.5 py-0.5 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold">
-                    {loc.category}
-                  </span>
-                  <span className="flex items-center gap-1 tabular-nums">
-                    <Clock className="w-3.5 h-3.5" />
-                    <span>{toLocale(loc.readTime)}</span>
-                  </span>
+              {coverImg && (
+                <div className="aspect-[16/9] w-full overflow-hidden bg-[#EFECE5] dark:bg-[#211E1B]">
+                  {/* eslint-disable-next-line @next/next/no-img-element */}
+                  <img
+                    src={coverImg}
+                    alt={loc.title}
+                    className="w-full h-full object-cover group-hover:scale-[1.03] transition-transform duration-300"
+                  />
+                </div>
+              )}
+
+              <div className="p-5 sm:p-6 flex flex-col justify-between flex-1 space-y-4">
+                <div className="space-y-3">
+                  <div className="flex items-center justify-between gap-2 text-[13px] text-[#6E655F] dark:text-[#A89F96] font-num">
+                    <span className="px-2.5 py-0.5 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold">
+                      {loc.category}
+                    </span>
+                    <span className="flex items-center gap-1 tabular-nums">
+                      <Clock className="w-3.5 h-3.5" />
+                      <span>{toLocale(loc.readTime)}</span>
+                    </span>
+                  </div>
+
+                  <h3 className="text-[15px] sm:text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors line-clamp-2 leading-snug">
+                    {loc.title}
+                  </h3>
                 </div>
 
-                <h3 className="text-[15px] sm:text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] group-hover:text-[#B85D36] dark:group-hover:text-[#E08A63] transition-colors line-clamp-2 leading-snug">
-                  {loc.title}
-                </h3>
-
-                <p className="text-[13px] sm:text-sm text-[#6E655F] dark:text-[#A89F96] line-clamp-2 leading-relaxed">
-                  {cleanAbstract}
-                </p>
-              </div>
-
-              <div className="pt-2 flex items-center gap-1.5 text-[13px] font-bold text-[#B85D36] dark:text-[#E08A63]">
-                <span>{dict.articles_btn_read || 'مطالعه مقاله'}</span>
-                <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 group-hover:-translate-x-0.5 transition-transform" />
+                <div className="pt-1 flex items-center gap-1.5 text-[13px] font-bold text-[#B85D36] dark:text-[#E08A63]">
+                  <span>مطالعه</span>
+                  <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180 group-hover:-translate-x-0.5 transition-transform" />
+                </div>
               </div>
             </Link>
           );
