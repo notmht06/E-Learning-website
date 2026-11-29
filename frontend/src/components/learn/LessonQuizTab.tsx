@@ -158,7 +158,7 @@ export function LessonQuizTab({ courseId, chapterId }: LessonQuizTabProps) {
                 تبریک! گواهی‌نامه رسمی شما صادر شد
               </p>
               <p className="text-xs text-[#6E655F] dark:text-[#D5CEC6] font-num">
-                کد رهگیری گواهی‌نامه: <span className="font-mono font-bold">{submitResult.certificate_code}</span>
+                کد رهگیری گواهی‌نامه: <span className="font-num font-bold">{submitResult.certificate_code}</span>
               </p>
             </div>
           </div>

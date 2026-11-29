@@ -175,38 +175,22 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
             <BookOpen className="w-4 h-4 text-[#F7F4EF] shrink-0" />
           </div>
           <div className="flex flex-col text-start leading-tight min-w-0">
-            <span className="hidden sm:block text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] tracking-normal font-sans whitespace-nowrap">
-              {dict.brand_sub}
-            </span>
             <span className="text-xs xl:text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF] truncate">
               {dict.scholar_name || SCHOLAR_NAME}
             </span>
           </div>
         </Link>
 
-        {/* Center Desktop Navigation Links */}
+        {/* Center Desktop Navigation Links (4 Focused Links, Uncluttered) */}
         <nav
           aria-label="ناوبری اصلی"
-          className="hidden lg:flex items-center gap-0.5 xl:gap-1.5 text-[13px] xl:text-sm font-medium text-zinc-700 dark:text-zinc-300 flex-nowrap shrink-0 whitespace-nowrap"
+          className="hidden lg:flex items-center gap-1 xl:gap-2 text-[13px] xl:text-sm font-medium text-zinc-700 dark:text-zinc-300 flex-nowrap shrink-0 whitespace-nowrap"
         >
-          {/* 1. Home */}
-          <Link
-            href={localizeHref('/')}
-            aria-current={isActivePath('/') ? 'page' : undefined}
-            className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
-              isActivePath('/')
-                ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
-                : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
-            }`}
-          >
-            {dict.nav_home}
-          </Link>
-
-          {/* 2. Lectures & Seminars (Dedicated Endpoint /lectures) */}
+          {/* 1. Lectures & Seminars */}
           <Link
             href={localizeHref('/lectures')}
             aria-current={isActivePath('/lectures') ? 'page' : undefined}
-            className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
+            className={`inline-flex items-center justify-center h-8 px-2.5 xl:px-3.5 rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
               isActivePath('/lectures')
                 ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
                 : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
@@ -215,7 +199,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
             {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}
           </Link>
 
-          {/* 3. Courses with Mega-Menu Trigger */}
+          {/* 2. Courses with Mega-Menu Trigger */}
           <div
             className="relative shrink-0 flex items-center h-8 whitespace-nowrap"
             onMouseEnter={handleMouseEnterCourses}
@@ -226,7 +210,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
               aria-current={isActivePath('/courses') ? 'page' : undefined}
               aria-expanded={isMegaMenuOpen}
               aria-haspopup="true"
-              className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors gap-1 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
+              className={`inline-flex items-center justify-center h-8 px-2.5 xl:px-3.5 rounded-full transition-colors gap-1 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
                 isMegaMenuOpen || isActivePath('/courses')
                   ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
                   : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
@@ -241,17 +225,16 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
             </Link>
           </div>
 
-          {/* 4. Curriculum Roadmap */}
+          {/* 3. Curriculum Roadmap */}
           <Link
             href={localizeHref('/roadmap')}
             aria-current={isActivePath('/roadmap') ? 'page' : undefined}
-            className={`inline-flex items-center justify-center h-8 px-2 xl:px-3 rounded-full transition-colors gap-1.5 whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
+            className={`inline-flex items-center justify-center h-8 px-2.5 xl:px-3.5 rounded-full transition-colors whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50 ${
               isActivePath('/roadmap')
                 ? 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-bold'
                 : 'hover:bg-black/5 dark:hover:bg-white/5 hover:text-[#B85D36] dark:hover:text-[#E08A63]'
             }`}
           >
-            <Compass className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
             <span className="whitespace-nowrap">{dict.nav_roadmap}</span>
           </Link>
 
