@@ -11,7 +11,7 @@ import {
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { CourseCategory } from '@/lib/data';
-import { AdminConfirmDialog } from '../AdminConfirmDialog';
+import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 
 export function AdminCategoriesTab() {
   const { categories, addCategory, deleteCategory } = useData();
@@ -22,8 +22,7 @@ export function AdminCategoriesTab() {
   const [slug, setSlug] = useState('');
   const [desc, setDesc] = useState('');
 
-  const [categoryToDelete, setCategoryToDelete] = useState<CourseCategory | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -50,16 +49,7 @@ export function AdminCategoriesTab() {
     setDesc('');
   };
 
-  const handleDeleteConfirm = async () => {
-    if (!categoryToDelete) return;
-    setIsDeleting(true);
-    try {
-      await deleteCategory(categoryToDelete.id);
-      setCategoryToDelete(null);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  const visibleCategories = categories.filter((c) => !isPending(c.id));
 
   return (
     <div className="space-y-6 text-start">
@@ -86,7 +76,7 @@ export function AdminCategoriesTab() {
 
       {/* Categories Grid */}
       <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-4">
-        {categories.map((cat, idx) => (
+        {visibleCategories.map((cat, idx) => (
           <div
             key={cat.id}
             className="surface-card-interactive rounded-[20px] p-5 sm:p-6 flex flex-col justify-between space-y-4 group"
@@ -96,7 +86,13 @@ export function AdminCategoriesTab() {
                 <span className="font-num tabular-nums text-[#8C827A] dark:text-[#A89F96]">[ ۰{toLocale(idx + 1)} ]</span>
                 <button
                   type="button"
-                  onClick={() => setCategoryToDelete(cat)}
+                  onClick={() =>
+                    triggerDelete({
+                      id: cat.id,
+                      title: cat.name_fa || cat.name || 'دسته‌بندی',
+                      onCommit: () => deleteCategory(cat.id),
+                    })
+                  }
                   className="p-1.5 rounded-lg text-[#8C827A] hover:text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-rose-500/40"
                   title="حذف دسته‌بندی"
                   aria-label={`حذف ${cat.name_fa}`}
@@ -206,24 +202,7 @@ export function AdminCategoriesTab() {
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={Boolean(categoryToDelete)}
-        title="تأیید حذف شاخه علمی"
-        description={
-          categoryToDelete ? (
-            <span>
-              آیا از حذف شاخه «<strong>{categoryToDelete.name_fa}</strong>» اطمینان دارید؟
-            </span>
-          ) : null
-        }
-        confirmLabel="بله، حذف شود"
-        cancelLabel="انصراف"
-        variant="danger"
-        isLoading={isDeleting}
-        onConfirm={handleDeleteConfirm}
-        onClose={() => setCategoryToDelete(null)}
-      />
+      <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>
   );
 }

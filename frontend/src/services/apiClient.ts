@@ -484,10 +484,49 @@ class ApiClient {
         method: 'POST',
         body: JSON.stringify(payload),
       }),
-    uploadMedia: async (file: File): Promise<{ success: boolean; file_url: string; filename: string; original_filename: string }> => {
+    uploadMedia: async (
+      file: File,
+      onProgress?: (percent: number) => void
+    ): Promise<{ success: boolean; file_url: string; filename: string; original_filename: string }> => {
       const token = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
       const formData = new FormData();
       formData.append('file', file);
+
+      if (onProgress && typeof XMLHttpRequest !== 'undefined') {
+        return new Promise((resolve, reject) => {
+          const xhr = new XMLHttpRequest();
+          xhr.open('POST', `${API_BASE_URL}/admin/upload`);
+          if (token) {
+            xhr.setRequestHeader('Authorization', `Bearer ${token}`);
+          }
+          xhr.upload.onprogress = (evt) => {
+            if (evt.lengthComputable && evt.total > 0) {
+              const pct = Math.min(99, Math.round((evt.loaded / evt.total) * 100));
+              onProgress(pct);
+            }
+          };
+          xhr.onload = () => {
+            if (xhr.status >= 200 && xhr.status < 300) {
+              try {
+                onProgress(100);
+                resolve(JSON.parse(xhr.responseText));
+              } catch {
+                reject(new Error('پاسخ نامعتبر از سرور'));
+              }
+            } else {
+              let msg = 'خطا در بارگذاری فایل';
+              try {
+                const err = JSON.parse(xhr.responseText);
+                msg = err.detail || err.message || msg;
+              } catch {}
+              reject(new Error(msg));
+            }
+          };
+          xhr.onerror = () => reject(new Error('خطای شبکه در بارگذاری فایل'));
+          xhr.send(formData);
+        });
+      }
+
       const res = await fetch(`${API_BASE_URL}/admin/upload`, {
         method: 'POST',
         headers: token ? { Authorization: `Bearer ${token}` } : {},

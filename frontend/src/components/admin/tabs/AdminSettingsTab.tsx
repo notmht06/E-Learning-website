@@ -19,6 +19,7 @@ import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { toast } from 'sonner';
 import { DiscreteTabs } from '@/components/ui/DiscreteTabs';
+import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
 
 export function AdminSettingsTab() {
   const { siteConfig, updateSiteConfig } = useData();
@@ -28,22 +29,39 @@ export function AdminSettingsTab() {
   const [formData, setFormData] = useState<Record<string, any>>({ ...siteConfig });
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
+  const [avatarUploadItem, setAvatarUploadItem] = useState<UploadProgressItem | null>(null);
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
     setIsUploadingAvatar(true);
+    setAvatarUploadItem({
+      id: `avatar-${Date.now()}`,
+      name: file.name.replace(/\.[^/.]+$/, ''),
+      ext,
+      bytes: file.size,
+      status: 'uploading',
+      progress: 5,
+      mediaKind: 'image',
+    });
     try {
       const { apiClient } = await import('@/services/apiClient');
-      const res = await apiClient.admin.uploadMedia(file);
+      const res = await apiClient.admin.uploadMedia(file, (pct) => {
+        setAvatarUploadItem((prev) => (prev ? { ...prev, status: 'uploading', progress: pct } : prev));
+      });
       if (res?.file_url) {
         const apiOrigin = (process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1').replace(/\/api\/v1\/?$/, '');
         const fullUrl = res.file_url.startsWith('/static/') ? `${apiOrigin}${res.file_url}` : res.file_url;
         setFormData((prev: any) => ({ ...prev, scholar_avatar: fullUrl }));
+        setAvatarUploadItem((prev) => (prev ? { ...prev, status: 'success', progress: 100 } : prev));
         toast.success('تصویر جدید استاد با موفقیت بارگذاری شد.');
       }
-    } catch (err) {
+    } catch (err: any) {
       console.error('Avatar upload error:', err);
+      setAvatarUploadItem((prev) =>
+        prev ? { ...prev, status: 'error', errorMessage: err?.message || 'خطا در بارگذاری تصویر' } : prev
+      );
       toast.error('خطا در بارگذاری تصویر');
     } finally {
       setIsUploadingAvatar(false);
@@ -290,6 +308,15 @@ export function AdminSettingsTab() {
                     className="hidden"
                   />
                 </label>
+                {avatarUploadItem && (
+                  <div className="pt-2">
+                    <FileUploadProgress
+                      items={[avatarUploadItem]}
+                      compact
+                      onRemove={() => setAvatarUploadItem(null)}
+                    />
+                  </div>
+                )}
               </div>
             </div>
 

@@ -25,7 +25,8 @@ import { useLanguage } from '@/context/LanguageContext';
 import { AudioCourse, coursesDatabase } from '@/lib/data';
 import { AudioUploaderModal } from '@/components/AudioUploaderModal';
 import { apiClient } from '@/services/apiClient';
-import { AdminConfirmDialog } from '../AdminConfirmDialog';
+import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
+import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
 import RichTextCmsEditor from '../RichTextCmsEditor';
 import { PersianCalendarPicker } from '@/components/ui/PersianCalendarPicker';
 import { Radio, Calendar as CalendarIcon } from 'lucide-react';
@@ -54,18 +55,32 @@ export function AdminCoursesTab() {
   const [isMediaUploaderOpen, setIsMediaUploaderOpen] = useState(false);
   const handoutFileInputRef = useRef<HTMLInputElement | null>(null);
   const [isUploadingHandout, setIsUploadingHandout] = useState(false);
+  const [handoutUploadItem, setHandoutUploadItem] = useState<UploadProgressItem | null>(null);
   const [selectedChapterForHandout, setSelectedChapterForHandout] = useState<{ id: number; title: string } | null>(null);
   const [isAddingSeason, setIsAddingSeason] = useState(false);
   const [newSeasonTitle, setNewSeasonTitle] = useState('');
-  const [seasonToDelete, setSeasonToDelete] = useState<{ courseId: string; seasonId: string; title: string } | null>(null);
   const [targetSeasonForUpload, setTargetSeasonForUpload] = useState<string | null>(null);
+  const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
   const handleHandoutUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file || !activeStudioCourse) return;
     setIsUploadingHandout(true);
+    const id = `handout-${Date.now()}`;
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'pdf';
+    setHandoutUploadItem({
+      id,
+      name: file.name.replace(/\.[^/.]+$/, ''),
+      ext,
+      bytes: file.size,
+      status: 'uploading',
+      progress: 5,
+      mediaKind: 'document',
+    });
     try {
-      const uploadRes = await apiClient.admin.uploadMedia(file);
+      const uploadRes = await apiClient.admin.uploadMedia(file, (pct) => {
+        setHandoutUploadItem((prev) => (prev ? { ...prev, status: 'uploading', progress: pct } : prev));
+      });
       const chId = selectedChapterForHandout?.id;
       const chTitle = selectedChapterForHandout?.title || '';
       await apiClient.admin.uploadAndIndexHandout(activeStudioCourse.id, {
@@ -73,8 +88,12 @@ export function AdminCoursesTab() {
         file_url: uploadRes.file_url,
         chapter_id: chId,
       });
+      setHandoutUploadItem((prev) => (prev ? { ...prev, status: 'success', progress: 100 } : prev));
     } catch (err: any) {
       console.error('Failed to upload/index handout:', err);
+      setHandoutUploadItem((prev) =>
+        prev ? { ...prev, status: 'error', errorMessage: err?.message || 'خطا در بارگذاری جزوه' } : prev
+      );
     } finally {
       setIsUploadingHandout(false);
       setSelectedChapterForHandout(null);
@@ -84,15 +103,7 @@ export function AdminCoursesTab() {
 
   const [isSubmittingCourse, setIsSubmittingCourse] = useState(false);
   const [isUploadingCover, setIsUploadingCover] = useState(false);
-
-  // Reusable confirmation states replacing native confirm()
-  const [courseToDelete, setCourseToDelete] = useState<AudioCourse | null>(null);
-  const [episodeToDelete, setEpisodeToDelete] = useState<{
-    courseId: string;
-    episodeId: number;
-    title: string;
-  } | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const [coverUploadItem, setCoverUploadItem] = useState<UploadProgressItem | null>(null);
 
   // Course Form State (Create & Edit)
   const [formTitle, setFormTitle] = useState('');
@@ -110,6 +121,7 @@ export function AdminCoursesTab() {
   const coverInputRef = useRef<HTMLInputElement>(null);
 
   const coursesList = Object.values(courses).filter((c) => {
+    if (isPending(`course-${c.id}`)) return false;
     const matchesSearch = !search || c.title_fa.includes(search);
     const matchesCat = selectedCategory === 'all' || c.subject === selectedCategory;
     const matchesKind =
@@ -156,11 +168,28 @@ export function AdminCoursesTab() {
     const file = e.target.files?.[0];
     if (!file) return;
     setIsUploadingCover(true);
+    const id = `cover-${Date.now()}`;
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'jpg';
+    setCoverUploadItem({
+      id,
+      name: file.name.replace(/\.[^/.]+$/, ''),
+      ext,
+      bytes: file.size,
+      status: 'uploading',
+      progress: 5,
+      mediaKind: 'image',
+    });
     try {
-      const res = await apiClient.admin.uploadMedia(file);
+      const res = await apiClient.admin.uploadMedia(file, (pct) => {
+        setCoverUploadItem((prev) => (prev ? { ...prev, status: 'uploading', progress: pct } : prev));
+      });
       setFormThumbnail(res.file_url);
-    } catch (err) {
+      setCoverUploadItem((prev) => (prev ? { ...prev, status: 'success', progress: 100 } : prev));
+    } catch (err: any) {
       console.error('Cover upload error:', err);
+      setCoverUploadItem((prev) =>
+        prev ? { ...prev, status: 'error', errorMessage: err?.message || 'خطا در بارگذاری تصویر' } : prev
+      );
     } finally {
       setIsUploadingCover(false);
     }
@@ -238,28 +267,6 @@ export function AdminCoursesTab() {
       console.warn('Course save error:', err);
     } finally {
       setIsSubmittingCourse(false);
-    }
-  };
-
-  const handleDeleteCourseConfirm = async () => {
-    if (!courseToDelete) return;
-    setIsDeleting(true);
-    try {
-      await deleteCourse(courseToDelete.id);
-      setCourseToDelete(null);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
-
-  const handleDeleteEpisodeConfirm = async () => {
-    if (!episodeToDelete) return;
-    setIsDeleting(true);
-    try {
-      await deleteEpisode(episodeToDelete.courseId, episodeToDelete.episodeId);
-      setEpisodeToDelete(null);
-    } finally {
-      setIsDeleting(false);
     }
   };
 
@@ -436,7 +443,13 @@ export function AdminCoursesTab() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCourseToDelete(course)}
+                          onClick={() =>
+                            triggerDelete({
+                              id: `course-${course.id}`,
+                              title: course.title_fa,
+                              onCommit: () => deleteCourse(course.id),
+                            })
+                          }
                           className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
                           title={dict.admin_courses_btn_delete_tooltip}
                         >
@@ -575,12 +588,22 @@ export function AdminCoursesTab() {
               onChange={handleHandoutUpload}
             />
 
+            {handoutUploadItem && (
+              <FileUploadProgress
+                items={[handoutUploadItem]}
+                compact
+                onRemove={() => setHandoutUploadItem(null)}
+              />
+            )}
+
             {/* Episodes List: Grouped by Season if seasons exist */}
             {activeStudioCourse.seasons && activeStudioCourse.seasons.length > 0 ? (
               <div className="space-y-4 max-h-[55vh] overflow-y-auto pe-1">
-                {activeStudioCourse.seasons.map((season, sIdx) => {
+                {activeStudioCourse.seasons.filter((s) => !isPending(`season-${s.id}`)).map((season, sIdx) => {
                   const seasonEpisodes = (activeStudioCourse.chapters || []).filter(
-                    (ch) => ch.season_id === season.id || (!ch.season_id && sIdx === 0)
+                    (ch) =>
+                      !isPending(`ep-${activeStudioCourse.id}-${ch.id}`) &&
+                      (ch.season_id === season.id || (!ch.season_id && sIdx === 0))
                   );
                   return (
                     <div
@@ -616,10 +639,10 @@ export function AdminCoursesTab() {
                           <button
                             type="button"
                             onClick={() =>
-                              setSeasonToDelete({
-                                courseId: activeStudioCourse.id,
-                                seasonId: season.id,
-                                title: season.title,
+                              triggerDelete({
+                                id: `season-${season.id}`,
+                                title: `سرفصل ${season.title}`,
+                                onCommit: () => deleteSeason(activeStudioCourse.id, season.id),
                               })
                             }
                             className="p-1 text-zinc-400 hover:text-rose-600 transition cursor-pointer"
@@ -679,10 +702,10 @@ export function AdminCoursesTab() {
                                   <button
                                     type="button"
                                     onClick={() =>
-                                      setEpisodeToDelete({
-                                        courseId: activeStudioCourse.id,
-                                        episodeId: ch.id,
+                                      triggerDelete({
+                                        id: `ep-${activeStudioCourse.id}-${ch.id}`,
                                         title: ch.title_fa,
+                                        onCommit: () => deleteEpisode(activeStudioCourse.id, ch.id),
                                       })
                                     }
                                     className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition cursor-pointer"
@@ -749,10 +772,10 @@ export function AdminCoursesTab() {
                           <button
                             type="button"
                             onClick={() =>
-                              setEpisodeToDelete({
-                                courseId: activeStudioCourse.id,
-                                episodeId: ch.id,
+                              triggerDelete({
+                                id: `ep-${activeStudioCourse.id}-${ch.id}`,
                                 title: ch.title_fa,
+                                onCommit: () => deleteEpisode(activeStudioCourse.id, ch.id),
                               })
                             }
                             className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 active:scale-95 transition cursor-pointer"
@@ -838,6 +861,13 @@ export function AdminCoursesTab() {
                     className="flex-1 px-3 py-2 rounded-xl bg-white dark:bg-zinc-950 border border-zinc-200 dark:border-zinc-800 text-xs font-mono"
                   />
                 </div>
+                {coverUploadItem && (
+                  <FileUploadProgress
+                    items={[coverUploadItem]}
+                    compact
+                    onRemove={() => setCoverUploadItem(null)}
+                  />
+                )}
               </div>
 
               {/* Content Kind Selector (دروس و نشست‌ها vs دوره‌ها - با الهام از معماری نفحات) */}
@@ -1128,71 +1158,7 @@ export function AdminCoursesTab() {
         />
       )}
 
-      {/* Season Deletion Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={Boolean(seasonToDelete)}
-        title="تأیید حذف سرفصل دوره"
-        description={
-          seasonToDelete ? (
-            <span>
-              آیا از حذف سرفصل «<strong>{seasonToDelete.title}</strong>» اطمینان دارید؟ جلسات این سرفصل حفظ شده و به بخش عمومی منتقل می‌شوند.
-            </span>
-          ) : null
-        }
-        confirmLabel="حذف سرفصل"
-        cancelLabel="انصراف"
-        variant="danger"
-        isLoading={isDeleting}
-        onConfirm={async () => {
-          if (!seasonToDelete) return;
-          setIsDeleting(true);
-          try {
-            await deleteSeason(seasonToDelete.courseId, seasonToDelete.seasonId);
-            setSeasonToDelete(null);
-          } finally {
-            setIsDeleting(false);
-          }
-        }}
-        onClose={() => setSeasonToDelete(null)}
-      />
-
-      {/* Course Deletion Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={Boolean(courseToDelete)}
-        title="تأیید حذف درس‌گفتار"
-        description={
-          courseToDelete ? (
-            <span>
-              آیا از حذف کامل درس‌گفتار «<strong>{courseToDelete.title_fa}</strong>» و تمام جلسات صوتی/ویدیویی آن اطمینان دارید؟ این عملیات قابل بازگشت نیست.
-            </span>
-          ) : null
-        }
-        confirmLabel="بله، حذف شود"
-        cancelLabel="انصراف"
-        variant="danger"
-        isLoading={isDeleting}
-        onConfirm={handleDeleteCourseConfirm}
-        onClose={() => setCourseToDelete(null)}
-      />
-
-      {/* Episode Deletion Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={Boolean(episodeToDelete)}
-        title="تأیید حذف جلسه درس‌گفتار"
-        description={
-          episodeToDelete ? (
-            <span>
-              آیا از حذف جلسه «<strong>{episodeToDelete.title}</strong>» اطمینان دارید؟
-            </span>
-          ) : null
-        }
-        confirmLabel="حذف جلسه"
-        cancelLabel="انصراف"
-        variant="danger"
-        isLoading={isDeleting}
-        onConfirm={handleDeleteEpisodeConfirm}
-        onClose={() => setEpisodeToDelete(null)}
-      />
+      <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>
   );
 }

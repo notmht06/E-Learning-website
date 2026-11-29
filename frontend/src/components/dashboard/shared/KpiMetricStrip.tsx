@@ -2,12 +2,15 @@
 
 import React from 'react';
 import { useLanguage } from '@/context/LanguageContext';
+import { NumberTicker } from '@/components/ui/NumberTicker';
 
 export interface KpiMetricItem {
   id: string;
   serial: string;              // e.g. '[ ۰۱ ]'
   title: string;               // e.g. 'دوره‌های فعال'
   value: string | number;      // e.g. '۲ دوره' or 2
+  numericValue?: number;       // Optional numeric value for NumberTicker animation
+  unit?: string;               // Optional unit suffix e.g. 'تومان' or 'دوره'
   sublabel?: string;           // e.g. 'شرح اسفار و منطق'
   icon: React.ElementType;     // Lucide icon component
   colorClass?: string;         // Soft circular wrapper classes
@@ -23,18 +26,22 @@ export interface KpiMetricStripProps {
 }
 
 export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps) {
-  const { toLocale } = useLanguage();
+  const { currentLang } = useLanguage();
+  const numberLocale = currentLang === 'en' ? 'en-US' : currentLang === 'ar' ? 'ar-EG' : 'fa-IR';
 
   return (
     <div className={`grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-4 text-start ${className}`}>
-      {metrics.map((item) => {
+      {metrics.map((item, idx) => {
         const Icon = item.icon;
         const defaultColor = 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/15 dark:text-[#E08A63]';
         const circleColor = item.colorClass || defaultColor;
 
-        const displayValue = typeof item.value === 'number'
-          ? toLocale(item.value)
-          : item.value;
+        const tickerVal =
+          item.numericValue !== undefined
+            ? item.numericValue
+            : typeof item.value === 'number'
+              ? item.value
+              : null;
 
         return (
           <div
@@ -46,7 +53,23 @@ export function KpiMetricStrip({ metrics, className = '' }: KpiMetricStripProps)
                 {item.title}
               </span>
               <span className="text-2xl font-extrabold text-[#1F1A17] dark:text-[#FAF7F2] font-num tabular-nums block">
-                {displayValue}
+                {tickerVal !== null ? (
+                  <span className="inline-flex items-baseline gap-1.5">
+                    <NumberTicker
+                      value={tickerVal}
+                      delay={idx * 0.08}
+                      locale={numberLocale}
+                      className="text-[#1F1A17] dark:text-[#FAF7F2]"
+                    />
+                    {item.unit && (
+                      <span className="text-sm font-bold text-[#6E655F] dark:text-[#A89F96]">
+                        {item.unit}
+                      </span>
+                    )}
+                  </span>
+                ) : (
+                  item.value
+                )}
               </span>
               {item.sublabel && (
                 <span className="text-xs text-[#6E655F] dark:text-[#A89F96] block truncate">

@@ -8,9 +8,12 @@ import {
   Database,
   RefreshCw,
   Loader2,
+  UploadCloud,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
+import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
+import { toast } from 'sonner';
 
 export function AdminMediaTab() {
   const { toLocale, dict } = useLanguage();
@@ -28,6 +31,55 @@ export function AdminMediaTab() {
   const [transcriptText, setTranscriptText] = useState('');
   const [isIngesting, setIsIngesting] = useState(false);
   const [ingestSuccessMsg, setIngestSuccessMsg] = useState<string | null>(null);
+  const [uploadQueue, setUploadQueue] = useState<UploadProgressItem[]>([]);
+  const fileMapRef = React.useRef<Map<string, File>>(new Map());
+
+  const runFileUpload = async (id: string, file: File) => {
+    setUploadQueue((prev) =>
+      prev.map((r) => (r.id === id ? { ...r, status: 'uploading', progress: 5, errorMessage: undefined } : r))
+    );
+    try {
+      const res = await apiClient.admin.uploadMedia(file, (pct) => {
+        setUploadQueue((prev) =>
+          prev.map((r) => (r.id === id ? { ...r, status: 'uploading', progress: pct } : r))
+        );
+      });
+      setUploadQueue((prev) =>
+        prev.map((r) => (r.id === id ? { ...r, status: 'success', progress: 100 } : r))
+      );
+      toast.success(`فایل «${file.name}» با موفقیت بارگذاری شد (${res.file_url}).`);
+    } catch (err: any) {
+      setUploadQueue((prev) =>
+        prev.map((r) =>
+          r.id === id ? { ...r, status: 'error', errorMessage: err?.message || 'خطا در بارگذاری' } : r
+        )
+      );
+    }
+  };
+
+  const handleDirectMediaFiles = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = Array.from(e.target.files || []);
+    if (files.length === 0) return;
+    const newItems: UploadProgressItem[] = files.map((file, idx) => {
+      const id = `up-${Date.now()}-${idx}`;
+      const ext = file.name.split('.').pop()?.toLowerCase() || '';
+      fileMapRef.current.set(id, file);
+      return {
+        id,
+        name: file.name.replace(/\.[^/.]+$/, ''),
+        ext,
+        bytes: file.size,
+        status: 'idle',
+        progress: 0,
+      };
+    });
+    setUploadQueue((prev) => [...newItems, ...prev]);
+    newItems.forEach((item) => {
+      const file = fileMapRef.current.get(item.id);
+      if (file) void runFileUpload(item.id, file);
+    });
+    e.target.value = '';
+  };
 
   const sampleQueue = [
     { id: 'ENC-01', title: 'جلسه اول شرح اسفار اربعه', status: dict.admin_media_status_completed, rate: '48 kHz / FLAC', duration: '۵۵:۲۰' },
@@ -102,6 +154,46 @@ export function AdminMediaTab() {
           <p className="font-mono text-[#B85D36] dark:text-[#E08A63] break-all">{tokenResult}</p>
         </div>
       )}
+
+      {/* Direct Media File Uploader with Tarhak FileUploadProgress */}
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 space-y-4">
+        <div className="flex flex-col sm:flex-row sm:items-center justify-between gap-3">
+          <div>
+            <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
+              <UploadCloud className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
+              <span>بارگذاری مستقیم فایل‌های صوتی، تصویری و متون</span>
+            </h3>
+            <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-1">
+              پشتیبانی از بارگذاری همزمان چند فایل با نمایش پیشرفت لحظه‌ای
+            </p>
+          </div>
+          <label className="inline-flex items-center gap-2 px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold cursor-pointer transition active:scale-95 shrink-0">
+            <UploadCloud className="w-4 h-4" />
+            <span>انتخاب و آپلود فایل‌ها</span>
+            <input
+              type="file"
+              multiple
+              accept="audio/*,video/*,image/*,.pdf"
+              onChange={handleDirectMediaFiles}
+              className="hidden"
+            />
+          </label>
+        </div>
+
+        {uploadQueue.length > 0 && (
+          <FileUploadProgress
+            items={uploadQueue}
+            onRetry={(id) => {
+              const file = fileMapRef.current.get(id);
+              if (file) void runFileUpload(id, file);
+            }}
+            onRemove={(id) => {
+              fileMapRef.current.delete(id);
+              setUploadQueue((prev) => prev.filter((r) => r.id !== id));
+            }}
+          />
+        )}
+      </div>
 
       {/* RAG Audio/Video Transcript Ingestion Studio */}
       <div className="surface-card rounded-[20px] p-5 sm:p-6 space-y-4">

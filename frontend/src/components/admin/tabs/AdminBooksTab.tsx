@@ -14,7 +14,7 @@ import {
 import { useData, ExtendedBook } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { booksDatabase } from '@/lib/data';
-import { AdminConfirmDialog } from '../AdminConfirmDialog';
+import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 
 export function AdminBooksTab() {
   const { books, addBook, updateBook, deleteBook } = useData();
@@ -22,7 +22,7 @@ export function AdminBooksTab() {
 
   const [search, setSearch] = useState('');
   const [isAddBookModalOpen, setIsAddBookModalOpen] = useState(false);
-  const [bookToDelete, setBookToDelete] = useState<ExtendedBook | null>(null);
+  const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
   // New Book State
   const [newTitle, setNewTitle] = useState('');
@@ -159,7 +159,7 @@ export function AdminBooksTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-              {booksList.map((book) => (
+              {booksList.filter((b) => !isPending(b.id)).map((book) => (
                 <tr key={book.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
                   <td className="py-3 px-4 font-bold text-zinc-900 dark:text-zinc-100">
                     {book.title_fa}
@@ -189,7 +189,13 @@ export function AdminBooksTab() {
                       </button>
                       <button
                         type="button"
-                        onClick={() => setBookToDelete(book)}
+                        onClick={() =>
+                          triggerDelete({
+                            id: book.id,
+                            title: book.title_fa,
+                            onCommit: () => deleteBook(book.id),
+                          })
+                        }
                         className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
                         title={dict.admin_books_btn_delete_tooltip}
                       >
@@ -464,28 +470,7 @@ export function AdminBooksTab() {
           </div>
         </div>
       )}
-      {/* Delete Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={Boolean(bookToDelete)}
-        title="تأیید حذف اثر مکتوب"
-        description={
-          bookToDelete ? (
-            <span>
-              آیا از حذف کتاب «<strong>{bookToDelete.title_fa}</strong>» اطمینان دارید؟
-            </span>
-          ) : null
-        }
-        confirmLabel="بله، حذف شود"
-        cancelLabel="انصراف"
-        variant="danger"
-        onConfirm={() => {
-          if (bookToDelete) {
-            deleteBook(bookToDelete.id);
-            setBookToDelete(null);
-          }
-        }}
-        onClose={() => setBookToDelete(null)}
-      />
+      <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>
   );
 }

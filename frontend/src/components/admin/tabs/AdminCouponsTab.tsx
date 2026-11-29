@@ -10,7 +10,7 @@ import {
 } from 'lucide-react';
 import { useData, CouponRecord } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { AdminConfirmDialog } from '../AdminConfirmDialog';
+import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 
 export function AdminCouponsTab() {
   const { coupons, addCoupon, toggleCoupon, deleteCoupon } = useData();
@@ -22,8 +22,7 @@ export function AdminCouponsTab() {
   const [maxUses, setMaxUses] = useState('50');
   const [desc, setDesc] = useState('');
 
-  const [couponToDelete, setCouponToDelete] = useState<CouponRecord | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
   const handleCreate = (e: React.FormEvent) => {
     e.preventDefault();
@@ -46,16 +45,7 @@ export function AdminCouponsTab() {
     setDesc('');
   };
 
-  const handleDeleteConfirm = async () => {
-    if (!couponToDelete) return;
-    setIsDeleting(true);
-    try {
-      await deleteCoupon(couponToDelete.code);
-      setCouponToDelete(null);
-    } finally {
-      setIsDeleting(false);
-    }
-  };
+  const visibleCoupons = coupons.filter((c) => !isPending(c.code));
 
   return (
     <div className="space-y-6 text-start">
@@ -95,14 +85,14 @@ export function AdminCouponsTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-              {coupons.length === 0 ? (
+              {visibleCoupons.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-zinc-400">
                     هیچ کد تخفیفی ثبت نشده است.
                   </td>
                 </tr>
               ) : (
-                coupons.map((c) => (
+                visibleCoupons.map((c) => (
                   <tr key={c.code} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
                     <td className="py-3.5 px-4 font-mono font-bold text-zinc-900 dark:text-zinc-100 text-sm">
                       {c.code}
@@ -138,7 +128,13 @@ export function AdminCouponsTab() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setCouponToDelete(c)}
+                          onClick={() =>
+                            triggerDelete({
+                              id: c.code,
+                              title: `کد تخفیف ${c.code}`,
+                              onCommit: () => deleteCoupon(c.code),
+                            })
+                          }
                           className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
                           title="حذف کوپن"
                         >
@@ -244,24 +240,7 @@ export function AdminCouponsTab() {
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={Boolean(couponToDelete)}
-        title="تأیید حذف کد تخفیف"
-        description={
-          couponToDelete ? (
-            <span>
-              آیا از حذف کد تخفیف «<strong>{couponToDelete.code}</strong>» اطمینان دارید؟
-            </span>
-          ) : null
-        }
-        confirmLabel="بله، حذف شود"
-        cancelLabel="انصراف"
-        variant="danger"
-        isLoading={isDeleting}
-        onConfirm={handleDeleteConfirm}
-        onClose={() => setCouponToDelete(null)}
-      />
+      <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>
   );
 }

@@ -24,7 +24,7 @@ import {
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { StageData } from '@/lib/roadmapData';
-import { AdminConfirmDialog } from '../AdminConfirmDialog';
+import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 import { toast } from 'sonner';
 
 export function AdminRoadmapTab() {
@@ -58,11 +58,11 @@ export function AdminRoadmapTab() {
   );
   const [isSavingHeader, setIsSavingHeader] = useState(false);
 
+  const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
+
   // Stage Modal State
   const [isStageModalOpen, setIsStageModalOpen] = useState(false);
   const [editingStageId, setEditingStageId] = useState<string | null>(null);
-  const [stageToDelete, setStageToDelete] = useState<StageData | null>(null);
-  const [isDeletingStage, setIsDeletingStage] = useState(false);
 
   // Stage Form Fields
   const [stepNumber, setStepNumber] = useState<number>(1);
@@ -92,8 +92,6 @@ export function AdminRoadmapTab() {
   // FAQ Modal State
   const [isFaqModalOpen, setIsFaqModalOpen] = useState(false);
   const [editingFaqId, setEditingFaqId] = useState<string | null>(null);
-  const [faqToDelete, setFaqToDelete] = useState<{ id: string; q: string } | null>(null);
-  const [isDeletingFaq, setIsDeletingFaq] = useState(false);
   const [faqQ, setFaqQ] = useState('');
   const [faqA, setFaqA] = useState('');
 
@@ -260,21 +258,6 @@ export function AdminRoadmapTab() {
     }
   };
 
-  // Delete Stage Confirm
-  const handleDeleteStageConfirm = async () => {
-    if (!stageToDelete) return;
-    setIsDeletingStage(true);
-    try {
-      await deleteRoadmapStage(stageToDelete.id);
-      toast.success('مرحله از سیر مطالعاتی حذف شد.');
-      setStageToDelete(null);
-    } catch {
-      toast.error('خطا در حذف مرحله');
-    } finally {
-      setIsDeletingStage(false);
-    }
-  };
-
   // Open FAQ Modal for Create
   const handleOpenCreateFaq = () => {
     setEditingFaqId(null);
@@ -310,21 +293,6 @@ export function AdminRoadmapTab() {
       setIsFaqModalOpen(false);
     } catch {
       toast.error('خطا در ذخیره‌سازی پرسش و پاسخ.');
-    }
-  };
-
-  // Delete FAQ Confirm
-  const handleDeleteFaqConfirm = async () => {
-    if (!faqToDelete) return;
-    setIsDeletingFaq(true);
-    try {
-      await deleteRoadmapFaq(faqToDelete.id);
-      toast.success('پرسش با موفقیت حذف شد.');
-      setFaqToDelete(null);
-    } catch {
-      toast.error('خطا در حذف پرسش');
-    } finally {
-      setIsDeletingFaq(false);
     }
   };
 
@@ -463,7 +431,7 @@ export function AdminRoadmapTab() {
           </div>
 
           <div className="space-y-4">
-            {roadmapStages?.map((stage) => (
+            {roadmapStages?.filter((s) => !isPending(`stage-${s.id}`)).map((stage) => (
               <div
                 key={stage.id}
                 className="surface-card-interactive rounded-[20px] p-5 space-y-4"
@@ -501,7 +469,17 @@ export function AdminRoadmapTab() {
                       <span>ویرایش</span>
                     </button>
                     <button
-                      onClick={() => setStageToDelete(stage)}
+                      type="button"
+                      onClick={() =>
+                        triggerDelete({
+                          id: `stage-${stage.id}`,
+                          title: stage.title_fa,
+                          onCommit: async () => {
+                            await deleteRoadmapStage(stage.id);
+                            toast.success('مرحله از سیر مطالعاتی حذف شد.');
+                          },
+                        })
+                      }
                       className="px-3 py-1.5 rounded-xl border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 text-xs font-bold transition flex items-center gap-1.5 cursor-pointer"
                     >
                       <Trash2 className="w-3.5 h-3.5" />
@@ -618,7 +596,7 @@ export function AdminRoadmapTab() {
           </div>
 
           <div className="space-y-3">
-            {roadmapFaqs?.map((faq, idx) => (
+            {roadmapFaqs?.filter((f) => !isPending(`faq-${f.id}`)).map((faq, idx) => (
               <div
                 key={faq.id || idx}
                 className="surface-card-interactive rounded-[20px] p-4 sm:p-5 space-y-2.5"
@@ -642,7 +620,17 @@ export function AdminRoadmapTab() {
                       <Edit2 className="w-3.5 h-3.5 text-[#B85D36]" />
                     </button>
                     <button
-                      onClick={() => setFaqToDelete(faq)}
+                      type="button"
+                      onClick={() =>
+                        triggerDelete({
+                          id: `faq-${faq.id}`,
+                          title: faq.q,
+                          onCommit: async () => {
+                            await deleteRoadmapFaq(faq.id);
+                            toast.success('پرسش با موفقیت حذف شد.');
+                          },
+                        })
+                      }
                       className="p-1.5 rounded-lg border border-rose-200 dark:border-rose-900/60 hover:bg-rose-50 dark:hover:bg-rose-950/40 text-rose-600 dark:text-rose-400 transition cursor-pointer"
                       title="حذف"
                     >
@@ -1028,39 +1016,7 @@ export function AdminRoadmapTab() {
         </div>
       )}
 
-      {/* DELETE STAGE CONFIRMATION */}
-      <AdminConfirmDialog
-        isOpen={Boolean(stageToDelete)}
-        title="حذف مرحله از سیر مطالعاتی"
-        description={
-          <div>
-            آیا از حذف مرحله «{stageToDelete?.title_fa}» با گام شماره {stageToDelete?.stepNumber} اطمینان دارید؟ تمام اتصالات دوره‌ها و محتوای این مرحله از سیر مطالعاتی حذف خواهد شد.
-          </div>
-        }
-        confirmLabel="حذف مرحله"
-        cancelLabel="انصراف"
-        variant="danger"
-        isLoading={isDeletingStage}
-        onConfirm={handleDeleteStageConfirm}
-        onClose={() => setStageToDelete(null)}
-      />
-
-      {/* DELETE FAQ CONFIRMATION */}
-      <AdminConfirmDialog
-        isOpen={Boolean(faqToDelete)}
-        title="حذف پرسش متداول"
-        description={
-          <div>
-            آیا از حذف پرسش «{faqToDelete?.q}» اطمینان دارید؟
-          </div>
-        }
-        confirmLabel="حذف پرسش"
-        cancelLabel="انصراف"
-        variant="danger"
-        isLoading={isDeletingFaq}
-        onConfirm={handleDeleteFaqConfirm}
-        onClose={() => setFaqToDelete(null)}
-      />
+      <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>
   );
 }

@@ -14,27 +14,16 @@ import {
 } from 'lucide-react';
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
-import { AdminConfirmDialog } from '../AdminConfirmDialog';
+import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 
 export function AdminDrmTab() {
   const { drmSessions, revokeDrmSession } = useData();
   const { toLocale, dict } = useLanguage();
 
-  const [sessionToRevoke, setSessionToRevoke] = useState<any | null>(null);
-  const [isRevoking, setIsRevoking] = useState(false);
+  const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
-  const activeCount = drmSessions.filter((s) => s.status === 'فعال').length;
-
-  const handleRevokeConfirm = async () => {
-    if (!sessionToRevoke) return;
-    setIsRevoking(true);
-    try {
-      await revokeDrmSession(sessionToRevoke.id);
-      setSessionToRevoke(null);
-    } finally {
-      setIsRevoking(false);
-    }
-  };
+  const visibleSessions = drmSessions.filter((s) => !isPending(s.id));
+  const activeCount = visibleSessions.filter((s) => s.status === 'فعال').length;
 
   return (
     <div className="space-y-6 text-start">
@@ -79,14 +68,14 @@ export function AdminDrmTab() {
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-              {drmSessions.length === 0 ? (
+              {visibleSessions.length === 0 ? (
                 <tr>
                   <td colSpan={7} className="py-8 text-center text-zinc-400">
                     نشست استریم فعالی در حال حاضر وجود ندارد.
                   </td>
                 </tr>
               ) : (
-                drmSessions.map((session) => (
+                visibleSessions.map((session) => (
                   <tr key={session.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
                     <td className="py-3.5 px-4">
                       <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100 block" dir="ltr">
@@ -122,7 +111,15 @@ export function AdminDrmTab() {
                       {session.status === 'فعال' && (
                         <button
                           type="button"
-                          onClick={() => setSessionToRevoke(session)}
+                          onClick={() =>
+                            triggerDelete({
+                              id: session.id,
+                              title: `نشست ${session.phone}`,
+                              verb: 'ابطال شد',
+                              accent: '#B85D36',
+                              onCommit: () => revokeDrmSession(session.id),
+                            })
+                          }
                           className="px-3 py-1.5 rounded-lg bg-rose-50 text-rose-700 hover:bg-rose-100 dark:bg-rose-950/40 dark:text-rose-300 dark:hover:bg-rose-900/50 text-[11px] font-bold transition active:scale-95 cursor-pointer"
                         >
                           {dict.admin_drm_btn_revoke}
@@ -137,26 +134,7 @@ export function AdminDrmTab() {
         </div>
       </div>
 
-      {/* Revoke Session Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={Boolean(sessionToRevoke)}
-        title="تأیید ابطال نشست DRM"
-        description={
-          sessionToRevoke ? (
-            <span>
-              آیا از ابطال فوری توکن استریم و قطع دسترسی کاربر با شناسه «
-              <strong className="font-mono">{sessionToRevoke.phone}</strong>» برای درس‌گفتار «
-              <strong>{sessionToRevoke.courseTitle}</strong>» اطمینان دارید؟
-            </span>
-          ) : null
-        }
-        confirmLabel="ابطال و قطع نشست"
-        cancelLabel="انصراف"
-        variant="warning"
-        isLoading={isRevoking}
-        onConfirm={handleRevokeConfirm}
-        onClose={() => setSessionToRevoke(null)}
-      />
+      <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>
   );
 }

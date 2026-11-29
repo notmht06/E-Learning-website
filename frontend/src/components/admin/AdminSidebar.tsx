@@ -1,7 +1,13 @@
 'use client';
 
-import React from 'react';
+import React, { useId } from 'react';
 import Link from 'next/link';
+import {
+  AnimatePresence,
+  LayoutGroup,
+  motion,
+  useReducedMotion,
+} from 'motion/react';
 import {
   TrendingUp,
   Headphones,
@@ -18,6 +24,19 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { cn } from '@/lib/utils';
+
+const SPRING = {
+  type: 'spring' as const,
+  stiffness: 420,
+  damping: 34,
+  mass: 0.75,
+};
+
+const WIDTH_TWEEN = {
+  type: 'tween' as const,
+  duration: 0.28,
+  ease: [0.32, 0.72, 0, 1] as [number, number, number, number],
+};
 
 export type AdminTab = 'stats' | 'courses' | 'categories' | 'books' | 'orders' | 'drm' | 'coupons' | 'media';
 
@@ -36,7 +55,9 @@ export function AdminSidebar({
   setIsCollapsed,
   onLogout,
 }: AdminSidebarProps) {
-  const { dict, toLocale, localizeHref } = useLanguage();
+  const { dict, isRtl, localizeHref } = useLanguage();
+  const reduce = useReducedMotion() ?? false;
+  const uid = useId();
 
   const navItems: { id: AdminTab; label: string; icon: React.ElementType; badge?: string }[] = [
     { id: 'stats', label: dict.admin_tab_stats, icon: TrendingUp },
@@ -50,10 +71,12 @@ export function AdminSidebar({
   ];
 
   return (
-    <aside
+    <motion.aside
+      initial={false}
+      animate={{ width: isCollapsed ? 72 : 260 }}
+      transition={reduce ? { duration: 0.15 } : WIDTH_TWEEN}
       className={cn(
-        'bg-white dark:bg-[#181614] border-e border-zinc-200 dark:border-zinc-800 transition duration-200 flex flex-col justify-between shrink-0 select-none z-30',
-        isCollapsed ? 'w-16' : 'w-64'
+        'bg-white dark:bg-[#181614] border-e border-zinc-200 dark:border-zinc-800 flex flex-col justify-between shrink-0 select-none z-30 overflow-hidden'
       )}
     >
       {/* Top Brand & Collapse Bar */}
@@ -78,28 +101,60 @@ export function AdminSidebar({
           </button>
         </div>
 
-        {/* Navigation Items */}
+        {/* Navigation Items (Tarhak Animated Sidebar) */}
         <nav className="p-2 space-y-1">
-          {navItems.map((item) => {
-            const Icon = item.icon;
-            const isActive = activeTab === item.id;
-            return (
-              <button
-                key={item.id}
-                onClick={() => setActiveTab(item.id)}
-                className={cn(
-                  'w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-[color,background-color,transform] duration-200 active:scale-[0.98] cursor-pointer',
-                  isActive
-                    ? 'bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold'
-                    : 'text-[#6E655F] dark:text-zinc-400 hover:bg-[#F7F4EF] dark:hover:bg-zinc-800/70 hover:text-[#1F1A17] dark:hover:text-zinc-100'
-                )}
-                title={isCollapsed ? item.label : undefined}
-              >
-                <Icon className={cn('w-4 h-4 shrink-0', isActive ? 'text-[#B85D36] dark:text-[#E08A63]' : 'text-[#6E655F]')} />
-                {!isCollapsed && <span className="truncate">{item.label}</span>}
-              </button>
-            );
-          })}
+          <LayoutGroup id={`${uid}-admin-nav`}>
+            {navItems.map((item) => {
+              const Icon = item.icon;
+              const isActive = activeTab === item.id;
+              return (
+                <motion.button
+                  key={item.id}
+                  type="button"
+                  whileTap={reduce ? undefined : { scale: 0.98 }}
+                  onClick={() => setActiveTab(item.id)}
+                  className={cn(
+                    'relative w-full flex items-center gap-3 px-3.5 py-2.5 rounded-xl text-xs font-medium transition-colors duration-200 cursor-pointer',
+                    isActive
+                      ? 'text-[#B85D36] dark:text-[#E08A63] font-bold'
+                      : 'text-[#6E655F] dark:text-zinc-400 hover:bg-[#F7F4EF] dark:hover:bg-zinc-800/70 hover:text-[#1F1A17] dark:hover:text-zinc-100'
+                  )}
+                  title={isCollapsed ? item.label : undefined}
+                >
+                  {isActive && (
+                    <>
+                      <motion.span
+                        layoutId="admin-sidebar-active-pill"
+                        transition={reduce ? { duration: 0.1 } : SPRING}
+                        className="absolute inset-0 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 -z-0"
+                        aria-hidden="true"
+                      />
+                      <motion.span
+                        layoutId="admin-sidebar-active-bar"
+                        transition={reduce ? { duration: 0.1 } : SPRING}
+                        className="absolute inset-y-1.5 start-0 w-[3px] rounded-full bg-[#B85D36] dark:bg-[#E08A63] z-10"
+                        aria-hidden="true"
+                      />
+                    </>
+                  )}
+                  <Icon className={cn('relative z-10 w-4 h-4 shrink-0', isActive ? 'text-[#B85D36] dark:text-[#E08A63]' : 'text-[#6E655F]')} />
+                  <AnimatePresence initial={false}>
+                    {!isCollapsed && (
+                      <motion.span
+                        initial={reduce ? false : { opacity: 0, x: isRtl ? 6 : -6 }}
+                        animate={{ opacity: 1, x: 0 }}
+                        exit={reduce ? { opacity: 0 } : { opacity: 0, x: isRtl ? 6 : -6 }}
+                        transition={{ duration: 0.16 }}
+                        className="relative z-10 truncate"
+                      >
+                        {item.label}
+                      </motion.span>
+                    )}
+                  </AnimatePresence>
+                </motion.button>
+              );
+            })}
+          </LayoutGroup>
         </nav>
       </div>
 
@@ -122,6 +177,6 @@ export function AdminSidebar({
           {!isCollapsed && <span>{dict.admin_btn_logout}</span>}
         </button>
       </div>
-    </aside>
+    </motion.aside>
   );
 }

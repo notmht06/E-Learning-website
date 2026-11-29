@@ -4,25 +4,36 @@ import React from 'react';
 import { motion } from 'motion/react';
 import { Layers, Headphones, Award } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { NumberTicker } from '@/components/ui/NumberTicker';
 
 export function VibeFarsiMarquee() {
-  const { dict, toLocale } = useLanguage();
+  const { currentLang } = useLanguage();
+  const numberLocale = currentLang === 'en' ? 'en-US' : currentLang === 'ar' ? 'ar-EG' : 'fa-IR';
 
   const stats = [
     {
-      num: dict.hero_stat_1_num || `+${toLocale('2,000')}`,
+      prefix: '+',
+      value: 2000,
+      suffix: '',
       label: 'فایل دروس و متون',
       icon: <Headphones className="w-4 h-4 shrink-0" />,
+      delay: 0,
     },
     {
-      num: dict.hero_stat_2_num || `${toLocale(8)} رشته تخصصی`,
+      prefix: '',
+      value: 8,
+      suffix: ' رشته تخصصی',
       label: 'منطق، فلسفه، عرفان و اصول',
       icon: <Layers className="w-4 h-4 shrink-0" />,
+      delay: 0.1,
     },
     {
-      num: dict.hero_stat_4_num || `+${toLocale(25)} سال`,
+      prefix: '+',
+      value: 25,
+      suffix: ' سال',
       label: 'کرسی تدریس دروس خارج',
       icon: <Award className="w-4 h-4 shrink-0" />,
+      delay: 0.2,
     },
   ];
 
@@ -42,7 +53,16 @@ export function VibeFarsiMarquee() {
               <span className="w-7 h-7 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0">
                 {st.icon}
               </span>
-              <span className="font-bold text-[#1F1A17] dark:text-[#FAF7F2] tabular-nums">{st.num}</span>
+              <span className="font-bold text-[#1F1A17] dark:text-[#FAF7F2] tabular-nums inline-flex items-center gap-1">
+                {st.prefix}
+                <NumberTicker
+                  value={st.value}
+                  delay={st.delay}
+                  locale={numberLocale}
+                  className="text-[#1F1A17] dark:text-[#FAF7F2]"
+                />
+                {st.suffix}
+              </span>
               <span className="hidden sm:inline">{st.label}</span>
             </motion.div>
           ))}

@@ -17,6 +17,7 @@ import { apiClient } from '@/services/apiClient';
 import { CourseReview } from '@/types';
 import { toast } from 'sonner';
 import { AdminConfirmDialog } from '../AdminConfirmDialog';
+import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 
 export function AdminReviewsTab() {
   const { dict, toLocale } = useLanguage();
@@ -25,9 +26,10 @@ export function AdminReviewsTab() {
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
-  const [reviewToDelete, setReviewToDelete] = useState<string | null>(null);
   const [userToToggleBan, setUserToToggleBan] = useState<{ userId: string; isBanned: boolean } | null>(null);
   const [isProcessingAction, setIsProcessingAction] = useState(false);
+
+  const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
   const fetchReviews = useCallback(async () => {
     try {
@@ -44,19 +46,10 @@ export function AdminReviewsTab() {
     fetchReviews();
   }, [fetchReviews]);
 
-  const confirmDeleteReview = async () => {
-    if (!reviewToDelete) return;
-    setIsProcessingAction(true);
-    try {
-      await apiClient.admin.deleteReview(reviewToDelete);
-      toast.success('دیدگاه با موفقیت حذف شد.');
-      setReviewToDelete(null);
-      await fetchReviews();
-    } catch (err: any) {
-      toast.error(err?.response?.data?.detail || 'خطا در حذف دیدگاه');
-    } finally {
-      setIsProcessingAction(false);
-    }
+  const commitDeleteReview = async (reviewId: string) => {
+    await apiClient.admin.deleteReview(reviewId);
+    toast.success('دیدگاه با موفقیت حذف شد.');
+    await fetchReviews();
   };
 
   const confirmToggleBanUser = async () => {
@@ -75,6 +68,7 @@ export function AdminReviewsTab() {
   };
 
   const filtered = reviews.filter((r) => {
+    if (isPending(r.id)) return false;
     const q = searchQuery.trim().toLowerCase();
     if (!q) return true;
     return (
@@ -248,7 +242,13 @@ export function AdminReviewsTab() {
                         <button
                           type="button"
                           disabled={actionLoadingId === rev.id}
-                          onClick={() => setReviewToDelete(rev.id)}
+                          onClick={() =>
+                            triggerDelete({
+                              id: rev.id,
+                              title: `دیدگاه ${rev.user_name}`,
+                              onCommit: () => commitDeleteReview(rev.id),
+                            })
+                          }
                           className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-[11px] font-medium transition cursor-pointer flex items-center gap-1"
                         >
                           <Trash2 className="w-3 h-3" />
@@ -264,17 +264,7 @@ export function AdminReviewsTab() {
         )}
       </div>
 
-      {/* Confirmation Dialog for Deleting Review */}
-      <AdminConfirmDialog
-        isOpen={Boolean(reviewToDelete)}
-        title="حذف دیدگاه دانشجو"
-        description="آیا از حذف دائمی این دیدگاه از سامانه اطمینان دارید؟ این عملیات غیرقابل بازگشت است."
-        confirmLabel="حذف دیدگاه"
-        variant="danger"
-        isLoading={isProcessingAction}
-        onConfirm={confirmDeleteReview}
-        onClose={() => setReviewToDelete(null)}
-      />
+      <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
 
       {/* Confirmation Dialog for Toggling User Ban */}
       <AdminConfirmDialog

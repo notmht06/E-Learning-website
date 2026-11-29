@@ -17,7 +17,8 @@ import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { ScholarlyArticle } from '@/lib/data';
 import RichTextCmsEditor from '../RichTextCmsEditor';
-import { AdminConfirmDialog } from '../AdminConfirmDialog';
+import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
+import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
 import { apiClient } from '@/services/apiClient';
 
 export function AdminArticlesTab() {
@@ -29,9 +30,7 @@ export function AdminArticlesTab() {
   const [isAddModalOpen, setIsAddModalOpen] = useState(false);
   const [editingArticle, setEditingArticle] = useState<ScholarlyArticle | null>(null);
 
-  // Reusable confirmation state replacing native confirm()
-  const [articleToDelete, setArticleToDelete] = useState<ScholarlyArticle | null>(null);
-  const [isDeleting, setIsDeleting] = useState(false);
+  const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
   // Form State
   const [titleFa, setTitleFa] = useState('');
@@ -45,6 +44,7 @@ export function AdminArticlesTab() {
   const [pdfUrl, setPdfUrl] = useState('');
   const [isUploadingPdf, setIsUploadingPdf] = useState(false);
   const [pdfUploadError, setPdfUploadError] = useState<string | null>(null);
+  const [pdfUploadItem, setPdfUploadItem] = useState<UploadProgressItem | null>(null);
   const addPdfInputRef = useRef<HTMLInputElement>(null);
   const editPdfInputRef = useRef<HTMLInputElement>(null);
 
@@ -52,20 +52,39 @@ export function AdminArticlesTab() {
     if (!file) return;
     setIsUploadingPdf(true);
     setPdfUploadError(null);
+    const id = `pdf-${Date.now()}`;
+    const ext = file.name.split('.').pop()?.toLowerCase() || 'pdf';
+    setPdfUploadItem({
+      id,
+      name: file.name.replace(/\.[^/.]+$/, ''),
+      ext,
+      bytes: file.size,
+      status: 'uploading',
+      progress: 5,
+      mediaKind: 'document',
+    });
     try {
-      const res = await apiClient.admin.uploadMedia(file);
+      const res = await apiClient.admin.uploadMedia(file, (pct) => {
+        setPdfUploadItem((prev) => (prev ? { ...prev, status: 'uploading', progress: pct } : prev));
+      });
       if (res && res.file_url) {
         setPdfUrl(res.file_url);
       }
+      setPdfUploadItem((prev) => (prev ? { ...prev, status: 'success', progress: 100 } : prev));
     } catch (err: any) {
       console.error('PDF upload failed:', err);
-      setPdfUploadError(err.message || 'خطا در بارگذاری فایل PDF');
+      const msg = err.message || 'خطا در بارگذاری فایل PDF';
+      setPdfUploadError(msg);
+      setPdfUploadItem((prev) =>
+        prev ? { ...prev, status: 'error', errorMessage: msg } : prev
+      );
     } finally {
       setIsUploadingPdf(false);
     }
   };
 
   const filteredArticles = (articles || []).filter((art) => {
+    if (isPending(art.id)) return false;
     const matchesSearch =
       !search ||
       (art.title_fa && art.title_fa.includes(search)) ||
@@ -148,17 +167,6 @@ export function AdminArticlesTab() {
       pdf_url: pdfUrl || undefined,
     });
     setEditingArticle(null);
-  };
-
-  const handleDeleteConfirm = async () => {
-    if (!articleToDelete) return;
-    setIsDeleting(true);
-    try {
-      await deleteArticle(articleToDelete.id);
-      setArticleToDelete(null);
-    } finally {
-      setIsDeleting(false);
-    }
   };
 
   return (
@@ -275,7 +283,13 @@ export function AdminArticlesTab() {
                         </button>
                         <button
                           type="button"
-                          onClick={() => setArticleToDelete(art)}
+                          onClick={() =>
+                            triggerDelete({
+                              id: art.id,
+                              title: art.title_fa || 'مقاله پژوهشی',
+                              onCommit: () => deleteArticle(art.id),
+                            })
+                          }
                           className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
                           title="حذف مقاله"
                         >
@@ -419,6 +433,14 @@ export function AdminArticlesTab() {
                     <span>{isUploadingPdf ? 'در حال آپلود PDF...' : 'انتخاب و آپلود فایل PDF'}</span>
                   </button>
                 </div>
+
+                {pdfUploadItem && (
+                  <FileUploadProgress
+                    items={[pdfUploadItem]}
+                    compact
+                    onRemove={() => setPdfUploadItem(null)}
+                  />
+                )}
 
                 {pdfUploadError && (
                   <p className="text-xs text-red-600 dark:text-red-400 font-bold">{pdfUploadError}</p>
@@ -612,6 +634,14 @@ export function AdminArticlesTab() {
                   </button>
                 </div>
 
+                {pdfUploadItem && (
+                  <FileUploadProgress
+                    items={[pdfUploadItem]}
+                    compact
+                    onRemove={() => setPdfUploadItem(null)}
+                  />
+                )}
+
                 {pdfUploadError && (
                   <p className="text-xs text-red-600 dark:text-red-400 font-bold">{pdfUploadError}</p>
                 )}
@@ -677,24 +707,7 @@ export function AdminArticlesTab() {
         </div>
       )}
 
-      {/* Delete Confirmation Dialog */}
-      <AdminConfirmDialog
-        isOpen={Boolean(articleToDelete)}
-        title="تأیید حذف مقاله پژوهشی"
-        description={
-          articleToDelete ? (
-            <span>
-              آیا از حذف مقاله «<strong>{articleToDelete.title_fa}</strong>» اطمینان دارید؟ این عملیات قابل بازگشت نیست.
-            </span>
-          ) : null
-        }
-        confirmLabel="بله، حذف شود"
-        cancelLabel="انصراف"
-        variant="danger"
-        isLoading={isDeleting}
-        onConfirm={handleDeleteConfirm}
-        onClose={() => setArticleToDelete(null)}
-      />
+      <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>
   );
 }

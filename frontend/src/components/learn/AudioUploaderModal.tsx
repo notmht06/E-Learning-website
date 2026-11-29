@@ -15,6 +15,7 @@ import {
   AlertCircle,
 } from 'lucide-react';
 import { apiClient } from '@/services/apiClient';
+import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
 
 interface AudioUploaderModalProps {
   isOpen: boolean;
@@ -41,6 +42,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
   const [isFreePreview, setIsFreePreview] = useState(false);
   const [mediaKind, setMediaKind] = useState<'video' | 'audio'>('video');
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
+  const [uploadRow, setUploadRow] = useState<UploadProgressItem | null>(null);
   const [directUrl, setDirectUrl] = useState('');
   const [isUploading, setIsUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -64,6 +66,16 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
     const ext = file.name.split('.').pop()?.toLowerCase() || '';
     const isVideo = ['mp4', 'webm', 'mkv', 'mov'].includes(ext) || file.type.startsWith('video/');
     setMediaKind(isVideo ? 'video' : 'audio');
+
+    setUploadRow({
+      id: `media-${Date.now()}`,
+      name: file.name.replace(/\.[^/.]+$/, ''),
+      ext,
+      bytes: file.size,
+      status: 'idle',
+      progress: 0,
+      mediaKind: isVideo ? 'video' : 'audio',
+    });
 
     if (!title) {
       setTitle(file.name.replace(/\.[^/.]+$/, '').replace(/[-_]/g, ' '));
@@ -96,7 +108,11 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
       let uploadedUrl = directUrl.trim();
 
       if (selectedFile) {
-        const res = await apiClient.admin.uploadMedia(selectedFile);
+        setUploadRow((prev) => (prev ? { ...prev, status: 'uploading', progress: 5, errorMessage: undefined } : prev));
+        const res = await apiClient.admin.uploadMedia(selectedFile, (pct) => {
+          setUploadRow((prev) => (prev ? { ...prev, status: 'uploading', progress: pct } : prev));
+        });
+        setUploadRow((prev) => (prev ? { ...prev, status: 'success', progress: 100 } : prev));
         uploadedUrl = res.file_url;
       }
 
@@ -120,11 +136,14 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
       });
 
       setSelectedFile(null);
+      setUploadRow(null);
       setTitle('');
       setDirectUrl('');
       onClose();
     } catch (err: any) {
-      setErrorMsg(err?.message || 'خطا در آپلود فایل در سرور. لطفاً مجدداً تلاش کنید.');
+      const msg = err?.message || 'خطا در آپلود فایل در سرور. لطفاً مجدداً تلاش کنید.';
+      setUploadRow((prev) => (prev ? { ...prev, status: 'error', errorMessage: msg } : prev));
+      setErrorMsg(msg);
     } finally {
       setIsUploading(false);
     }
@@ -301,6 +320,20 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
                 </>
               )}
             </div>
+
+            {uploadRow && (
+              <div className="mt-3">
+                <FileUploadProgress
+                  items={[uploadRow]}
+                  compact
+                  onRetry={() => handleUploadAndSave()}
+                  onRemove={() => {
+                    setSelectedFile(null);
+                    setUploadRow(null);
+                  }}
+                />
+              </div>
+            )}
           </div>
 
           {/* Optional Direct Stream Link */}
