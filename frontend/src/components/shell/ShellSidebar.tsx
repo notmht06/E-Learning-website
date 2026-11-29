@@ -1,20 +1,13 @@
 'use client';
 
-import React, { useId } from 'react';
-import Link from 'next/link';
+import React, { useId, useState } from 'react';
 import {
   AnimatePresence,
   LayoutGroup,
   motion,
   useReducedMotion,
 } from 'motion/react';
-import {
-  ChevronLeft,
-  ChevronRight,
-  Home,
-  LogOut,
-  X,
-} from 'lucide-react';
+import { X } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 const SPRING = {
@@ -22,12 +15,6 @@ const SPRING = {
   stiffness: 420,
   damping: 34,
   mass: 0.75,
-};
-
-const WIDTH_TWEEN = {
-  type: 'tween' as const,
-  duration: 0.28,
-  ease: [0.32, 0.72, 0, 1] as [number, number, number, number],
 };
 
 export interface ShellNavItem {
@@ -45,9 +32,9 @@ export interface ShellSidebarProps {
   navItems: ShellNavItem[];
   activeTab: string;
   onTabChange: (tabId: string) => void;
-  isCollapsed: boolean;
-  onToggleCollapse: () => void;
-  onLogout: () => void;
+  isCollapsed?: boolean;
+  onToggleCollapse?: () => void;
+  onLogout?: () => void;
   isMobileOpen?: boolean;
   onCloseMobile?: () => void;
 }
@@ -59,96 +46,91 @@ export function ShellSidebar({
   navItems,
   activeTab,
   onTabChange,
-  isCollapsed,
-  onToggleCollapse,
-  onLogout,
   isMobileOpen = false,
   onCloseMobile,
 }: ShellSidebarProps) {
-  const { dict, currentLang, isRtl, toLocale, localizeHref } = useLanguage();
+  const { isRtl, toLocale } = useLanguage();
   const reduce = useReducedMotion() ?? false;
   const uid = useId();
-
-  const homeLabel = dict.ui_main_website;
-
-  const logoutLabel = dict.ui_sign_out;
-
-  const collapseTooltip = isCollapsed
-    ? (currentLang === 'en' ? 'Expand Sidebar' : 'گسترش منو')
-    : (currentLang === 'en' ? 'Collapse Sidebar' : 'جمع کردن منو');
+  const [hoveredItemId, setHoveredItemId] = useState<string | null>(null);
 
   const renderSidebarContent = (variant: 'desktop' | 'mobile') => (
-    <div className="h-full flex flex-col justify-between">
-      {/* Top Header & Collapse Controller */}
-      <div>
-        <div className="h-16 flex items-center justify-between px-3 border-b border-zinc-200 dark:border-zinc-800">
-          {!isCollapsed || variant === 'mobile' ? (
-            <div className="ps-2 min-w-0">
-              <span className="text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] block">
-                {portalBadge}
-              </span>
-              <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate block">
-                {portalTitle}
-              </span>
-            </div>
-          ) : (
-            <div className="w-full flex justify-center">
-              <span className="w-2.5 h-2.5 rounded-full bg-[#B85D36] dark:bg-[#E08A63]" />
-            </div>
-          )}
+    <div className="h-full flex flex-col">
+      {/* Top Header */}
+      <div className="h-16 flex items-center justify-between px-3 border-b border-zinc-200 dark:border-zinc-800 shrink-0">
+        {variant === 'mobile' ? (
+          <div className="ps-2 min-w-0">
+            <span className="text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] block">
+              {portalBadge}
+            </span>
+            <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100 truncate block">
+              {portalTitle}
+            </span>
+          </div>
+        ) : (
+          <div className="w-full flex justify-center">
+            <span
+              className="w-3 h-3 rounded-full bg-[#B85D36] dark:bg-[#E08A63] ring-4 ring-[#B85D36]/15 dark:ring-[#E08A63]/15"
+              title={portalTitle}
+            />
+          </div>
+        )}
 
-          {/* Desktop collapse toggle */}
+        {/* Mobile close toggle */}
+        {variant === 'mobile' && onCloseMobile && (
           <button
             type="button"
-            onClick={onToggleCollapse}
-            className="hidden lg:flex w-8 h-8 rounded-lg items-center justify-center text-zinc-500 hover:text-zinc-800 dark:hover:text-zinc-200 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200 ease-out active:scale-90 cursor-pointer shrink-0"
-            title={collapseTooltip}
-            aria-label={collapseTooltip}
+            onClick={onCloseMobile}
+            className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200 ease-out active:scale-90 cursor-pointer"
+            aria-label="Close Mobile Menu"
           >
-            {isCollapsed ? (
-              <ChevronLeft className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
-            ) : (
-              <ChevronRight className={`w-4 h-4 ${isRtl ? 'rotate-180' : ''}`} />
-            )}
+            <X className="w-4 h-4" />
           </button>
+        )}
+      </div>
 
-          {/* Mobile close toggle */}
-          {onCloseMobile && (
-            <button
-              type="button"
-              onClick={onCloseMobile}
-              className="lg:hidden w-8 h-8 rounded-lg flex items-center justify-center text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-200 ease-out active:scale-90 cursor-pointer"
-              aria-label="Close Mobile Menu"
-            >
-              <X className="w-4 h-4" />
-            </button>
-          )}
-        </div>
+      {/* Navigation Items (Compact Icon-Only Rail on Desktop, Full List on Mobile) */}
+      <nav
+        className={`flex-1 ${variant === 'desktop' ? 'p-2 space-y-1.5' : 'p-2.5 space-y-1'}`}
+        role="tablist"
+        aria-label="Portal Navigation"
+      >
+        <LayoutGroup id={`${uid}-${variant}-nav`}>
+          {navItems.filter((item) => !item.hidden).map((item) => {
+            const Icon = item.icon;
+            const isActive = activeTab === item.id;
+            const showLabel = variant === 'mobile';
+            const isHovered = variant === 'desktop' && hoveredItemId === item.id;
 
-        {/* Navigation Items (EduMe Soft Tint + Tarhak Animated Sidebar Rail) */}
-        <nav className="p-2.5 space-y-1" role="tablist" aria-label="Portal Navigation">
-          <LayoutGroup id={`${uid}-${variant}-nav`}>
-            {navItems.filter((item) => !item.hidden).map((item) => {
-              const Icon = item.icon;
-              const isActive = activeTab === item.id;
-              const showLabel = variant === 'mobile' || !isCollapsed;
-              return (
+            return (
+              <div
+                key={item.id}
+                className="relative flex items-center justify-center"
+                onMouseEnter={() => variant === 'desktop' && setHoveredItemId(item.id)}
+                onMouseLeave={() => variant === 'desktop' && setHoveredItemId(null)}
+                onFocus={() => variant === 'desktop' && setHoveredItemId(item.id)}
+                onBlur={() => variant === 'desktop' && setHoveredItemId(null)}
+              >
                 <motion.button
-                  key={item.id}
                   type="button"
                   role="tab"
                   aria-selected={isActive}
-                  whileTap={reduce ? undefined : { scale: 0.98 }}
+                  aria-label={item.label}
+                  whileTap={reduce ? undefined : { scale: 0.94 }}
+                  whileHover={reduce ? undefined : { scale: variant === 'desktop' ? 1.04 : 1 }}
                   onClick={() => {
                     onTabChange(item.id);
                     if (onCloseMobile) onCloseMobile();
                   }}
-                  className={`relative w-full flex items-center justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-medium transition-colors duration-200 cursor-pointer ${
+                  className={`relative flex items-center ${
+                    variant === 'desktop'
+                      ? 'w-11 h-11 justify-center rounded-xl'
+                      : 'w-full justify-between px-3.5 py-2.5 rounded-xl text-[13px] font-medium'
+                  } transition-colors duration-200 cursor-pointer ${
                     isActive
                       ? 'text-[#B85D36] dark:text-[#E08A63] font-bold'
                       : 'text-[#6E655F] dark:text-[#A89F96] hover:bg-[#F7F4EF] dark:hover:bg-[#211E1B] hover:text-[#1F1A17] dark:hover:text-[#FAF7F2]'
                   }`}
-                  title={!showLabel ? item.label : undefined}
                 >
                   {isActive && (
                     <>
@@ -161,36 +143,27 @@ export function ShellSidebar({
                       <motion.span
                         layoutId={`shell-active-bar-${portalType}-${variant}`}
                         transition={reduce ? { duration: 0.1 } : SPRING}
-                        className="absolute inset-y-1.5 start-0 w-[3px] rounded-full bg-[#B85D36] dark:bg-[#E08A63] z-10"
+                        className="absolute inset-y-2 start-0 w-[3px] rounded-full bg-[#B85D36] dark:bg-[#E08A63] z-10"
                         aria-hidden="true"
                       />
                     </>
                   )}
+
                   <div className="relative z-10 flex items-center gap-3 min-w-0">
                     <motion.span
-                      animate={reduce ? undefined : { scale: isActive ? 1.05 : 1 }}
+                      animate={reduce ? undefined : { scale: isActive ? 1.06 : 1 }}
                       transition={SPRING}
                       className="flex items-center justify-center shrink-0"
                     >
                       <Icon
-                        className={`w-4 h-4 shrink-0 ${
+                        className={`w-[18px] h-[18px] shrink-0 ${
                           isActive ? 'text-[#B85D36] dark:text-[#E08A63]' : 'text-[#6E655F] dark:text-[#A89F96]'
                         }`}
                       />
                     </motion.span>
-                    <AnimatePresence initial={false}>
-                      {showLabel && (
-                        <motion.span
-                          initial={reduce ? false : { opacity: 0, x: isRtl ? 6 : -6 }}
-                          animate={{ opacity: 1, x: 0 }}
-                          exit={reduce ? { opacity: 0 } : { opacity: 0, x: isRtl ? 6 : -6 }}
-                          transition={{ duration: 0.16 }}
-                          className="truncate"
-                        >
-                          {item.label}
-                        </motion.span>
-                      )}
-                    </AnimatePresence>
+                    {showLabel && (
+                      <span className="truncate">{item.label}</span>
+                    )}
                   </div>
 
                   {showLabel && item.badge !== undefined && (
@@ -205,32 +178,32 @@ export function ShellSidebar({
                     </span>
                   )}
                 </motion.button>
-              );
-            })}
-          </LayoutGroup>
-        </nav>
-      </div>
 
-      {/* Bottom Footer Actions */}
-      <div className="p-2 border-t border-zinc-200 dark:border-zinc-800 space-y-1">
-        <Link
-          href={localizeHref('/')}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition"
-          title={isCollapsed && variant === 'desktop' ? homeLabel : undefined}
-        >
-          <Home className="w-4 h-4 shrink-0 text-zinc-500" />
-          {(variant === 'mobile' || !isCollapsed) && <span className="truncate">{homeLabel}</span>}
-        </Link>
-        <button
-          type="button"
-          onClick={onLogout}
-          className="w-full flex items-center gap-3 px-3 py-2 rounded-xl text-xs text-[#B85D36] dark:text-[#E08A63] hover:bg-[#B85D36]/10 dark:hover:bg-[#E08A63]/20 transition cursor-pointer"
-          title={isCollapsed && variant === 'desktop' ? logoutLabel : undefined}
-        >
-          <LogOut className="w-4 h-4 shrink-0" />
-          {(variant === 'mobile' || !isCollapsed) && <span className="truncate">{logoutLabel}</span>}
-        </button>
-      </div>
+                {/* Animated Floating RTL Tooltip on Desktop Hover/Focus */}
+                <AnimatePresence>
+                  {isHovered && (
+                    <motion.div
+                      role="tooltip"
+                      initial={reduce ? { opacity: 0 } : { opacity: 0, x: isRtl ? 6 : -6, scale: 0.95 }}
+                      animate={{ opacity: 1, x: 0, scale: 1 }}
+                      exit={reduce ? { opacity: 0 } : { opacity: 0, x: isRtl ? 4 : -4, scale: 0.96 }}
+                      transition={{ duration: 0.15, ease: [0.22, 1, 0.36, 1] }}
+                      className="pointer-events-none absolute start-full ms-3 top-1/2 -translate-y-1/2 z-50 whitespace-nowrap px-3 py-1.5 rounded-xl bg-[#1F1A17] dark:bg-[#FAF7F2] text-[#FAF7F2] dark:text-[#1F1A17] text-xs font-bold shadow-lg border border-white/10 dark:border-black/10 flex items-center gap-2"
+                    >
+                      <span>{item.label}</span>
+                      {item.badge !== undefined && (
+                        <span className="px-1.5 py-0.5 rounded-md bg-[#B85D36] text-white text-[10px] font-num tabular-nums">
+                          {typeof item.badge === 'number' ? toLocale(item.badge) : item.badge}
+                        </span>
+                      )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+              </div>
+            );
+          })}
+        </LayoutGroup>
+      </nav>
     </div>
   );
 
@@ -238,15 +211,10 @@ export function ShellSidebar({
 
   return (
     <>
-      {/* Desktop Sticky Sidebar (Tarhak Animated Rail Width) */}
-      <motion.aside
-        initial={false}
-        animate={{ width: isCollapsed ? 72 : 260 }}
-        transition={reduce ? { duration: 0.15 } : WIDTH_TWEEN}
-        className="hidden lg:flex flex-col bg-white dark:bg-[#181614] border-e border-zinc-200 dark:border-zinc-800 shrink-0 select-none z-30 overflow-hidden"
-      >
+      {/* Desktop Sticky Compact Icon-Only Rail */}
+      <aside className="hidden lg:flex w-[68px] flex-col bg-white dark:bg-[#181614] border-e border-zinc-200 dark:border-zinc-800 shrink-0 select-none z-30 overflow-visible">
         {renderSidebarContent('desktop')}
-      </motion.aside>
+      </aside>
 
       {/* Mobile Drawer Overlay */}
       <AnimatePresence>

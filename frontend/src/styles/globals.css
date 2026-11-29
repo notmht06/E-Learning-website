@@ -1082,3 +1082,49 @@ body {
 .dark .surface-inset {
   box-shadow: inset 0 1px 3px rgba(0, 0, 0, 0.35);
 }
+
+/* Liquid Bottom-to-Top Fill Hover Button */
+.btn-fill-hover {
+  position: relative;
+  overflow: hidden;
+  z-index: 1;
+  background-color: #ffffff;
+  border: 1px solid #B85D36;
+  color: #B85D36;
+  transition:
+    color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    border-color 0.32s cubic-bezier(0.22, 1, 0.36, 1),
+    transform 0.15s ease;
+}
+
+.dark .btn-fill-hover {
+  background-color: transparent;
+  border-color: #E08A63;
+  color: #E08A63;
+}
+
+.btn-fill-hover::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  background-color: #B85D36;
+  transform: scaleY(0);
+  transform-origin: bottom;
+  transition: transform 0.34s cubic-bezier(0.22, 1, 0.36, 1);
+  z-index: -1;
+}
+
+.btn-fill-hover:not(:disabled):hover,
+.btn-fill-hover:not(:disabled):focus-visible {
+  color: #ffffff !important;
+  border-color: #B85D36;
+}
+
+.btn-fill-hover:not(:disabled):hover::before,
+.btn-fill-hover:not(:disabled):focus-visible::before {
+  transform: scaleY(1);
+}
+
+.btn-fill-hover:not(:disabled):active {
+  transform: scale(0.985);
+}

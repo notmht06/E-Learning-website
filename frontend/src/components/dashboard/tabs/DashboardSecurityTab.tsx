@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { motion } from 'motion/react';
 import {
   ShieldCheck,
   Smartphone,
@@ -180,8 +181,14 @@ export function DashboardSecurityTab() {
           </div>
         ) : (
           <div className="divide-y divide-[#E6DFD5]/60 dark:divide-[#2A2622]">
-            {devices.map((d) => (
-              <div key={d.id} className="py-3.5 flex items-center justify-between gap-4 text-xs">
+            {devices.map((d, idx) => (
+              <motion.div
+                key={d.id}
+                initial={{ opacity: 0, y: 6 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.18, delay: idx * 0.04 }}
+                className="py-3.5 flex items-center justify-between gap-4 text-xs"
+              >
                 <div className="flex items-center gap-3 min-w-0">
                   <div className="w-9 h-9 rounded-xl surface-inset text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0">
                     {d.device_name.toLowerCase().includes('mobile') ||
@@ -219,7 +226,7 @@ export function DashboardSecurityTab() {
                     countdownSeconds={3}
                   />
                 </div>
-              </div>
+              </motion.div>
             ))}
           </div>
         )}

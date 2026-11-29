@@ -8,9 +8,19 @@ import {
   User,
   Home,
   Search,
+  Settings,
+  LogOut,
+  ChevronDown,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { getScholarName } from '@/lib/constants';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/dropdown-menu';
 
 export interface ShellHeaderProps {
   portalType: 'student' | 'admin';
@@ -20,6 +30,8 @@ export interface ShellHeaderProps {
   userRole?: string;
   userAvatar?: string;
   onOpenMobileNav?: () => void;
+  onEditProfile?: () => void;
+  onLogout?: () => void;
 }
 
 export function ShellHeader({
@@ -30,8 +42,10 @@ export function ShellHeader({
   userRole,
   userAvatar,
   onOpenMobileNav,
+  onEditProfile,
+  onLogout,
 }: ShellHeaderProps) {
-  const { dict, currentLang, localizeHref } = useLanguage();
+  const { dict, currentLang, localizeHref, isRtl } = useLanguage();
 
   const defaultRole = portalType === 'admin'
     ? (dict.ui_administrator)
@@ -77,7 +91,7 @@ export function ShellHeader({
         </div>
       </div>
 
-      {/* Right (RTL End) Group: Scholar Credit, Main Site Link, Profile */}
+      {/* Right (RTL End) Group: Scholar Credit, Icon-Only Search, Profile Dropdown */}
       <div className="flex items-center gap-2 sm:gap-3 text-xs shrink-0">
         {/* Scholar Identity Guarantee */}
         <div className="hidden xl:flex items-center gap-2 text-zinc-500 pe-2">
@@ -87,54 +101,83 @@ export function ShellHeader({
           </span>
         </div>
 
-        {/* Quick Search Trigger (Tarhak Command Palette) */}
+        {/* Icon-Only Quick Search Trigger */}
         <button
           type="button"
           onClick={handleOpenSearch}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl bg-[#EFECE5]/80 dark:bg-[#211E1B] text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] transition text-xs font-medium cursor-pointer"
-          title={dict.nav_search_aria || 'جست‌وجو'}
+          className="w-9 h-9 rounded-xl bg-[#EFECE5]/80 dark:bg-[#211E1B] text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition-all active:scale-95 flex items-center justify-center cursor-pointer"
+          title={dict.nav_search_aria}
+          aria-label={dict.nav_search_aria}
         >
-          <Search className="w-3.5 h-3.5" />
-          <span className="hidden md:inline">{dict.nav_search_aria || 'جست‌وجو'}</span>
+          <Search className="w-4 h-4" />
         </button>
 
-        {/* Quick Link to Main Website */}
-        <Link
-          href={localizeHref('/')}
-          className="flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl border border-[#E6DFD5] dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] hover:bg-[#FBF0EB] hover:text-[#B85D36] dark:hover:bg-[#211E1B] transition text-xs font-medium"
-          title={dict.ui_main_website}
-        >
-          <Home className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
-          <span className="hidden sm:inline">
-            {dict.ui_main_site}
-          </span>
-        </Link>
+        {/* User Profile Dropdown */}
+        <DropdownMenu dir={isRtl ? 'rtl' : 'ltr'}>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              className="flex items-center gap-2 ps-2 sm:ps-3 pe-1.5 py-1 rounded-xl border-s border-zinc-200 dark:border-zinc-800 hover:bg-[#F7F4EF] dark:hover:bg-[#211E1B] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]"
+              aria-label={defaultUserName}
+            >
+              <div className="w-8 h-8 rounded-full bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center font-bold shrink-0 overflow-hidden border border-[#B85D36]/20">
+                {userAvatar ? (
+                  <img
+                    src={userAvatar}
+                    alt={defaultUserName}
+                    className="w-full h-full object-cover"
+                    onError={(e) => {
+                      (e.currentTarget as HTMLElement).style.display = 'none';
+                    }}
+                  />
+                ) : (
+                  <User className="w-4 h-4" />
+                )}
+              </div>
+              <div className="hidden sm:block text-start leading-tight">
+                <span className="text-zinc-800 dark:text-zinc-200 font-medium block truncate max-w-[130px]">
+                  {defaultUserName}
+                </span>
+                <span className="text-[11px] text-zinc-400 block font-mono">
+                  {userRole || defaultRole}
+                </span>
+              </div>
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-400 hidden sm:block shrink-0" />
+            </button>
+          </DropdownMenuTrigger>
 
-        {/* User Profile Trigger */}
-        <div className="flex items-center gap-2 ps-2 sm:ps-3 border-s border-zinc-200 dark:border-zinc-800">
-          <div className="w-8 h-8 rounded-full bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center font-bold shrink-0 overflow-hidden border border-[#B85D36]/20">
-            {userAvatar ? (
-              <img
-                src={userAvatar}
-                alt={defaultUserName}
-                className="w-full h-full object-cover"
-                onError={(e) => {
-                  (e.currentTarget as HTMLElement).style.display = 'none';
-                }}
-              />
-            ) : (
-              <User className="w-4 h-4" />
+          <DropdownMenuContent align="end" sideOffset={8} className="w-52 p-1.5 rounded-2xl shadow-xl">
+            <DropdownMenuItem asChild className="rounded-xl px-3 py-2.5 gap-2.5 font-medium">
+              <Link href={localizeHref('/')}>
+                <Home className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
+                <span>{dict.ui_main_website}</span>
+              </Link>
+            </DropdownMenuItem>
+
+            {onEditProfile && (
+              <DropdownMenuItem
+                onSelect={onEditProfile}
+                className="rounded-xl px-3 py-2.5 gap-2.5 font-medium"
+              >
+                <Settings className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
+                <span>{dict.ui_edit_profile}</span>
+              </DropdownMenuItem>
             )}
-          </div>
-          <div className="hidden sm:block text-start leading-tight">
-            <span className="text-zinc-800 dark:text-zinc-200 font-medium block truncate max-w-[130px]">
-              {defaultUserName}
-            </span>
-            <span className="text-[11px] text-zinc-400 block font-mono">
-              {userRole || defaultRole}
-            </span>
-          </div>
-        </div>
+
+            {onLogout && (
+              <>
+                <DropdownMenuSeparator className="my-1.5" />
+                <DropdownMenuItem
+                  onSelect={onLogout}
+                  className="rounded-xl px-3 py-2.5 gap-2.5 font-bold text-rose-600 dark:text-rose-400 focus:bg-rose-500/10 focus:text-rose-600 dark:focus:text-rose-400"
+                >
+                  <LogOut className="w-4 h-4 shrink-0" />
+                  <span>{dict.ui_sign_out}</span>
+                </DropdownMenuItem>
+              </>
+            )}
+          </DropdownMenuContent>
+        </DropdownMenu>
       </div>
     </header>
   );

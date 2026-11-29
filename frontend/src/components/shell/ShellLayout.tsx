@@ -34,7 +34,6 @@ export function ShellLayout({
   onLogout,
   children,
 }: ShellLayoutProps) {
-  const [isSidebarCollapsed, setIsSidebarCollapsed] = useState(false);
   const [isMobileNavOpen, setIsMobileNavOpen] = useState(false);
 
   return (
@@ -47,9 +46,6 @@ export function ShellLayout({
         navItems={navItems}
         activeTab={activeTab}
         onTabChange={onTabChange}
-        isCollapsed={isSidebarCollapsed}
-        onToggleCollapse={() => setIsSidebarCollapsed(!isSidebarCollapsed)}
-        onLogout={onLogout}
         isMobileOpen={isMobileNavOpen}
         onCloseMobile={() => setIsMobileNavOpen(false)}
       />
@@ -65,6 +61,8 @@ export function ShellLayout({
           userRole={userRole}
           userAvatar={userAvatar}
           onOpenMobileNav={() => setIsMobileNavOpen(true)}
+          onEditProfile={() => onTabChange('settings')}
+          onLogout={onLogout}
         />
 
         {/* Content Viewport with Smooth Tab Transition */}

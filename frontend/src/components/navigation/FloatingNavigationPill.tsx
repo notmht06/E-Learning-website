@@ -134,7 +134,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
         {/* Brand Identity / Scholar */}
         <Link
           href={localizeHref('/')}
-          className="flex items-center gap-2 sm:gap-2.5 group min-w-0 shrink focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36] rounded-full pe-1"
+          className="flex items-center gap-2 sm:gap-2.5 group min-w-0 shrink sm:shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36] rounded-full pe-1"
           title={dict.nav_home}
         >
           <div className="w-8 h-8 sm:w-9 sm:h-9 rounded-full bg-[#B85D36] text-white flex items-center justify-center shadow-xs transition-transform duration-200 shrink-0">

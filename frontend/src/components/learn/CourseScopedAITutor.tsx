@@ -1,7 +1,8 @@
 'use client';
 
-import React, { useState, useEffect } from 'react';
-import { Sparkles, Send, BookOpen, Clock, RotateCcw } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
+import { Sparkles, Send, BookOpen, Clock, RotateCcw, User, Bot } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
 import { SCHOLAR_NAME } from '@/lib/constants';
@@ -32,6 +33,26 @@ interface TutorMessage {
   suggestedFollowups?: string[];
 }
 
+function TypingDots() {
+  return (
+    <span className="inline-flex items-center gap-1 py-1 px-0.5" aria-label="در حال نگارش...">
+      {[0, 1, 2].map((i) => (
+        <motion.span
+          key={i}
+          className="w-1.5 h-1.5 rounded-full bg-[#B85D36] dark:bg-[#E08A63]"
+          animate={{ y: [0, -4, 0], opacity: [0.45, 1, 0.45] }}
+          transition={{
+            duration: 0.75,
+            repeat: Infinity,
+            delay: i * 0.14,
+            ease: 'easeInOut',
+          }}
+        />
+      ))}
+    </span>
+  );
+}
+
 export function CourseScopedAITutor({
   courseId,
   courseTitle,
@@ -40,9 +61,10 @@ export function CourseScopedAITutor({
   subject = 'حکمت متعالیه',
   onSeekToSecond,
 }: CourseScopedAITutorProps) {
-  const { currentLang, toLocale, dict } = useLanguage();
+  const { currentLang, toLocale, dict, isRtl } = useLanguage();
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
+  const threadRef = useRef<HTMLDivElement>(null);
 
   const welcomeText =
     currentLang === 'en'
@@ -65,8 +87,8 @@ export function CourseScopedAITutor({
           'اشرح المصطلحات الأساسية في هذه الجلسة.',
         ]
       : [
-          'خلاصه این جلسه',
-          'نکات کلیدی درس',
+          'خلاصه این جلسه چیست؟',
+          'نکات کلیدی و براهین درس را فهرست کن',
           'توضیح ساده‌تر این مبحث',
         ];
 
@@ -89,6 +111,15 @@ export function CourseScopedAITutor({
       },
     ]);
   }, [courseId, currentLang, welcomeText]);
+
+  useEffect(() => {
+    if (threadRef.current) {
+      threadRef.current.scrollTo({
+        top: threadRef.current.scrollHeight,
+        behavior: 'smooth',
+      });
+    }
+  }, [messages, isLoading]);
 
   const handleSend = async (customQuery?: string) => {
     const q = (customQuery || input).trim();
@@ -144,8 +175,7 @@ export function CourseScopedAITutor({
           m.id === botId
             ? {
                 ...m,
-                content:
-                  dict.ai_tutor_error_msg,
+                content: dict.ai_tutor_error_msg,
               }
             : m
         )
@@ -156,25 +186,31 @@ export function CourseScopedAITutor({
   };
 
   return (
-    <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-3xl p-5 sm:p-6 shadow-xs space-y-5 text-start">
-      {/* Header */}
-      <div className="flex flex-wrap items-center justify-between gap-3 border-b border-[#E6DFD5] dark:border-[#22242A] pb-4">
-        <div className="flex items-center gap-3">
-          <div className="w-10 h-10 rounded-2xl bg-[#B85D36] text-[#F7F4EF] flex items-center justify-center shrink-0">
+    <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] rounded-3xl shadow-xs flex flex-col overflow-hidden text-start">
+      {/* Chatbot Header */}
+      <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-[#FAF8F5] dark:bg-[#141210] border-b border-[#E6DFD5] dark:border-[#2A2622]">
+        <div className="flex items-center gap-3 min-w-0">
+          <div className="w-10 h-10 rounded-2xl bg-[#B85D36] text-[#F7F4EF] flex items-center justify-center shrink-0 shadow-xs">
             <Sparkles className="w-5 h-5 text-[#E8B874]" />
           </div>
-          <div>
-            <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF]">
-              {dict.ai_tutor_title}
-            </h3>
-            <p className="text-xs text-zinc-500 font-dana">
+          <div className="min-w-0">
+            <div className="flex items-center gap-2">
+              <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF] truncate">
+                {dict.ai_tutor_title}
+              </h3>
+              <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 shrink-0">
+                AI
+              </span>
+            </div>
+            <p className="text-xs text-zinc-500 font-dana truncate">
               {courseTitle} • {dict.scholar_name || SCHOLAR_NAME}
             </p>
           </div>
         </div>
 
-        <button
+        <motion.button
           type="button"
+          whileTap={{ scale: 0.95 }}
           onClick={() =>
             setMessages([
               {
@@ -185,114 +221,151 @@ export function CourseScopedAITutor({
               },
             ])
           }
-          className="px-3 py-1.5 rounded-xl border border-[#E6DFD5] dark:border-[#22242A] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] flex items-center gap-1.5 cursor-pointer transition"
+          className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63] flex items-center gap-1.5 cursor-pointer transition"
         >
           <RotateCcw className="w-3.5 h-3.5" />
           <span>{dict.ai_tutor_reset}</span>
-        </button>
+        </motion.button>
       </div>
 
-      {/* Messages */}
-      <div className="space-y-4 max-h-[420px] overflow-y-auto pe-1">
-        {messages.map((msg) => (
-          <div
-            key={msg.id}
-            className={`flex flex-col ${msg.role === 'user' ? 'items-end' : 'items-start'} space-y-2`}
-          >
-            <div
-              className={`max-w-[90%] rounded-2xl p-4 text-xs sm:text-sm leading-relaxed ${
-                msg.role === 'user'
-                  ? 'bg-[#B85D36] text-[#F7F4EF]'
-                  : 'bg-[#F7F4EF] dark:bg-[#18191D] border border-[#E6DFD5] dark:border-[#22242A] text-[#1F1A17] dark:text-zinc-200'
-              }`}
-            >
-              <p className="whitespace-pre-line text-start font-dana leading-[1.75]">
-                {msg.content || (isLoading ? '...' : '')}
-              </p>
-
-              {msg.citations && msg.citations.length > 0 && (
-                <div className="mt-3 pt-3 border-t border-[#E6DFD5] dark:border-[#22242A] space-y-2">
-                  <span className="text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] flex items-center gap-1">
-                    <BookOpen className="w-3.5 h-3.5" />
-                    <span>
-                      {dict.ai_tutor_citations_title}
-                    </span>
-                  </span>
-                  {msg.citations.map((cite, idx) => (
-                    <div
-                      key={idx}
-                      className="p-3 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] text-xs space-y-1"
-                    >
-                      <div className="flex items-center justify-between gap-2">
-                        <span className="font-bold text-[#1F1A17] dark:text-zinc-100">
-                          {cite.source}
-                        </span>
-                        {cite.timestamp_label && (
-                          <button
-                            type="button"
-                            onClick={() => {
-                              if (onSeekToSecond && typeof cite.start_sec === 'number') {
-                                onSeekToSecond(cite.start_sec);
-                              }
-                            }}
-                            className="px-2 py-0.5 rounded-md bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-num text-[11px] flex items-center gap-1 cursor-pointer hover:bg-[#B85D36] hover:text-white transition"
-                          >
-                            <Clock className="w-3 h-3" />
-                            <span>{toLocale(cite.timestamp_label)}</span>
-                          </button>
-                        )}
-                      </div>
-                      <p className="text-[11px] text-zinc-500">{cite.page_or_session}</p>
-                      <p className="text-xs text-zinc-600 dark:text-zinc-400 font-dana">
-                        «{cite.snippet}»
-                      </p>
-                    </div>
-                  ))}
-                </div>
-              )}
-            </div>
-
-            {msg.suggestedFollowups && msg.suggestedFollowups.length > 0 && (
-              <div className="flex flex-wrap gap-1.5 pt-1">
-                {msg.suggestedFollowups.map((fup, i) => (
-                  <button
-                    key={i}
-                    type="button"
-                    onClick={() => handleSend(fup)}
-                    className="px-3 py-1 rounded-lg bg-[#F7F4EF] dark:bg-[#18191D] hover:border-[#B85D36] border border-[#E6DFD5] dark:border-[#22242A] text-[11px] text-zinc-700 dark:text-zinc-300 transition cursor-pointer font-dana"
+      {/* Scrollable Chat Thread */}
+      <div
+        ref={threadRef}
+        className="flex-1 p-4 sm:p-5 space-y-4 max-h-[460px] min-h-[300px] overflow-y-auto bg-[#FBF9F6]/60 dark:bg-[#12100E]/40"
+      >
+        <AnimatePresence initial={false}>
+          {messages.map((msg) => {
+            const isUser = msg.role === 'user';
+            return (
+              <motion.div
+                key={msg.id}
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
+                className={`flex flex-col ${isUser ? 'items-end' : 'items-start'} space-y-2`}
+              >
+                <div
+                  className={`flex items-end gap-2.5 max-w-[92%] sm:max-w-[85%] ${
+                    isUser ? 'flex-row-reverse' : 'flex-row'
+                  }`}
+                >
+                  {/* Avatar */}
+                  <div
+                    className={`w-7 h-7 rounded-xl flex items-center justify-center shrink-0 mb-0.5 ${
+                      isUser
+                        ? 'bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63]'
+                        : 'bg-[#1F1A17] dark:bg-[#2A2622] text-[#E8B874]'
+                    }`}
                   >
-                    {fup}
-                  </button>
-                ))}
-              </div>
-            )}
-          </div>
-        ))}
+                    {isUser ? <User className="w-3.5 h-3.5" /> : <Bot className="w-3.5 h-3.5" />}
+                  </div>
+
+                  {/* Message Bubble */}
+                  <div
+                    className={`rounded-2xl px-4 py-3 text-xs sm:text-sm leading-relaxed shadow-2xs ${
+                      isUser
+                        ? 'bg-[#B85D36] text-[#F7F4EF] rounded-be-sm'
+                        : 'bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-[#1F1A17] dark:text-zinc-200 rounded-bs-sm'
+                    }`}
+                  >
+                    {msg.content ? (
+                      <p className="whitespace-pre-line text-start font-dana leading-[1.75]">
+                        {msg.content}
+                      </p>
+                    ) : isLoading ? (
+                      <TypingDots />
+                    ) : null}
+
+                    {/* Citations */}
+                    {msg.citations && msg.citations.length > 0 && (
+                      <div className="mt-3 pt-3 border-t border-[#E6DFD5] dark:border-[#2A2622] space-y-2">
+                        <span className="text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] flex items-center gap-1">
+                          <BookOpen className="w-3.5 h-3.5" />
+                          <span>{dict.ai_tutor_citations_title}</span>
+                        </span>
+                        {msg.citations.map((cite, idx) => (
+                          <div
+                            key={idx}
+                            className="p-3 rounded-xl bg-[#FAF8F5] dark:bg-[#141210] border border-[#E6DFD5] dark:border-[#2A2622] text-xs space-y-1"
+                          >
+                            <div className="flex items-center justify-between gap-2">
+                              <span className="font-bold text-[#1F1A17] dark:text-zinc-100">
+                                {cite.source}
+                              </span>
+                              {cite.timestamp_label && (
+                                <button
+                                  type="button"
+                                  onClick={() => {
+                                    if (onSeekToSecond && typeof cite.start_sec === 'number') {
+                                      onSeekToSecond(cite.start_sec);
+                                    }
+                                  }}
+                                  className="px-2 py-0.5 rounded-md bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] font-num text-[11px] flex items-center gap-1 cursor-pointer hover:bg-[#B85D36] hover:text-white transition"
+                                >
+                                  <Clock className="w-3 h-3" />
+                                  <span>{toLocale(cite.timestamp_label)}</span>
+                                </button>
+                              )}
+                            </div>
+                            <p className="text-[11px] text-zinc-500">{cite.page_or_session}</p>
+                            <p className="text-xs text-zinc-600 dark:text-zinc-400 font-dana">
+                              «{cite.snippet}»
+                            </p>
+                          </div>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+
+                {/* Quick-Prompt Chips */}
+                {msg.suggestedFollowups && msg.suggestedFollowups.length > 0 && (
+                  <div className="flex flex-wrap gap-1.5 ps-9 pt-0.5">
+                    {msg.suggestedFollowups.map((fup, i) => (
+                      <motion.button
+                        key={i}
+                        type="button"
+                        whileHover={{ y: -1 }}
+                        whileTap={{ scale: 0.97 }}
+                        onClick={() => handleSend(fup)}
+                        disabled={isLoading}
+                        className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#181614] hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63] border border-[#E6DFD5] dark:border-[#2A2622] text-[11px] text-zinc-700 dark:text-zinc-300 transition cursor-pointer font-dana disabled:opacity-50"
+                      >
+                        {fup}
+                      </motion.button>
+                    ))}
+                  </div>
+                )}
+              </motion.div>
+            );
+          })}
+        </AnimatePresence>
       </div>
 
-      {/* Input Form */}
+      {/* Docked Input Composer */}
       <form
         onSubmit={(e) => {
           e.preventDefault();
           handleSend();
         }}
-        className="flex items-center gap-2 pt-2 border-t border-[#E6DFD5] dark:border-[#22242A]"
+        className="flex items-center gap-2 p-3 sm:p-4 bg-[#FAF8F5] dark:bg-[#141210] border-t border-[#E6DFD5] dark:border-[#2A2622]"
       >
         <input
           type="text"
           value={input}
           onChange={(e) => setInput(e.target.value)}
           placeholder={dict.ai_tutor_input_placeholder}
-          className="flex-1 px-4 py-3 rounded-xl bg-[#F7F4EF] dark:bg-[#1F1A17] border border-[#E6DFD5] dark:border-[#22242A] text-xs sm:text-sm outline-none focus:border-[#B85D36] font-dana"
+          className="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs sm:text-sm outline-none focus:border-[#B85D36] dark:focus:border-[#E08A63] font-dana transition-colors"
         />
-        <button
+        <motion.button
           type="submit"
+          whileTap={{ scale: 0.96 }}
           disabled={!input.trim() || isLoading}
-          className="px-5 py-3 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-50 text-[#F7F4EF] text-xs font-bold flex items-center gap-2 transition cursor-pointer shrink-0"
+          className="px-4 sm:px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-50 text-[#F7F4EF] text-xs font-bold flex items-center gap-2 transition cursor-pointer shrink-0"
         >
           <span>{dict.ai_tutor_submit_btn}</span>
-          <Send className="w-3.5 h-3.5" />
-        </button>
+          <Send className={`w-3.5 h-3.5 ${isRtl ? '-scale-x-100' : ''}`} />
+        </motion.button>
       </form>
     </div>
   );

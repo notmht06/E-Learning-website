@@ -40,8 +40,8 @@ export function VibeFarsiMarquee() {
   return (
     <section className="w-full py-2">
       {/* Animated Soft Stat Pills */}
-      <div className="max-w-4xl mx-auto px-4 sm:px-6">
-        <div className="flex flex-wrap items-center justify-center gap-3 text-[13px] sm:text-sm text-[#6E655F] dark:text-[#A89F96]">
+      <div className="max-w-5xl mx-auto px-4 sm:px-6">
+        <div className="flex flex-wrap lg:flex-nowrap items-center justify-center gap-3 text-[13px] sm:text-sm text-[#6E655F] dark:text-[#A89F96]">
           {stats.map((st, idx) => (
             <motion.div
               key={idx}

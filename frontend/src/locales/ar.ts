@@ -1371,6 +1371,7 @@ export const ar: Dictionary = {
   ui_main_website: 'الموقع الرئيسي',
   ui_main_site: 'الموقع الرئيسي',
   ui_sign_out: 'تسجيل الخروج',
+  ui_edit_profile: 'تعديل البيانات',
   ui_retry: 'إعادة المحاولة',
   discipline_mantiq: 'المنطق والمناهج',
   discipline_kalam: 'علم الكلام والعقائد',

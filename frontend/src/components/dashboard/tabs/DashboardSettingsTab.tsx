@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { motion, AnimatePresence } from 'motion/react';
 import {
   UserCheck,
   Mail,
@@ -22,6 +23,12 @@ import {
   Upload,
 } from 'lucide-react';
 import { toast } from 'sonner';
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+} from '@/components/ui/dialog';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
@@ -372,8 +379,10 @@ export function DashboardSettingsTab() {
               )}
             </div>
 
-            <button
+            <motion.button
               type="button"
+              whileHover={{ scale: 1.08 }}
+              whileTap={{ scale: 0.92 }}
               disabled={isUploadingAvatar}
               onClick={() => fileInputRef.current?.click()}
               className="absolute -bottom-1 -left-1 w-7 h-7 rounded-xl bg-[#B85D36] dark:bg-[#E08A63] text-white flex items-center justify-center hover:opacity-90 transition shadow-md cursor-pointer disabled:opacity-50"
@@ -384,7 +393,7 @@ export function DashboardSettingsTab() {
               ) : (
                 <Camera className="w-3.5 h-3.5" />
               )}
-            </button>
+            </motion.button>
             <input
               ref={fileInputRef}
               type="file"
@@ -411,67 +420,59 @@ export function DashboardSettingsTab() {
       </div>
 
       {/* 2. Primary Sub-Navigation Tabs */}
-      <div className="flex items-center gap-2 border-b border-[#E6DFD5] dark:border-[#22242A] pb-1 overflow-x-auto">
-        <button
-          type="button"
-          onClick={() => setActiveSection('identity')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
-            activeSection === 'identity'
-              ? 'bg-[#B85D36] text-white dark:bg-[#E08A63] shadow-xs'
-              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
-          }`}
-        >
-          <Award className="w-4 h-4" />
-          <span>مشخصات فردی و سجلی</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSection('education')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
-            activeSection === 'education'
-              ? 'bg-[#B85D36] text-white dark:bg-[#E08A63] shadow-xs'
-              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
-          }`}
-        >
-          <GraduationCap className="w-4 h-4" />
-          <span>مدارک و سوابق تحصیلی</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSection('addresses')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
-            activeSection === 'addresses'
-              ? 'bg-[#B85D36] text-white dark:bg-[#E08A63] shadow-xs'
-              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
-          }`}
-        >
-          <MapPin className="w-4 h-4" />
-          <span>دفترچه نشانی‌های پستی</span>
-        </button>
-
-        <button
-          type="button"
-          onClick={() => setActiveSection('security')}
-          className={`flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition cursor-pointer shrink-0 ${
-            activeSection === 'security'
-              ? 'bg-[#B85D36] text-white dark:bg-[#E08A63] shadow-xs'
-              : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
-          }`}
-        >
-          <KeyRound className="w-4 h-4" />
-          <span>کلمه عبور و امنیت</span>
-        </button>
+      <div className="flex items-center gap-2 border-b border-[#E6DFD5] dark:border-[#22242A] pb-1.5 overflow-x-auto">
+        {(
+          [
+            { id: 'identity', label: 'مشخصات فردی و سجلی', icon: Award },
+            { id: 'education', label: 'مدارک و سوابق تحصیلی', icon: GraduationCap },
+            { id: 'addresses', label: 'دفترچه نشانی‌های پستی', icon: MapPin },
+            { id: 'security', label: 'کلمه عبور و امنیت', icon: KeyRound },
+          ] as const
+        ).map((tab) => {
+          const Icon = tab.icon;
+          const isActive = activeSection === tab.id;
+          return (
+            <motion.button
+              key={tab.id}
+              type="button"
+              whileTap={{ scale: 0.97 }}
+              onClick={() => setActiveSection(tab.id)}
+              className={`relative flex items-center gap-2 px-4 py-2.5 rounded-xl text-xs font-bold transition-colors cursor-pointer shrink-0 ${
+                isActive
+                  ? 'text-white'
+                  : 'text-zinc-600 dark:text-zinc-400 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
+              }`}
+            >
+              {isActive && (
+                <motion.span
+                  layoutId="settings-subnav-pill"
+                  transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                  className="absolute inset-0 rounded-xl bg-[#B85D36] dark:bg-[#E08A63] shadow-xs"
+                  aria-hidden="true"
+                />
+              )}
+              <Icon className="w-4 h-4 relative z-10" />
+              <span className="relative z-10">{tab.label}</span>
+            </motion.button>
+          );
+        })}
       </div>
 
       {/* 3. Tab Contents */}
       <div className="grid grid-cols-1 lg:grid-cols-12 gap-8">
         {/* Main Column (7 cols) */}
         <div className="lg:col-span-7 space-y-6">
-          {/* TAB 1: IDENTITY & CIVIL REGISTRATION */}
-          {activeSection === 'identity' && (
-            <div className="surface-card rounded-[20px] p-6 space-y-5">
+          <AnimatePresence mode="wait">
+            {/* TAB 1: IDENTITY & CIVIL REGISTRATION */}
+            {activeSection === 'identity' && (
+              <motion.div
+                key="identity"
+                initial={{ opacity: 0, y: 8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -6 }}
+                transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+                className="surface-card rounded-[20px] p-6 space-y-5"
+              >
               <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                 <Award className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
                 <span>مشخصات هویتی جهت درج بر روی مدارک رسمی کرسی</span>
@@ -647,19 +648,26 @@ export function DashboardSettingsTab() {
                   <button
                     type="submit"
                     disabled={isSavingProfile}
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#B85D36] hover:bg-[#724423] dark:bg-[#E08A63] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#B85D36] hover:bg-[#724423] dark:bg-[#E08A63] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all active:scale-[0.985] shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     {isSavingProfile && <Loader2 className="w-4 h-4 animate-spin" />}
                     <span>ذخیره تغییرات مشخصات هویتی</span>
                   </button>
                 </div>
               </form>
-            </div>
+            </motion.div>
           )}
 
           {/* TAB 2: EDUCATION (ACADEMIC & HAWZAH) */}
           {activeSection === 'education' && (
-            <div className="surface-card rounded-[20px] p-6 space-y-5">
+            <motion.div
+              key="education"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="surface-card rounded-[20px] p-6 space-y-5"
+            >
               <div className="flex items-center justify-between border-b border-[#E6DFD5] dark:border-[#22242A] pb-3">
                 <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                   <GraduationCap className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
@@ -668,34 +676,49 @@ export function DashboardSettingsTab() {
 
                 {/* Sub Tab Switcher: دانشگاهی / حوزوی */}
                 <div className="flex items-center bg-[#F7F4EF] dark:bg-[#18191D] p-1 rounded-xl border border-[#E6DFD5] dark:border-[#22242A]">
-                  <button
-                    type="button"
-                    onClick={() => setEduSubTab('academic')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      eduSubTab === 'academic'
-                        ? 'bg-[#B85D36] text-white dark:bg-[#E08A63]'
-                        : 'text-zinc-600 dark:text-zinc-400'
-                    }`}
-                  >
-                    تحصیلات دانشگاهی
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setEduSubTab('hawzah')}
-                    className={`px-3 py-1 rounded-lg text-xs font-bold transition cursor-pointer ${
-                      eduSubTab === 'hawzah'
-                        ? 'bg-[#B85D36] text-white dark:bg-[#E08A63]'
-                        : 'text-zinc-600 dark:text-zinc-400'
-                    }`}
-                  >
-                    تحصیلات حوزوی
-                  </button>
+                  {(
+                    [
+                      { id: 'academic', label: 'تحصیلات دانشگاهی' },
+                      { id: 'hawzah', label: 'تحصیلات حوزوی' },
+                    ] as const
+                  ).map((sub) => {
+                    const isSubActive = eduSubTab === sub.id;
+                    return (
+                      <motion.button
+                        key={sub.id}
+                        type="button"
+                        whileTap={{ scale: 0.96 }}
+                        onClick={() => setEduSubTab(sub.id)}
+                        className={`relative px-3 py-1 rounded-lg text-xs font-bold transition-colors cursor-pointer ${
+                          isSubActive ? 'text-white' : 'text-zinc-600 dark:text-zinc-400'
+                        }`}
+                      >
+                        {isSubActive && (
+                          <motion.span
+                            layoutId="edu-subtab-pill"
+                            transition={{ type: 'spring', stiffness: 420, damping: 34 }}
+                            className="absolute inset-0 rounded-lg bg-[#B85D36] dark:bg-[#E08A63]"
+                            aria-hidden="true"
+                          />
+                        )}
+                        <span className="relative z-10">{sub.label}</span>
+                      </motion.button>
+                    );
+                  })}
                 </div>
               </div>
 
               <form onSubmit={handleSaveEducation} className="space-y-4">
-                {eduSubTab === 'academic' ? (
-                  <>
+                <AnimatePresence mode="wait">
+                  {eduSubTab === 'academic' ? (
+                    <motion.div
+                      key="edu-academic"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-4"
+                    >
                     <div>
                       <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
                         مقطع تحصیلی دانشگاهی
@@ -764,9 +787,16 @@ export function DashboardSettingsTab() {
                         )}
                       </div>
                     </div>
-                  </>
-                ) : (
-                  <>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="edu-hawzah"
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: -4 }}
+                      transition={{ duration: 0.16, ease: [0.22, 1, 0.36, 1] }}
+                      className="space-y-4"
+                    >
                     <div>
                       <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1.5">
                         مقطع و رتبه حوزوی
@@ -823,24 +853,32 @@ export function DashboardSettingsTab() {
                         )}
                       </div>
                     </div>
-                  </>
-                )}
+                    </motion.div>
+                  )}
+                </AnimatePresence>
 
                 <div className="pt-2">
                   <button
                     type="submit"
-                    className="w-full py-2.5 px-4 rounded-xl bg-[#B85D36] hover:bg-[#724423] dark:bg-[#E08A63] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer"
+                    className="w-full py-2.5 px-4 rounded-xl bg-[#B85D36] hover:bg-[#724423] dark:bg-[#E08A63] dark:hover:bg-[#b07835] text-white text-xs font-bold transition-all active:scale-[0.985] shadow-xs flex items-center justify-center gap-2 cursor-pointer"
                   >
                     <span>ثبت و تأیید سوابق تحصیلی</span>
                   </button>
                 </div>
               </form>
-            </div>
+            </motion.div>
           )}
 
           {/* TAB 3: POSTAL ADDRESSES (دفترچه نشانی‌ها) */}
           {activeSection === 'addresses' && (
-            <div className="surface-card rounded-[20px] p-6 space-y-5">
+            <motion.div
+              key="addresses"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="surface-card rounded-[20px] p-6 space-y-5"
+            >
               <div className="flex items-center justify-between border-b border-[#E6DFD5] dark:border-[#22242A] pb-3">
                 <div>
                   <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
@@ -852,14 +890,15 @@ export function DashboardSettingsTab() {
                   </p>
                 </div>
 
-                <button
+                <motion.button
                   type="button"
+                  whileTap={{ scale: 0.96 }}
                   onClick={() => setIsAddressModalOpen(true)}
-                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#B85D36] text-white dark:bg-[#E08A63] text-xs font-bold transition shadow-xs cursor-pointer"
+                  className="flex items-center gap-1.5 px-3 py-1.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white dark:bg-[#E08A63] text-xs font-bold transition shadow-xs cursor-pointer"
                 >
                   <Plus className="w-3.5 h-3.5" />
                   <span>افزودن نشانی جدید</span>
-                </button>
+                </motion.button>
               </div>
 
               {/* Addresses List */}
@@ -872,22 +911,28 @@ export function DashboardSettingsTab() {
                   <button
                     type="button"
                     onClick={() => setIsAddressModalOpen(true)}
-                    className="text-xs text-[#B85D36] dark:text-[#E08A63] font-bold underline cursor-pointer"
+                    className="text-xs text-[#B85D36] dark:text-[#E08A63] font-bold underline cursor-pointer active:scale-95 transition-transform"
                   >
                     ثبت نخستین آدرس پستی
                   </button>
                 </div>
               ) : (
                 <div className="space-y-3">
-                  {addresses.map((addr) => (
-                    <div
-                      key={addr.id}
-                      className={`p-4 rounded-xl border transition-all ${
-                        addr.isDefault
-                          ? 'border-[#B85D36] dark:border-[#E08A63] bg-[#B85D36]/5 dark:bg-[#E08A63]/5'
-                          : 'border-zinc-200 dark:border-zinc-800 bg-[#F7F4EF] dark:bg-[#18191D]'
-                      }`}
-                    >
+                  <AnimatePresence initial={false}>
+                    {addresses.map((addr, idx) => (
+                      <motion.div
+                        key={addr.id}
+                        layout
+                        initial={{ opacity: 0, y: 8 }}
+                        animate={{ opacity: 1, y: 0 }}
+                        exit={{ opacity: 0, scale: 0.96 }}
+                        transition={{ duration: 0.18, delay: idx * 0.03 }}
+                        className={`p-4 rounded-xl border transition-colors ${
+                          addr.isDefault
+                            ? 'border-[#B85D36] dark:border-[#E08A63] bg-[#B85D36]/5 dark:bg-[#E08A63]/5'
+                            : 'border-zinc-200 dark:border-zinc-800 bg-[#F7F4EF] dark:bg-[#18191D]'
+                        }`}
+                      >
                       <div className="flex items-start justify-between gap-3 mb-2">
                         <div className="flex items-center gap-2">
                           <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
@@ -930,151 +975,154 @@ export function DashboardSettingsTab() {
                       <p className="text-[11px] text-zinc-500 mt-1.5 font-mono">
                         کد پستی ۱۰ رقمی: <bdi dir="ltr" className="tabular-nums">{toLocale(addr.postalCode)}</bdi>
                       </p>
-                    </div>
+                    </motion.div>
                   ))}
+                  </AnimatePresence>
                 </div>
               )}
 
-              {/* Add Address Modal */}
-              {isAddressModalOpen && (
-                <div
-                  role="dialog"
-                  aria-modal="true"
-                  aria-labelledby="dash-address-modal-title"
-                  className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/60 backdrop-blur-xs"
-                >
-                  <div className="surface-card rounded-[24px] p-6 max-w-lg w-full shadow-2xl space-y-4">
-                    <h4 id="dash-address-modal-title" className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
+              {/* Add Address Modal (Animated Radix Dialog) */}
+              <Dialog open={isAddressModalOpen} onOpenChange={setIsAddressModalOpen}>
+                <DialogContent className="surface-card rounded-[24px] p-6 max-w-lg w-full shadow-2xl space-y-4">
+                  <DialogHeader>
+                    <DialogTitle className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
                       <Plus className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
                       <span>ثبت نشانی پستی جدید</span>
-                    </h4>
+                    </DialogTitle>
+                  </DialogHeader>
 
-                    <form onSubmit={handleAddAddress} className="space-y-3">
-                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                            نام و نام خانوادگی گیرنده *
-                          </label>
-                          <input
-                            type="text"
-                            value={newAddrRecipient}
-                            onChange={(e) => setNewAddrRecipient(e.target.value)}
-                            placeholder="مثال: سید محمد موسوی"
-                            required
-                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                            شماره تماس گیرنده
-                          </label>
-                          <input
-                            type="tel"
-                            inputMode="tel"
-                            autoComplete="tel"
-                            value={newAddrPhone}
-                            onChange={(e) => setNewAddrPhone(e.target.value)}
-                            placeholder={user?.phone || '۰۹۱۲...'}
-                            dir="ltr"
-                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono tabular-nums"
-                          />
-                        </div>
-                      </div>
-
-                      <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                            استان
-                          </label>
-                          <input
-                            type="text"
-                            value={newAddrProvince}
-                            onChange={(e) => setNewAddrProvince(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                            شهر
-                          </label>
-                          <input
-                            type="text"
-                            value={newAddrCity}
-                            onChange={(e) => setNewAddrCity(e.target.value)}
-                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
-                          />
-                        </div>
-
-                        <div>
-                          <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                            کد پستی (۱۰ رقم) *
-                          </label>
-                          <input
-                            type="text"
-                            inputMode="numeric"
-                            autoComplete="postal-code"
-                            maxLength={11}
-                            value={newAddrPostalCode}
-                            onChange={(e) => setNewAddrPostalCode(e.target.value)}
-                            placeholder="۱۲۳۴۵۶۷۸۹۰"
-                            dir="ltr"
-                            required
-                            className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none font-mono tabular-nums"
-                          />
-                        </div>
+                  <form onSubmit={handleAddAddress} className="space-y-3">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                          نام و نام خانوادگی گیرنده *
+                        </label>
+                        <input
+                          type="text"
+                          value={newAddrRecipient}
+                          onChange={(e) => setNewAddrRecipient(e.target.value)}
+                          placeholder="مثال: سید محمد موسوی"
+                          required
+                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36]"
+                        />
                       </div>
 
                       <div>
                         <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
-                          نشانی دقیق، خیابان، کوچه، پلاک و واحد *
+                          شماره تماس گیرنده
                         </label>
-                        <textarea
-                          rows={2}
-                          value={newAddrDetail}
-                          onChange={(e) => setNewAddrDetail(e.target.value)}
-                          placeholder="خیابان اصلی، کوچه فرعی، پلاک، زنگ یا واحد"
-                          required
-                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none"
-                        />
-                      </div>
-
-                      <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-700 dark:text-zinc-300">
                         <input
-                          type="checkbox"
-                          checked={newAddrIsDefault}
-                          onChange={(e) => setNewAddrIsDefault(e.target.checked)}
-                          className="accent-[#B85D36] dark:accent-[#E08A63]"
+                          type="tel"
+                          inputMode="tel"
+                          autoComplete="tel"
+                          value={newAddrPhone}
+                          onChange={(e) => setNewAddrPhone(e.target.value)}
+                          placeholder={user?.phone || '۰۹۱۲...'}
+                          dir="ltr"
+                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] font-mono tabular-nums placeholder:text-end"
                         />
-                        <span>تنظیم به عنوان آدرس پیش‌فرض جهت ارسال مرسولات</span>
-                      </label>
-
-                      <div className="flex items-center justify-end gap-2 pt-3">
-                        <button
-                          type="button"
-                          onClick={() => setIsAddressModalOpen(false)}
-                          className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
-                        >
-                          انصراف
-                        </button>
-                        <button
-                          type="submit"
-                          className="px-4 py-2 rounded-xl bg-[#B85D36] dark:bg-[#E08A63] text-white text-xs font-bold transition shadow-xs cursor-pointer"
-                        >
-                          ثبت آدرس
-                        </button>
                       </div>
-                    </form>
-                  </div>
-                </div>
-              )}
-            </div>
+                    </div>
+
+                    <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                          استان
+                        </label>
+                        <input
+                          type="text"
+                          value={newAddrProvince}
+                          onChange={(e) => setNewAddrProvince(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                          شهر
+                        </label>
+                        <input
+                          type="text"
+                          value={newAddrCity}
+                          onChange={(e) => setNewAddrCity(e.target.value)}
+                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36]"
+                        />
+                      </div>
+
+                      <div>
+                        <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                          کد پستی (۱۰ رقم) *
+                        </label>
+                        <input
+                          type="text"
+                          inputMode="numeric"
+                          autoComplete="postal-code"
+                          maxLength={11}
+                          value={newAddrPostalCode}
+                          onChange={(e) => setNewAddrPostalCode(e.target.value)}
+                          placeholder="۱۲۳۴۵۶۷۸۹۰"
+                          dir="ltr"
+                          required
+                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] font-mono tabular-nums placeholder:text-end"
+                        />
+                      </div>
+                    </div>
+
+                    <div>
+                      <label className="block text-xs font-medium text-zinc-700 dark:text-zinc-300 mb-1">
+                        نشانی دقیق، خیابان، کوچه، پلاک و واحد *
+                      </label>
+                      <textarea
+                        rows={2}
+                        value={newAddrDetail}
+                        onChange={(e) => setNewAddrDetail(e.target.value)}
+                        placeholder="خیابان اصلی، کوچه فرعی، پلاک، زنگ یا واحد"
+                        required
+                        className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36]"
+                      />
+                    </div>
+
+                    <label className="flex items-center gap-2 cursor-pointer text-xs text-zinc-700 dark:text-zinc-300">
+                      <input
+                        type="checkbox"
+                        checked={newAddrIsDefault}
+                        onChange={(e) => setNewAddrIsDefault(e.target.checked)}
+                        className="accent-[#B85D36] dark:accent-[#E08A63]"
+                      />
+                      <span>تنظیم به عنوان آدرس پیش‌فرض جهت ارسال مرسولات</span>
+                    </label>
+
+                    <div className="flex items-center justify-end gap-2 pt-3">
+                      <button
+                        type="button"
+                        onClick={() => setIsAddressModalOpen(false)}
+                        className="px-4 py-2 rounded-xl text-xs font-bold text-zinc-500 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
+                      >
+                        انصراف
+                      </button>
+                      <button
+                        type="submit"
+                        className="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] dark:bg-[#E08A63] text-white text-xs font-bold transition shadow-xs cursor-pointer"
+                      >
+                        ثبت آدرس
+                      </button>
+                    </div>
+                  </form>
+                </DialogContent>
+              </Dialog>
+            </motion.div>
           )}
 
           {/* TAB 4: PASSWORD & SECURITY */}
           {activeSection === 'security' && (
-            <div className="surface-card rounded-[20px] p-6 space-y-4">
+            <motion.div
+              key="security"
+              initial={{ opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: -6 }}
+              transition={{ duration: 0.18, ease: [0.22, 1, 0.36, 1] }}
+              className="surface-card rounded-[20px] p-6 space-y-4"
+            >
               <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2 mb-2">
                 <KeyRound className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
                 <span>تغییر کلمه عبور حساب کاربری</span>
@@ -1135,15 +1183,16 @@ export function DashboardSettingsTab() {
                   <button
                     type="submit"
                     disabled={isSavingPassword}
-                    className="w-full py-2.5 px-4 rounded-xl border border-[#B85D36] dark:border-[#E08A63] text-[#B85D36] dark:text-[#E08A63] hover:bg-[#B85D36]/10 dark:hover:bg-[#E08A63]/10 text-xs font-bold transition-all shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
+                    className="btn-fill-hover w-full py-2.5 px-4 rounded-xl text-xs font-bold shadow-xs flex items-center justify-center gap-2 cursor-pointer disabled:opacity-50"
                   >
                     {isSavingPassword && <Loader2 className="w-4 h-4 animate-spin" />}
                     <span>به‌روزرسانی کلمه عبور</span>
                   </button>
                 </div>
               </form>
-            </div>
+            </motion.div>
           )}
+          </AnimatePresence>
         </div>
 
         {/* Right Column: Live Certificate Card Preview (5 cols) */}

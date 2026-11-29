@@ -1371,6 +1371,7 @@ export const en: Dictionary = {
   ui_main_website: 'Main Website',
   ui_main_site: 'Main Site',
   ui_sign_out: 'Sign Out',
+  ui_edit_profile: 'Edit Profile',
   ui_retry: 'Retry',
   discipline_mantiq: 'Logic & Epistemology',
   discipline_kalam: 'Rational Theology',

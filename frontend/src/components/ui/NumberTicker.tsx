@@ -49,6 +49,7 @@ export function NumberTicker({
   className,
   decimalPlaces = 0,
   locale = 'fa-IR',
+  style,
   ...props
 }: NumberTickerProps) {
   const ref = useRef<HTMLSpanElement>(null);
@@ -91,12 +92,15 @@ export function NumberTicker({
     return unsubscribe;
   }, [springValue, decimalPlaces, locale]);
 
+  const isEnglish = locale.startsWith('en');
+
   return (
     <span
       ref={ref}
-      dir="ltr"
+      dir={isEnglish ? 'ltr' : undefined}
+      style={{ direction: 'ltr', unicodeBidi: 'isolate', ...style }}
       className={cn(
-        'inline-block tabular-nums tracking-normal',
+        'inline-block font-num tabular-nums tracking-normal',
         className,
       )}
       {...props}

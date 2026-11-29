@@ -9,13 +9,13 @@ import { useData } from '@/context/DataContext';
 export function TopAnnouncementBanner() {
   const { currentLang, isRtl, localizeHref } = useLanguage();
   const { siteConfig } = useData();
-  const [isVisible, setIsVisible] = useState(false);
+  const [isVisible, setIsVisible] = useState(true);
 
   useEffect(() => {
     if (typeof window !== 'undefined') {
       const isDismissed = sessionStorage.getItem('zan_dismissed_top_announcement');
-      if (!isDismissed) {
-        setIsVisible(true);
+      if (isDismissed === 'true') {
+        setIsVisible(false);
       }
     }
   }, []);

@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { useLanguage } from '@/context/LanguageContext';
 
 interface AuthFormFieldProps {
   label: string;
@@ -35,8 +36,10 @@ export function AuthFormField({
   pattern,
 }: AuthFormFieldProps) {
   const [showPassword, setShowPassword] = useState(false);
+  const { isRtl } = useLanguage();
   const isPasswordField = type === 'password';
   const effectiveType = isPasswordField ? (showPassword ? 'text' : 'password') : type;
+  const alignLtrPlaceholderRtl = isRtl && dir === 'ltr';
 
   return (
     <div className="space-y-1 text-start">
@@ -68,6 +71,8 @@ export function AuthFormField({
           inputMode={inputMode}
           pattern={pattern}
           className={`w-full py-2.5 text-sm rounded-lg border bg-transparent font-medium transition outline-none ${
+            alignLtrPlaceholderRtl ? 'placeholder:text-end' : ''
+          } ${
             icon ? 'ps-9' : 'ps-3.5'
           } ${isPasswordField ? 'pe-10' : 'pe-3.5'} ${
             error
