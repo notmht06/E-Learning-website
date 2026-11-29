@@ -28,6 +28,7 @@ import { useLanguage } from '@/context/LanguageContext';
 import { useTheme } from '@/context/ThemeContext';
 import { useCart } from '@/context/CartContext';
 import { useData } from '@/context/DataContext';
+import { apiClient } from '@/services/apiClient';
 import { SCHOLAR_NAME, PLATFORM_NAME, getScholarName } from '@/lib/constants';
 import { SupportedLang } from '@/locales';
 import { NavbarCoursesMegaMenu } from './NavbarCoursesMegaMenu';
@@ -59,6 +60,36 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [activeMegaTab, setActiveMegaTab] = useState<'offline' | 'online'>('offline');
   const [hasUnreadNotif, setHasUnreadNotif] = useState(true);
+  const [liveNotifications, setLiveNotifications] = useState<
+    Array<{
+      id: string;
+      course_id?: string | null;
+      title: string;
+      message: string;
+      is_read: boolean;
+    }>
+  >([]);
+
+  useEffect(() => {
+    if (!isAuthenticated) {
+      setLiveNotifications([]);
+      return;
+    }
+    let mounted = true;
+    apiClient.notifications
+      .getMy()
+      .then((res) => {
+        if (!mounted) return;
+        setLiveNotifications(res.notifications || []);
+        setHasUnreadNotif((res.unread_count ?? 0) > 0);
+      })
+      .catch(() => {
+        // Keep graceful default bell items when offline/unauthenticated
+      });
+    return () => {
+      mounted = false;
+    };
+  }, [isAuthenticated]);
 
   const headerRef = useRef<HTMLElement | null>(null);
   const megaTimeoutRef = useRef<NodeJS.Timeout | null>(null);
@@ -296,43 +327,80 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                   به‌روزرسانی‌ها
                 </span>
               </div>
-              <div className="py-1 space-y-1">
-                <DropdownMenuItem
-                  asChild
-                  className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
-                >
-                  <Link href={localizeHref('/courses/course-falsafe-asfar-1')} className="flex items-start gap-2.5 w-full">
-                    <span className="w-7 h-7 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                      <CalendarClock className="w-3.5 h-3.5" />
-                    </span>
-                    <div className="space-y-0.5 text-start">
-                      <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
-                        جلسه آتی: شرح اسفار اربعه
-                      </p>
-                      <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed">
-                        چهارشنبه ساعت ۱۸:۰۰ با حضور {getScholarName(currentLang)}
-                      </p>
-                    </div>
-                  </Link>
-                </DropdownMenuItem>
-                <DropdownMenuItem
-                  asChild
-                  className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
-                >
-                  <Link href={localizeHref('/courses')} className="flex items-start gap-2.5 w-full">
-                    <span className="w-7 h-7 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                      <Bell className="w-3.5 h-3.5" />
-                    </span>
-                    <div className="space-y-0.5 text-start">
-                      <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
-                        اطلاعیه ترم جدید
-                      </p>
-                      <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed line-clamp-2">
-                        {siteConfig?.announcement_bar_text || 'ثبت‌نام ترم جدید درس خارج اسفار اربعه و مبانی حکمت صدرایی آغاز شد.'}
-                      </p>
-                    </div>
-                  </Link>
-                </DropdownMenuItem>
+              <div className="py-1 space-y-1 max-h-72 overflow-y-auto">
+                {liveNotifications.length > 0 ? (
+                  liveNotifications.slice(0, 5).map((notif) => (
+                    <DropdownMenuItem
+                      key={notif.id}
+                      asChild
+                      onSelect={() => {
+                        if (!notif.is_read) {
+                          apiClient.notifications.markRead(notif.id).catch(() => {});
+                          setLiveNotifications((prev) =>
+                            prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+                          );
+                        }
+                      }}
+                      className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
+                    >
+                      <Link
+                        href={localizeHref(notif.course_id ? `/courses/${notif.course_id}` : '/dashboard')}
+                        className="flex items-start gap-2.5 w-full"
+                      >
+                        <span className="w-7 h-7 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
+                          <CalendarClock className="w-3.5 h-3.5" />
+                        </span>
+                        <div className="space-y-0.5 text-start flex-1 min-w-0">
+                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] truncate">
+                            {notif.title}
+                          </p>
+                          <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed line-clamp-2">
+                            {notif.message}
+                          </p>
+                        </div>
+                      </Link>
+                    </DropdownMenuItem>
+                  ))
+                ) : (
+                  <>
+                    <DropdownMenuItem
+                      asChild
+                      className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
+                    >
+                      <Link href={localizeHref('/courses/course-falsafe-asfar-1')} className="flex items-start gap-2.5 w-full">
+                        <span className="w-7 h-7 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
+                          <CalendarClock className="w-3.5 h-3.5" />
+                        </span>
+                        <div className="space-y-0.5 text-start">
+                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
+                            جلسه آتی: شرح اسفار اربعه
+                          </p>
+                          <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed">
+                            چهارشنبه ساعت ۱۸:۰۰ با حضور {getScholarName(currentLang)}
+                          </p>
+                        </div>
+                      </Link>
+                    </DropdownMenuItem>
+                    <DropdownMenuItem
+                      asChild
+                      className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
+                    >
+                      <Link href={localizeHref('/courses')} className="flex items-start gap-2.5 w-full">
+                        <span className="w-7 h-7 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
+                          <Bell className="w-3.5 h-3.5" />
+                        </span>
+                        <div className="space-y-0.5 text-start">
+                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
+                            اطلاعیه ترم جدید
+                          </p>
+                          <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed line-clamp-2">
+                            {siteConfig?.announcement_bar_text || 'ثبت‌نام ترم جدید درس خارج اسفار اربعه و مبانی حکمت صدرایی آغاز شد.'}
+                          </p>
+                        </div>
+                      </Link>
+                    </DropdownMenuItem>
+                  </>
+                )}
               </div>
             </DropdownMenuContent>
           </DropdownMenu>

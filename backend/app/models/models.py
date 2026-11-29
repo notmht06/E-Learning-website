@@ -15,6 +15,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     UniqueConstraint,
+    JSON,
 )
 from sqlalchemy.orm import relationship, validates, synonym
 from backend.app.models.database import Base
@@ -677,6 +678,63 @@ class CourseReview(Base):
             "comment": self.comment,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "is_user_banned": is_user_banned,
+        }
+
+
+class StudentNotification(Base):
+    __tablename__ = "student_notifications"
+    __table_args__ = (
+        Index("ix_notif_user_created", "user_id", "created_at"),
+    )
+
+    id = Column(String(50), primary_key=True, index=True)
+    user_id = Column(String(50), ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True)
+    course_id = Column(String(50), nullable=True, index=True)
+    title = Column(String(255), nullable=False)
+    message = Column(Text, nullable=False)
+    channel = Column(String(30), default="in_app")  # in_app, sms, both
+    scheduled_for = Column(String(120), nullable=True)
+    is_read = Column(Boolean, default=False, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "course_id": self.course_id,
+            "title": self.title,
+            "message": self.message,
+            "channel": self.channel,
+            "scheduled_for": self.scheduled_for,
+            "is_read": bool(self.is_read),
+            "created_at": self.created_at.isoformat() if self.created_at else datetime.utcnow().isoformat(),
+        }
+
+
+class QuizSubmission(Base):
+    __tablename__ = "quiz_submissions"
+    __table_args__ = (
+        Index("ix_quiz_user_course_chap", "user_id", "course_id", "chapter_id"),
+    )
+
+    id = Column(String(50), primary_key=True, index=True)
+    user_id = Column(String(50), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    course_id = Column(String(50), nullable=False, index=True)
+    chapter_id = Column(Integer, nullable=False)
+    score_percent = Column(Integer, nullable=False)
+    passed = Column(Boolean, default=False, nullable=False)
+    answers_json = Column(JSON, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "user_id": self.user_id,
+            "course_id": self.course_id,
+            "chapter_id": self.chapter_id,
+            "score_percent": self.score_percent,
+            "passed": bool(self.passed),
+            "created_at": self.created_at.isoformat() if self.created_at else datetime.utcnow().isoformat(),
         }
 
 

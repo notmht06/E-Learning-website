@@ -834,6 +834,93 @@ class ApiClient {
         }>
       >('/certificates/my'),
   };
+
+  // --- Chapter Quizzes & Auto-Certificates ---
+  quizzes = {
+    getChapterQuiz: (courseId: string, chapterId: number) =>
+      this.request<{
+        course_id: string;
+        chapter_id: number;
+        pass_threshold: number;
+        questions: Array<{
+          id: string;
+          question: string;
+          options: string[];
+        }>;
+        last_submission?: {
+          id: string;
+          score_percent: number;
+          passed: boolean;
+          created_at: string;
+        } | null;
+      }>(`/quizzes/${encodeURIComponent(courseId)}/${chapterId}`),
+
+    submitChapterQuiz: (courseId: string, chapterId: number, answers: number[]) =>
+      this.request<{
+        course_id: string;
+        chapter_id: number;
+        score_percent: number;
+        passed: boolean;
+        correct_count: number;
+        total_questions: number;
+        results: Array<{
+          question_id: string;
+          selected_index: number;
+          correct_index: number;
+          is_correct: boolean;
+          explanation: string;
+        }>;
+        certificate_issued: boolean;
+        certificate_code?: string | null;
+      }>(`/quizzes/${encodeURIComponent(courseId)}/${chapterId}/submit`, {
+        method: 'POST',
+        body: JSON.stringify({ answers }),
+      }),
+  };
+
+  // --- Student Notifications & Class SMS Reminders ---
+  notifications = {
+    getMy: () =>
+      this.request<{
+        notifications: Array<{
+          id: string;
+          user_id?: string | null;
+          course_id?: string | null;
+          title: string;
+          message: string;
+          channel: string;
+          scheduled_for?: string | null;
+          is_read: boolean;
+          created_at: string;
+        }>;
+        unread_count: number;
+      }>('/notifications/my'),
+
+    markRead: (notifId: string) =>
+      this.request<{ success: boolean; id: string; is_read: boolean }>(
+        `/notifications/${encodeURIComponent(notifId)}/read`,
+        { method: 'PATCH' }
+      ),
+
+    sendClassReminder: (data: {
+      course_id: string;
+      session_time_label: string;
+      custom_message?: string;
+      send_sms: boolean;
+    }) =>
+      this.request<{
+        success: boolean;
+        course_id: string;
+        course_title: string;
+        notified_students_count: number;
+        sms_dispatched_count: number;
+        sms_mode: string;
+        message: string;
+      }>('/notifications/send-class-reminder', {
+        method: 'POST',
+        body: JSON.stringify(data),
+      }),
+  };
 }
 
 export const apiClient = new ApiClient();

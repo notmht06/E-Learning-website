@@ -29,7 +29,7 @@ import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
 import RichTextCmsEditor from '../RichTextCmsEditor';
 import { PersianCalendarPicker } from '@/components/ui/PersianCalendarPicker';
-import { Radio, Calendar as CalendarIcon } from 'lucide-react';
+import { Radio, Calendar as CalendarIcon, BellRing } from 'lucide-react';
 
 export function AdminCoursesTab() {
   const {
@@ -58,6 +58,13 @@ export function AdminCoursesTab() {
   const [handoutUploadItem, setHandoutUploadItem] = useState<UploadProgressItem | null>(null);
   const [selectedChapterForHandout, setSelectedChapterForHandout] = useState<{ id: number; title: string } | null>(null);
   const [isAddingSeason, setIsAddingSeason] = useState(false);
+  const [isReminderModalOpen, setIsReminderModalOpen] = useState(false);
+  const [reminderCourseId, setReminderCourseId] = useState('');
+  const [reminderTimeLabel, setReminderTimeLabel] = useState('چهارشنبه ساعت ۱۸:۰۰');
+  const [reminderMessage, setReminderMessage] = useState('');
+  const [reminderSendSms, setReminderSendSms] = useState(true);
+  const [isSendingReminder, setIsSendingReminder] = useState(false);
+  const [reminderFeedback, setReminderFeedback] = useState<string | null>(null);
   const [newSeasonTitle, setNewSeasonTitle] = useState('');
   const [targetSeasonForUpload, setTargetSeasonForUpload] = useState<string | null>(null);
   const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
@@ -341,14 +348,29 @@ export function AdminCoursesTab() {
           </div>
         </div>
 
-        <button
-          type="button"
-          onClick={openCreateCourseModal}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-        >
-          <Plus className="w-4 h-4" />
-          <span>{dict.admin_courses_btn_add}</span>
-        </button>
+        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
+          <button
+            type="button"
+            onClick={() => {
+              const firstId = Object.keys(courses)[0] || '';
+              if (!reminderCourseId && firstId) setReminderCourseId(firstId);
+              setReminderFeedback(null);
+              setIsReminderModalOpen(true);
+            }}
+            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 hover:bg-[#F3E1D7] text-[#B85D36] dark:text-[#E08A63] text-xs font-bold transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <BellRing className="w-4 h-4 shrink-0" />
+            <span>یادآوری کلاس و پیامک</span>
+          </button>
+          <button
+            type="button"
+            onClick={openCreateCourseModal}
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+          >
+            <Plus className="w-4 h-4" />
+            <span>{dict.admin_courses_btn_add}</span>
+          </button>
+        </div>
       </div>
 
       {/* Courses List Table */}
@@ -1156,6 +1178,130 @@ export function AdminCoursesTab() {
             setIsMediaUploaderOpen(false);
           }}
         />
+      )}
+
+      {/* Class Reminder & SMS Dispatch Modal */}
+      {isReminderModalOpen && (
+        <div
+          role="dialog"
+          aria-modal="true"
+          className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
+        >
+          <div className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-xl">
+            <div className="flex items-center justify-between border-b border-[#E6DFD5]/70 dark:border-[#2A2622] pb-3">
+              <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
+                <BellRing className="w-4 h-4 text-[#B85D36]" />
+                <span>ارسال یادآوری جلسه و پیامک به دانشجویان</span>
+              </h3>
+              <button
+                type="button"
+                onClick={() => setIsReminderModalOpen(false)}
+                className="w-8 h-8 rounded-lg text-[#8C827A] hover:text-[#1F1A17] dark:hover:text-white flex items-center justify-center cursor-pointer"
+              >
+                <X className="w-4 h-4" />
+              </button>
+            </div>
+
+            <form
+              onSubmit={async (e) => {
+                e.preventDefault();
+                if (!reminderCourseId || !reminderTimeLabel.trim()) return;
+                setIsSendingReminder(true);
+                setReminderFeedback(null);
+                try {
+                  const res = await apiClient.notifications.sendClassReminder({
+                    course_id: reminderCourseId,
+                    session_time_label: reminderTimeLabel.trim(),
+                    custom_message: reminderMessage.trim() || undefined,
+                    send_sms: reminderSendSms,
+                  });
+                  setReminderFeedback(
+                    `${res.message} (پیامک: ${res.sms_dispatched_count} مورد · وضعیت: ${res.sms_mode})`
+                  );
+                } catch (err: any) {
+                  setReminderFeedback(err?.message || 'خطا در ارسال یادآوری جلسه.');
+                } finally {
+                  setIsSendingReminder(false);
+                }
+              }}
+              className="space-y-3"
+            >
+              <div>
+                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
+                  انتخاب دوره
+                </label>
+                <select
+                  value={reminderCourseId}
+                  onChange={(e) => setReminderCourseId(e.target.value)}
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#1F1A17] border border-[#E6DFD5] dark:border-[#22242A] text-xs outline-none focus:border-[#B85D36]"
+                  required
+                >
+                  {Object.values(courses).map((c) => (
+                    <option key={c.id} value={c.id}>
+                      {c.title_fa}
+                    </option>
+                  ))}
+                </select>
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
+                  زمان برگزاری جلسه (تقویم شمسی)
+                </label>
+                <PersianCalendarPicker
+                  value={reminderTimeLabel}
+                  onChange={setReminderTimeLabel}
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
+                  متن پیام یادآوری (اختیاری)
+                </label>
+                <textarea
+                  rows={3}
+                  value={reminderMessage}
+                  onChange={(e) => setReminderMessage(e.target.value)}
+                  placeholder="در صورت خالی بودن، متن استاندارد با نام دوره، ساعت و استاد ارسال می‌شود."
+                  className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#1F1A17] border border-[#E6DFD5] dark:border-[#22242A] text-xs outline-none focus:border-[#B85D36]"
+                />
+              </div>
+
+              <label className="flex items-center gap-2 text-xs text-zinc-700 dark:text-zinc-300 cursor-pointer">
+                <input
+                  type="checkbox"
+                  checked={reminderSendSms}
+                  onChange={(e) => setReminderSendSms(e.target.checked)}
+                  className="accent-[#B85D36]"
+                />
+                <span>ارسال هم‌زمان پیامک (SMS) به شماره موبایل دانشجویان ثبت‌نام‌شده</span>
+              </label>
+
+              {reminderFeedback && (
+                <div className="p-3 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-xs font-medium text-[#B85D36] dark:text-[#E08A63]">
+                  {reminderFeedback}
+                </div>
+              )}
+
+              <div className="flex justify-end gap-2 pt-2">
+                <button
+                  type="button"
+                  onClick={() => setIsReminderModalOpen(false)}
+                  className="px-4 py-2 rounded-xl border border-[#E6DFD5] dark:border-[#22242A] text-xs text-zinc-600 dark:text-zinc-400 cursor-pointer"
+                >
+                  بستن
+                </button>
+                <button
+                  type="submit"
+                  disabled={isSendingReminder}
+                  className="px-5 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold cursor-pointer disabled:opacity-60"
+                >
+                  {isSendingReminder ? 'در حال ارسال...' : 'ارسال یادآوری'}
+                </button>
+              </div>
+            </form>
+          </div>
+        </div>
       )}
 
       <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />

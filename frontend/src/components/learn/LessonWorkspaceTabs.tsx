@@ -1,12 +1,13 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FileText, Download, Sparkles } from 'lucide-react';
+import { FileText, Download, Sparkles, ClipboardCheck } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
 import { LessonNotesTab } from './LessonNotesTab';
 import { LessonAttachmentsTab } from './LessonAttachmentsTab';
 import { LessonAiQnATab } from './LessonAiQnATab';
+import { LessonQuizTab } from './LessonQuizTab';
 
 export interface LessonWorkspaceTabsProps {
   courseId: string;
@@ -15,7 +16,7 @@ export interface LessonWorkspaceTabsProps {
   chapterTitle: string;
 }
 
-export type WorkspaceTabKey = 'notes' | 'attachments' | 'ai';
+export type WorkspaceTabKey = 'notes' | 'attachments' | 'ai' | 'quiz';
 
 export function LessonWorkspaceTabs({
   courseId,
@@ -41,6 +42,11 @@ export function LessonWorkspaceTabs({
       key: 'ai',
       label: dict.learn_tab_ai_discourse,
       icon: Sparkles,
+    },
+    {
+      key: 'quiz',
+      label: 'آزمونک پایان فصل',
+      icon: ClipboardCheck,
     },
   ];
 
@@ -110,6 +116,12 @@ export function LessonWorkspaceTabs({
               courseTitle={courseTitle}
               chapterTitle={chapterTitle}
             />
+          </div>
+        )}
+
+        {activeTab === 'quiz' && (
+          <div key="tab-panel-quiz" className="animate-tab-fade">
+            <LessonQuizTab courseId={courseId} chapterId={chapterId} />
           </div>
         )}
       </div>

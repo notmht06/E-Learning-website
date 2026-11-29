@@ -1,0 +1,197 @@
+"""
+Student Notifications, Online Class Reminders & SMS Dispatch Endpoints.
+Complies with BACKEND_SYSTEM_DESIGN.md and Persian Writing Standards.
+"""
+import os
+import uuid
+from datetime import datetime
+from typing import Any, Dict, List, Optional
+from fastapi import APIRouter, Depends
+from pydantic import BaseModel, Field
+from sqlalchemy import select, desc
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from backend.app.api.deps import get_current_user, get_current_admin
+from backend.app.core.exceptions import AppException
+from backend.app.models.database import get_db
+from backend.app.models.models import Course, Enrollment, StudentNotification, User
+
+router = APIRouter()
+
+
+class ClassReminderRequest(BaseModel):
+    course_id: str = Field(..., min_length=1, description="Target course ID")
+    session_time_label: str = Field(..., min_length=2, max_length=120, description="Persian date/time label")
+    custom_message: Optional[str] = Field(default=None, max_length=500)
+    send_sms: bool = Field(default=True)
+
+
+async def _dispatch_sms_sandbox_or_live(mobile: str, text: str) -> str:
+    """
+    Dispatches SMS via Kavenegar if KAVENEGAR_API_KEY is configured,
+    otherwise records a clean sandbox dispatch without failing.
+    """
+    api_key = os.getenv("KAVENEGAR_API_KEY", "").strip()
+    if api_key and mobile:
+        try:
+            import httpx
+            async with httpx.AsyncClient(timeout=5.0) as client_http:
+                await client_http.post(
+                    f"https://api.kavenegar.com/v1/{api_key}/sms/send.json",
+                    data={"receptor": mobile, "message": text},
+                )
+            return "live"
+        except Exception as sms_err:
+            print(f"[SMS_WARNING] Failed live dispatch to {mobile}: {sms_err}")
+            return "sandbox_fallback"
+    print(f"[SMS_SANDBOX] To={mobile} | Message={text}")
+    return "sandbox"
+
+
+@router.get("/my", summary="Get student notifications and upcoming class alerts")
+async def get_my_notifications(
+    user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """
+    Returns persisted StudentNotification entries for the logged-in user,
+    plus upcoming online class alerts derived from active enrollments.
+    """
+    res_notifs = await db.execute(
+        select(StudentNotification)
+        .where(
+            (StudentNotification.user_id == user["id"]) | (StudentNotification.user_id.is_(None))
+        )
+        .order_by(desc(StudentNotification.created_at))
+        .limit(20)
+    )
+    persisted = [n.to_dict() for n in res_notifs.scalars().all()]
+
+    # Derive live class alerts for active enrolled online courses
+    res_enr = await db.execute(
+        select(Enrollment).where(
+            Enrollment.user_id == user["id"],
+            Enrollment.status == "active",
+        )
+    )
+    enrolled_ids = [e.course_id for e in res_enr.scalars().all()]
+
+    derived_alerts: List[Dict[str, Any]] = []
+    if enrolled_ids:
+        res_courses = await db.execute(
+            select(Course).where(Course.id.in_(enrolled_ids))
+        )
+        for c in res_courses.scalars().all():
+            if c.course_type == "online" or c.schedule:
+                derived_alerts.append({
+                    "id": f"live-{c.id}",
+                    "user_id": user["id"],
+                    "course_id": c.id,
+                    "title": f"برنامه کلاس آنلاین: {c.title_fa}",
+                    "message": f"زمان برگزاری: {c.schedule or 'طبق برنامه هفتگی'} — با حضور حجت الاسلام دکتر زنجیرزن حسینی",
+                    "channel": "in_app",
+                    "scheduled_for": c.schedule,
+                    "is_read": False,
+                    "created_at": datetime.utcnow().isoformat(),
+                })
+
+    combined = persisted + derived_alerts
+    unread_count = sum(1 for item in combined if not item.get("is_read"))
+
+    return {
+        "notifications": combined,
+        "unread_count": unread_count,
+    }
+
+
+@router.patch("/{notif_id}/read", summary="Mark a notification as read")
+async def mark_notification_read(
+    notif_id: str,
+    user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """Marks a persisted student notification as read."""
+    if notif_id.startswith("live-"):
+        return {"success": True, "id": notif_id, "is_read": True}
+
+    res = await db.execute(
+        select(StudentNotification).where(
+            StudentNotification.id == notif_id,
+            StudentNotification.user_id == user["id"],
+        )
+    )
+    notif = res.scalar_one_or_none()
+    if not notif:
+        raise AppException(
+            message="اعلان مورد نظر یافت نشد.",
+            code="NOTIFICATION_NOT_FOUND",
+            status_code=404,
+        )
+    notif.is_read = True
+    await db.commit()
+    return {"success": True, "id": notif_id, "is_read": True}
+
+
+@router.post("/send-class-reminder", summary="Send class reminder notification and SMS to enrolled students")
+async def send_class_reminder(
+    req: ClassReminderRequest,
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """
+    Admin endpoint: creates in-app StudentNotification rows for every active student enrolled in
+    the target course and optionally dispatches SMS reminders.
+    """
+    res_course = await db.execute(select(Course).where(Course.id == req.course_id))
+    course = res_course.scalar_one_or_none()
+    course_title = course.title_fa if course else req.course_id
+
+    res_enr = await db.execute(
+        select(Enrollment, User)
+        .join(User, Enrollment.user_id == User.id)
+        .where(
+            Enrollment.course_id == req.course_id,
+            Enrollment.status == "active",
+        )
+    )
+    rows = res_enr.all()
+
+    reminder_body = req.custom_message.strip() if req.custom_message else (
+        f"یادآوری کلاس «{course_title}» در زمان {req.session_time_label} با حضور حجت الاسلام دکتر زنجیرزن حسینی."
+    )
+
+    notified_count = 0
+    sms_count = 0
+    sms_mode = "disabled"
+
+    for _enr, student in rows:
+        db.add(
+            StudentNotification(
+                id=f"notif-{uuid.uuid4().hex[:10]}",
+                user_id=student.id,
+                course_id=req.course_id,
+                title=f"یادآوری جلسه: {course_title}",
+                message=reminder_body,
+                channel="both" if req.send_sms else "in_app",
+                scheduled_for=req.session_time_label,
+                is_read=False,
+                created_at=datetime.utcnow(),
+            )
+        )
+        notified_count += 1
+
+        if req.send_sms and student.mobile:
+            sms_mode = await _dispatch_sms_sandbox_or_live(student.mobile, reminder_body)
+            sms_count += 1
+
+    await db.commit()
+
+    return {
+        "success": True,
+        "course_id": req.course_id,
+        "course_title": course_title,
+        "notified_students_count": notified_count,
+        "sms_dispatched_count": sms_count,
+        "sms_mode": sms_mode,
+        "message": f"یادآوری جلسه برای {notified_count} دانشجوی ثبت‌نام‌شده ثبت شد.",
+    }

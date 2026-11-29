@@ -17,6 +17,8 @@ from backend.app.api.v1.endpoints import (
     admin,
     ai,
     certificates,
+    quizzes,
+    notifications,
 )
 
 api_router = APIRouter()
@@ -35,6 +37,8 @@ api_router.include_router(qa.router, prefix="/qa", tags=["10. Scholarly Discussi
 api_router.include_router(admin.router, prefix="/admin", tags=["11. Admin Cockpit & Analytics"])
 api_router.include_router(ai.router, prefix="/ai", tags=["12. AI Scholarly Assistant"])
 api_router.include_router(certificates.router, prefix="/certificates", tags=["13. Academic Certificates"])
+api_router.include_router(quizzes.router, prefix="/quizzes", tags=["15. Chapter Quizzes & Auto-Certificates"])
+api_router.include_router(notifications.router, prefix="/notifications", tags=["16. Class Notifications & SMS"])
 
 observability_router = APIRouter()
 
