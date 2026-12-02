@@ -53,39 +53,31 @@ function LoginContent() {
               <span>بازگشت به صفحه اصلی</span>
             </Link>
 
-            <div className="flex items-center gap-3 pt-1">
+            <div className="flex items-center gap-3 pt-2">
               <div className="w-11 h-11 rounded-2xl bg-[#B85D36] text-white flex items-center justify-center shadow-xs shrink-0">
                 <BookOpen className="w-5 h-5" />
               </div>
               <div className="min-w-0">
-                <h1 className="text-sm sm:text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] leading-snug">
+                <h1 className="text-sm sm:text-[15px] font-bold text-[#1F1A17] dark:text-[#FAF7F2] leading-snug">
                   حجت الاسلام دکتر زنجیرزن حسینی
                 </h1>
-                <p className="text-xs text-[#6E655F] dark:text-[#A89F96]">
-                  پرتال پژوهشی و سامانه آموزشی
-                </p>
               </div>
             </div>
 
-            <p className="text-xs sm:text-[13px] text-[#4A423C] dark:text-[#D5CEC6] leading-relaxed">
-              {step === 'otp_verify'
-                ? dict.auth_step_otp_verify_desc
-                : activeTab === 'login'
-                ? dict.auth_step_login_desc
-                : dict.auth_step_register_desc}
+            <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed">
+              سامانه رسمی درس‌گفتارها و مباحث علوم عقلی و نقلی
             </p>
           </div>
 
-          <ul className="hidden md:space-y-3 md:block text-xs text-[#4A423C] dark:text-[#D5CEC6]">
+          <ul className="hidden md:space-y-2.5 md:block text-xs font-medium text-[#4A423C] dark:text-[#D5CEC6]">
             {[
-              'دسترسی به آرشیو دروس خارج و جلسات صوتی/ویدیویی',
-              'تقویم کلاس‌های زنده و یادآوری جلسات پیش‌رو',
-              'آزمونک‌های پایان فصل و صدور گواهی‌نامه رسمی',
-              'دستیار هوشمند پاسخگویی به پرسش‌های علمی هر درس',
+              'آرشیو دروس و جلسات',
+              'تقویم کلاس‌های آنلاین',
+              'آزمونک و گواهی‌نامه رسمی',
             ].map((item) => (
-              <li key={item} className="flex items-start gap-2">
-                <CheckCircle2 className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0 mt-0.5" />
-                <span className="leading-relaxed">{item}</span>
+              <li key={item} className="flex items-center gap-2">
+                <CheckCircle2 className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
+                <span>{item}</span>
               </li>
             ))}
           </ul>
