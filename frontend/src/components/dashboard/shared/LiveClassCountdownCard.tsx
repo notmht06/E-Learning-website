@@ -112,10 +112,10 @@ export function LiveClassCountdownCard({ enrolledCourses }: LiveClassCountdownCa
 
   const skyroom = nextCourse.skyroom_url || nextCourse.skyroomUrl;
   const countdownItems = [
-    { label: 'ثانیه', value: remaining.seconds },
-    { label: 'دقیقه', value: remaining.minutes },
-    { label: 'ساعت', value: remaining.hours },
     { label: 'روز', value: remaining.days },
+    { label: 'ساعت', value: remaining.hours },
+    { label: 'دقیقه', value: remaining.minutes },
+    { label: 'ثانیه', value: remaining.seconds },
   ];
 
   return (

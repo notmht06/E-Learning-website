@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import Link from 'next/link';
 import {
   Calendar as CalendarIcon,
   Radio,
@@ -11,6 +12,7 @@ import {
   ExternalLink,
   Sparkles,
   BookOpen,
+  Play,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useData } from '@/context/DataContext';
@@ -47,7 +49,7 @@ interface OnlineClassesCalendarCardProps {
 }
 
 export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCalendarCardProps) {
-  const { dict, toLocale } = useLanguage();
+  const { dict, toLocale, localizeHref } = useLanguage();
   const { courses } = useData();
   const todayInfo = gregorianToJalali(new Date());
 
@@ -153,6 +155,13 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
   const selectedDayObj = selectedDateStr
     ? monthGrid.days.find((d) => d?.jalaliStr === selectedDateStr)
     : null;
+  const isPastSelectedDate = Boolean(
+    selectedDayObj &&
+      (activeYear < todayInfo.year ||
+        (activeYear === todayInfo.year &&
+          (activeMonth < todayInfo.month ||
+            (activeMonth === todayInfo.month && selectedDayObj.dayNumber < todayInfo.day))))
+  );
   const displaySessions = selectedDayObj
     ? sessions.filter((s) => s.dayOfWeekIndex === selectedDayObj.dayOfWeekIndex)
     : sessions;
@@ -237,6 +246,11 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
               }
 
               const isSelected = selectedDateStr === d.jalaliStr;
+              const isPastCell =
+                activeYear < todayInfo.year ||
+                (activeYear === todayInfo.year &&
+                  (activeMonth < todayInfo.month ||
+                    (activeMonth === todayInfo.month && d.dayNumber < todayInfo.day)));
               const hasSessionOnThisWeekday = sessions.some((s) => s.dayOfWeekIndex === d.dayOfWeekIndex);
 
               return (
@@ -258,7 +272,11 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                   {hasSessionOnThisWeekday && (
                     <span
                       className={`w-1 h-1 rounded-full ${
-                        isSelected ? 'bg-amber-200' : 'bg-emerald-500'
+                        isSelected
+                          ? 'bg-amber-200'
+                          : isPastCell
+                          ? 'bg-[#C58B43]'
+                          : 'bg-emerald-500'
                       }`}
                     />
                   )}
@@ -267,12 +285,18 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
             })}
           </div>
 
-          <div className="flex items-center justify-between pt-2 border-t border-zinc-200/60 dark:border-zinc-800 text-[10px] text-zinc-500">
-            <span className="flex items-center gap-1.5">
-              <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
-              <span>روز دارای کلاس زنده</span>
-            </span>
-            <span>کلیک روی هر روز برای مشاهده جزئیات</span>
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200/60 dark:border-zinc-800 text-[11px] text-zinc-500">
+            <div className="flex items-center gap-3">
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-emerald-500" />
+                <span>کلاس زنده</span>
+              </span>
+              <span className="flex items-center gap-1.5">
+                <span className="w-1.5 h-1.5 rounded-full bg-[#C58B43]" />
+                <span>آرشیو ضبط‌شده</span>
+              </span>
+            </div>
+            <span>کلیک روی روز برای جزئیات</span>
           </div>
         </div>
 
@@ -315,12 +339,16 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                 <div className="flex flex-col sm:flex-row items-start sm:items-center justify-between gap-3">
                   <div className="space-y-1.5 min-w-0">
                     <div className="flex flex-wrap items-center gap-2">
-                      {session.isToday ? (
-                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-400 font-bold text-[10px]">
+                      {isPastSelectedDate ? (
+                        <span className="px-2 py-0.5 rounded-md bg-[#C58B43]/15 text-[#8A532B] dark:text-[#E8B874] font-bold text-[11px]">
+                          آرشیو ضبط‌شده
+                        </span>
+                      ) : session.isToday ? (
+                        <span className="px-2 py-0.5 rounded-md bg-emerald-500/20 text-emerald-700 dark:text-emerald-400 font-bold text-[11px]">
                           جلسه امروز
                         </span>
                       ) : (
-                        <span className="px-2 py-0.5 rounded-md bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] font-medium text-[10px]">
+                        <span className="px-2 py-0.5 rounded-md bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] font-medium text-[11px]">
                           نشست آتی
                         </span>
                       )}
@@ -346,21 +374,31 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                     </div>
                   </div>
 
-                  {/* Direct Skyroom Entrance Button */}
-                  <button
-                    type="button"
-                    onClick={() => handleEnterSkyroom(session.courseId, session.skyroomUrl)}
-                    disabled={isEnteringLive === session.courseId}
-                    className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold text-xs shadow-xs active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
-                  >
-                    <Radio className="w-3.5 h-3.5 text-emerald-300" />
-                    <span>
-                      {isEnteringLive === session.courseId
-                        ? 'دریافت توکن ورود...'
-                        : 'ورود مستقیم به کلاس'}
-                    </span>
-                    <ExternalLink className="w-3 h-3 opacity-70" />
-                  </button>
+                  {/* Direct Skyroom Entrance OR Recorded Replay Link for Past Dates */}
+                  {isPastSelectedDate ? (
+                    <Link
+                      href={localizeHref(`/courses/${session.courseId}/learn`)}
+                      className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white font-bold text-xs shadow-xs active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Play className="w-3.5 h-3.5 fill-current" />
+                      <span>مشاهده بازپخش آفلاین</span>
+                    </Link>
+                  ) : (
+                    <button
+                      type="button"
+                      onClick={() => handleEnterSkyroom(session.courseId, session.skyroomUrl)}
+                      disabled={isEnteringLive === session.courseId}
+                      className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold text-xs shadow-xs active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
+                    >
+                      <Radio className="w-3.5 h-3.5 text-emerald-300" />
+                      <span>
+                        {isEnteringLive === session.courseId
+                          ? 'دریافت توکن ورود...'
+                          : 'ورود مستقیم به کلاس'}
+                      </span>
+                      <ExternalLink className="w-3 h-3 opacity-70" />
+                    </button>
+                  )}
                 </div>
               </div>
             ))
