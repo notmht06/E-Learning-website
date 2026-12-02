@@ -4,6 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Radio, Clock, ArrowLeft, ExternalLink } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { useData } from '@/context/DataContext';
 import { SCHOLAR_NAME } from '@/lib/constants';
 
 interface EnrolledCourseLite {
@@ -21,15 +22,16 @@ interface LiveClassCountdownCardProps {
 
 function resolveTargetWeekdayAndHour(schedule?: string): { jsDay: number; hour: number; minute: number } {
   const sched = schedule || 'چهارشنبه‌ها ساعت ۱۸:۰۰';
+  const schedNorm = sched.replace(/[\s\u200c]+/g, '');
   // JS getDay(): 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
   let jsDay = 3; // default Wednesday (چهارشنبه)
-  if (sched.includes('یکشنبه')) jsDay = 0;
-  else if (sched.includes('دوشنبه')) jsDay = 1;
-  else if (sched.includes('سه‌شنبه')) jsDay = 2;
-  else if (sched.includes('چهارشنبه')) jsDay = 3;
-  else if (sched.includes('پنجشنبه')) jsDay = 4;
-  else if (sched.includes('جمعه')) jsDay = 5;
-  else if (sched.includes('شنبه')) jsDay = 6;
+  if (schedNorm.includes('یکشنبه')) jsDay = 0;
+  else if (schedNorm.includes('دوشنبه')) jsDay = 1;
+  else if (schedNorm.includes('سهشنبه')) jsDay = 2;
+  else if (schedNorm.includes('چهارشنبه')) jsDay = 3;
+  else if (schedNorm.includes('پنجشنبه')) jsDay = 4;
+  else if (schedNorm.includes('جمعه')) jsDay = 5;
+  else if (schedNorm.includes('شنبه')) jsDay = 6;
 
   // Extract HH:MM if present
   const normalized = sched.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
@@ -55,16 +57,33 @@ function getNextOccurrenceMs(jsDay: number, hour: number, minute: number): numbe
 
 export function LiveClassCountdownCard({ enrolledCourses }: LiveClassCountdownCardProps) {
   const { toLocale, localizeHref } = useLanguage();
+  const { courses } = useData();
 
   const nextCourse = useMemo(() => {
-    const online = enrolledCourses.find((c) => c.course_type === 'online' || Boolean(c.schedule));
-    if (online) return online;
-    return enrolledCourses[0] || {
+    const enrolledOnline = enrolledCourses.filter((c) => c.course_type === 'online' || Boolean(c.schedule));
+    const academyOnline = Object.values(courses).filter((c) => c.course_type === 'online' || Boolean(c.schedule));
+    const candidates = enrolledOnline.length > 0 ? enrolledOnline : academyOnline;
+
+    if (candidates.length > 0) {
+      let best = candidates[0];
+      let bestMs = Infinity;
+      for (const c of candidates) {
+        const { jsDay, hour, minute } = resolveTargetWeekdayAndHour(c.schedule);
+        const ms = getNextOccurrenceMs(jsDay, hour, minute);
+        if (ms < bestMs) {
+          bestMs = ms;
+          best = c;
+        }
+      }
+      return best;
+    }
+
+    return {
       id: 'course-falsafe-asfar-1',
       title_fa: 'دوره خارج شرح اسفار اربعه ملاصدرا',
       schedule: 'چهارشنبه‌ها ساعت ۱۸:۰۰',
     };
-  }, [enrolledCourses]);
+  }, [enrolledCourses, courses]);
 
   const { jsDay, hour, minute } = useMemo(
     () => resolveTargetWeekdayAndHour(nextCourse.schedule),

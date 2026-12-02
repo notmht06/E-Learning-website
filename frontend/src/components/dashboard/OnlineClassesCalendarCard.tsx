@@ -13,6 +13,7 @@ import {
   BookOpen,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { useData } from '@/context/DataContext';
 import {
   PERSIAN_WEEKDAY_SHORT,
   toPersianDigits,
@@ -47,48 +48,52 @@ interface OnlineClassesCalendarCardProps {
 
 export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCalendarCardProps) {
   const { dict, toLocale } = useLanguage();
+  const { courses } = useData();
   const todayInfo = gregorianToJalali(new Date());
 
   const [activeYear, setActiveYear] = useState<number>(todayInfo.year);
   const [activeMonth, setActiveMonth] = useState<number>(todayInfo.month);
-  const [selectedDayNumber, setSelectedDayNumber] = useState<number>(todayInfo.day);
+  const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
   const [isEnteringLive, setIsEnteringLive] = useState<string | null>(null);
 
   const monthGrid = generateJalaliMonthGrid(activeYear, activeMonth);
 
-  // Map enrolled online courses into structured upcoming sessions
-  const onlineCourses = enrolledCourses.filter(
+  // Map enrolled online courses (or academy online courses as fallback) into structured upcoming sessions
+  const enrolledOnline = enrolledCourses.filter(
     (c) => c.course_type === 'online' || Boolean(c.schedule)
   );
+  const academyOnline = Object.values(courses).filter(
+    (c) => c.course_type === 'online' || Boolean(c.schedule)
+  );
+  const onlineCourses = enrolledOnline.length > 0 ? enrolledOnline : academyOnline;
 
   const sessions: OnlineClassSession[] = onlineCourses.map((c, idx) => {
     const sched = c.schedule || 'دوشنبه‌ها ساعت ۱۸:۰۰';
+    const schedNorm = sched.replace(/[\s\u200c]+/g, '');
     let dayIdx = 2; // Default Monday (دوشنبه)
     let dayName = 'دوشنبه';
 
-    if (sched.includes('شنبه')) {
-      if (sched.includes('یکشنبه')) {
-        dayIdx = 1;
-        dayName = 'یکشنبه';
-      } else if (sched.includes('دوشنبه')) {
-        dayIdx = 2;
-        dayName = 'دوشنبه';
-      } else if (sched.includes('سه‌شنبه')) {
-        dayIdx = 3;
-        dayName = 'سه‌شنبه';
-      } else if (sched.includes('چهارشنبه')) {
-        dayIdx = 4;
-        dayName = 'چهارشنبه';
-      } else if (sched.includes('پنجشنبه')) {
-        dayIdx = 5;
-        dayName = 'پنجشنبه';
-      } else {
-        dayIdx = 0;
-        dayName = 'شنبه';
-      }
-    } else if (sched.includes('جمعه')) {
+    if (schedNorm.includes('یکشنبه')) {
+      dayIdx = 1;
+      dayName = 'یکشنبه';
+    } else if (schedNorm.includes('دوشنبه')) {
+      dayIdx = 2;
+      dayName = 'دوشنبه';
+    } else if (schedNorm.includes('سهشنبه')) {
+      dayIdx = 3;
+      dayName = 'سه‌شنبه';
+    } else if (schedNorm.includes('چهارشنبه')) {
+      dayIdx = 4;
+      dayName = 'چهارشنبه';
+    } else if (schedNorm.includes('پنجشنبه')) {
+      dayIdx = 5;
+      dayName = 'پنجشنبه';
+    } else if (schedNorm.includes('جمعه')) {
       dayIdx = 6;
       dayName = 'جمعه';
+    } else if (schedNorm.includes('شنبه')) {
+      dayIdx = 0;
+      dayName = 'شنبه';
     }
 
     const isToday = todayInfo.dayOfWeekIndex === dayIdx;
@@ -144,10 +149,13 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
     }
   };
 
-  // Find sessions matching selected day or all sessions
-  const activeDayOfWeek = (monthGrid.days.find((d) => d?.dayNumber === selectedDayNumber)?.dayOfWeekIndex) ?? todayInfo.dayOfWeekIndex;
-  const filteredSessions = sessions.filter((s) => s.dayOfWeekIndex === activeDayOfWeek);
-  const displaySessions = filteredSessions.length > 0 ? filteredSessions : sessions;
+  // Find sessions matching selected day (or all sessions if no specific day is selected)
+  const selectedDayObj = selectedDateStr
+    ? monthGrid.days.find((d) => d?.jalaliStr === selectedDateStr)
+    : null;
+  const displaySessions = selectedDayObj
+    ? sessions.filter((s) => s.dayOfWeekIndex === selectedDayObj.dayOfWeekIndex)
+    : sessions;
 
   return (
     <div className="surface-card rounded-[24px] p-5 sm:p-6 space-y-6 text-start">
@@ -200,9 +208,18 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
               <CalendarIcon className="w-3.5 h-3.5 text-[#B85D36]" />
               <span>تقویم شمسی ماه</span>
             </span>
-            <span className="text-[11px] font-num text-zinc-500">
+            <button
+              type="button"
+              onClick={() => {
+                setActiveYear(todayInfo.year);
+                setActiveMonth(todayInfo.month);
+                setSelectedDateStr(null);
+              }}
+              className="text-[11px] font-num font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline cursor-pointer"
+              title="بازگشت به امروز"
+            >
               امروز: {toPersianDigits(todayInfo.day)} {todayInfo.monthName}
-            </span>
+            </button>
           </div>
 
           {/* Weekday headers */}
@@ -219,14 +236,16 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                 return <div key={`empty-${idx}`} className="h-8" />;
               }
 
-              const isSelected = selectedDayNumber === d.dayNumber;
+              const isSelected = selectedDateStr === d.jalaliStr;
               const hasSessionOnThisWeekday = sessions.some((s) => s.dayOfWeekIndex === d.dayOfWeekIndex);
 
               return (
                 <button
                   key={d.jalaliStr}
                   type="button"
-                  onClick={() => setSelectedDayNumber(d.dayNumber)}
+                  onClick={() =>
+                    setSelectedDateStr((prev) => (prev === d.jalaliStr ? null : d.jalaliStr))
+                  }
                   className={`h-8 rounded-xl font-num text-xs transition cursor-pointer flex flex-col items-center justify-center relative ${
                     isSelected
                       ? 'bg-[#B85D36] text-white font-bold shadow-xs'
@@ -269,10 +288,19 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
           </div>
 
           {displaySessions.length === 0 ? (
-            <div className="p-8 text-center rounded-[20px] surface-inset border border-[#E6DFD5]/60 dark:border-[#2A2622]">
+            <div className="p-8 text-center rounded-[20px] surface-inset border border-[#E6DFD5]/60 dark:border-[#2A2622] space-y-3">
               <p className="text-xs text-[#6E655F] dark:text-[#A89F96]">
                 در این تاریخ کلاسی زمان‌بندی نشده است. می‌توانید سایر روزها را انتخاب فرمایید.
               </p>
+              {selectedDateStr && (
+                <button
+                  type="button"
+                  onClick={() => setSelectedDateStr(null)}
+                  className="px-3.5 py-1.5 rounded-xl bg-[#FBF0EB] text-[#B85D36] text-xs font-bold hover:bg-[#F3E1D7] transition cursor-pointer"
+                >
+                  مشاهده همه جلسات
+                </button>
+              )}
             </div>
           ) : (
             displaySessions.map((session) => (

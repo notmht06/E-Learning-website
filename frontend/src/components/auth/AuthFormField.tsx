@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
-import { AlertCircle, Eye, EyeOff } from 'lucide-react';
+import { AlertCircle, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 
 interface AuthFormFieldProps {
@@ -38,6 +38,8 @@ export function AuthFormField({
   const [showPassword, setShowPassword] = useState(false);
   const { isRtl } = useLanguage();
   const isPasswordField = type === 'password';
+  const isPhoneField = type === 'tel' || name.includes('phone');
+  const isValidIranPhone = isPhoneField && /^09\d{9}$/.test(value.trim());
   const effectiveType = isPasswordField ? (showPassword ? 'text' : 'password') : type;
   const alignLtrPlaceholderRtl = isRtl && dir === 'ltr';
 
@@ -70,16 +72,24 @@ export function AuthFormField({
           dir={dir}
           inputMode={inputMode}
           pattern={pattern}
-          className={`w-full py-2.5 text-sm rounded-lg border bg-transparent font-medium transition outline-none ${
+          className={`w-full py-2.5 text-sm rounded-xl border bg-[#FAF8F5]/70 dark:bg-[#141210] focus:bg-white dark:focus:bg-[#181614] font-medium transition-[border-color,background-color,box-shadow] outline-none focus:ring-2 ${
+            isPhoneField ? 'font-num tabular-nums' : ''
+          } ${
             alignLtrPlaceholderRtl ? 'placeholder:text-end' : ''
           } ${
             icon ? 'ps-9' : 'ps-3.5'
-          } ${isPasswordField ? 'pe-10' : 'pe-3.5'} ${
+          } ${isPasswordField || isValidIranPhone ? 'pe-10' : 'pe-3.5'} ${
             error
-              ? 'border-red-400 dark:border-red-600 focus:border-red-500'
-              : 'border-zinc-200 dark:border-zinc-700 focus:border-[#B85D36] dark:focus:border-[#E08A63]'
+              ? 'border-red-400 dark:border-red-600 focus:border-red-500 focus:ring-red-500/15'
+              : 'border-[#E6DFD5] dark:border-[#2A2622] focus:border-[#B85D36] dark:focus:border-[#E08A63] focus:ring-[#B85D36]/15'
           }`}
         />
+
+        {isValidIranPhone && !error && (
+          <div className="absolute end-3 top-1/2 -translate-y-1/2 text-emerald-600 pointer-events-none">
+            <CheckCircle2 className="w-4 h-4" />
+          </div>
+        )}
 
         {isPasswordField && (
           <button
