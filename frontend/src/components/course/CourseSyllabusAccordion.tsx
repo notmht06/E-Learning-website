@@ -11,7 +11,7 @@ import {
   ChevronDown,
   Layers,
 } from 'lucide-react';
-import { AudioCourse, toLocaleDigits } from '@/lib/data';
+import { AudioCourse, coursesDatabase, toLocaleDigits } from '@/lib/data';
 import { useLanguage } from '@/context/LanguageContext';
 import { useAuth } from '@/context/AuthContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
@@ -38,12 +38,23 @@ export function CourseSyllabusAccordion({
 
   // Group chapters by season if course has defined seasons or chapters contain season information
   const seasonsMap = React.useMemo(() => {
-    if (course.seasons && course.seasons.length > 0) {
-      const sortedSeasons = [...course.seasons].sort((a, b) => a.order - b.order);
+    const fallbackCourse = coursesDatabase[course.id];
+    const effectiveSeasons =
+      course.seasons && course.seasons.length > 0
+        ? course.seasons
+        : fallbackCourse?.seasons;
+
+    if (effectiveSeasons && effectiveSeasons.length > 0) {
+      const sortedSeasons = [...effectiveSeasons].sort((a, b) => a.order - b.order);
       return sortedSeasons.map((season, sIdx) => {
         const seasonChapters = chapters
-          .map((ch, originalIdx) => ({ ch, originalIdx }))
-          .filter(({ ch }) => ch.season_id === season.id || (!ch.season_id && sIdx === 0));
+          .map((ch, originalIdx) => {
+            const fallbackCh = fallbackCourse?.chapters?.[originalIdx];
+            const effectiveSeasonId = ch.season_id || fallbackCh?.season_id;
+            return { ch, originalIdx, effectiveSeasonId };
+          })
+          .filter(({ effectiveSeasonId }) => effectiveSeasonId === season.id || (!effectiveSeasonId && sIdx === 0))
+          .map(({ ch, originalIdx }) => ({ ch, originalIdx }));
         return {
           id: season.id,
           title: season.title,
@@ -89,8 +100,26 @@ export function CourseSyllabusAccordion({
     enter_theater: dict.course_sticky_enter_btn,
   };
 
+  const formatSeasonDuration = (seasonChapters: Array<{ ch: any }>) => {
+    let totalSec = 0;
+    for (const { ch } of seasonChapters) {
+      const parts = String(ch.duration || '').split(':').map((n) => parseInt(n, 10));
+      if (parts.length === 2 && !Number.isNaN(parts[0]) && !Number.isNaN(parts[1])) {
+        totalSec += parts[0] * 60 + parts[1];
+      } else if (parts.length === 3 && parts.every((n) => !Number.isNaN(n))) {
+        totalSec += parts[0] * 3600 + parts[1] * 60 + parts[2];
+      }
+    }
+    if (totalSec <= 0) return '';
+    const hrs = Math.floor(totalSec / 3600);
+    const mins = Math.floor((totalSec % 3600) / 60);
+    if (hrs > 0) return `${toLocale(hrs)} ساعت و ${toLocale(mins)} دقیقه`;
+    return `${toLocale(mins)} دقیقه`;
+  };
+
   const renderSessionRow = (ch: any, idx: number) => {
-    const chTitle = locChapters?.[idx]?.title || ch.title_fa || ch.title || `جلسه ${idx + 1}`;
+    const rawTitle = locChapters?.[idx]?.title || ch.title_fa || ch.title || `جلسه ${idx + 1}`;
+    const chTitle = rawTitle.replace(/^جلسه\s*[۰-۹0-9]+\s*[:：\-–]?\s*/u, '');
     const isSample = idx === 0 || ch.is_preview || ch.isFreePreview;
     const canPlay = isEnrolled || isSample;
 
@@ -134,19 +163,19 @@ export function CourseSyllabusAccordion({
           {/* Session Index & Title */}
           <div className="min-w-0">
             <div className="flex items-center gap-2">
-              <span className="text-[11px] font-mono text-zinc-400">
+              <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] font-num">
                 {t.session_unit} {toLocaleDigits(idx + 1, currentLang)}
               </span>
 
               {isSample && (
-                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 dark:border-[#E08A63]/30 text-[11px] font-bold">
-                  <Eye className="w-2.5 h-2.5" />
+                <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 dark:border-[#E08A63]/30 text-xs font-bold leading-none">
+                  <Eye className="w-3 h-3 shrink-0" />
                   <span>{t.free_preview}</span>
                 </span>
               )}
 
               {!canPlay && (
-                <span className="text-[11px] font-mono text-zinc-400 hidden sm:inline">
+                <span className="text-xs text-zinc-400 hidden sm:inline">
                   • {t.locked}
                 </span>
               )}
@@ -162,12 +191,12 @@ export function CourseSyllabusAccordion({
                     onRequestLogin(idx);
                   }
                 }}
-                className="block text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-0.5 hover:text-[#B85D36] dark:hover:text-[#E08A63] transition-colors"
+                className="block text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-1 hover:text-[#B85D36] dark:hover:text-[#E08A63] transition-colors"
               >
                 {chTitle}
               </Link>
             ) : (
-              <h3 className="text-xs sm:text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-0.5">
+              <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 truncate pt-1">
                 {chTitle}
               </h3>
             )}
@@ -236,8 +265,9 @@ export function CourseSyllabusAccordion({
                   </div>
 
                   <div className="flex items-center gap-3 shrink-0">
-                    <span className="text-xs font-mono text-zinc-500 bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-zinc-200 dark:border-zinc-700">
+                    <span className="text-xs font-num text-[#6E655F] dark:text-[#A89F96] bg-white dark:bg-zinc-800 px-2.5 py-1 rounded-lg border border-[#E6DFD5] dark:border-zinc-700">
                       {toLocale(season.chapters.length)} {t.session_unit}
+                      {formatSeasonDuration(season.chapters) ? ` • ${formatSeasonDuration(season.chapters)}` : ''}
                     </span>
                     <ChevronDown
                       className={`w-4 h-4 text-zinc-500 transition-transform duration-200 ${

@@ -1334,12 +1334,16 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/4266',
+    seasons: [
+      { id: 'asfar-s1', title: 'فصل اول: مقدمات، خطبه کتاب و اصالت وجود', order: 1 },
+      { id: 'asfar-s2', title: 'فصل دوم: وحدت حقیقت هستی و برهان صدیقین', order: 2 },
+    ],
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: خطبه کتاب اسفار، سلوک فی الحق و مقاصد اربعه سفر عقلانی', duration: '55:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=GKjiMYw7g_s', media_type: 'video' },
-      { id: 2, title_fa: 'جلسه ۰۲: اصالت وجود در برابر اصالت ماهیت و نقد شبهات محقق دوانی', duration: '58:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 3, title_fa: 'جلسه ۰۳: حقیقت وجود و نفی ترکب در هویت صرف الوجود', duration: '51:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 4, title_fa: 'جلسه ۰۴: قاعده الواحد لا یصدر عنه الا الواحد و تبیین فیض اول', duration: '53:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 5, title_fa: 'جلسه ۰۵: برهان صدیقین صدرایی بر وجوب و وحدت حقیقت هستی', duration: '59:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 1, season_id: 'asfar-s1', title_fa: 'جلسه ۰۱: خطبه کتاب اسفار، سلوک فی الحق و مقاصد اربعه سفر عقلانی', duration: '55:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=GKjiMYw7g_s', media_type: 'video' },
+      { id: 2, season_id: 'asfar-s1', title_fa: 'جلسه ۰۲: اصالت وجود در برابر اصالت ماهیت و نقد شبهات محقق دوانی', duration: '58:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 3, season_id: 'asfar-s2', title_fa: 'جلسه ۰۳: حقیقت وجود و نفی ترکب در هویت صرف الوجود', duration: '51:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 4, season_id: 'asfar-s2', title_fa: 'جلسه ۰۴: قاعده الواحد لا یصدر عنه الا الواحد و تبیین فیض اول', duration: '53:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 5, season_id: 'asfar-s2', title_fa: 'جلسه ۰۵: برهان صدیقین صدرایی بر وجوب و وحدت حقیقت هستی', duration: '59:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
     ]
   },
   'course-falsafe-shifa': {

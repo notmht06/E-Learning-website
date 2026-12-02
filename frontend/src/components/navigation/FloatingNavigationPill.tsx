@@ -283,7 +283,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
           {/* Multi-language switcher temporarily hidden for launch - Persian default */}
 
           {/* Notifications Bell Dropdown */}
-          <DropdownMenu onOpenChange={(open) => { if (open) setHasUnreadNotif(false); }}>
+          <DropdownMenu dir={isRtl ? 'rtl' : 'ltr'} onOpenChange={(open) => { if (open) setHasUnreadNotif(false); }}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
@@ -300,17 +300,18 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
             <DropdownMenuContent
               align="end"
               sideOffset={10}
-              className="w-72 sm:w-80 p-2 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] shadow-xl text-[#1F1A17] dark:text-[#FAF7F2]"
+              className="w-80 sm:w-96 p-2 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] shadow-xl text-[#1F1A17] dark:text-[#FAF7F2] overflow-hidden"
             >
-              <div className="px-2.5 py-2 border-b border-[#E6DFD5]/70 dark:border-[#2A2622] flex items-center justify-between">
-                <span className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
+              <div dir={isRtl ? 'rtl' : 'ltr'}>
+              <div className="px-2.5 py-2 border-b border-[#E6DFD5]/70 dark:border-[#2A2622] flex items-center justify-between gap-2">
+                <span className="text-xs sm:text-[13px] font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                   اعلانات و برنامه جلسات
                 </span>
-                <span className="text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63]">
+                <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] shrink-0">
                   به‌روزرسانی‌ها
                 </span>
               </div>
-              <div className="py-1 space-y-1 max-h-72 overflow-y-auto">
+              <div className="py-1.5 space-y-1 max-h-80 overflow-y-auto overflow-x-hidden">
                 {liveNotifications.length > 0 ? (
                   liveNotifications.slice(0, 5).map((notif) => (
                     <DropdownMenuItem
@@ -328,16 +329,16 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                     >
                       <Link
                         href={localizeHref(notif.course_id ? `/courses/${notif.course_id}` : '/dashboard')}
-                        className="flex items-start gap-2.5 w-full"
+                        className="flex items-start gap-2.5 w-full min-w-0"
                       >
-                        <span className="w-7 h-7 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                          <CalendarClock className="w-3.5 h-3.5" />
+                        <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
+                          <CalendarClock className="w-4 h-4" />
                         </span>
-                        <div className="space-y-0.5 text-start flex-1 min-w-0">
-                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] truncate">
+                        <div className="space-y-1 text-start flex-1 min-w-0">
+                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
                             {notif.title}
                           </p>
-                          <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed line-clamp-2">
+                          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
                             {notif.message}
                           </p>
                         </div>
@@ -350,15 +351,15 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                       asChild
                       className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
                     >
-                      <Link href={localizeHref('/courses/course-falsafe-asfar-1')} className="flex items-start gap-2.5 w-full">
-                        <span className="w-7 h-7 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                          <CalendarClock className="w-3.5 h-3.5" />
+                      <Link href={localizeHref('/courses/course-falsafe-asfar-1')} className="flex items-start gap-2.5 w-full min-w-0">
+                        <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
+                          <CalendarClock className="w-4 h-4" />
                         </span>
-                        <div className="space-y-0.5 text-start">
-                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
+                        <div className="space-y-1 text-start flex-1 min-w-0">
+                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
                             جلسه آتی: شرح اسفار اربعه
                           </p>
-                          <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed">
+                          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
                             چهارشنبه ساعت ۱۸:۰۰ با حضور {getScholarName(currentLang)}
                           </p>
                         </div>
@@ -368,15 +369,15 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                       asChild
                       className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
                     >
-                      <Link href={localizeHref('/courses')} className="flex items-start gap-2.5 w-full">
-                        <span className="w-7 h-7 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                          <Bell className="w-3.5 h-3.5" />
+                      <Link href={localizeHref('/courses')} className="flex items-start gap-2.5 w-full min-w-0">
+                        <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
+                          <Bell className="w-4 h-4" />
                         </span>
-                        <div className="space-y-0.5 text-start">
-                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
+                        <div className="space-y-1 text-start flex-1 min-w-0">
+                          <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
                             اطلاعیه ترم جدید
                           </p>
-                          <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed line-clamp-2">
+                          <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
                             {siteConfig?.announcement_bar_text || 'ثبت‌نام ترم جدید درس خارج اسفار اربعه و مبانی حکمت صدرایی آغاز شد.'}
                           </p>
                         </div>
@@ -384,6 +385,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                     </DropdownMenuItem>
                   </>
                 )}
+              </div>
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
