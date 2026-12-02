@@ -166,25 +166,25 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
         </div>
 
         <div className="flex items-center gap-2 self-stretch sm:self-auto justify-between sm:justify-end">
-          <span className="text-xs font-num tabular-nums text-[#6E655F] dark:text-[#A89F96]">
+          <span className="text-xs sm:text-[13px] font-bold font-num tabular-nums text-[#6E655F] dark:text-[#A89F96]">
             {monthGrid.monthName} {toPersianDigits(activeYear)}
           </span>
           <div className="flex items-center gap-1">
             <button
               type="button"
-              onClick={nextMonth}
-              aria-label="ماه بعد"
-              className="p-1.5 rounded-lg surface-inset text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
-              title="ماه بعد"
+              onClick={prevMonth}
+              aria-label="ماه قبل"
+              className="w-9 h-9 rounded-lg surface-inset text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] flex items-center justify-center transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
+              title="ماه قبل"
             >
               <ChevronRight className="w-4 h-4" />
             </button>
             <button
               type="button"
-              onClick={prevMonth}
-              aria-label="ماه قبل"
-              className="p-1.5 rounded-lg surface-inset text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
-              title="ماه قبل"
+              onClick={nextMonth}
+              aria-label="ماه بعد"
+              className="w-9 h-9 rounded-lg surface-inset text-[#6E655F] dark:text-[#A89F96] hover:text-[#B85D36] dark:hover:text-[#E08A63] flex items-center justify-center transition-colors cursor-pointer touch-manipulation focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
+              title="ماه بعد"
             >
               <ChevronLeft className="w-4 h-4" />
             </button>

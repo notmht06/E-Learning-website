@@ -103,6 +103,23 @@ export interface JalaliCalendarDay {
   gregorianDate?: Date;
 }
 
+function jalaliToGregorianApprox(jy: number, jm: number, jd: number): Date {
+  // Find exact Gregorian Date matching Jalali (jy, jm, jd) via binary/step refinement from epoch
+  const approxDaysFrom1405 = (jy - 1405) * 365 + (jm - 1) * 30 + (jd - 1);
+  // 1405/01/01 is 2026-03-21
+  let d = new Date(Date.UTC(2026, 2, 21 + approxDaysFrom1405));
+  for (let i = 0; i < 45; i++) {
+    const cur = gregorianToJalali(d);
+    const diffY = jy - cur.year;
+    const diffM = jm - cur.month;
+    const diffD = jd - cur.day;
+    if (diffY === 0 && diffM === 0 && diffD === 0) return d;
+    const stepDays = diffY * 365 + diffM * 30 + diffD;
+    d = new Date(d.getTime() + (stepDays === 0 ? 1 : stepDays) * 86400000);
+  }
+  return d;
+}
+
 export function generateJalaliMonthGrid(year: number, month: number, referenceToday: Date = new Date()): {
   year: number;
   month: number;
@@ -111,11 +128,7 @@ export function generateJalaliMonthGrid(year: number, month: number, referenceTo
 } {
   const totalDays = getDaysInJalaliMonth(year, month);
   const todayInfo = gregorianToJalali(referenceToday);
-
-  // Approximate day of week for 1st of this month by stepping from today
-  const dayOffsetFromToday = (1 - todayInfo.day);
-  const approxFirstOfMonth = new Date(referenceToday.getTime() + dayOffsetFromToday * 86400000);
-  const firstDayInfo = gregorianToJalali(approxFirstOfMonth);
+  const firstDayInfo = gregorianToJalali(jalaliToGregorianApprox(year, month, 1));
 
   // Padding cells before day 1 (so Saturday aligns with index 0)
   const paddingBefore = firstDayInfo.dayOfWeekIndex;
