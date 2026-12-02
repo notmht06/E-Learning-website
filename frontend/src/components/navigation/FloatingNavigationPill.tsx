@@ -3,7 +3,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import Link from 'next/link';
 import { usePathname } from 'next/navigation';
-import { motion, AnimatePresence } from 'motion/react';
+import { motion, AnimatePresence, useReducedMotion } from 'motion/react';
 import {
   BookOpen,
   Search,
@@ -55,6 +55,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
   const { theme, toggleTheme } = useTheme();
   const { items: cartItems, openCart } = useCart();
   const { categories, courses, siteConfig } = useData();
+  const reduceMotion = useReducedMotion() ?? false;
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
@@ -289,11 +290,11 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
             <DropdownMenuTrigger asChild>
               <button
                 type="button"
-                className="relative p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-all duration-200 ease-out active:scale-90 cursor-pointer shrink-0"
+                className="group relative p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-all duration-150 ease-out active:scale-90 cursor-pointer shrink-0"
                 aria-label="اعلانات و کلاس‌های پیش‌رو"
                 title="اعلانات و کلاس‌های پیش‌رو"
               >
-                <Bell className="w-4 h-4 shrink-0" />
+                <Bell className="w-4 h-4 shrink-0 transition-transform duration-200 ease-out group-hover:rotate-12" />
                 {hasUnreadNotif && (
                   <span className="absolute top-1.5 end-1.5 w-2 h-2 rounded-full bg-[#B85D36] ring-2 ring-[#F7F4EF] dark:ring-[#121316]" />
                 )}
@@ -359,104 +360,115 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                   })}
                 </div>
 
-                <div className="py-1.5 space-y-1 max-h-80 overflow-y-auto overflow-x-hidden">
-                  {(() => {
-                    const upcomingItems = liveNotifications.filter(
-                      (n) => n.id.startsWith('live-') || Boolean(n.scheduled_for)
-                    );
-                    const updateItems = liveNotifications.filter(
-                      (n) => !n.id.startsWith('live-') && !n.scheduled_for
-                    );
-                    const activeItems = notifTab === 'upcoming' ? upcomingItems : updateItems;
+                <div className="py-1.5 max-h-80 overflow-y-auto overflow-x-hidden">
+                  <AnimatePresence mode="wait" initial={false}>
+                    <motion.div
+                      key={notifTab}
+                      initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+                      transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+                      className="space-y-1"
+                    >
+                      {(() => {
+                        const upcomingItems = liveNotifications.filter(
+                          (n) => n.id.startsWith('live-') || Boolean(n.scheduled_for)
+                        );
+                        const updateItems = liveNotifications.filter(
+                          (n) => !n.id.startsWith('live-') && !n.scheduled_for
+                        );
+                        const activeItems = notifTab === 'upcoming' ? upcomingItems : updateItems;
 
-                    if (activeItems.length > 0) {
-                      return activeItems.slice(0, 5).map((notif) => (
-                        <DropdownMenuItem
-                          key={notif.id}
-                          asChild
-                          onSelect={() => {
-                            if (!notif.is_read) {
-                              apiClient.notifications.markRead(notif.id).catch(() => {});
-                              setLiveNotifications((prev) =>
-                                prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
-                              );
-                            }
-                          }}
-                          className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
-                        >
-                          <Link
-                            href={localizeHref(notif.course_id ? `/courses/${notif.course_id}` : '/dashboard')}
-                            className="flex items-start gap-2.5 w-full min-w-0"
+                        if (activeItems.length > 0) {
+                          return activeItems.slice(0, 5).map((notif) => (
+                            <DropdownMenuItem
+                              key={notif.id}
+                              asChild
+                              onSelect={() => {
+                                if (!notif.is_read) {
+                                  apiClient.notifications.markRead(notif.id).catch(() => {});
+                                  setLiveNotifications((prev) =>
+                                    prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
+                                  );
+                                }
+                              }}
+                              className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
+                            >
+                              <Link
+                                href={localizeHref(notif.course_id ? `/courses/${notif.course_id}` : '/dashboard')}
+                                className="flex items-start gap-2.5 w-full min-w-0"
+                              >
+                                <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
+                                  {notifTab === 'upcoming' ? (
+                                    <CalendarClock className="w-4 h-4" />
+                                  ) : (
+                                    <Bell className="w-4 h-4" />
+                                  )}
+                                </span>
+                                <div className="space-y-1 text-start flex-1 min-w-0">
+                                  <div className="flex items-center justify-between gap-2">
+                                    <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
+                                      {notif.title}
+                                    </p>
+                                    {!notif.is_read && (
+                                      <span className="w-2 h-2 rounded-full bg-[#B85D36] shrink-0" />
+                                    )}
+                                  </div>
+                                  <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
+                                    {notif.message}
+                                  </p>
+                                </div>
+                              </Link>
+                            </DropdownMenuItem>
+                          ));
+                        }
+
+                        if (notifTab === 'upcoming') {
+                          return (
+                            <DropdownMenuItem
+                              asChild
+                              className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
+                            >
+                              <Link href={localizeHref('/courses/course-falsafe-asfar-1')} className="flex items-start gap-2.5 w-full min-w-0">
+                                <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
+                                  <CalendarClock className="w-4 h-4" />
+                                </span>
+                                <div className="space-y-1 text-start flex-1 min-w-0">
+                                  <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
+                                    جلسه آتی: شرح اسفار اربعه
+                                  </p>
+                                  <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
+                                    چهارشنبه ساعت ۱۸:۰۰ با حضور {getScholarName(currentLang)}
+                                  </p>
+                                </div>
+                              </Link>
+                            </DropdownMenuItem>
+                          );
+                        }
+
+                        return (
+                          <DropdownMenuItem
+                            asChild
+                            className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
                           >
-                            <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                              {notifTab === 'upcoming' ? (
-                                <CalendarClock className="w-4 h-4" />
-                              ) : (
+                            <Link href={localizeHref('/courses')} className="flex items-start gap-2.5 w-full min-w-0">
+                              <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
                                 <Bell className="w-4 h-4" />
-                              )}
-                            </span>
-                            <div className="space-y-1 text-start flex-1 min-w-0">
-                              <div className="flex items-center justify-between gap-2">
+                              </span>
+                              <div className="space-y-1 text-start flex-1 min-w-0">
                                 <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
-                                  {notif.title}
+                                  اطلاعیه ترم جدید
                                 </p>
-                                {!notif.is_read && (
-                                  <span className="w-2 h-2 rounded-full bg-[#B85D36] shrink-0" />
-                                )}
+                                <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
+                                  {siteConfig?.announcement_bar_text || 'ثبت‌نام ترم جدید درس خارج اسفار اربعه و مبانی حکمت صدرایی آغاز شد.'}
+                                </p>
                               </div>
-                              <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
-                                {notif.message}
-                              </p>
-                            </div>
-                          </Link>
-                        </DropdownMenuItem>
-                      ));
-                    }
-
-                    if (notifTab === 'upcoming') {
-                      return (
-                        <DropdownMenuItem
-                          asChild
-                          className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
-                        >
-                          <Link href={localizeHref('/courses/course-falsafe-asfar-1')} className="flex items-start gap-2.5 w-full min-w-0">
-                            <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                              <CalendarClock className="w-4 h-4" />
-                            </span>
-                            <div className="space-y-1 text-start flex-1 min-w-0">
-                              <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
-                                جلسه آتی: شرح اسفار اربعه
-                              </p>
-                              <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
-                                چهارشنبه ساعت ۱۸:۰۰ با حضور {getScholarName(currentLang)}
-                              </p>
-                            </div>
-                          </Link>
-                        </DropdownMenuItem>
-                      );
-                    }
-
-                    return (
-                      <DropdownMenuItem
-                        asChild
-                        className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
-                      >
-                        <Link href={localizeHref('/courses')} className="flex items-start gap-2.5 w-full min-w-0">
-                          <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                            <Bell className="w-4 h-4" />
-                          </span>
-                          <div className="space-y-1 text-start flex-1 min-w-0">
-                            <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
-                              اطلاعیه ترم جدید
-                            </p>
-                            <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
-                              {siteConfig?.announcement_bar_text || 'ثبت‌نام ترم جدید درس خارج اسفار اربعه و مبانی حکمت صدرایی آغاز شد.'}
-                            </p>
-                          </div>
-                        </Link>
-                      </DropdownMenuItem>
-                    );
-                  })()}
+                            </Link>
+                          </DropdownMenuItem>
+                        );
+                      })()}
+                    </motion.div>
+                  </AnimatePresence>
                 </div>
               </div>
             </DropdownMenuContent>

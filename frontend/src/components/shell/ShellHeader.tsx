@@ -71,7 +71,7 @@ export function ShellHeader({
           <button
             type="button"
             onClick={onOpenMobileNav}
-            className="lg:hidden w-9 h-9 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer shrink-0"
+            className="lg:hidden w-9 h-9 rounded-xl border border-zinc-200 dark:border-zinc-800 flex items-center justify-center text-zinc-600 dark:text-zinc-300 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition-all duration-150 active:scale-95 cursor-pointer shrink-0"
             aria-label="Open Navigation Menu"
           >
             <Menu className="w-4 h-4" />
@@ -111,7 +111,7 @@ export function ShellHeader({
           <DropdownMenuTrigger asChild>
             <button
               type="button"
-              className="flex items-center gap-2 ps-2 sm:ps-3 pe-1.5 py-1 rounded-xl border-s border-zinc-200 dark:border-zinc-800 hover:bg-[#F7F4EF] dark:hover:bg-[#211E1B] transition-colors cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]"
+              className="group flex items-center gap-2 ps-2 sm:ps-3 pe-1.5 py-1 rounded-xl border-s border-zinc-200 dark:border-zinc-800 hover:bg-[#F7F4EF] dark:hover:bg-[#211E1B] transition-all duration-150 active:scale-[0.98] cursor-pointer outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]"
               aria-label={defaultUserName}
             >
               <div className="w-8 h-8 rounded-full bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center font-bold shrink-0 overflow-hidden border border-[#B85D36]/20">
@@ -136,7 +136,7 @@ export function ShellHeader({
                   {userRole || defaultRole}
                 </span>
               </div>
-              <ChevronDown className="w-3.5 h-3.5 text-zinc-400 hidden sm:block shrink-0" />
+              <ChevronDown className="w-3.5 h-3.5 text-zinc-400 hidden sm:block shrink-0 transition-transform duration-200 ease-out group-data-[state=open]:rotate-180" />
             </button>
           </DropdownMenuTrigger>
 

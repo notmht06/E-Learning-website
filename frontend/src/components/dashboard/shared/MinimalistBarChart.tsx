@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useId, useState } from 'react';
-import { motion } from 'motion/react';
+import { motion, useReducedMotion } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
 
 export interface BarChartDataPoint {
@@ -41,6 +41,7 @@ export function MinimalistBarChart({
   const { toLocale } = useLanguage();
   const [activeIndex, setActiveIndex] = useState<number | null>(null);
   const tabId = useId();
+  const reduceMotion = useReducedMotion() ?? false;
 
   const maxValue = Math.max(...data.map((d) => d.value), 1);
 
@@ -116,8 +117,8 @@ export function MinimalistBarChart({
                 <span
                   role="tooltip"
                   style={{ bottom: `calc(${heightPercent}% * 0.88 + 2rem)` }}
-                  className={`pointer-events-none absolute start-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#1F1A17] px-3 py-2 text-center text-white shadow-md transition-opacity duration-150 ease-out rtl:translate-x-1/2 dark:bg-zinc-100 dark:text-zinc-900 ${
-                    isActive ? 'opacity-100' : 'opacity-0'
+                  className={`pointer-events-none absolute start-1/2 z-30 -translate-x-1/2 whitespace-nowrap rounded-lg bg-[#1F1A17] px-3 py-2 text-center text-white shadow-md transition-[opacity,transform] duration-150 ease-out rtl:translate-x-1/2 dark:bg-zinc-100 dark:text-zinc-900 ${
+                    isActive ? 'opacity-100 translate-y-0 scale-100' : 'opacity-0 translate-y-1 scale-95'
                   }`}
                 >
                   <span className="block font-num text-xs font-bold">{valueText}</span>
@@ -133,10 +134,15 @@ export function MinimalistBarChart({
                 <span className="flex h-full w-full items-end justify-center">
                   <motion.span
                     key={`${activeTimeRange}-${item.id}`}
-                    initial={{ height: 0, opacity: 0.4 }}
-                    animate={{ height: `${heightPercent}%`, opacity: 1 }}
-                    transition={{ type: 'spring', stiffness: 280, damping: 28, delay: index * 0.03 }}
-                    className={`w-full max-w-9 rounded-t-md transition-colors duration-150 ease-out ${
+                    style={{ height: `${heightPercent}%` }}
+                    initial={reduceMotion ? false : { scaleY: 0, opacity: 0.4 }}
+                    animate={{ scaleY: 1, opacity: 1 }}
+                    transition={
+                      reduceMotion
+                        ? { duration: 0 }
+                        : { type: 'spring', stiffness: 280, damping: 28, delay: index * 0.03 }
+                    }
+                    className={`w-full max-w-9 origin-bottom rounded-t-md transition-colors duration-150 ease-out ${
                       isActive ? 'bg-[#9E4B28] dark:bg-[#DB9B4F]' : 'bg-[#B85D36] dark:bg-[#E08A63]'
                     }`}
                   />

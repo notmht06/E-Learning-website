@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Plus,
   Search,
@@ -46,6 +47,7 @@ export function AdminCoursesTab() {
     categories,
   } = useData();
   const { toLocale, dict } = useLanguage();
+  const reduceMotion = useReducedMotion() ?? false;
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -488,14 +490,27 @@ export function AdminCoursesTab() {
       </div>
 
       {/* Episode Studio Modal (Manage & Upload Video/Audio Sessions) */}
+      <AnimatePresence>
       {activeStudioCourse && (
-        <div
+        <motion.div
+          key="studio-course-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="studio-course-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <motion.div
+            key="studio-course-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-2xl w-full max-h-[90vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-4">
               <div>
                 <h3 id="studio-course-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
@@ -812,19 +827,33 @@ export function AdminCoursesTab() {
                 )}
               </div>
             )}
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Create / Edit Course Modal */}
+      <AnimatePresence>
       {isCourseModalOpen && (
-        <div
+        <motion.div
+          key="course-edit-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="course-edit-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-4xl w-full p-6 space-y-4 text-start shadow-2xl max-h-[92vh] overflow-y-auto animate-in fade-in-0 zoom-in-95 duration-200">
+          <motion.div
+            key="course-edit-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-4xl w-full p-6 space-y-4 text-start shadow-2xl max-h-[92vh] overflow-y-auto"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
               <h3 id="course-edit-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 {editingCourseId ? 'ویرایش مشخصات و کاور درس‌گفتار' : dict.admin_courses_modal_title}
@@ -1151,9 +1180,10 @@ export function AdminCoursesTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Real Video + Audio Uploader Modal */}
       {isMediaUploaderOpen && activeStudioCourse && (
@@ -1181,13 +1211,26 @@ export function AdminCoursesTab() {
       )}
 
       {/* Class Reminder & SMS Dispatch Modal */}
+      <AnimatePresence>
       {isReminderModalOpen && (
-        <div
+        <motion.div
+          key="reminder-modal-backdrop"
           role="dialog"
           aria-modal="true"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-xl">
+          <motion.div
+            key="reminder-modal-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 12 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.94, y: 12 }}
+            transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
+            className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/70 dark:border-[#2A2622] pb-3">
               <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
                 <BellRing className="w-4 h-4 text-[#B85D36]" />
@@ -1300,9 +1343,10 @@ export function AdminCoursesTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>

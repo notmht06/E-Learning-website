@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
-import { AnimatePresence, motion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Plus, X, Loader2 } from 'lucide-react';
 import { apiClient } from '@/services/apiClient';
 import { useLanguage } from '@/context/LanguageContext';
@@ -54,6 +54,7 @@ const getInitialNotes = (lang: string): LocalNoteItem[] => {
 
 export function DashboardNotesTab() {
   const { dict, currentLang, toLocale } = useLanguage();
+  const reduceMotion = useReducedMotion() ?? false;
   const [notes, setNotes] = useState<LocalNoteItem[]>(() => getInitialNotes(currentLang));
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
@@ -263,18 +264,18 @@ function parseSolarDate(str: string): Date | null {
             role="dialog"
             aria-modal="true"
             aria-labelledby="add-note-modal-title"
-            initial={{ opacity: 0 }}
+            initial={reduceMotion ? false : { opacity: 0 }}
             animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.18 }}
+            exit={reduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.18 }}
             className="fixed inset-0 z-50 bg-black/50 backdrop-blur-xs flex items-center justify-center p-4"
           >
             <motion.div
               key="add-note-card"
-              initial={{ opacity: 0, scale: 0.94, y: 12 }}
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.94, y: 12 }}
               animate={{ opacity: 1, scale: 1, y: 0 }}
-              exit={{ opacity: 0, scale: 0.94, y: 12 }}
-              transition={{ type: 'spring', stiffness: 420, damping: 32 }}
+              exit={reduceMotion ? undefined : { opacity: 0, scale: 0.94, y: 12 }}
+              transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 420, damping: 32 }}
               className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-xl"
             >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/60 dark:border-[#2A2622] pb-3">
@@ -347,11 +348,14 @@ function parseSolarDate(str: string): Date | null {
                 <button
                   type="submit"
                   disabled={isSaving}
-                  className="px-5 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-[#F7F4EF] text-xs font-bold cursor-pointer disabled:opacity-60"
+                  className="inline-flex items-center gap-2 px-5 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-[#F7F4EF] text-xs font-bold cursor-pointer disabled:opacity-60"
                 >
-                  {isSaving
-                    ? dict.ui_saving
-                    : dict.ui_save_note}
+                  {isSaving && <Loader2 className="w-3.5 h-3.5 animate-spin shrink-0" />}
+                  <span>
+                    {isSaving
+                      ? dict.ui_saving
+                      : dict.ui_save_note}
+                  </span>
                 </button>
               </div>
             </form>

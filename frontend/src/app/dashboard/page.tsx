@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Compass,
   Headphones,
@@ -110,6 +111,7 @@ export default function UserDashboardPage() {
   const { currentLang, t, dict, localizeHref } = useLanguage();
 
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
+  const reduceMotion = useReducedMotion() ?? false;
 
   const langKey = currentLang === 'ar' || currentLang === 'en' ? currentLang : 'fa';
   const titles = tabLocalization[langKey];
@@ -171,7 +173,12 @@ export default function UserDashboardPage() {
       userAvatar={user.avatar || user.avatar_url}
       onLogout={logout}
     >
-      <div key={activeTab} className="animate-in fade-in-0 duration-200 ease-out">
+      <motion.div
+        key={activeTab}
+        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      >
         {activeTab === 'overview' && <DashboardOverviewTab />}
         {activeTab === 'courses' && <DashboardCoursesTab />}
         {activeTab === 'ai' && (
@@ -186,7 +193,7 @@ export default function UserDashboardPage() {
         {activeTab === 'certificates' && <DashboardCertificatesTab />}
         {activeTab === 'security' && <DashboardSecurityTab />}
         {activeTab === 'settings' && <DashboardSettingsTab />}
-      </div>
+      </motion.div>
     </ShellLayout>
   );
 }

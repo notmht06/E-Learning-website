@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   TrendingUp,
   Headphones,
@@ -127,6 +128,7 @@ export default function AdminPage() {
   const { user, isAdmin, isLoading, logout } = useAuth();
   const { dict, currentLang, t, localizeHref } = useLanguage();
   const [activeTab, setActiveTab] = useState<AdminTab>('stats');
+  const reduceMotion = useReducedMotion() ?? false;
 
   // Support ?tab= deep linking from URL
   React.useEffect(() => {
@@ -213,7 +215,12 @@ export default function AdminPage() {
       userRole={user.role}
       onLogout={logout}
     >
-      <div className="animate-in fade-in-0 duration-200">
+      <motion.div
+        key={activeTab}
+        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+      >
         {activeTab === 'stats' && <AdminStatsTab />}
         {activeTab === 'courses' && <AdminCoursesTab />}
         {activeTab === 'roadmap' && <AdminRoadmapTab />}
@@ -224,7 +231,7 @@ export default function AdminPage() {
         {activeTab === 'coupons' && <AdminCouponsTab />}
         {activeTab === 'reviews' && <AdminReviewsTab />}
         {activeTab === 'settings' && <AdminSettingsTab />}
-      </div>
+      </motion.div>
     </ShellLayout>
   );
 }

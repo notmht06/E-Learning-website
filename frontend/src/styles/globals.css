@@ -699,7 +699,7 @@ html[lang="en"] .font-num,
 @keyframes dropdown-spring-in {
   from {
     opacity: 0;
-    transform: translateY(-6px) scale(0.97);
+    transform: translateY(-6px) scale(0.95);
   }
   to {
     opacity: 1;
@@ -707,10 +707,43 @@ html[lang="en"] .font-num,
   }
 }
 
+@keyframes dropdown-spring-out {
+  from {
+    opacity: 1;
+    transform: translateY(0) scale(1);
+  }
+  to {
+    opacity: 0;
+    transform: translateY(-4px) scale(0.96);
+  }
+}
+
+@keyframes ui-enter {
+  from {
+    opacity: var(--ui-enter-opacity, 1);
+    transform: translate3d(var(--ui-enter-x, 0), var(--ui-enter-y, 0), 0) scale(var(--ui-enter-scale, 1));
+  }
+  to {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+}
+
+@keyframes ui-exit {
+  from {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale(1);
+  }
+  to {
+    opacity: var(--ui-exit-opacity, 1);
+    transform: translate3d(var(--ui-exit-x, 0), var(--ui-exit-y, 0), 0) scale(var(--ui-exit-scale, 1));
+  }
+}
+
 @keyframes tab-fade-in {
   from {
     opacity: 0;
-    transform: translateY(4px);
+    transform: translateY(6px);
   }
   to {
     opacity: 1;
@@ -720,6 +753,70 @@ html[lang="en"] .font-num,
 
 .animate-tab-fade {
   animation: tab-fade-in 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+/* Interaction-Design Pure-CSS Enter/Exit Utilities (transform + opacity only) */
+.animate-in {
+  animation-name: ui-enter;
+  animation-duration: 220ms;
+  animation-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
+  animation-fill-mode: both;
+}
+
+.animate-out {
+  animation-name: ui-exit;
+  animation-duration: 150ms;
+  animation-timing-function: cubic-bezier(0.55, 0, 1, 0.45);
+  animation-fill-mode: both;
+}
+
+.fade-in,
+.fade-in-0 {
+  --ui-enter-opacity: 0;
+}
+
+.fade-in-50 {
+  --ui-enter-opacity: 0.5;
+}
+
+.fade-out-0 {
+  --ui-exit-opacity: 0;
+}
+
+.zoom-in-95 {
+  --ui-enter-scale: 0.95;
+}
+
+.zoom-in-75 {
+  --ui-enter-scale: 0.75;
+}
+
+.zoom-out-95 {
+  --ui-exit-scale: 0.95;
+}
+
+.slide-in-from-top-2 {
+  --ui-enter-y: -8px;
+}
+
+.slide-in-from-bottom-2 {
+  --ui-enter-y: 8px;
+}
+
+.slide-in-from-left-2 {
+  --ui-enter-x: -8px;
+}
+
+.slide-in-from-right-2 {
+  --ui-enter-x: 8px;
+}
+
+.slide-in-from-start-4 {
+  --ui-enter-x: -16px;
+}
+
+[dir='rtl'] .slide-in-from-start-4 {
+  --ui-enter-x: 16px;
 }
 
 /* Hardware-Accelerated Radix Dialog & Modal Transitions (Emil Kowalski Smooth Curve) */
@@ -775,9 +872,18 @@ div[role='dialog'][data-variant='bottom'][data-state='closed'],
   animation: radix-sheet-out 220ms cubic-bezier(0.22, 1, 0.36, 1) forwards !important;
 }
 
-/* Radix Dropdown Smooth Entrance */
-div[data-radix-menu-content][data-state='open'] {
-  animation: dropdown-spring-in 200ms cubic-bezier(0.16, 1, 0.3, 1) forwards !important;
+/* Radix Dropdown Smooth Entrance & Exit (fallback when Tailwind animate-in/out not applied) */
+[data-radix-menu-content] {
+  transform-origin: var(--radix-dropdown-menu-content-transform-origin, top center);
+  will-change: transform, opacity;
+}
+
+[data-radix-menu-content][data-state='open']:not(.animate-in) {
+  animation: dropdown-spring-in 220ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
+}
+
+[data-radix-menu-content][data-state='closed']:not(.animate-out) {
+  animation: dropdown-spring-out 150ms cubic-bezier(0.55, 0, 1, 0.45) forwards;
 }
 
 /* Sonner Toast Font & Styling Discipline (Persian Dana Typography) */
@@ -815,21 +921,40 @@ div[data-radix-menu-content][data-state='open'] {
 button,
 a,
 [role="button"],
+[role="tab"],
+[role="menuitem"],
+[role="option"],
+[role="switch"],
+summary,
 input[type="submit"],
 input[type="button"],
 select {
-  transition-property: color, background-color, border-color, opacity, box-shadow, transform;
-  transition-duration: 200ms;
+  transition-property: color, background-color, border-color, opacity, box-shadow, transform, scale;
+  transition-duration: 150ms;
   transition-timing-function: cubic-bezier(0.16, 1, 0.3, 1);
 }
 
-button:active,
-[role="button"]:active {
-  transform: scale(0.98);
+button:not(:disabled):active,
+[role="button"]:not([aria-disabled="true"]):active,
+[role="tab"]:not([aria-disabled="true"]):active,
+[role="menuitem"]:not([data-disabled]):active {
+  scale: 0.97;
 }
 
 a:active {
-  transform: scale(0.99);
+  scale: 0.99;
+}
+
+/* Accessibility: Respect prefers-reduced-motion */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
 }
 
 /* Zero Horizontal Layout Overflow on Mobile Viewports */

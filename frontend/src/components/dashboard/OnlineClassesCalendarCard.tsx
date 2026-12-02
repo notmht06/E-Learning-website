@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Calendar as CalendarIcon,
   Radio,
@@ -57,6 +58,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
   const [activeMonth, setActiveMonth] = useState<number>(todayInfo.month);
   const [selectedDateStr, setSelectedDateStr] = useState<string | null>(null);
   const [isEnteringLive, setIsEnteringLive] = useState<string | null>(null);
+  const reduceMotion = useReducedMotion() ?? false;
 
   const monthGrid = generateJalaliMonthGrid(activeYear, activeMonth);
 
@@ -239,7 +241,13 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
           </div>
 
           {/* Month day matrix */}
-          <div className="grid grid-cols-7 gap-1 text-center text-xs">
+          <motion.div
+            key={`${activeYear}-${activeMonth}`}
+            initial={reduceMotion ? false : { opacity: 0, y: 4 }}
+            animate={{ opacity: 1, y: 0 }}
+            transition={{ duration: 0.18, ease: [0.16, 1, 0.3, 1] }}
+            className="grid grid-cols-7 gap-1 text-center text-xs"
+          >
             {monthGrid.days.map((d, idx) => {
               if (!d) {
                 return <div key={`empty-${idx}`} className="h-8" />;
@@ -260,7 +268,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                   onClick={() =>
                     setSelectedDateStr((prev) => (prev === d.jalaliStr ? null : d.jalaliStr))
                   }
-                  className={`h-8 rounded-xl font-num text-xs transition cursor-pointer flex flex-col items-center justify-center relative ${
+                  className={`h-8 rounded-xl font-num text-xs transition-all duration-150 ease-out active:scale-95 cursor-pointer flex flex-col items-center justify-center relative ${
                     isSelected
                       ? 'bg-[#B85D36] text-white font-bold shadow-xs'
                       : d.isToday
@@ -283,7 +291,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                 </button>
               );
             })}
-          </div>
+          </motion.div>
 
           <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-zinc-200/60 dark:border-zinc-800 text-[11px] text-zinc-500">
             <div className="flex items-center gap-3">

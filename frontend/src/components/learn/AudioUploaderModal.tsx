@@ -150,8 +150,8 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
   };
 
   return (
-    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm">
-      <div className="bg-white dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-xl p-6 sm:p-8 shadow-2xl space-y-5 relative max-h-[92vh] overflow-y-auto text-start">
+    <div className="fixed inset-0 z-50 flex items-center justify-center p-4 bg-black/65 backdrop-blur-sm animate-in fade-in-0 duration-200">
+      <div className="bg-white dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 rounded-3xl w-full max-w-xl p-6 sm:p-8 shadow-2xl space-y-5 relative max-h-[92vh] overflow-y-auto text-start animate-in fade-in-0 zoom-in-95 slide-in-from-bottom-2 duration-220">
         <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-4">
           <div>
             <span className="text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] block">

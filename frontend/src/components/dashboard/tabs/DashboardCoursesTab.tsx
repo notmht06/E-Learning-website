@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import Link from 'next/link';
+import { motion, useReducedMotion } from 'motion/react';
 import {
   Play,
   Headphones,
@@ -35,6 +36,7 @@ export function DashboardCoursesTab() {
   const { bookmarks } = useBookmarks();
   const { toLocale, currentLang, dict, localizeHref } = useLanguage();
   const [courseFilter, setCourseFilter] = useState<'all' | 'offline' | 'online' | 'saved'>('all');
+  const reduceMotion = useReducedMotion() ?? false;
 
   const enrolledCourseIds = user?.enrolledCourseIds || [];
   const allCourses = Object.values(courses);
@@ -100,6 +102,12 @@ export function DashboardCoursesTab() {
         )}
       </div>
 
+      <motion.div
+        key={courseFilter}
+        initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+        animate={{ opacity: 1, y: 0 }}
+        transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
+      >
       {filteredList.length === 0 ? (
         <div className="surface-card rounded-[20px] p-10 text-center">
           <div className="w-12 h-12 rounded-full surface-inset flex items-center justify-center text-[#8C827A] mx-auto mb-3">
@@ -198,6 +206,7 @@ export function DashboardCoursesTab() {
           })}
         </div>
       )}
+      </motion.div>
     </div>
   );
 }
