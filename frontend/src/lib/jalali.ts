@@ -45,26 +45,53 @@ export interface JalaliDateInfo {
   dateObj: Date;
 }
 
+export const IRAN_TIMEZONE = 'Asia/Tehran' as const;
+
+const TEHRAN_WEEKDAY_MAP: Record<string, number> = {
+  Sat: 0,
+  Sun: 1,
+  Mon: 2,
+  Tue: 3,
+  Wed: 4,
+  Thu: 5,
+  Fri: 6,
+};
+
+export function formatJalaliDate(
+  date: Date | string | number,
+  options: Intl.DateTimeFormatOptions = { year: 'numeric', month: 'long', day: 'numeric' }
+): string {
+  const d = date instanceof Date ? date : new Date(date);
+  if (Number.isNaN(d.getTime())) return '';
+  return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+    timeZone: IRAN_TIMEZONE,
+    ...options,
+  }).format(d);
+}
+
 export function gregorianToJalali(date: Date = new Date()): JalaliDateInfo {
   const parts = new Intl.DateTimeFormat('en-u-ca-persian', {
+    timeZone: IRAN_TIMEZONE,
     year: 'numeric',
     month: 'numeric',
     day: 'numeric',
+    weekday: 'short',
   }).formatToParts(date);
 
   let year = 1405;
   let month = 1;
   let day = 1;
+  let weekdayShort = '';
 
   for (const part of parts) {
     if (part.type === 'year') year = parseInt(part.value, 10);
     if (part.type === 'month') month = parseInt(part.value, 10);
     if (part.type === 'day') day = parseInt(part.value, 10);
+    if (part.type === 'weekday') weekdayShort = part.value;
   }
 
-  // JS getDay(): 0 is Sunday, 6 is Saturday.
   // Saturday in Iran is index 0. Sunday is index 1 ... Friday is index 6.
-  const dayOfWeekIndex = (date.getDay() + 1) % 7;
+  const dayOfWeekIndex = TEHRAN_WEEKDAY_MAP[weekdayShort] ?? (date.getDay() + 1) % 7;
   const dayOfWeekName = PERSIAN_WEEKDAY_NAMES[dayOfWeekIndex];
   const monthName = PERSIAN_MONTH_NAMES[month - 1] || 'فروردین';
 
@@ -106,8 +133,8 @@ export interface JalaliCalendarDay {
 function jalaliToGregorianApprox(jy: number, jm: number, jd: number): Date {
   // Find exact Gregorian Date matching Jalali (jy, jm, jd) via binary/step refinement from epoch
   const approxDaysFrom1405 = (jy - 1405) * 365 + (jm - 1) * 30 + (jd - 1);
-  // 1405/01/01 is 2026-03-21
-  let d = new Date(Date.UTC(2026, 2, 21 + approxDaysFrom1405));
+  // 1405/01/01 is 2026-03-21 (use noon UTC = 15:30 Asia/Tehran to avoid midnight edge cases)
+  let d = new Date(Date.UTC(2026, 2, 21 + approxDaysFrom1405, 12, 0, 0));
   for (let i = 0; i < 45; i++) {
     const cur = gregorianToJalali(d);
     const diffY = jy - cur.year;

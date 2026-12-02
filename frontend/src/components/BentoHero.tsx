@@ -63,19 +63,19 @@ export function BentoHero({}: BentoHeroProps) {
       <div className="relative rounded-3xl border border-[#E6DFD5] dark:border-[#27282D] bg-[#F7F4EF]/80 dark:bg-[#111215]/80 backdrop-blur-md p-6 sm:p-10 text-center space-y-6 sm:space-y-8 shadow-xs overflow-hidden">
         {/* 4 Traditional Corner Brackets (نشان‌های ۴گوشه هندسی دارالحکمه و سبزلرن) */}
         <span
-          className="absolute top-3.5 right-3.5 w-3.5 h-3.5 border-t-2 border-r-2 border-[#B85D36]/70 dark:border-[#E08A63]/70 pointer-events-none"
+          className="absolute top-3.5 start-3.5 w-3.5 h-3.5 border-t-2 border-s-2 border-[#B85D36]/70 dark:border-[#E08A63]/70 pointer-events-none"
           aria-hidden="true"
         />
         <span
-          className="absolute top-3.5 left-3.5 w-3.5 h-3.5 border-t-2 border-l-2 border-[#B85D36]/70 dark:border-[#E08A63]/70 pointer-events-none"
+          className="absolute top-3.5 end-3.5 w-3.5 h-3.5 border-t-2 border-e-2 border-[#B85D36]/70 dark:border-[#E08A63]/70 pointer-events-none"
           aria-hidden="true"
         />
         <span
-          className="absolute bottom-3.5 right-3.5 w-3.5 h-3.5 border-b-2 border-r-2 border-[#B85D36]/70 dark:border-[#E08A63]/70 pointer-events-none"
+          className="absolute bottom-3.5 start-3.5 w-3.5 h-3.5 border-b-2 border-s-2 border-[#B85D36]/70 dark:border-[#E08A63]/70 pointer-events-none"
           aria-hidden="true"
         />
         <span
-          className="absolute bottom-3.5 left-3.5 w-3.5 h-3.5 border-b-2 border-l-2 border-[#B85D36]/70 dark:border-[#E08A63]/70 pointer-events-none"
+          className="absolute bottom-3.5 end-3.5 w-3.5 h-3.5 border-b-2 border-e-2 border-[#B85D36]/70 dark:border-[#E08A63]/70 pointer-events-none"
           aria-hidden="true"
         />
 

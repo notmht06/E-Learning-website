@@ -107,7 +107,7 @@ export default function NotFoundPage() {
           onSubmit={handleSearch}
           className="max-w-xl w-full mx-auto mb-10 flex items-center bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] rounded-2xl p-1.5 shadow-2xs focus-within:border-[#B85D36] dark:focus-within:border-[#E08A63] transition-colors"
         >
-          <div className="pr-3 pl-2 text-zinc-400">
+          <div className="ps-3 pe-2 text-zinc-400">
             <Search className="w-4 h-4" />
           </div>
           <input
@@ -115,7 +115,7 @@ export default function NotFoundPage() {
             value={searchQuery}
             onChange={(e) => setSearchQuery(e.target.value)}
             placeholder="جستجوی عنوان درسگفتار، کتاب، رساله یا اصطلاح حکمی..."
-            className="flex-1 bg-transparent border-none outline-none text-xs sm:text-sm text-[#1F1A17] dark:text-[#F7F4EF] placeholder:text-zinc-400 dark:placeholder:text-zinc-500 px-2 py-2 text-start"
+            className="flex-1 bg-transparent border-none outline-none text-base sm:text-sm text-[#1F1A17] dark:text-[#F7F4EF] placeholder:text-zinc-400 dark:placeholder:text-zinc-500 px-2 py-2 text-start"
           />
           <button
             type="submit"

@@ -268,7 +268,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                   onClick={() =>
                     setSelectedDateStr((prev) => (prev === d.jalaliStr ? null : d.jalaliStr))
                   }
-                  className={`h-8 rounded-xl font-num text-xs transition-all duration-150 ease-out active:scale-95 cursor-pointer flex flex-col items-center justify-center relative ${
+                  className={`h-8 rounded-xl font-num tabular-nums text-xs transition-all duration-150 ease-out active:scale-95 cursor-pointer flex flex-col items-center justify-center relative ${
                     isSelected
                       ? 'bg-[#B85D36] text-white font-bold shadow-xs'
                       : d.isToday

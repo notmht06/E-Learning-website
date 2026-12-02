@@ -183,7 +183,7 @@ export default function AboutAndContactPage() {
                   value={name}
                   onChange={(e) => setName(e.target.value)}
                   placeholder="نام و نام خانوادگی خود را وارد کنید"
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-zinc-900 border border-[#E6DFD5] dark:border-zinc-800 text-xs font-bold outline-none focus:border-[#B85D36]"
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-zinc-900 border border-[#E6DFD5] dark:border-zinc-800 text-base sm:text-xs font-bold outline-none focus:border-[#B85D36]"
                 />
               </div>
               <div>
@@ -192,10 +192,13 @@ export default function AboutAndContactPage() {
                 </label>
                 <input
                   type="tel"
+                  dir="ltr"
+                  inputMode="tel"
+                  autoComplete="tel"
                   value={phone}
                   onChange={(e) => setPhone(e.target.value)}
-                  placeholder="0912..."
-                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-zinc-900 border border-[#E6DFD5] dark:border-zinc-800 text-xs font-bold outline-none focus:border-[#B85D36]"
+                  placeholder="۰۹۱۲..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-zinc-900 border border-[#E6DFD5] dark:border-zinc-800 text-base sm:text-xs font-num tabular-nums font-bold outline-none focus:border-[#B85D36] placeholder:text-end"
                 />
               </div>
             </div>
@@ -210,7 +213,7 @@ export default function AboutAndContactPage() {
                 value={message}
                 onChange={(e) => setMessage(e.target.value)}
                 placeholder="پیام خود را بنویسید..."
-                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-zinc-900 border border-[#E6DFD5] dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36]"
+                className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-zinc-900 border border-[#E6DFD5] dark:border-zinc-800 text-base sm:text-xs outline-none focus:border-[#B85D36]"
               />
             </div>
 

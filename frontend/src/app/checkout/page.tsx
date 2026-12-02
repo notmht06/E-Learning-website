@@ -401,7 +401,7 @@ export default function CheckoutPage() {
                             placeholder="مثال: HEKMAT20 یا ZANJIRZAN"
                             value={couponCode}
                             onChange={e => setCouponCode(e.target.value)}
-                            className="flex-1 px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-mono outline-none focus:border-[#B85D36] transition"
+                            className="flex-1 px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm font-mono outline-none focus:border-[#B85D36] transition"
                           />
                           <button
                             onClick={handleApplyCoupon}
@@ -509,7 +509,7 @@ export default function CheckoutPage() {
                       type="text"
                       value={shippingData.fullName}
                       onChange={e => setShippingData({ ...shippingData, fullName: e.target.value })}
-                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#B85D36] transition"
+                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] transition"
                     />
                     {shippingErrors.fullName && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.fullName}</p>}
                   </div>
@@ -526,7 +526,7 @@ export default function CheckoutPage() {
                         autoComplete="tel"
                         value={shippingData.phone}
                         onChange={e => setShippingData({ ...shippingData, phone: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-num outline-none focus:border-[#B85D36] transition"
+                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm font-num tabular-nums outline-none focus:border-[#B85D36] transition"
                       />
                       {shippingErrors.phone && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.phone}</p>}
                     </div>
@@ -543,7 +543,7 @@ export default function CheckoutPage() {
                         maxLength={11}
                         value={shippingData.postalCode}
                         onChange={e => setShippingData({ ...shippingData, postalCode: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm font-num outline-none focus:border-[#B85D36] transition"
+                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm font-num tabular-nums outline-none focus:border-[#B85D36] transition"
                       />
                       {shippingErrors.postalCode && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.postalCode}</p>}
                     </div>
@@ -558,7 +558,7 @@ export default function CheckoutPage() {
                         type="text"
                         value={shippingData.province}
                         onChange={e => setShippingData({ ...shippingData, province: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#B85D36] transition"
+                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] transition"
                       />
                     </div>
 
@@ -570,7 +570,7 @@ export default function CheckoutPage() {
                         type="text"
                         value={shippingData.city}
                         onChange={e => setShippingData({ ...shippingData, city: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#B85D36] transition"
+                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] transition"
                       />
                     </div>
                   </div>
@@ -583,7 +583,7 @@ export default function CheckoutPage() {
                       rows={3}
                       value={shippingData.address}
                       onChange={e => setShippingData({ ...shippingData, address: e.target.value })}
-                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-xs sm:text-sm outline-none focus:border-[#B85D36] resize-none transition"
+                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] resize-none transition"
                     />
                     {shippingErrors.address && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.address}</p>}
                   </div>

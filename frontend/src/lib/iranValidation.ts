@@ -28,6 +28,13 @@ export function toEnglishDigits(value: string | number): string {
 }
 
 /**
+ * نرمال‌سازی ورودی عددی (تبدیل ارقام فارسی و عربی به انگلیسی)
+ */
+export function normalizeNumericInput(value: string | number): string {
+  return normalizeIranianDigits(value);
+}
+
+/**
  * تبدیل ارقام انگلیسی به ارقام زیبای فارسی
  */
 export function toPersianDigits(value: string | number): string {

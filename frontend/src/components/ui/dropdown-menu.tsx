@@ -27,13 +27,13 @@ const DropdownMenuSubTrigger = React.forwardRef<
     ref={ref}
     className={cn(
       'flex cursor-default select-none items-center rounded-sm px-2 py-1.5 text-xs outline-none transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.98] focus:bg-zinc-100 data-[state=open]:bg-zinc-100 dark:focus:bg-zinc-800 dark:data-[state=open]:bg-zinc-800',
-      inset && 'pl-8',
+      inset && 'ps-8',
       className
     )}
     {...props}
   >
     {children}
-    <ChevronRight className="ml-auto h-4 w-4" />
+    <ChevronRight className="ms-auto h-4 w-4 rtl:rotate-180" />
   </DropdownMenuPrimitive.SubTrigger>
 ));
 DropdownMenuSubTrigger.displayName =
@@ -83,7 +83,7 @@ const DropdownMenuItem = React.forwardRef<
     ref={ref}
     className={cn(
       'relative flex cursor-pointer select-none items-center rounded-md px-2 py-1.5 text-xs outline-none transition-[color,background-color,transform] duration-150 ease-out active:scale-[0.98] focus:bg-[#B85D36]/10 focus:text-[#B85D36] dark:focus:bg-[#E08A63]/15 dark:focus:text-[#E08A63] data-[disabled]:pointer-events-none data-[disabled]:opacity-50',
-      inset && 'pl-8',
+      inset && 'ps-8',
       className
     )}
     {...props}

@@ -149,7 +149,7 @@ export function DashboardCertificatesTab() {
           >
             <div className="space-y-2">
               <div className="flex items-center justify-between text-xs">
-                <span className="font-num tabular-nums text-[#8C827A] dark:text-[#A89F96] font-semibold">{toLocaleDigits(cert.id, currentLang)}</span>
+                <bdi dir="ltr" className="font-num tabular-nums text-[#8C827A] dark:text-[#A89F96] font-semibold">{toLocaleDigits(cert.id, currentLang)}</bdi>
                 <span className="text-emerald-700 dark:text-emerald-400 font-medium flex items-center gap-1">
                   <ShieldCheck className="w-3.5 h-3.5" />
                   <span>{verifiedLabel}</span>

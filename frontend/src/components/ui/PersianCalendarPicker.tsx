@@ -100,7 +100,7 @@ export function PersianCalendarPicker({
             value={value}
             onChange={(e) => onChange(e.target.value)}
             placeholder={placeholder}
-            className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-medium text-zinc-900 dark:text-zinc-100 outline-none focus:border-[#B85D36] transition-colors"
+            className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-base sm:text-xs font-medium text-zinc-900 dark:text-zinc-100 outline-none focus:border-[#B85D36] transition-colors"
           />
         </div>
 
@@ -179,23 +179,23 @@ export function PersianCalendarPicker({
             <div className="space-y-3">
               {/* Calendar Month Navigation Header */}
               <div className="flex items-center justify-between pb-2 border-b border-zinc-100 dark:border-zinc-800">
-                <span className="text-xs font-bold text-zinc-900 dark:text-zinc-100">
+                <span className="text-xs font-bold font-num tabular-nums text-zinc-900 dark:text-zinc-100">
                   {monthGrid.monthName} {toPersianDigits(activeYear)}
                 </span>
                 <div className="flex items-center gap-1">
                   <button
                     type="button"
-                    onClick={nextMonth}
+                    onClick={prevMonth}
                     className="p-1 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 cursor-pointer"
-                    title="ماه بعد"
+                    title="ماه قبل"
                   >
                     <ChevronRight className="w-3.5 h-3.5" />
                   </button>
                   <button
                     type="button"
-                    onClick={prevMonth}
+                    onClick={nextMonth}
                     className="p-1 rounded-lg border border-zinc-200 dark:border-zinc-800 hover:bg-zinc-100 dark:hover:bg-zinc-800 text-zinc-600 dark:text-zinc-400 cursor-pointer"
-                    title="ماه قبل"
+                    title="ماه بعد"
                   >
                     <ChevronLeft className="w-3.5 h-3.5" />
                   </button>
@@ -224,7 +224,7 @@ export function PersianCalendarPicker({
                       key={d.jalaliStr}
                       type="button"
                       onClick={() => setSelectedDay(d.dayNumber)}
-                      className={`h-7 rounded-lg font-num text-xs transition cursor-pointer flex items-center justify-center relative ${
+                      className={`h-7 rounded-lg font-num tabular-nums text-xs transition cursor-pointer flex items-center justify-center relative ${
                         isSelected
                           ? 'bg-[#B85D36] text-white font-bold shadow-xs'
                           : d.isToday
@@ -252,9 +252,11 @@ export function PersianCalendarPicker({
               </label>
               <input
                 type="text"
+                dir="ltr"
+                inputMode="numeric"
                 value={selectedHour}
                 onChange={(e) => setSelectedHour(e.target.value)}
-                className="w-20 px-2 py-1 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-num text-center outline-none focus:border-[#B85D36]"
+                className="w-20 px-2 py-1 rounded-lg bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-base sm:text-xs font-num tabular-nums text-center outline-none focus:border-[#B85D36]"
               />
             </div>
 

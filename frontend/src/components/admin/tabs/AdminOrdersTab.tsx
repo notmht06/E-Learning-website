@@ -178,8 +178,8 @@ export function AdminOrdersTab() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-zinc-600 dark:text-zinc-400" dir="ltr">
-                        {stu.phone}
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-600 dark:text-zinc-400">
+                        <bdi dir="ltr">{stu.phone}</bdi>
                       </td>
                       <td className="py-3.5 px-4">
                         <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
@@ -192,7 +192,7 @@ export function AdminOrdersTab() {
                           ? stu.enrolled_courses.map((c: any) => c.course_title).join('، ')
                           : 'بدون دوره فعال'}
                       </td>
-                      <td className="py-3.5 px-4 font-num text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                      <td className="py-3.5 px-4 font-num tabular-nums text-xs font-semibold text-zinc-700 dark:text-zinc-300">
                         {stu.total_spent > 0
                           ? `${Number(stu.total_spent).toLocaleString('fa-IR')} تومان`
                           : 'رایگان (وقف علمی)'}
@@ -241,19 +241,19 @@ export function AdminOrdersTab() {
                 ) : (
                   filteredOrders.map((ord: any) => (
                     <tr key={ord.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
-                      <td className="py-3.5 px-4 font-mono text-zinc-500">
-                        {ord.id}
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-500">
+                        <bdi dir="ltr">{ord.id}</bdi>
                       </td>
                       <td className="py-3.5 px-4 font-bold text-zinc-900 dark:text-zinc-100">
                         {ord.customer}
                       </td>
-                      <td className="py-3.5 px-4 font-mono text-zinc-600 dark:text-zinc-400" dir="ltr">
-                        {ord.phone}
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-600 dark:text-zinc-400">
+                        <bdi dir="ltr">{ord.phone}</bdi>
                       </td>
                       <td className="py-3.5 px-4 text-zinc-700 dark:text-zinc-300">
                         {ord.item}
                       </td>
-                      <td className="py-3.5 px-4 font-num font-bold text-[#B85D36]">
+                      <td className="py-3.5 px-4 font-num tabular-nums font-bold text-[#B85D36]">
                         {ord.total}
                       </td>
                       <td className="py-3.5 px-4">

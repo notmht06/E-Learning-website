@@ -385,7 +385,7 @@ export function DashboardSettingsTab() {
               whileTap={{ scale: 0.92 }}
               disabled={isUploadingAvatar}
               onClick={() => fileInputRef.current?.click()}
-              className="absolute -bottom-1 -left-1 w-7 h-7 rounded-xl bg-[#B85D36] dark:bg-[#E08A63] text-white flex items-center justify-center hover:opacity-90 transition shadow-md cursor-pointer disabled:opacity-50"
+              className="absolute -bottom-1 -end-1 w-7 h-7 rounded-xl bg-[#B85D36] dark:bg-[#E08A63] text-white flex items-center justify-center hover:opacity-90 transition shadow-md cursor-pointer disabled:opacity-50"
               title="بارگذاری تصویر نمایه"
             >
               {isUploadingAvatar ? (
@@ -518,7 +518,7 @@ export function DashboardSettingsTab() {
                       onChange={(e) => setNationalCode(e.target.value)}
                       placeholder="۰۰۱۲۳۴۵۶۷۸"
                       dir="ltr"
-                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-[#E6DFD5] dark:border-[#22242A] text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] dark:focus:border-[#E08A63] transition-colors font-mono tabular-nums"
+                      className="w-full px-3.5 py-2.5 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-[#E6DFD5] dark:border-[#22242A] text-base sm:text-sm text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] dark:focus:border-[#E08A63] transition-colors font-mono tabular-nums"
                     />
                   </div>
 
@@ -1019,7 +1019,7 @@ export function DashboardSettingsTab() {
                           onChange={(e) => setNewAddrPhone(e.target.value)}
                           placeholder={user?.phone || '۰۹۱۲...'}
                           dir="ltr"
-                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] font-mono tabular-nums placeholder:text-end"
+                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-base sm:text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] font-mono tabular-nums placeholder:text-end"
                         />
                       </div>
                     </div>
@@ -1063,7 +1063,7 @@ export function DashboardSettingsTab() {
                           placeholder="۱۲۳۴۵۶۷۸۹۰"
                           dir="ltr"
                           required
-                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] font-mono tabular-nums placeholder:text-end"
+                          className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-base sm:text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] font-mono tabular-nums placeholder:text-end"
                         />
                       </div>
                     </div>
@@ -1249,7 +1249,7 @@ export function DashboardSettingsTab() {
                 <span className="font-sans font-bold text-zinc-700 dark:text-zinc-300">
                   حجت الاسلام دکتر زنجیرزن حسینی
                 </span>
-                <span>ZAN-CERT-1403-XXXX</span>
+                <bdi dir="ltr" className="tabular-nums">ZAN-CERT-1403-XXXX</bdi>
               </div>
             </div>
 

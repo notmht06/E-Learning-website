@@ -253,7 +253,7 @@ export function useAuthForm(options?: {
   };
 
   const handleResendOtp = async (): Promise<string | undefined> => {
-    const res = await sendOtp(phone.trim());
+    const res = await sendOtp(normalizeIranianMobile(phone));
     if (res?.expires_in_seconds) {
       setExpiresIn(res.expires_in_seconds);
     }

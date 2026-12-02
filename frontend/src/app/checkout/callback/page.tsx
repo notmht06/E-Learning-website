@@ -40,7 +40,8 @@ function formatTomanPrice(amount: number): string {
 function formatPersianDate(dateStr?: string): string {
   try {
     const date = dateStr ? new Date(dateStr) : new Date();
-    return new Intl.DateTimeFormat('fa-IR', {
+    return new Intl.DateTimeFormat('fa-IR-u-ca-persian', {
+      timeZone: 'Asia/Tehran',
       dateStyle: 'long',
       timeStyle: 'short',
     }).format(date);
@@ -191,9 +192,9 @@ function CallbackContent() {
                   <Hash className="w-4 h-4 text-stone-400" />
                   شماره سفارش (فاکتور):
                 </span>
-                <span className="font-bold font-mono text-book-text dark:text-white print:text-black">
+                <bdi dir="ltr" className="font-bold font-mono tabular-nums text-book-text dark:text-white print:text-black">
                   {toPersianDigits(receipt.orderId)}
-                </span>
+                </bdi>
               </div>
 
               <div className="flex justify-between items-center py-2 border-b border-stone-100 dark:border-[#22242A]/60">
@@ -201,9 +202,9 @@ function CallbackContent() {
                   <ShieldCheck className="w-4 h-4 text-stone-400" />
                   شماره پیگیری بانکی (مرجع):
                 </span>
-                <span className="font-bold font-mono text-[#B85D36] dark:text-[#E08A63] print:text-stone-800">
+                <bdi dir="ltr" className="font-bold font-mono tabular-nums text-[#B85D36] dark:text-[#E08A63] print:text-stone-800">
                   {toPersianDigits(receipt.referenceId)}
-                </span>
+                </bdi>
               </div>
 
               <div className="flex justify-between items-center py-2 border-b border-stone-100 dark:border-[#22242A]/60">
@@ -211,7 +212,7 @@ function CallbackContent() {
                   <CreditCard className="w-4 h-4 text-stone-400" />
                   مبلغ پرداخت‌شده:
                 </span>
-                <span className="font-bold text-base text-[#B85D36] dark:text-[#E08A63] font-num print:text-stone-800">
+                <span className="font-bold text-base text-[#B85D36] dark:text-[#E08A63] font-num tabular-nums print:text-stone-800">
                   {formatTomanPrice(receipt.amount)}
                 </span>
               </div>
@@ -221,9 +222,9 @@ function CallbackContent() {
                   <CreditCard className="w-4 h-4 text-stone-400" />
                   شماره کارت پرداخت‌کننده:
                 </span>
-                <span className="font-mono text-book-text dark:text-white print:text-black inline-block" dir="ltr">
+                <bdi className="font-mono tabular-nums text-book-text dark:text-white print:text-black inline-block" dir="ltr">
                   {toPersianDigits(receipt.cardMask || '۶۰۳۷-۹۹**-****-۱۴۰۳')}
-                </span>
+                </bdi>
               </div>
 
               <div className="flex justify-between items-center py-2 border-b border-stone-100 dark:border-[#22242A]/60">
@@ -231,7 +232,7 @@ function CallbackContent() {
                   <Clock className="w-4 h-4 text-stone-400" />
                   زمان ثبت تراکنش:
                 </span>
-                <span className="text-book-text dark:text-white font-num print:text-black">
+                <span className="text-book-text dark:text-white font-num tabular-nums print:text-black">
                   {toPersianDigits(formatPersianDate(receipt.paidAt))}
                 </span>
               </div>

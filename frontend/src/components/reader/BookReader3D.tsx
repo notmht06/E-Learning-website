@@ -588,8 +588,8 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                   <span className="text-xs font-bold block text-[#F7F4EF]">
                     {dict.scholar_name || SCHOLAR_NAME}
                   </span>
-                  <span className={`text-[11px] font-num block ${foilColor}`}>
-                    ISBN: {book.isbn || '978-622-02-1948-1'}
+                  <span className={`text-[11px] font-num tabular-nums block ${foilColor}`}>
+                    ISBN: <bdi dir="ltr">{book.isbn || '978-622-02-1948-1'}</bdi>
                   </span>
                 </div>
               </div>

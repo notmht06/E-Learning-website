@@ -362,6 +362,15 @@ html[lang="ar"] *,
   letter-spacing: 0 !important;
 }
 
+/* Prevent iOS Safari auto-zoom on mobile inputs (font-size >= 16px) */
+@media (max-width: 639px) {
+  input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+  textarea,
+  select {
+    font-size: max(16px, 1rem);
+  }
+}
+
 html[dir="rtl"] input,
 html[dir="rtl"] button,
 html[dir="rtl"] select,

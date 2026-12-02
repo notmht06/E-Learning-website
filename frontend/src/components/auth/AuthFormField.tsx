@@ -3,6 +3,7 @@
 import React, { useState } from 'react';
 import { AlertCircle, Eye, EyeOff, CheckCircle2 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { isIranianMobile } from '@/lib/iranValidation';
 
 interface AuthFormFieldProps {
   label: string;
@@ -39,7 +40,7 @@ export function AuthFormField({
   const { isRtl } = useLanguage();
   const isPasswordField = type === 'password';
   const isPhoneField = type === 'tel' || name.includes('phone');
-  const isValidIranPhone = isPhoneField && /^09\d{9}$/.test(value.trim());
+  const isValidIranPhone = isPhoneField && isIranianMobile(value);
   const effectiveType = isPasswordField ? (showPassword ? 'text' : 'password') : type;
   const alignLtrPlaceholderRtl = isRtl && dir === 'ltr';
 
@@ -72,7 +73,7 @@ export function AuthFormField({
           dir={dir}
           inputMode={inputMode}
           pattern={pattern}
-          className={`w-full py-2.5 text-sm rounded-xl border bg-[#FAF8F5]/70 dark:bg-[#141210] focus:bg-white dark:focus:bg-[#181614] font-medium transition-[border-color,background-color,box-shadow] outline-none focus:ring-2 ${
+          className={`w-full py-2.5 text-base sm:text-sm rounded-xl border bg-[#FAF8F5]/70 dark:bg-[#141210] focus:bg-white dark:focus:bg-[#181614] font-medium transition-[border-color,background-color,box-shadow] outline-none focus:ring-2 ${
             isPhoneField ? 'font-num tabular-nums' : ''
           } ${
             alignLtrPlaceholderRtl ? 'placeholder:text-end' : ''

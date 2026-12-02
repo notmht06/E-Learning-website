@@ -325,7 +325,7 @@ export function RichTextEditor({
           <RemoveFormatting className="w-4 h-4" />
         </button>
 
-        <div className="mr-auto flex items-center gap-1">
+        <div className="ms-auto flex items-center gap-1">
           <button
             type="button"
             title="بازگشت به قبل (Ctrl+Z)"
@@ -356,7 +356,7 @@ export function RichTextEditor({
         {isEmpty && (
           <div
             aria-hidden="true"
-            className="pointer-events-none absolute top-4 right-4 text-sm text-zinc-400 dark:text-zinc-500 select-none"
+            className="pointer-events-none absolute top-4 start-4 text-sm text-zinc-400 dark:text-zinc-500 select-none"
           >
             {placeholder}
           </div>
@@ -380,15 +380,15 @@ export function RichTextEditor({
           onKeyUp={updateActiveFormats}
           onMouseUp={updateActiveFormats}
           onPaste={handlePaste}
-          className="p-4 outline-none text-right text-sm leading-8 text-zinc-900 dark:text-zinc-100
+          className="p-4 outline-none text-start text-sm leading-8 text-zinc-900 dark:text-zinc-100
             [&_h1]:text-2xl [&_h1]:font-black [&_h1]:my-3
             [&_h2]:text-xl [&_h2]:font-bold [&_h2]:my-2.5
             [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:my-2
             [&_p]:my-1.5
-            [&_ul]:list-disc [&_ul]:pr-6 [&_ul]:my-2
-            [&_ol]:list-decimal [&_ol]:pr-6 [&_ol]:my-2
+            [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:my-2
+            [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:my-2
             [&_li]:my-1
-            [&_blockquote]:border-r-4 [&_blockquote]:border-[#B85D36] dark:[&_blockquote]:border-[#E08A63] [&_blockquote]:bg-[#B85D36]/5 dark:[&_blockquote]:bg-[#E08A63]/10 [&_blockquote]:pr-4 [&_blockquote]:py-1.5 [&_blockquote]:my-2 [&_blockquote]:rounded-l-lg [&_blockquote]:font-semibold
+            [&_blockquote]:border-s-4 [&_blockquote]:border-[#B85D36] dark:[&_blockquote]:border-[#E08A63] [&_blockquote]:bg-[#B85D36]/5 dark:[&_blockquote]:bg-[#E08A63]/10 [&_blockquote]:ps-4 [&_blockquote]:py-1.5 [&_blockquote]:my-2 [&_blockquote]:rounded-e-lg [&_blockquote]:font-semibold
             [&_a]:text-[#B85D36] dark:[&_a]:text-[#E08A63] [&_a]:underline"
         />
       </div>

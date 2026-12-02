@@ -113,7 +113,7 @@ export function AuthModal({
           onClick={onClose}
           disabled={isSubmitting}
           aria-label={dict.auth_close_modal}
-          className="absolute top-4 left-4 sm:top-5 sm:left-5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer disabled:opacity-50"
+          className="absolute top-4 end-4 sm:top-5 sm:end-5 text-zinc-400 hover:text-zinc-700 dark:hover:text-zinc-200 p-1.5 rounded-lg hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer disabled:opacity-50"
         >
           <X className="w-5 h-5" />
         </button>

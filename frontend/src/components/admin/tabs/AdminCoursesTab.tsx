@@ -1128,7 +1128,7 @@ export function AdminCoursesTab() {
                       alt="Preview"
                       className="w-full h-full object-cover"
                     />
-                    <div className="absolute top-2.5 right-2.5 flex items-center gap-1.5">
+                    <div className="absolute top-2.5 start-2.5 flex items-center gap-1.5">
                       <span className="px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] font-bold text-white">
                         {formCategory}
                       </span>
@@ -1136,7 +1136,7 @@ export function AdminCoursesTab() {
                         {formContentKind === 'studio_course' ? 'دوره استودیویی' : 'دروس و نشست‌ها'}
                       </span>
                     </div>
-                    <div className="absolute bottom-2.5 left-2.5 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] text-zinc-200 font-num">
+                    <div className="absolute bottom-2.5 end-2.5 px-2 py-0.5 rounded-md bg-black/60 backdrop-blur-md text-[10px] text-zinc-200 font-num">
                       {formType === 'online'
                         ? 'کلاس آنلاین اسکای‌روم'
                         : formMediaType === 'video'

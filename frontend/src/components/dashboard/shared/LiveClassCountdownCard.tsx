@@ -6,6 +6,8 @@ import { Radio, Clock, ArrowLeft, ExternalLink } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { useData } from '@/context/DataContext';
 import { SCHOLAR_NAME } from '@/lib/constants';
+import { normalizeIranianDigits } from '@/lib/iranValidation';
+import { IRAN_TIMEZONE } from '@/lib/jalali';
 
 interface EnrolledCourseLite {
   id: string;
@@ -34,7 +36,7 @@ function resolveTargetWeekdayAndHour(schedule?: string): { jsDay: number; hour: 
   else if (schedNorm.includes('شنبه')) jsDay = 6;
 
   // Extract HH:MM if present
-  const normalized = sched.replace(/[۰-۹]/g, (d) => String('۰۱۲۳۴۵۶۷۸۹'.indexOf(d)));
+  const normalized = normalizeIranianDigits(sched);
   const match = normalized.match(/(\d{1,2}):(\d{2})/);
   const hour = match ? Math.min(23, Math.max(0, parseInt(match[1], 10))) : 18;
   const minute = match ? Math.min(59, Math.max(0, parseInt(match[2], 10))) : 0;
@@ -42,17 +44,57 @@ function resolveTargetWeekdayAndHour(schedule?: string): { jsDay: number; hour: 
   return { jsDay, hour, minute };
 }
 
+const TEHRAN_JS_DAY_MAP: Record<string, number> = {
+  Sun: 0,
+  Mon: 1,
+  Tue: 2,
+  Wed: 3,
+  Thu: 4,
+  Fri: 5,
+  Sat: 6,
+};
+
 function getNextOccurrenceMs(jsDay: number, hour: number, minute: number): number {
   const now = new Date();
-  const target = new Date(now);
-  target.setHours(hour, minute, 0, 0);
+  const parts = new Intl.DateTimeFormat('en-US', {
+    timeZone: IRAN_TIMEZONE,
+    year: 'numeric',
+    month: 'numeric',
+    day: 'numeric',
+    hour: 'numeric',
+    minute: 'numeric',
+    second: 'numeric',
+    hour12: false,
+    weekday: 'short',
+  }).formatToParts(now);
 
-  let diffDays = (jsDay - now.getDay() + 7) % 7;
-  if (diffDays === 0 && target.getTime() <= now.getTime()) {
+  let y = now.getUTCFullYear();
+  let m = now.getUTCMonth() + 1;
+  let d = now.getUTCDate();
+  let curH = 0;
+  let curM = 0;
+  let curS = 0;
+  let curJsDay = now.getUTCDay();
+
+  for (const p of parts) {
+    if (p.type === 'year') y = parseInt(p.value, 10);
+    else if (p.type === 'month') m = parseInt(p.value, 10);
+    else if (p.type === 'day') d = parseInt(p.value, 10);
+    else if (p.type === 'hour') curH = parseInt(p.value, 10) % 24;
+    else if (p.type === 'minute') curM = parseInt(p.value, 10);
+    else if (p.type === 'second') curS = parseInt(p.value, 10);
+    else if (p.type === 'weekday') curJsDay = TEHRAN_JS_DAY_MAP[p.value] ?? curJsDay;
+  }
+
+  let diffDays = (jsDay - curJsDay + 7) % 7;
+  const currentSecOfDay = curH * 3600 + curM * 60 + curS;
+  const targetSecOfDay = hour * 3600 + minute * 60;
+  if (diffDays === 0 && currentSecOfDay >= targetSecOfDay) {
     diffDays = 7;
   }
-  target.setDate(now.getDate() + diffDays);
-  return target.getTime();
+
+  // Asia/Tehran is permanently UTC+03:30 (210 minutes, no DST)
+  return Date.UTC(y, m - 1, d + diffDays, hour, minute, 0, 0) - 210 * 60 * 1000;
 }
 
 export function LiveClassCountdownCard({ enrolledCourses }: LiveClassCountdownCardProps) {
