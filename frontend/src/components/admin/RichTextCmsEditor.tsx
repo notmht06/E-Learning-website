@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Bold,
   Italic,
@@ -61,6 +62,7 @@ export default function RichTextCmsEditor({
   const [isUploading, setIsUploading] = useState(false);
   const [uploadLabel, setUploadLabel] = useState('');
   const [wordCount, setWordCount] = useState(0);
+  const reduceMotion = useReducedMotion() ?? false;
 
   // Active Formatting State (Bug 4 Fix)
   const [activeFormats, setActiveFormats] = useState<{
@@ -171,6 +173,28 @@ export default function RichTextCmsEditor({
     el.focus();
     document.execCommand(command, false, arg);
     syncContent();
+  };
+
+  const handleTogglePreview = () => {
+    if (!isPreview) {
+      syncContent();
+      isFocusedRef.current = false;
+      setIsPreview(true);
+    } else {
+      setIsPreview(false);
+      requestAnimationFrame(() => {
+        const el = editorRef.current;
+        if (el) {
+          const incoming = value || '';
+          if (el.innerHTML !== incoming) {
+            el.innerHTML = incoming;
+            lastHtmlRef.current = incoming;
+          }
+          el.focus();
+          updateActiveFormats();
+        }
+      });
+    }
   };
 
   const handleFormatBlock = (tag: string) => {
@@ -411,7 +435,12 @@ export default function RichTextCmsEditor({
 
       {/* Top Rich Toolbar: EVERY button uses onMouseDown={(e) => e.preventDefault()} so editor retains focus (Bug 2 Fix) */}
       <div className="flex flex-wrap items-center justify-between gap-1.5 p-2 bg-zinc-50 dark:bg-zinc-900 border-b border-zinc-200 dark:border-zinc-800 select-none">
-        <div className="flex flex-wrap items-center gap-1">
+        <div
+          aria-disabled={isPreview}
+          className={`flex flex-wrap items-center gap-1 transition-opacity duration-200 ${
+            isPreview ? 'opacity-40 pointer-events-none' : ''
+          }`}
+        >
           {/* Headings */}
           <button
             type="button"
@@ -676,11 +705,14 @@ export default function RichTextCmsEditor({
           </button>
           <button
             type="button"
-            onClick={() => setIsPreview(!isPreview)}
-            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold active:scale-95 cursor-pointer transition ${
+            onMouseDown={(e) => {
+              e.preventDefault();
+              handleTogglePreview();
+            }}
+            className={`inline-flex items-center gap-1 px-2.5 py-1.5 rounded-lg text-xs font-bold active:scale-95 cursor-pointer transition whitespace-nowrap ${
               isPreview
-                ? 'bg-[#B85D36] text-white'
-                : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700'
+                ? 'bg-[#B85D36] text-white shadow-xs'
+                : 'bg-white dark:bg-zinc-800 text-zinc-700 dark:text-zinc-200 border border-zinc-200 dark:border-zinc-700 hover:border-[#B85D36]/50'
             }`}
           >
             {isPreview ? <Edit3 className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
@@ -705,54 +737,62 @@ export default function RichTextCmsEditor({
         </div>
       )}
 
-      {/* Editable Content Area with Explicit RTL Typography Tailwind overrides (Bug 3 Fix) */}
-      <div className={`relative ${isFullscreen ? 'flex-1 overflow-y-auto' : ''}`}>
-        {isPreview ? (
-          <div
-            className="p-6 min-h-[360px] prose dark:prose-invert max-w-none leading-[2.2] text-sm cms-rich-content
-              [&_h1]:text-2xl [&_h1]:font-black [&_h1]:my-3
-              [&_h2]:text-xl [&_h2]:font-bold [&_h2]:my-2.5
-              [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:my-2
-              [&_p]:my-1.5
-              [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:my-2
-              [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:my-2
-              [&_li]:my-1
-              [&_blockquote]:border-s-4 [&_blockquote]:border-[#B85D36] dark:[&_blockquote]:border-[#E08A63] [&_blockquote]:bg-[#B85D36]/5 dark:[&_blockquote]:bg-[#E08A63]/10 [&_blockquote]:ps-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-e-xl [&_blockquote]:font-semibold
-              [&_a]:text-[#B85D36] dark:[&_a]:text-[#E08A63] [&_a]:underline"
-            dangerouslySetInnerHTML={{ __html: value || '<p class="text-zinc-400">متنی وارد نشده است.</p>' }}
-          />
-        ) : (
-          <div
-            ref={editorRef}
-            contentEditable
-            suppressContentEditableWarning
-            dir="rtl"
-            onFocus={() => {
-              isFocusedRef.current = true;
-              updateActiveFormats();
-            }}
-            onBlur={() => {
-              isFocusedRef.current = false;
-              syncContent();
-            }}
-            onInput={syncContent}
-            onKeyUp={updateActiveFormats}
-            onMouseUp={updateActiveFormats}
-            onPaste={handlePaste}
-            onDrop={handleDrop}
-            data-placeholder={placeholder}
-            className="p-6 min-h-[360px] max-h-[600px] overflow-y-auto focus:outline-none text-zinc-900 dark:text-zinc-100 leading-[2.2] text-sm cms-rich-content empty:before:content-[attr(data-placeholder)] empty:before:text-zinc-400
-              [&_h1]:text-2xl [&_h1]:font-black [&_h1]:my-3
-              [&_h2]:text-xl [&_h2]:font-bold [&_h2]:my-2.5
-              [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:my-2
-              [&_p]:my-1.5
-              [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:my-2
-              [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:my-2
-              [&_li]:my-1
-              [&_blockquote]:border-s-4 [&_blockquote]:border-[#B85D36] dark:[&_blockquote]:border-[#E08A63] [&_blockquote]:bg-[#B85D36]/5 dark:[&_blockquote]:bg-[#E08A63]/10 [&_blockquote]:ps-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-e-xl [&_blockquote]:font-semibold
-              [&_a]:text-[#B85D36] dark:[&_a]:text-[#E08A63] [&_a]:underline"
-          />
-        )}
+      {/* Editable Content Area with persistent DOM (prevents content loss & layout jump on preview toggle) */}
+      <div className={`relative ${isFullscreen ? 'flex-1 min-h-0 overflow-hidden' : ''}`}>
+        <AnimatePresence initial={false}>
+          {isPreview && (
+            <motion.div
+              key="cms-live-preview"
+              initial={reduceMotion ? false : { opacity: 0 }}
+              animate={{ opacity: 1 }}
+              exit={reduceMotion ? undefined : { opacity: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.16, ease: [0.16, 1, 0.3, 1] }}
+              className={`absolute inset-0 z-10 bg-white dark:bg-[#181614] p-6 overflow-y-auto prose dark:prose-invert max-w-none leading-[2.2] text-sm cms-rich-content
+                [&_h1]:text-2xl [&_h1]:font-black [&_h1]:my-3
+                [&_h2]:text-xl [&_h2]:font-bold [&_h2]:my-2.5
+                [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:my-2
+                [&_p]:my-1.5
+                [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:my-2
+                [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:my-2
+                [&_li]:my-1
+                [&_blockquote]:border-s-4 [&_blockquote]:border-[#B85D36] dark:[&_blockquote]:border-[#E08A63] [&_blockquote]:bg-[#B85D36]/5 dark:[&_blockquote]:bg-[#E08A63]/10 [&_blockquote]:ps-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-e-xl [&_blockquote]:font-semibold
+                [&_a]:text-[#B85D36] dark:[&_a]:text-[#E08A63] [&_a]:underline`}
+              dangerouslySetInnerHTML={{ __html: value || '<p class="text-zinc-400">متنی وارد نشده است.</p>' }}
+            />
+          )}
+        </AnimatePresence>
+        <div
+          ref={editorRef}
+          contentEditable={!isPreview}
+          aria-hidden={isPreview}
+          tabIndex={isPreview ? -1 : 0}
+          suppressContentEditableWarning
+          dir="rtl"
+          onFocus={() => {
+            isFocusedRef.current = true;
+            updateActiveFormats();
+          }}
+          onBlur={() => {
+            isFocusedRef.current = false;
+            syncContent();
+          }}
+          onInput={syncContent}
+          onKeyUp={updateActiveFormats}
+          onMouseUp={updateActiveFormats}
+          onPaste={handlePaste}
+          onDrop={handleDrop}
+          data-placeholder={placeholder}
+          className={`p-6 ${isFullscreen ? 'h-full' : 'min-h-[360px] max-h-[600px]'} overflow-y-auto focus:outline-none text-zinc-900 dark:text-zinc-100 leading-[2.2] text-sm cms-rich-content empty:before:content-[attr(data-placeholder)] empty:before:text-zinc-400
+            [&_h1]:text-2xl [&_h1]:font-black [&_h1]:my-3
+            [&_h2]:text-xl [&_h2]:font-bold [&_h2]:my-2.5
+            [&_h3]:text-lg [&_h3]:font-semibold [&_h3]:my-2
+            [&_p]:my-1.5
+            [&_ul]:list-disc [&_ul]:ps-6 [&_ul]:my-2
+            [&_ol]:list-decimal [&_ol]:ps-6 [&_ol]:my-2
+            [&_li]:my-1
+            [&_blockquote]:border-s-4 [&_blockquote]:border-[#B85D36] dark:[&_blockquote]:border-[#E08A63] [&_blockquote]:bg-[#B85D36]/5 dark:[&_blockquote]:bg-[#E08A63]/10 [&_blockquote]:ps-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-e-xl [&_blockquote]:font-semibold
+            [&_a]:text-[#B85D36] dark:[&_a]:text-[#E08A63] [&_a]:underline`}
+        />
       </div>
 
       {/* Footer Status Bar */}
@@ -766,9 +806,24 @@ export default function RichTextCmsEditor({
       </div>
 
       {/* Link Input Dialog Modal */}
-      {isLinkDialogOpen && (
-        <div className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4">
-          <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+      <AnimatePresence>
+        {isLinkDialogOpen && (
+          <motion.div
+            key="cms-link-dialog-backdrop"
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.16 }}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
+          >
+            <motion.div
+              key="cms-link-dialog-card"
+              initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 8 }}
+              animate={{ opacity: 1, scale: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 8 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-3xl max-w-md w-full p-6 space-y-4 text-start shadow-2xl"
+            >
             <div className="flex items-center justify-between border-b border-zinc-200 dark:border-zinc-800 pb-3">
               <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 flex items-center gap-2">
                 <Link2 className="w-4 h-4 text-[#B85D36]" />
@@ -815,9 +870,10 @@ export default function RichTextCmsEditor({
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   MessageSquare,
   Search,
@@ -26,6 +27,7 @@ export function AdminQATab() {
   const [selectedQuestion, setSelectedQuestion] = useState<QADiscussion | null>(null);
   const [answerText, setAnswerText] = useState('');
   const [isSubmitting, setIsSubmitting] = useState(false);
+  const reduceMotion = useReducedMotion() ?? false;
 
   const loadQuestions = async () => {
     try {
@@ -206,14 +208,27 @@ export function AdminQATab() {
       </div>
 
       {/* Answer Modal */}
+      <AnimatePresence>
       {selectedQuestion && (
-        <div
+        <motion.div
+          key="qa-answer-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="qa-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-lg w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <motion.div
+            key="qa-answer-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-lg w-full p-6 space-y-4 text-start shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
               <h3 id="qa-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 پاسخ استاد به پرسش علمی
@@ -267,9 +282,10 @@ export function AdminQATab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

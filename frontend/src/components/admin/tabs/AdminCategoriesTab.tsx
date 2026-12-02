@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Layers,
   Plus,
@@ -21,6 +22,7 @@ export function AdminCategoriesTab() {
   const [nameFa, setNameFa] = useState('');
   const [slug, setSlug] = useState('');
   const [desc, setDesc] = useState('');
+  const reduceMotion = useReducedMotion() ?? false;
 
   const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
@@ -54,7 +56,7 @@ export function AdminCategoriesTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Header */}
-      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex items-center justify-between gap-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row sm:items-center justify-between gap-4">
         <div>
           <h2 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
             {dict.admin_categories_title}
@@ -118,14 +120,27 @@ export function AdminCategoriesTab() {
       </div>
 
       {/* Add Modal */}
+      <AnimatePresence>
       {isModalOpen && (
-        <div
+        <motion.div
+          key="add-category-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-category-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <motion.div
+            key="add-category-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-md w-full p-6 space-y-4 text-start shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/60 dark:border-[#2A2622] pb-3">
               <h3 id="add-category-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 {dict.admin_categories_modal_title}
@@ -198,9 +213,10 @@ export function AdminCategoriesTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>

@@ -20,6 +20,7 @@ import {
   Layers,
   FolderPlus,
   Eye,
+  ClipboardCheck,
 } from 'lucide-react';
 import { useData, AudioChapter, CourseSeason } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -28,7 +29,9 @@ import { AudioUploaderModal } from '@/components/AudioUploaderModal';
 import { apiClient } from '@/services/apiClient';
 import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
+import { ThemedSelect } from '@/components/ui/ThemedSelect';
 import RichTextCmsEditor from '../RichTextCmsEditor';
+import ChapterQuizBuilderModal from '../ChapterQuizBuilderModal';
 import { PersianCalendarPicker } from '@/components/ui/PersianCalendarPicker';
 import { Radio, Calendar as CalendarIcon, BellRing } from 'lucide-react';
 
@@ -69,6 +72,7 @@ export function AdminCoursesTab() {
   const [reminderFeedback, setReminderFeedback] = useState<string | null>(null);
   const [newSeasonTitle, setNewSeasonTitle] = useState('');
   const [targetSeasonForUpload, setTargetSeasonForUpload] = useState<string | null>(null);
+  const [quizChapterTarget, setQuizChapterTarget] = useState<{ id: number; title: string } | null>(null);
   const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
 
   const handleHandoutUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -284,9 +288,9 @@ export function AdminCoursesTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Filter and Actions Bar */}
-      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-          <div className="relative w-full sm:w-72">
+      <div className="surface-card rounded-[20px] p-4 sm:p-5 flex flex-col xl:flex-row xl:items-center justify-between gap-3.5">
+        <div className="flex flex-wrap items-center gap-2.5 w-full xl:w-auto">
+          <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-[#8C827A] absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -298,78 +302,58 @@ export function AdminCoursesTab() {
             />
           </div>
 
-          <select
-            aria-label={dict.admin_courses_cat_all}
+          <ThemedSelect
+            ariaLabel={dict.admin_courses_cat_all}
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl surface-inset text-xs outline-none text-[#1F1A17] dark:text-[#FAF7F2] transition-colors"
-          >
-            <option value="all">{dict.admin_courses_cat_all}</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.name_fa}>
-                {c.name_fa}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedCategory}
+            className="w-full sm:w-48"
+            options={[
+              { value: 'all', label: dict.admin_courses_cat_all },
+              ...categories.map((c) => ({ value: c.name_fa || '', label: c.name_fa || '' })),
+            ]}
+          />
 
           {/* Taxonomy filter: All vs Lectures & Seminars vs Studio Courses */}
-          <div className="flex bg-zinc-100 dark:bg-zinc-800/80 p-1 rounded-xl text-[11px] font-bold">
-            <button
-              type="button"
-              onClick={() => setSelectedKindFilter('all')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                selectedKindFilter === 'all'
-                  ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              همه آثار
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedKindFilter('lecture_session')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                selectedKindFilter === 'lecture_session'
-                  ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              دروس و نشست‌ها
-            </button>
-            <button
-              type="button"
-              onClick={() => setSelectedKindFilter('studio_course')}
-              className={`px-3 py-1.5 rounded-lg transition cursor-pointer ${
-                selectedKindFilter === 'studio_course'
-                  ? 'bg-white dark:bg-[#181614] text-[#B85D36] dark:text-[#E08A63] shadow-xs'
-                  : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
-              }`}
-            >
-              دوره‌های استودیویی
-            </button>
+          <div className="flex flex-wrap items-center bg-zinc-100 dark:bg-zinc-800/80 p-1 rounded-xl text-[11px] font-bold gap-0.5 w-full sm:w-auto">
+            {[
+              { id: 'all', label: 'همه آثار' },
+              { id: 'lecture_session', label: 'دروس و نشست‌ها' },
+              { id: 'studio_course', label: 'دوره‌های استودیویی' },
+            ].map((item) => {
+              const isActive = selectedKindFilter === item.id;
+              return (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSelectedKindFilter(item.id as 'all' | 'lecture_session' | 'studio_course')}
+                  className={`relative flex-1 sm:flex-initial px-3 py-1.5 rounded-lg transition-colors cursor-pointer whitespace-nowrap ${
+                    isActive
+                      ? 'text-[#B85D36] dark:text-[#E08A63]'
+                      : 'text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-200'
+                  }`}
+                >
+                  {isActive && (
+                    <motion.span
+                      layoutId="courses-kind-pill"
+                      transition={reduceMotion ? { duration: 0 } : { type: 'spring', stiffness: 450, damping: 32 }}
+                      className="absolute inset-0 rounded-lg bg-white dark:bg-[#181614] shadow-xs"
+                      aria-hidden="true"
+                    />
+                  )}
+                  <span className="relative z-10">{item.label}</span>
+                </button>
+              );
+            })}
           </div>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2 w-full sm:w-auto">
-          <button
-            type="button"
-            onClick={() => {
-              const firstId = Object.keys(courses)[0] || '';
-              if (!reminderCourseId && firstId) setReminderCourseId(firstId);
-              setReminderFeedback(null);
-              setIsReminderModalOpen(true);
-            }}
-            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 hover:bg-[#F3E1D7] text-[#B85D36] dark:text-[#E08A63] text-xs font-bold transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
-          >
-            <BellRing className="w-4 h-4 shrink-0" />
-            <span>یادآوری کلاس و پیامک</span>
-          </button>
+        <div className="flex flex-wrap items-center gap-2 w-full xl:w-auto shrink-0">
           <button
             type="button"
             onClick={openCreateCourseModal}
-            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer"
+            className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap"
           >
-            <Plus className="w-4 h-4" />
+            <Plus className="w-4 h-4 shrink-0" />
             <span>{dict.admin_courses_btn_add}</span>
           </button>
         </div>
@@ -389,7 +373,13 @@ export function AdminCoursesTab() {
                 <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_actions}</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+            <motion.tbody
+              key={`${selectedCategory}-${selectedKindFilter}-${search}`}
+              initial={reduceMotion ? false : { opacity: 0.4, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="divide-y divide-zinc-100 dark:divide-zinc-800/60"
+            >
               {coursesList.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-zinc-400">
@@ -449,14 +439,29 @@ export function AdminCoursesTab() {
                       {course.price_fa || dict.admin_courses_price_free}
                     </td>
                     <td className="py-3 px-4">
-                      <div className="flex items-center gap-2">
+                      <div className="flex items-center gap-1.5">
                         <button
                           type="button"
                           onClick={() => setSelectedCourseForStudio(course.id)}
-                          className="px-3 py-1.5 rounded-lg bg-[#B85D36] hover:bg-[#9E4B28] text-white text-[11px] font-bold transition active:scale-95 cursor-pointer shadow-xs"
+                          className="px-3 py-1.5 rounded-lg bg-[#B85D36] hover:bg-[#9E4B28] text-white text-[11px] font-bold transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
                         >
                           {dict.admin_courses_btn_studio}
                         </button>
+                        {course.course_type === 'online' && (
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setReminderCourseId(course.id);
+                              setReminderTimeLabel(course.schedule || 'چهارشنبه ساعت ۱۸:۰۰');
+                              setReminderFeedback(null);
+                              setIsReminderModalOpen(true);
+                            }}
+                            className="p-2 rounded-lg border border-[#B85D36]/30 text-[#B85D36] dark:text-[#E08A63] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition active:scale-95 cursor-pointer"
+                            title="ارسال اعلان فوری جلسه آنلاین"
+                          >
+                            <BellRing className="w-3.5 h-3.5" />
+                          </button>
+                        )}
                         <button
                           type="button"
                           onClick={() => openEditCourseModal(course)}
@@ -484,7 +489,7 @@ export function AdminCoursesTab() {
                   </tr>
                 ))
               )}
-            </tbody>
+            </motion.tbody>
           </table>
         </div>
       </div>
@@ -540,12 +545,12 @@ export function AdminCoursesTab() {
                   </span>
                 )}
               </div>
-              <div className="flex items-center gap-2">
+              <div className="flex flex-wrap items-center gap-2">
                 <button
                   type="button"
                   onClick={() => setIsAddingSeason(true)}
-                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#B85D36] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition"
-                  title="افزودن سرفصل جدید برای گروه‌بندی فصلی جلسات (مانند سبزلرن)"
+                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#B85D36] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition whitespace-nowrap"
+                  title="افزودن سرفصل جدید برای گروه‌بندی فصلی جلسات"
                 >
                   <FolderPlus className="w-3.5 h-3.5 text-[#B85D36]" />
                   <span>+ افزودن سرفصل جدید</span>
@@ -557,7 +562,7 @@ export function AdminCoursesTab() {
                     handoutFileInputRef.current?.click();
                   }}
                   disabled={isUploadingHandout}
-                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#B85D36] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition disabled:opacity-50"
+                  className="px-3.5 py-2 rounded-xl border border-zinc-200 dark:border-zinc-800 hover:border-[#B85D36] text-zinc-700 dark:text-zinc-200 text-xs font-bold flex items-center gap-1.5 cursor-pointer shadow-xs active:scale-95 transition disabled:opacity-50 whitespace-nowrap"
                   title="آپلود جزوه PDF و ایندکس خودکار در هوش مصنوعی دوره"
                 >
                   <FileText className="w-3.5 h-3.5 text-[#B85D36]" />
@@ -569,7 +574,7 @@ export function AdminCoursesTab() {
                     setTargetSeasonForUpload(null);
                     setIsMediaUploaderOpen(true);
                   }}
-                  className="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs active:scale-95 transition"
+                  className="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold flex items-center gap-2 cursor-pointer shadow-xs active:scale-95 transition whitespace-nowrap"
                 >
                   <Upload className="w-3.5 h-3.5" />
                   <span>+ آپلود جلسه جدید</span>
@@ -578,44 +583,56 @@ export function AdminCoursesTab() {
             </div>
 
             {/* Inline Add Season Input */}
-            {isAddingSeason && (
-              <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-[#B85D36]/40 flex items-center gap-3">
-                <input
-                  type="text"
-                  placeholder="عنوان سرفصل یا فصل جدید (مثلاً: فصل اول: مبادی تصوریه علم اصول)..."
-                  value={newSeasonTitle}
-                  onChange={(e) => setNewSeasonTitle(e.target.value)}
-                  className="flex-1 bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36]"
-                />
-                <button
-                  type="button"
-                  onClick={async () => {
-                    if (!newSeasonTitle.trim()) return;
-                    const newSeason: CourseSeason = {
-                      id: `season-${Date.now()}`,
-                      title: newSeasonTitle.trim(),
-                      order: (activeStudioCourse.seasons?.length || 0) + 1,
-                    };
-                    await addSeason(activeStudioCourse.id, newSeason);
-                    setNewSeasonTitle('');
-                    setIsAddingSeason(false);
-                  }}
-                  className="px-4 py-2 rounded-xl bg-[#B85D36] text-white text-xs font-bold transition active:scale-95 cursor-pointer"
+            <AnimatePresence>
+              {isAddingSeason && (
+                <motion.div
+                  initial={reduceMotion ? false : { opacity: 0, height: 0 }}
+                  animate={{ opacity: 1, height: 'auto' }}
+                  exit={reduceMotion ? undefined : { opacity: 0, height: 0 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+                  className="overflow-hidden"
                 >
-                  ثبت سرفصل
-                </button>
-                <button
-                  type="button"
-                  onClick={() => {
-                    setNewSeasonTitle('');
-                    setIsAddingSeason(false);
-                  }}
-                  className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-500 text-xs transition active:scale-95 cursor-pointer"
-                >
-                  انصراف
-                </button>
-              </div>
-            )}
+                  <div className="p-3.5 rounded-2xl bg-zinc-50 dark:bg-zinc-900 border border-[#B85D36]/40 flex flex-col sm:flex-row items-stretch sm:items-center gap-3">
+                    <input
+                      type="text"
+                      placeholder="عنوان سرفصل یا فصل جدید (مثلاً: فصل اول: مبادی تصوریه علم اصول)..."
+                      value={newSeasonTitle}
+                      onChange={(e) => setNewSeasonTitle(e.target.value)}
+                      className="flex-1 bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-700 rounded-xl px-3 py-2 text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36]"
+                    />
+                    <div className="flex items-center gap-2 shrink-0">
+                      <button
+                        type="button"
+                        onClick={async () => {
+                          if (!newSeasonTitle.trim()) return;
+                          const newSeason: CourseSeason = {
+                            id: `season-${Date.now()}`,
+                            title: newSeasonTitle.trim(),
+                            order: (activeStudioCourse.seasons?.length || 0) + 1,
+                          };
+                          await addSeason(activeStudioCourse.id, newSeason);
+                          setNewSeasonTitle('');
+                          setIsAddingSeason(false);
+                        }}
+                        className="px-4 py-2 rounded-xl bg-[#B85D36] text-white text-xs font-bold transition active:scale-95 cursor-pointer"
+                      >
+                        ثبت سرفصل
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => {
+                          setNewSeasonTitle('');
+                          setIsAddingSeason(false);
+                        }}
+                        className="px-3 py-2 rounded-xl border border-zinc-200 dark:border-zinc-700 text-zinc-500 text-xs transition active:scale-95 cursor-pointer"
+                      >
+                        انصراف
+                      </button>
+                    </div>
+                  </div>
+                </motion.div>
+              )}
+            </AnimatePresence>
 
             <input
               ref={handoutFileInputRef}
@@ -723,8 +740,17 @@ export function AdminCoursesTab() {
                                     </span>
                                   )}
                                 </div>
-                                <div className="flex items-center gap-2.5 shrink-0">
+                                <div className="flex items-center gap-1.5 shrink-0">
                                   <span className="font-num text-zinc-500">{ch.duration}</span>
+                                  <button
+                                    type="button"
+                                    onClick={() => setQuizChapterTarget({ id: ch.id, title: ch.title_fa })}
+                                    className="px-2 py-1 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] hover:bg-[#B85D36] hover:text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition cursor-pointer"
+                                    title="تعریف و ویرایش آزمونک این فصل"
+                                  >
+                                    <ClipboardCheck className="w-3.5 h-3.5" />
+                                    <span className="hidden sm:inline">آزمونک</span>
+                                  </button>
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -793,8 +819,17 @@ export function AdminCoursesTab() {
                             </span>
                           )}
                         </div>
-                        <div className="flex items-center gap-2.5 shrink-0">
+                        <div className="flex items-center gap-1.5 shrink-0">
                           <span className="font-num text-zinc-500">{ch.duration}</span>
+                          <button
+                            type="button"
+                            onClick={() => setQuizChapterTarget({ id: ch.id, title: ch.title_fa })}
+                            className="px-2 py-1 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] hover:bg-[#B85D36] hover:text-white text-[11px] font-bold flex items-center gap-1 active:scale-95 transition cursor-pointer"
+                            title="تعریف و ویرایش آزمونک این فصل"
+                          >
+                            <ClipboardCheck className="w-3.5 h-3.5" />
+                            <span className="hidden sm:inline">آزمونک</span>
+                          </button>
                           <button
                             type="button"
                             onClick={() => {
@@ -1013,31 +1048,25 @@ export function AdminCoursesTab() {
                   <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
                     {dict.admin_courses_modal_field_subject}
                   </label>
-                  <select
+                  <ThemedSelect
                     value={formCategory}
-                    onChange={(e) => setFormCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.name_fa}>
-                        {c.name_fa}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setFormCategory}
+                    options={categories.map((c) => ({ value: c.name_fa || '', label: c.name_fa || '' }))}
+                  />
                 </div>
 
                 <div>
                   <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
                     {dict.admin_courses_modal_field_type}
                   </label>
-                  <select
+                  <ThemedSelect
                     value={formType}
-                    onChange={(e) => setFormType(e.target.value as 'offline' | 'online')}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none"
-                  >
-                    <option value="offline">{dict.admin_courses_type_offline}</option>
-                    <option value="online">{dict.admin_courses_type_online}</option>
-                  </select>
+                    onChange={(val) => setFormType(val as 'offline' | 'online')}
+                    options={[
+                      { value: 'offline', label: dict.admin_courses_type_offline },
+                      { value: 'online', label: dict.admin_courses_type_online },
+                    ]}
+                  />
                 </div>
 
               {/* Online Class Calendar & Skyroom URL Integration */}
@@ -1074,16 +1103,14 @@ export function AdminCoursesTab() {
                   <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
                     فرمت رسانه دوره
                   </label>
-                  <select
+                  <ThemedSelect
                     value={formMediaType}
-                    onChange={(e) =>
-                      setFormMediaType(e.target.value as 'video' | 'audio')
-                    }
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none font-medium"
-                  >
-                    <option value="video">دوره ویدیویی</option>
-                    <option value="audio">دوره صوتی</option>
-                  </select>
+                    onChange={(val) => setFormMediaType(val as 'video' | 'audio')}
+                    options={[
+                      { value: 'video', label: 'دوره ویدیویی' },
+                      { value: 'audio', label: 'دوره صوتی' },
+                    ]}
+                  />
                 </div>
               </div>
 
@@ -1269,22 +1296,19 @@ export function AdminCoursesTab() {
               }}
               className="space-y-3"
             >
+              <div className="p-3 rounded-xl bg-[#FBF0EB]/70 dark:bg-[#E08A63]/10 border border-[#B85D36]/20 text-[11px] text-[#6E655F] dark:text-[#D5CEC6] leading-relaxed">
+                یادآوری خودکار جلسات آنلاین از بخش «تنظیمات کلان CMS» زمان‌بندی می‌شود. از این فرم برای ارسال اعلان فوری تغییر زمان یا یادآوری اضطراری به دانشجویان ثبت‌نام‌شده استفاده کنید.
+              </div>
+
               <div>
                 <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
                   انتخاب دوره
                 </label>
-                <select
+                <ThemedSelect
                   value={reminderCourseId}
-                  onChange={(e) => setReminderCourseId(e.target.value)}
-                  className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#1F1A17] border border-[#E6DFD5] dark:border-[#22242A] text-xs outline-none focus:border-[#B85D36]"
-                  required
-                >
-                  {Object.values(courses).map((c) => (
-                    <option key={c.id} value={c.id}>
-                      {c.title_fa}
-                    </option>
-                  ))}
-                </select>
+                  onChange={setReminderCourseId}
+                  options={Object.values(courses).map((c) => ({ value: c.id, label: c.title_fa }))}
+                />
               </div>
 
               <div>
@@ -1347,6 +1371,16 @@ export function AdminCoursesTab() {
         </motion.div>
       )}
       </AnimatePresence>
+
+      {activeStudioCourse && quizChapterTarget && (
+        <ChapterQuizBuilderModal
+          isOpen={Boolean(quizChapterTarget)}
+          courseId={activeStudioCourse.id}
+          chapterId={quizChapterTarget.id}
+          chapterTitle={quizChapterTarget.title}
+          onClose={() => setQuizChapterTarget(null)}
+        />
+      )}
 
       <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>

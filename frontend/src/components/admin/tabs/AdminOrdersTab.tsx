@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useMemo } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Search,
   Users,
@@ -27,6 +28,7 @@ export function AdminOrdersTab() {
   const [serverOrders, setServerOrders] = useState<any[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<any | null>(null);
   const [isLoading, setIsLoading] = useState(true);
+  const reduceMotion = useReducedMotion() ?? false;
 
   useEffect(() => {
     let mounted = true;
@@ -142,9 +144,17 @@ export function AdminOrdersTab() {
         />
       </div>
 
+      <AnimatePresence mode="wait">
       {/* SubTab 1: Students Directory & Analytics CRM */}
       {activeSubTab === 'students' && (
-        <div className="surface-card rounded-[20px] overflow-hidden">
+        <motion.div
+          key="orders-subtab-students"
+          initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+          className="surface-card rounded-[20px] overflow-hidden"
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 text-[#6E655F] dark:text-[#A89F96] border-b border-[#E6DFD5]/80 dark:border-[#2A2622]">
@@ -213,12 +223,19 @@ export function AdminOrdersTab() {
               </tbody>
             </table>
           </div>
-        </div>
+        </motion.div>
       )}
 
       {/* SubTab 2: Course Orders & Invoices */}
       {activeSubTab === 'orders' && (
-        <div className="surface-card rounded-[20px] overflow-hidden">
+        <motion.div
+          key="orders-subtab-orders"
+          initial={reduceMotion ? false : { opacity: 0, y: 6 }}
+          animate={{ opacity: 1, y: 0 }}
+          exit={reduceMotion ? undefined : { opacity: 0, y: -4 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+          className="surface-card rounded-[20px] overflow-hidden"
+        >
           <div className="overflow-x-auto">
             <table className="w-full text-start text-xs">
               <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 text-[#6E655F] dark:text-[#A89F96] border-b border-[#E6DFD5]/80 dark:border-[#2A2622]">
@@ -268,20 +285,32 @@ export function AdminOrdersTab() {
               </tbody>
             </table>
           </div>
-        </div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Student Profile & Course Progress Modal */}
+      <AnimatePresence>
       {selectedStudent && (
-        <div
+        <motion.div
+          key="order-student-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="order-student-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 backdrop-blur-xs p-4"
           onClick={() => setSelectedStudent(null)}
         >
-          <div
-            className="surface-card rounded-[24px] max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl space-y-5 animate-in fade-in-0 zoom-in-95 duration-200"
+          <motion.div
+            key="order-student-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-2xl w-full max-h-[88vh] overflow-y-auto p-6 shadow-2xl space-y-5"
             onClick={(e) => e.stopPropagation()}
           >
             <div className="flex items-start justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-4">
@@ -381,9 +410,10 @@ export function AdminOrdersTab() {
                 </div>
               )}
             </div>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
     </div>
   );
 }

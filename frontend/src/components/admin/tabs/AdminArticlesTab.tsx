@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useRef } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   FileText,
   Plus,
@@ -19,11 +20,13 @@ import { ScholarlyArticle } from '@/lib/data';
 import RichTextCmsEditor from '../RichTextCmsEditor';
 import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
+import { ThemedSelect } from '@/components/ui/ThemedSelect';
 import { apiClient } from '@/services/apiClient';
 
 export function AdminArticlesTab() {
   const { articles, addArticle, updateArticle, deleteArticle, categories } = useData();
   const { toLocale, dict } = useLanguage();
+  const reduceMotion = useReducedMotion() ?? false;
 
   const [search, setSearch] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
@@ -172,9 +175,9 @@ export function AdminArticlesTab() {
   return (
     <div className="space-y-6 text-start">
       {/* Top Filter and Actions Bar */}
-      <div className="surface-card rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-        <div className="flex flex-col sm:flex-row items-center gap-3 w-full sm:w-auto">
-          <div className="relative w-full sm:w-72">
+      <div className="surface-card rounded-[20px] p-4 sm:p-5 flex flex-col lg:flex-row lg:items-center justify-between gap-4">
+        <div className="flex flex-col sm:flex-row items-center gap-3 w-full lg:w-auto">
+          <div className="relative w-full sm:w-64">
             <Search className="w-4 h-4 text-[#8C827A] absolute start-3 top-1/2 -translate-y-1/2" />
             <input
               type="text"
@@ -186,25 +189,22 @@ export function AdminArticlesTab() {
             />
           </div>
 
-          <select
-            aria-label="فیلتر شاخه پژوهشی"
+          <ThemedSelect
+            ariaLabel="فیلتر شاخه پژوهشی"
             value={selectedCategory}
-            onChange={(e) => setSelectedCategory(e.target.value)}
-            className="w-full sm:w-auto px-3.5 py-2.5 rounded-xl surface-inset text-xs outline-none text-[#1F1A17] dark:text-[#FAF7F2] transition-colors"
-          >
-            <option value="all">همه شاخه‌های پژوهشی</option>
-            {categories.map((c) => (
-              <option key={c.id} value={c.name_fa}>
-                {c.name_fa}
-              </option>
-            ))}
-          </select>
+            onChange={setSelectedCategory}
+            className="w-full sm:w-52"
+            options={[
+              { value: 'all', label: 'همه شاخه‌های پژوهشی' },
+              ...categories.map((c) => ({ value: c.name_fa || '', label: c.name_fa || '' })),
+            ]}
+          />
         </div>
 
         <button
           type="button"
           onClick={handleOpenAdd}
-          className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
+          className="w-full lg:w-auto px-4 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold shadow-xs transition active:scale-95 flex items-center justify-center gap-2 cursor-pointer whitespace-nowrap shrink-0 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
         >
           <Plus className="w-4 h-4" />
           <span>افزودن مقاله پژوهشی جدید</span>
@@ -225,7 +225,13 @@ export function AdminArticlesTab() {
                 <th scope="col" className="py-3.5 px-4 font-medium text-start">عملیات</th>
               </tr>
             </thead>
-            <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
+            <motion.tbody
+              key={`${selectedCategory}-${search}`}
+              initial={reduceMotion ? false : { opacity: 0.4, y: 4 }}
+              animate={{ opacity: 1, y: 0 }}
+              transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+              className="divide-y divide-zinc-100 dark:divide-zinc-800/60"
+            >
               {filteredArticles.length === 0 ? (
                 <tr>
                   <td colSpan={6} className="py-8 text-center text-zinc-400">
@@ -300,20 +306,33 @@ export function AdminArticlesTab() {
                   </tr>
                 ))
               )}
-            </tbody>
+            </motion.tbody>
           </table>
         </div>
       </div>
 
       {/* Add Article Modal */}
+      <AnimatePresence>
       {isAddModalOpen && (
-        <div
+        <motion.div
+          key="add-article-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="add-article-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <motion.div
+            key="add-article-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 text-start shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
               <h3 id="add-article-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 افزودن مقاله و رساله پژوهشی جدید
@@ -347,17 +366,11 @@ export function AdminArticlesTab() {
                   <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
                     شاخه علمی
                   </label>
-                  <select
+                  <ThemedSelect
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.name_fa}>
-                        {c.name_fa}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setCategory}
+                    options={categories.map((c) => ({ value: c.name_fa || '', label: c.name_fa || '' }))}
+                  />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
@@ -503,19 +516,33 @@ export function AdminArticlesTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* Edit Article Modal */}
+      <AnimatePresence>
       {editingArticle && (
-        <div
+        <motion.div
+          key="edit-article-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="edit-article-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <motion.div
+            key="edit-article-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-4xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-4 text-start shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
               <h3 id="edit-article-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
                 ویرایش مقاله پژوهشی
@@ -548,17 +575,11 @@ export function AdminArticlesTab() {
                   <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
                     شاخه علمی
                   </label>
-                  <select
+                  <ThemedSelect
                     value={category}
-                    onChange={(e) => setCategory(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none"
-                  >
-                    {categories.map((c) => (
-                      <option key={c.id} value={c.name_fa}>
-                        {c.name_fa}
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setCategory}
+                    options={categories.map((c) => ({ value: c.name_fa || '', label: c.name_fa || '' }))}
+                  />
                 </div>
                 <div>
                   <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
@@ -703,9 +724,10 @@ export function AdminArticlesTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>

@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Compass,
   Plus,
@@ -25,6 +26,7 @@ import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { StageData } from '@/lib/roadmapData';
 import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
+import { ThemedSelect } from '@/components/ui/ThemedSelect';
 import { toast } from 'sonner';
 
 export function AdminRoadmapTab() {
@@ -42,6 +44,7 @@ export function AdminRoadmapTab() {
     deleteRoadmapFaq,
     courses,
   } = useData();
+  const reduceMotion = useReducedMotion() ?? false;
   const { toLocale } = useLanguage();
   const courseList = Object.values(courses);
 
@@ -649,14 +652,27 @@ export function AdminRoadmapTab() {
       )}
 
       {/* STAGE CREATE/EDIT MODAL */}
+      <AnimatePresence>
       {isStageModalOpen && (
-        <div
+        <motion.div
+          key="roadmap-stage-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="stage-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <motion.div
+            key="roadmap-stage-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-3xl w-full max-h-[92vh] overflow-y-auto p-6 space-y-5 text-start shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
               <h3 id="stage-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
                 <Compass className="w-5 h-5 text-[#B85D36]" />
@@ -720,16 +736,16 @@ export function AdminRoadmapTab() {
                   <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300">
                     سطح علمی
                   </label>
-                  <select
+                  <ThemedSelect
                     value={levelFa}
-                    onChange={(e) => setLevelFa(e.target.value)}
-                    className="w-full px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100"
-                  >
-                    <option value="مقدماتی">مقدماتی</option>
-                    <option value="متوسط">متوسط</option>
-                    <option value="پیشرفته">پیشرفته</option>
-                    <option value="درس خارج و اجتهادی">درس خارج و اجتهادی</option>
-                  </select>
+                    onChange={setLevelFa}
+                    options={[
+                      { value: 'مقدماتی', label: 'مقدماتی' },
+                      { value: 'متوسط', label: 'متوسط' },
+                      { value: 'پیشرفته', label: 'پیشرفته' },
+                      { value: 'درس خارج و اجتهادی', label: 'درس خارج و اجتهادی' },
+                    ]}
+                  />
                 </div>
 
                 <div className="space-y-1">
@@ -872,24 +888,25 @@ export function AdminRoadmapTab() {
                   <GraduationCap className="w-3.5 h-3.5 text-[#B85D36]" />
                   <span>اتصال دوره‌های آموزشی سامانه به این مرحله</span>
                 </label>
-                <div className="flex gap-2">
-                  <select
+                <div className="flex flex-col sm:flex-row gap-2">
+                  <ThemedSelect
                     value={selectedCourseSlug}
-                    onChange={(e) => setSelectedCourseSlug(e.target.value)}
-                    className="flex-1 px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs text-zinc-900 dark:text-zinc-100"
-                  >
-                    <option value="">انتخاب دوره از دوره‌های منتشرشده...</option>
-                    {courseList.map((crs) => (
-                      <option key={crs.id} value={crs.id}>
-                        {crs.title_fa} ({crs.episodes_count || 30} جلسه)
-                      </option>
-                    ))}
-                  </select>
+                    onChange={setSelectedCourseSlug}
+                    className="flex-1"
+                    placeholder="انتخاب دوره از دوره‌های منتشرشده..."
+                    options={[
+                      { value: '', label: 'انتخاب دوره از دوره‌های منتشرشده...' },
+                      ...courseList.map((crs) => ({
+                        value: crs.id,
+                        label: `${crs.title_fa} (${crs.episodes_count || 30} جلسه)`,
+                      })),
+                    ]}
+                  />
                   <button
                     type="button"
                     onClick={handleAddCourseToStage}
                     disabled={!selectedCourseSlug}
-                    className="px-3 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition disabled:opacity-50"
+                    className="px-3 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition disabled:opacity-50 whitespace-nowrap cursor-pointer"
                   >
                     افزودن دوره
                   </button>
@@ -939,19 +956,33 @@ export function AdminRoadmapTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       {/* FAQ CREATE/EDIT MODAL */}
+      <AnimatePresence>
       {isFaqModalOpen && (
-        <div
+        <motion.div
+          key="roadmap-faq-backdrop"
           role="dialog"
           aria-modal="true"
           aria-labelledby="faq-modal-title"
+          initial={reduceMotion ? false : { opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={reduceMotion ? undefined : { opacity: 0 }}
+          transition={{ duration: reduceMotion ? 0 : 0.18 }}
           className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs flex items-center justify-center p-4"
         >
-          <div className="surface-card rounded-[24px] max-w-xl w-full p-6 space-y-4 text-start shadow-2xl animate-in fade-in-0 zoom-in-95 duration-200">
+          <motion.div
+            key="roadmap-faq-card"
+            initial={reduceMotion ? false : { opacity: 0, scale: 0.96, y: 10 }}
+            animate={{ opacity: 1, scale: 1, y: 0 }}
+            exit={reduceMotion ? undefined : { opacity: 0, scale: 0.96, y: 10 }}
+            transition={reduceMotion ? { duration: 0 } : { duration: 0.22, ease: [0.16, 1, 0.3, 1] }}
+            className="surface-card rounded-[24px] max-w-xl w-full p-6 space-y-4 text-start shadow-2xl"
+          >
             <div className="flex items-center justify-between border-b border-[#E6DFD5]/80 dark:border-[#2A2622] pb-3">
               <h3 id="faq-modal-title" className="text-base font-bold text-[#1F1A17] dark:text-[#FAF7F2] flex items-center gap-2">
                 <HelpCircle className="w-5 h-5 text-[#B85D36]" />
@@ -1012,9 +1043,10 @@ export function AdminRoadmapTab() {
                 </button>
               </div>
             </form>
-          </div>
-        </div>
+          </motion.div>
+        </motion.div>
       )}
+      </AnimatePresence>
 
       <UndoDeleteBar pending={pending} onUndo={undo} onExpire={expire} />
     </div>

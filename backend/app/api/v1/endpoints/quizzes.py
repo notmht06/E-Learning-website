@@ -2,6 +2,7 @@
 Chapter Quizzes & Automatic Certificate Issuance Endpoints.
 Complies with BACKEND_SYSTEM_DESIGN.md and Persian Writing Standards.
 """
+import json
 import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -10,10 +11,10 @@ from pydantic import BaseModel, Field
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.api.deps import get_current_user
+from backend.app.api.deps import get_current_user, get_current_admin
 from backend.app.core.exceptions import AppException
 from backend.app.models.database import get_db
-from backend.app.models.models import Enrollment, LessonProgress, QuizSubmission, StudentNotification
+from backend.app.models.models import Enrollment, LessonProgress, QuizSubmission, SiteConfig, StudentNotification
 from backend.app.services.certificate_service import certificate_service
 from backend.app.services.course_service import course_service
 
@@ -22,6 +23,20 @@ router = APIRouter()
 
 class QuizSubmitRequest(BaseModel):
     answers: List[int] = Field(..., min_length=1, max_length=20, description="Selected option index per question")
+
+
+class QuizQuestionInput(BaseModel):
+    id: Optional[str] = None
+    question: str = Field(..., min_length=3, max_length=500)
+    options: List[str] = Field(..., min_length=2, max_length=6)
+    correct_index: int = Field(..., ge=0, le=5)
+    explanation: str = Field(default="", max_length=800)
+
+
+class QuizUpsertRequest(BaseModel):
+    title: Optional[str] = Field(default=None, max_length=200)
+    pass_threshold: int = Field(default=70, ge=40, le=100)
+    questions: List[QuizQuestionInput] = Field(..., min_length=1, max_length=20)
 
 
 def _build_chapter_questions(course_id: str, chapter_id: int) -> List[Dict[str, Any]]:
@@ -165,6 +180,139 @@ def _resolve_candidate_course_ids(course_id: str) -> List[str]:
     return candidate_ids
 
 
+def _quiz_config_key(course_id: str, chapter_id: int) -> str:
+    return f"quiz:{course_id}:{chapter_id}"
+
+
+async def _resolve_chapter_quiz(
+    db: AsyncSession,
+    course_id: str,
+    chapter_id: int,
+) -> Dict[str, Any]:
+    candidate_ids = _resolve_candidate_course_ids(course_id)
+    keys = [_quiz_config_key(cid, chapter_id) for cid in candidate_ids]
+    res = await db.execute(select(SiteConfig).where(SiteConfig.key.in_(keys)))
+    rows = res.scalars().all()
+    if rows:
+        # Prefer exact course_id match first
+        row = next((r for r in rows if r.key == _quiz_config_key(course_id, chapter_id)), rows[0])
+        try:
+            data = json.loads(row.value_json)
+            if isinstance(data, dict) and isinstance(data.get("questions"), list) and len(data["questions"]) > 0:
+                return {
+                    "title": data.get("title") or f"آزمونک فصل {chapter_id}",
+                    "pass_threshold": int(data.get("pass_threshold") or 70),
+                    "questions": data["questions"],
+                    "is_custom": True,
+                }
+        except Exception:
+            pass
+
+    return {
+        "title": f"آزمونک ارزیابی فصل {chapter_id}",
+        "pass_threshold": 70,
+        "questions": _build_chapter_questions(course_id, chapter_id),
+        "is_custom": False,
+    }
+
+
+@router.get("/{course_id}/{chapter_id}/admin", summary="Get full chapter quiz for admin editing")
+async def get_chapter_quiz_admin(
+    course_id: str,
+    chapter_id: int,
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """Admin endpoint: returns full quiz including correct_index and explanations."""
+    quiz_data = await _resolve_chapter_quiz(db, course_id, chapter_id)
+    return {
+        "course_id": course_id,
+        "chapter_id": chapter_id,
+        **quiz_data,
+    }
+
+
+@router.put("/{course_id}/{chapter_id}/admin", summary="Create or update custom chapter quiz")
+async def upsert_chapter_quiz_admin(
+    course_id: str,
+    chapter_id: int,
+    req: QuizUpsertRequest,
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """Admin endpoint: persists custom chapter quiz questions to SiteConfig in Postgres."""
+    normalized_questions: List[Dict[str, Any]] = []
+    for idx, q in enumerate(req.questions):
+        cleaned_options = [opt.strip() for opt in q.options if opt.strip()]
+        if len(cleaned_options) < 2:
+            raise AppException(
+                message=f"پرسش شماره {idx + 1} باید حداقل دو گزینه معتبر داشته باشد.",
+                code="INVALID_QUIZ_OPTIONS",
+                status_code=422,
+            )
+        if q.correct_index < 0 or q.correct_index >= len(cleaned_options):
+            raise AppException(
+                message=f"گزینه صحیح پرسش شماره {idx + 1} نامعتبر است.",
+                code="INVALID_CORRECT_INDEX",
+                status_code=422,
+            )
+        normalized_questions.append({
+            "id": q.id or f"q{idx + 1}",
+            "question": q.question.strip(),
+            "options": cleaned_options,
+            "correct_index": q.correct_index,
+            "explanation": q.explanation.strip(),
+        })
+
+    payload = {
+        "title": (req.title or "").strip() or f"آزمونک فصل {chapter_id}",
+        "pass_threshold": req.pass_threshold,
+        "questions": normalized_questions,
+        "updated_at": datetime.utcnow().isoformat(),
+    }
+
+    cfg_key = _quiz_config_key(course_id, chapter_id)
+    res = await db.execute(select(SiteConfig).where(SiteConfig.key == cfg_key))
+    existing = res.scalar_one_or_none()
+    if existing:
+        existing.value_json = json.dumps(payload, ensure_ascii=False)
+        existing.updated_at = datetime.utcnow()
+    else:
+        db.add(
+            SiteConfig(
+                key=cfg_key,
+                value_json=json.dumps(payload, ensure_ascii=False),
+                updated_at=datetime.utcnow(),
+            )
+        )
+    await db.commit()
+
+    return {
+        "success": True,
+        "course_id": course_id,
+        "chapter_id": chapter_id,
+        "is_custom": True,
+        **payload,
+    }
+
+
+@router.delete("/{course_id}/{chapter_id}/admin", summary="Reset custom chapter quiz to default")
+async def delete_chapter_quiz_admin(
+    course_id: str,
+    chapter_id: int,
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+) -> Dict[str, Any]:
+    """Admin endpoint: removes custom chapter quiz override."""
+    cfg_key = _quiz_config_key(course_id, chapter_id)
+    res = await db.execute(select(SiteConfig).where(SiteConfig.key == cfg_key))
+    existing = res.scalar_one_or_none()
+    if existing:
+        await db.delete(existing)
+        await db.commit()
+    return {"success": True, "course_id": course_id, "chapter_id": chapter_id}
+
+
 @router.get("/{course_id}/{chapter_id}", summary="Get chapter quiz questions")
 async def get_chapter_quiz(
     course_id: str,
@@ -173,7 +321,8 @@ async def get_chapter_quiz(
     db: AsyncSession = Depends(get_db),
 ) -> Dict[str, Any]:
     """Returns chapter quiz questions without exposing correct answers, plus student's last submission."""
-    questions = _build_chapter_questions(course_id, chapter_id)
+    quiz_data = await _resolve_chapter_quiz(db, course_id, chapter_id)
+    questions = quiz_data["questions"]
     candidate_ids = _resolve_candidate_course_ids(course_id)
 
     res_sub = await db.execute(
@@ -200,7 +349,8 @@ async def get_chapter_quiz(
     return {
         "course_id": course_id,
         "chapter_id": chapter_id,
-        "pass_threshold": 70,
+        "title": quiz_data["title"],
+        "pass_threshold": quiz_data["pass_threshold"],
         "questions": public_questions,
         "last_submission": last_sub.to_dict() if last_sub else None,
     }
@@ -235,7 +385,9 @@ async def submit_chapter_quiz(
                 status_code=403,
             )
 
-    questions = _build_chapter_questions(course_id, chapter_id)
+    quiz_data = await _resolve_chapter_quiz(db, course_id, chapter_id)
+    questions = quiz_data["questions"]
+    pass_threshold = quiz_data["pass_threshold"]
     if len(req.answers) != len(questions):
         raise AppException(
             message="تعداد پاسخ‌های ارسالی با تعداد پرسش‌های آزمونک برابر نیست.",
@@ -255,11 +407,11 @@ async def submit_chapter_quiz(
             "selected_index": selected,
             "correct_index": q["correct_index"],
             "is_correct": is_correct,
-            "explanation": q["explanation"],
+            "explanation": q.get("explanation", ""),
         })
 
     score_percent = round((correct_count / len(questions)) * 100)
-    passed = score_percent >= 70
+    passed = score_percent >= pass_threshold
 
     submission = QuizSubmission(
         id=f"quiz-{uuid.uuid4().hex[:10]}",

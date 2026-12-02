@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect } from 'react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Settings,
   Save,
@@ -14,11 +15,13 @@ import {
   HelpCircle,
   ArrowUpRight,
   Eye,
+  BellRing,
 } from 'lucide-react';
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { toast } from 'sonner';
 import { DiscreteTabs } from '@/components/ui/DiscreteTabs';
+import { ThemedSelect } from '@/components/ui/ThemedSelect';
 import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
 
 export function AdminSettingsTab() {
@@ -30,6 +33,7 @@ export function AdminSettingsTab() {
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
   const [avatarUploadItem, setAvatarUploadItem] = useState<UploadProgressItem | null>(null);
+  const reduceMotion = useReducedMotion() ?? false;
 
   const handleAvatarUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
@@ -138,10 +142,18 @@ export function AdminSettingsTab() {
       />
 
       {/* Main Settings Form Container */}
-      <div className="surface-card rounded-[20px] p-6 space-y-6">
-        {/* SECTION 1: HERO & ANNOUNCEMENT */}
-        {activeSection === 'hero' && (
-          <div className="space-y-4">
+      <div className="surface-card rounded-[20px] p-5 sm:p-6 space-y-6">
+        <AnimatePresence mode="wait">
+          {/* SECTION 1: HERO & ANNOUNCEMENT */}
+          {activeSection === 'hero' && (
+            <motion.div
+              key="settings-section-hero"
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-4"
+            >
             <div>
               <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
                 نام رسمی استاد (SCHOLAR IDENTITY)
@@ -236,25 +248,43 @@ export function AdminSettingsTab() {
                   </a>
                 </div>
 
-                {formData.announcement_bar_active ? (
-                  <div className="rounded-xl border border-[#B85D36]/30 dark:border-[#E08A63]/30 bg-white dark:bg-[#121316] p-3 text-xs flex items-center justify-between gap-3 shadow-xs">
-                    <div className="flex items-center gap-2 min-w-0">
-                      <span className="px-2 py-0.5 rounded-full bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold text-[10px] shrink-0">
-                        اطلاعیه رسمی
-                      </span>
-                      <span className="truncate text-zinc-800 dark:text-zinc-200 font-medium font-dana">
-                        {formData.announcement_bar_text || 'متن اطلاعیه آزمایشی در این بخش نمایش داده می‌شود...'}
-                      </span>
-                    </div>
-                    <span className="px-3 py-1 rounded-lg bg-[#B85D36] dark:bg-[#E08A63] text-white text-[11px] font-bold shrink-0">
-                      مشاهده دوره
-                    </span>
-                  </div>
-                ) : (
-                  <div className="p-3 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 text-center text-xs text-zinc-400">
-                    نوار اعلان در حال حاضر خاموش است (روی سایت نمایش داده نمی‌شود).
-                  </div>
-                )}
+                <AnimatePresence mode="wait">
+                  {formData.announcement_bar_active ? (
+                    <motion.div
+                      key="announcement-preview-on"
+                      initial={reduceMotion ? false : { opacity: 0, height: 0 }}
+                      animate={{ opacity: 1, height: 'auto' }}
+                      exit={reduceMotion ? undefined : { opacity: 0, height: 0 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+                      className="overflow-hidden"
+                    >
+                      <div className="rounded-xl border border-[#B85D36]/30 dark:border-[#E08A63]/30 bg-white dark:bg-[#121316] p-3 text-xs flex items-center justify-between gap-3 shadow-xs">
+                        <div className="flex items-center gap-2 min-w-0">
+                          <span className="px-2 py-0.5 rounded-full bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] font-bold text-[10px] shrink-0">
+                            اطلاعیه رسمی
+                          </span>
+                          <span className="truncate text-zinc-800 dark:text-zinc-200 font-medium font-dana">
+                            {formData.announcement_bar_text || 'متن اطلاعیه آزمایشی در این بخش نمایش داده می‌شود...'}
+                          </span>
+                        </div>
+                        <span className="px-3 py-1 rounded-lg bg-[#B85D36] dark:bg-[#E08A63] text-white text-[11px] font-bold shrink-0">
+                          مشاهده دوره
+                        </span>
+                      </div>
+                    </motion.div>
+                  ) : (
+                    <motion.div
+                      key="announcement-preview-off"
+                      initial={reduceMotion ? false : { opacity: 0 }}
+                      animate={{ opacity: 1 }}
+                      exit={reduceMotion ? undefined : { opacity: 0 }}
+                      transition={{ duration: reduceMotion ? 0 : 0.16 }}
+                      className="p-3 rounded-xl border border-dashed border-zinc-300 dark:border-zinc-800 text-center text-xs text-zinc-400"
+                    >
+                      نوار اعلان در حال حاضر خاموش است (روی سایت نمایش داده نمی‌شود).
+                    </motion.div>
+                  )}
+                </AnimatePresence>
               </div>
             </div>
 
@@ -279,12 +309,19 @@ export function AdminSettingsTab() {
                 </p>
               </div>
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {/* SECTION 2: BIO & SRE STATS */}
-        {activeSection === 'bio' && (
-          <div className="space-y-5">
+          {/* SECTION 2: BIO & SRE STATS */}
+          {activeSection === 'bio' && (
+            <motion.div
+              key="settings-section-bio"
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-5"
+            >
             {/* Academic Scholar Profile Card with Direct Photo Upload */}
             <div className="flex flex-col sm:flex-row items-center gap-5 p-5 rounded-2xl bg-zinc-50 dark:bg-zinc-900/60 border border-zinc-200 dark:border-zinc-800">
               <img
@@ -377,12 +414,19 @@ export function AdminSettingsTab() {
                 </div>
               </div>
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {/* SECTION 3: COMMUNICATIONS & SUPPORT */}
-        {activeSection === 'links' && (
-          <div className="space-y-4">
+          {/* SECTION 3: COMMUNICATIONS & SUPPORT */}
+          {activeSection === 'links' && (
+            <motion.div
+              key="settings-section-links"
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-4"
+            >
             <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
               <div>
                 <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
@@ -437,6 +481,74 @@ export function AdminSettingsTab() {
               </div>
             </div>
 
+            {/* Automated Class Reminder & SMS Schedule */}
+            <div className="p-4 rounded-2xl border border-[#E6DFD5] dark:border-[#2A2622] bg-zinc-50 dark:bg-zinc-900/40 space-y-3.5">
+              <div className="flex items-center justify-between gap-3">
+                <div>
+                  <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
+                    <BellRing className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
+                    <span>یادآوری خودکار جلسات آنلاین و پیامک (LMS Automation)</span>
+                  </h4>
+                  <p className="text-[11px] text-zinc-500 mt-0.5">
+                    ارسال خودکار اعلان درون‌برنامه‌ای و پیامک یادآوری پیش از آغاز کلاس‌های برخط برای دانشجویان ثبت‌نام‌شده
+                  </p>
+                </div>
+                <button
+                  type="button"
+                  role="switch"
+                  aria-checked={Boolean(formData.auto_class_reminder_enabled ?? true)}
+                  onClick={() =>
+                    handleChange('auto_class_reminder_enabled', !(formData.auto_class_reminder_enabled ?? true))
+                  }
+                  className={`w-9 h-5 rounded-full transition-colors relative flex items-center p-0.5 cursor-pointer shrink-0 ${
+                    (formData.auto_class_reminder_enabled ?? true)
+                      ? 'bg-[#B85D36] dark:bg-[#E08A63]'
+                      : 'bg-zinc-300 dark:bg-zinc-700'
+                  }`}
+                >
+                  <span
+                    className={`w-4 h-4 rounded-full bg-white shadow-xs transition-transform ${
+                      (formData.auto_class_reminder_enabled ?? true)
+                        ? 'ltr:translate-x-4 rtl:-translate-x-4'
+                        : 'translate-x-0'
+                    }`}
+                  />
+                </button>
+              </div>
+
+              <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 pt-1">
+                <div>
+                  <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 block mb-1">
+                    زمان ارسال خودکار پیش از کلاس
+                  </label>
+                  <ThemedSelect
+                    value={String(formData.auto_class_reminder_lead_minutes ?? 120)}
+                    onChange={(v) => handleChange('auto_class_reminder_lead_minutes', Number(v))}
+                    options={[
+                      { value: '30', label: '۳۰ دقیقه قبل از شروع جلسه' },
+                      { value: '60', label: '۱ ساعت قبل از شروع جلسه' },
+                      { value: '120', label: '۲ ساعت قبل از شروع جلسه (پیشنهادی)' },
+                      { value: '1440', label: '۲۴ ساعت قبل (روز پیش از کلاس)' },
+                    ]}
+                  />
+                </div>
+                <div>
+                  <label className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 block mb-1">
+                    کانال ارسال خودکار
+                  </label>
+                  <ThemedSelect
+                    value={String(formData.auto_class_reminder_channel ?? 'both')}
+                    onChange={(v) => handleChange('auto_class_reminder_channel', v)}
+                    options={[
+                      { value: 'both', label: 'اعلان سامانه + پیامک (SMS)' },
+                      { value: 'in_app', label: 'فقط اعلان داخل پنل دانشجو' },
+                      { value: 'sms', label: 'فقط پیامک (SMS)' },
+                    ]}
+                  />
+                </div>
+              </div>
+            </div>
+
             <div>
               <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
                 متن حق تالیف و پاورقی (Footer Copyright)
@@ -449,12 +561,19 @@ export function AdminSettingsTab() {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36]"
               />
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
 
-        {/* SECTION 4: AI ASSISTANT & RAG */}
-        {activeSection === 'ai' && (
-          <div className="space-y-4">
+          {/* SECTION 4: AI ASSISTANT & RAG */}
+          {activeSection === 'ai' && (
+            <motion.div
+              key="settings-section-ai"
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-4"
+            >
             <div>
               <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
                 پیام آغازین دستیار هوشمند علمی
@@ -518,8 +637,9 @@ export function AdminSettingsTab() {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] font-mono leading-relaxed transition-colors"
               />
             </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
 
         <div className="flex justify-end pt-4 border-t border-zinc-200 dark:border-zinc-800">
           <button

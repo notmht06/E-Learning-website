@@ -13,6 +13,7 @@ import {
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
 import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
+import { ThemedSelect } from '@/components/ui/ThemedSelect';
 import { toast } from 'sonner';
 
 export function AdminMediaTab() {
@@ -246,14 +247,14 @@ export function AdminMediaTab() {
               <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
                 {dict.admin_media_field_media_type}
               </label>
-              <select
+              <ThemedSelect
                 value={mediaType}
-                onChange={(e) => setMediaType(e.target.value as 'audio' | 'video')}
-                className="w-full px-3 py-2 rounded-xl surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] text-xs outline-none focus:border-[#B85D36]"
-              >
-                <option value="audio">{dict.admin_media_type_audio}</option>
-                <option value="video">{dict.admin_media_type_video}</option>
-              </select>
+                onChange={(val) => setMediaType(val as 'audio' | 'video')}
+                options={[
+                  { value: 'audio', label: dict.admin_media_type_audio },
+                  { value: 'video', label: dict.admin_media_type_video },
+                ]}
+              />
             </div>
           </div>
 

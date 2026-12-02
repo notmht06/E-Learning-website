@@ -113,3 +113,95 @@ def test_chapter_quiz_auto_certificate_and_class_reminder_flow():
     read_res = client.patch(f"/api/v1/notifications/{first_id}/read", headers=headers)
     assert read_res.status_code == 200, read_res.text
     assert read_res.json()["is_read"] is True
+
+
+def test_admin_custom_chapter_quiz_builder_lifecycle():
+    _, student_token = _register_student()
+    student_headers = {"Authorization": f"Bearer {student_token}"}
+
+    admin_login = client.post(
+        "/api/v1/auth/login",
+        json={"phone": "09120000000", "password": "admin_secret_2026"},
+    )
+    assert admin_login.status_code == 200, admin_login.text
+    admin_headers = {"Authorization": f"Bearer {admin_login.json()['access_token']}"}
+
+    test_course_id = "course-ishraq"
+    test_chapter_id = 99
+
+    # 1. Student cannot access admin quiz endpoints
+    assert client.get(f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/admin", headers=student_headers).status_code == 403
+    assert client.put(
+        f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/admin",
+        json={
+            "title": "آزمونک تستی",
+            "pass_threshold": 60,
+            "questions": [
+                {
+                    "question": "پرسش اول؟",
+                    "options": ["الف", "ب"],
+                    "correct_index": 0,
+                    "explanation": "توضیح",
+                }
+            ],
+        },
+        headers=student_headers,
+    ).status_code == 403
+
+    # 2. Admin creates custom 2-question quiz
+    put_res = client.put(
+        f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/admin",
+        json={
+            "title": "آزمونک سفارشی فصل ۹۹",
+            "pass_threshold": 50,
+            "questions": [
+                {
+                    "question": "نخستین اصل در حکمت اشراق چیست؟",
+                    "options": ["نور الانوار", "هیولای اولی", "طبعیت"],
+                    "correct_index": 0,
+                    "explanation": "نور الانوار مبدأ همه انوار است.",
+                },
+                {
+                    "question": "بنیان‌گذار حکمت اشراق کیست؟",
+                    "options": ["ابن سینا", "شیخ شهاب‌الدین سهروردی"],
+                    "correct_index": 1,
+                    "explanation": "شیخ اشراق سهروردی.",
+                },
+            ],
+        },
+        headers=admin_headers,
+    )
+    assert put_res.status_code == 200, put_res.text
+    assert put_res.json()["is_custom"] is True
+
+    # 3. Admin GET returns full questions with correct_index
+    admin_get = client.get(f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/admin", headers=admin_headers)
+    assert admin_get.status_code == 200, admin_get.text
+    assert admin_get.json()["is_custom"] is True
+    assert len(admin_get.json()["questions"]) == 2
+    assert admin_get.json()["questions"][1]["correct_index"] == 1
+
+    # 4. Student GET receives custom questions without correct_index
+    stu_get = client.get(f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}", headers=student_headers)
+    assert stu_get.status_code == 200, stu_get.text
+    assert len(stu_get.json()["questions"]) == 2
+    assert "correct_index" not in stu_get.json()["questions"][0]
+
+    # 5. Enroll student and submit custom quiz answers [0, 1] -> 100%
+    assert client.post(f"/api/v1/courses/{test_course_id}/enroll", headers=student_headers).status_code == 200
+    sub_res = client.post(
+        f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/submit",
+        json={"answers": [0, 1]},
+        headers=student_headers,
+    )
+    assert sub_res.status_code == 200, sub_res.text
+    assert sub_res.json()["score_percent"] == 100
+    assert sub_res.json()["passed"] is True
+
+    # 6. Admin resets to default
+    del_res = client.delete(f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/admin", headers=admin_headers)
+    assert del_res.status_code == 200, del_res.text
+    after_reset = client.get(f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/admin", headers=admin_headers)
+    assert after_reset.status_code == 200
+    assert after_reset.json()["is_custom"] is False
+    assert len(after_reset.json()["questions"]) == 3

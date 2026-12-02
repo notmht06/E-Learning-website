@@ -841,6 +841,7 @@ class ApiClient {
       this.request<{
         course_id: string;
         chapter_id: number;
+        title?: string;
         pass_threshold: number;
         questions: Array<{
           id: string;
@@ -854,6 +855,55 @@ class ApiClient {
           created_at: string;
         } | null;
       }>(`/quizzes/${encodeURIComponent(courseId)}/${chapterId}`),
+
+    getChapterQuizAdmin: (courseId: string, chapterId: number) =>
+      this.request<{
+        course_id: string;
+        chapter_id: number;
+        title: string;
+        pass_threshold: number;
+        is_custom: boolean;
+        questions: Array<{
+          id: string;
+          question: string;
+          options: string[];
+          correct_index: number;
+          explanation: string;
+        }>;
+      }>(`/quizzes/${encodeURIComponent(courseId)}/${chapterId}/admin`),
+
+    saveChapterQuizAdmin: (
+      courseId: string,
+      chapterId: number,
+      data: {
+        title?: string;
+        pass_threshold: number;
+        questions: Array<{
+          id?: string;
+          question: string;
+          options: string[];
+          correct_index: number;
+          explanation: string;
+        }>;
+      }
+    ) =>
+      this.request<{
+        success: boolean;
+        course_id: string;
+        chapter_id: number;
+        title: string;
+        pass_threshold: number;
+        is_custom: boolean;
+      }>(`/quizzes/${encodeURIComponent(courseId)}/${chapterId}/admin`, {
+        method: 'PUT',
+        body: JSON.stringify(data),
+      }),
+
+    resetChapterQuizAdmin: (courseId: string, chapterId: number) =>
+      this.request<{ success: boolean; course_id: string; chapter_id: number }>(
+        `/quizzes/${encodeURIComponent(courseId)}/${chapterId}/admin`,
+        { method: 'DELETE' }
+      ),
 
     submitChapterQuiz: (courseId: string, chapterId: number, answers: number[]) =>
       this.request<{
