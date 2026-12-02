@@ -20,6 +20,7 @@ import { KpiMetricStrip, KpiMetricItem } from '@/components/dashboard/shared/Kpi
 import { MinimalistBarChart } from '@/components/dashboard/shared/MinimalistBarChart';
 import { OngoingCoursesTable, OngoingCourseItem } from '@/components/dashboard/OngoingCoursesTable';
 import { OnlineClassesCalendarCard } from '@/components/dashboard/OnlineClassesCalendarCard';
+import { LiveClassCountdownCard } from '@/components/dashboard/shared/LiveClassCountdownCard';
 import { overviewText, getChartDataByRange } from './DashboardOverviewConfig';
 import { SCHOLAR_NAME } from '@/lib/constants';
 import { toPersianDigits } from '@/lib/jalali';
@@ -169,7 +170,10 @@ export function DashboardOverviewTab() {
         </div>
       </div>
 
-      {/* 2. Hero Quick-Resume Player Card */}
+      {/* 2. Live Upcoming Class Countdown Banner */}
+      <LiveClassCountdownCard enrolledCourses={enrolledCourses} />
+
+      {/* 3. Hero Quick-Resume Player Card */}
       {firstCourse && (
         <div className="surface-card-interactive rounded-[20px] p-5 sm:p-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <div className="space-y-2 flex-1">
