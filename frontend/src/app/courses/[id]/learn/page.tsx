@@ -3,7 +3,8 @@
 import React, { useState, useEffect, use } from 'react';
 import Link from 'next/link';
 import { useRouter } from 'next/navigation';
-import { ArrowLeft, ShieldCheck, Radio, ChevronRight, ChevronLeft, CheckCircle2 } from 'lucide-react';
+import { ArrowLeft, ShieldCheck, Radio, ChevronRight, ChevronLeft, CheckCircle2, Sparkles, ListVideo, X } from 'lucide-react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { Navbar } from '@/components/Navbar';
 import { useData } from '@/context/DataContext';
 import { useLanguage } from '@/context/LanguageContext';
@@ -11,7 +12,8 @@ import { useAuth } from '@/context/AuthContext';
 import { coursesDatabase, toLocaleDigits } from '@/lib/data';
 import { AudioVideoPlayerEngine } from '@/components/learn/AudioVideoPlayerEngine';
 import { CoursePlaylistSidebar } from '@/components/course/CoursePlaylistSidebar';
-import { LessonWorkspaceTabs } from '@/components/learn/LessonWorkspaceTabs';
+import { LessonWorkspaceTabs, WorkspaceTabKey } from '@/components/learn/LessonWorkspaceTabs';
+import { CourseScopedAITutor } from '@/components/learn/CourseScopedAITutor';
 import { Skeleton, SkeletonRow } from '@/components/ui/Skeleton';
 import { apiClient } from '@/services/apiClient';
 import { SCHOLAR_NAME, getScholarName } from '@/lib/constants';
@@ -41,6 +43,9 @@ export default function CourseLearnTheaterPage({
   const [activeChapterIndex, setActiveChapterIndex] = useState(0);
   const [completedChapters, setCompletedChapters] = useState<number[]>([]);
   const [chapterPositions, setChapterPositions] = useState<Record<number, number>>({});
+  const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
+  const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<WorkspaceTabKey>('notes');
+  const reduceMotion = useReducedMotion() ?? false;
 
   // Auth guard: Enforce login even for free preview sessions
   useEffect(() => {
@@ -203,13 +208,39 @@ export default function CourseLearnTheaterPage({
             </p>
           </div>
 
-          <Link
-            href={localizeHref(`/courses/${course.id}`)}
-            className="px-4 py-2 rounded-xl border border-[#E6DFD5] dark:border-[#22242A] text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#B85D36] transition flex items-center gap-2 self-start sm:self-auto"
-          >
-            <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
-            <span>{dict.learn_view_course_intro}</span>
-          </Link>
+          <div className="flex flex-wrap items-center gap-2 self-start sm:self-auto">
+            {activeWorkspaceTab !== 'quiz' && (
+              <button
+                type="button"
+                onClick={() => setIsAiPanelOpen((prev) => !prev)}
+                className={`px-4 py-2 rounded-xl text-xs font-bold transition flex items-center gap-2 cursor-pointer active:scale-95 ${
+                  isAiPanelOpen
+                    ? 'bg-[#B85D36] text-[#F7F4EF] shadow-xs'
+                    : 'bg-[#FBF0EB] hover:bg-[#F5E2D8] dark:bg-[#211E1B] text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/25'
+                }`}
+              >
+                {isAiPanelOpen ? (
+                  <>
+                    <ListVideo className="w-3.5 h-3.5 shrink-0" />
+                    <span>سرفصل‌های دوره</span>
+                  </>
+                ) : (
+                  <>
+                    <Sparkles className="w-3.5 h-3.5 shrink-0" />
+                    <span>دستیار هوشمند دوره</span>
+                  </>
+                )}
+              </button>
+            )}
+
+            <Link
+              href={localizeHref(`/courses/${course.id}`)}
+              className="px-4 py-2 rounded-xl border border-[#E6DFD5] dark:border-[#22242A] text-xs font-bold text-zinc-700 dark:text-zinc-300 hover:border-[#B85D36] transition flex items-center gap-2"
+            >
+              <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
+              <span>{dict.learn_view_course_intro}</span>
+            </Link>
+          </div>
         </div>
 
         {/* 2-Column Grid: Player + Playlist */}
@@ -333,25 +364,89 @@ export default function CourseLearnTheaterPage({
               </button>
             </div>
 
-            {/* Stage 9: Sabzlearn-Inspired Learning Workspace Tabs & AI Assistant */}
+            {/* Stage 9: Lesson Workspace Tabs (Transcripts, Attachments, Quiz) */}
             <LessonWorkspaceTabs
               courseId={course.id}
               chapterId={activeChapter.id}
               courseTitle={courseTitle}
               chapterTitle={chapterTitle}
+              onActiveTabChange={(tab) => {
+                setActiveWorkspaceTab(tab);
+                if (tab === 'quiz') {
+                  setIsAiPanelOpen(false);
+                }
+              }}
             />
           </div>
 
-          {/* Sidebar Playlist Column (4 Cols) */}
-          <div className="lg:col-span-4 space-y-4 sticky top-6">
-            <CoursePlaylistSidebar
-              courseId={course.id}
-              chapters={course.chapters}
-              activeChapterId={activeChapter.id}
-              isEnrolled={isEnrolled}
-              onSelectChapter={(idx) => setActiveChapterIndex(idx)}
-              completedChapterIds={completedChapters}
-            />
+          {/* Sidebar Playlist / Course AI Tutor Column (4 Cols on Desktop) */}
+          <div className="lg:col-span-4 space-y-4 lg:sticky lg:top-6">
+            <AnimatePresence mode="wait">
+              {isAiPanelOpen && activeWorkspaceTab !== 'quiz' ? (
+                <motion.div
+                  key="sidebar-course-ai"
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+                  className="hidden lg:block space-y-2"
+                >
+                  <div className="flex items-center justify-between px-3 py-2 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A]">
+                    <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] flex items-center gap-1.5">
+                      <Sparkles className="w-3.5 h-3.5" />
+                      <span>دستیار هوشمند کل دوره</span>
+                    </span>
+                    <button
+                      type="button"
+                      onClick={() => setIsAiPanelOpen(false)}
+                      className="text-[11px] font-bold text-zinc-500 hover:text-[#B85D36] transition cursor-pointer flex items-center gap-1"
+                    >
+                      <ListVideo className="w-3.5 h-3.5" />
+                      <span>بازگشت به سرفصل‌ها</span>
+                    </button>
+                  </div>
+                  <CourseScopedAITutor
+                    courseId={course.id}
+                    courseTitle={courseTitle}
+                    chapterId={activeChapter.id}
+                    chapterTitle={chapterTitle}
+                    subject={course.subject}
+                    compact
+                  />
+                </motion.div>
+              ) : (
+                <motion.div
+                  key="sidebar-course-playlist"
+                  initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+                  transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
+                >
+                  <CoursePlaylistSidebar
+                    courseId={course.id}
+                    chapters={course.chapters}
+                    activeChapterId={activeChapter.id}
+                    isEnrolled={isEnrolled}
+                    onSelectChapter={(idx) => setActiveChapterIndex(idx)}
+                    completedChapterIds={completedChapters}
+                  />
+                </motion.div>
+              )}
+            </AnimatePresence>
+
+            {/* Always show playlist on mobile even when AI drawer is open */}
+            {isAiPanelOpen && activeWorkspaceTab !== 'quiz' && (
+              <div className="lg:hidden">
+                <CoursePlaylistSidebar
+                  courseId={course.id}
+                  chapters={course.chapters}
+                  activeChapterId={activeChapter.id}
+                  isEnrolled={isEnrolled}
+                  onSelectChapter={(idx) => setActiveChapterIndex(idx)}
+                  completedChapterIds={completedChapters}
+                />
+              </div>
+            )}
 
             {/* Scholar Office Notice */}
             <div className="p-4 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] text-xs space-y-2 text-start">
@@ -368,6 +463,59 @@ export default function CourseLearnTheaterPage({
           </div>
         </div>
       </main>
+
+      {/* Mobile Coursera-Style Full-Height AI Drawer */}
+      <AnimatePresence>
+        {isAiPanelOpen && activeWorkspaceTab !== 'quiz' && (
+          <motion.div
+            key="mobile-ai-drawer-backdrop"
+            role="dialog"
+            aria-modal="true"
+            aria-label="دستیار هوشمند دوره"
+            initial={reduceMotion ? false : { opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={reduceMotion ? undefined : { opacity: 0 }}
+            transition={{ duration: reduceMotion ? 0 : 0.18 }}
+            className="fixed inset-0 z-50 bg-black/60 backdrop-blur-xs lg:hidden flex flex-col justify-end"
+            onClick={() => setIsAiPanelOpen(false)}
+          >
+            <motion.div
+              key="mobile-ai-drawer-sheet"
+              initial={reduceMotion ? false : { y: '100%' }}
+              animate={{ y: 0 }}
+              exit={reduceMotion ? undefined : { y: '100%' }}
+              transition={{ duration: reduceMotion ? 0 : 0.24, ease: [0.16, 1, 0.3, 1] }}
+              className="bg-[#F7F4EF] dark:bg-[#181614] rounded-t-3xl max-h-[90vh] flex flex-col overflow-hidden border-t border-[#E6DFD5] dark:border-[#2A2622]"
+              onClick={(e) => e.stopPropagation()}
+            >
+              <div className="flex items-center justify-between px-4 py-3 border-b border-[#E6DFD5] dark:border-[#2A2622] shrink-0">
+                <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] flex items-center gap-2">
+                  <Sparkles className="w-4 h-4" />
+                  <span>دستیار هوشمند دوره</span>
+                </span>
+                <button
+                  type="button"
+                  onClick={() => setIsAiPanelOpen(false)}
+                  className="p-1.5 rounded-lg text-zinc-500 hover:bg-zinc-200/60 dark:hover:bg-zinc-800 cursor-pointer"
+                  aria-label="بستن دستیار هوشمند"
+                >
+                  <X className="w-4 h-4" />
+                </button>
+              </div>
+              <div className="p-3 overflow-y-auto flex-1">
+                <CourseScopedAITutor
+                  courseId={course.id}
+                  courseTitle={courseTitle}
+                  chapterId={activeChapter.id}
+                  chapterTitle={chapterTitle}
+                  subject={course.subject}
+                  compact
+                />
+              </div>
+            </motion.div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

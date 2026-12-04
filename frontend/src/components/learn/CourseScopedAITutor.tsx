@@ -32,6 +32,7 @@ export interface CourseScopedAITutorProps {
   chapterId?: number;
   chapterTitle?: string;
   subject?: string;
+  compact?: boolean;
   onSeekToSecond?: (sec: number) => void;
 }
 
@@ -95,6 +96,7 @@ export function CourseScopedAITutor({
   chapterId = 1,
   chapterTitle = '',
   subject = 'حکمت متعالیه',
+  compact = false,
   onSeekToSecond,
 }: CourseScopedAITutorProps) {
   const { currentLang, toLocale, dict } = useLanguage();
@@ -102,7 +104,7 @@ export function CourseScopedAITutor({
   const [isLoading, setIsLoading] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [feedbackMap, setFeedbackMap] = useState<Record<string, 'up' | 'down'>>({});
-  const [showSidebar, setShowSidebar] = useState(true);
+  const [showSidebar, setShowSidebar] = useState(!compact);
   const [threads, setThreads] = useState<ThreadSummary[]>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
   const [expandedTraceMap, setExpandedTraceMap] = useState<Record<string, boolean>>({});
@@ -383,7 +385,7 @@ export function CourseScopedAITutor({
   };
 
   return (
-    <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] rounded-3xl shadow-xs flex flex-col md:flex-row overflow-hidden text-start min-h-[520px] max-h-[680px]">
+    <div className="relative bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] rounded-3xl shadow-xs flex flex-col md:flex-row overflow-hidden text-start min-h-[520px] max-h-[680px]">
       {/* ChatGPT-style Thread History Sidebar */}
       <AnimatePresence initial={false}>
         {showSidebar && (
@@ -392,7 +394,11 @@ export function CourseScopedAITutor({
             animate={{ width: 'auto', opacity: 1 }}
             exit={{ width: 0, opacity: 0 }}
             transition={{ duration: 0.2, ease: [0.16, 1, 0.3, 1] }}
-            className="w-full md:w-64 shrink-0 bg-[#FAF8F5] dark:bg-[#141210] border-b md:border-b-0 md:border-e border-[#E6DFD5] dark:border-[#2A2622] flex flex-col max-h-56 md:max-h-none overflow-hidden"
+            className={
+              compact
+                ? 'absolute inset-y-0 start-0 z-20 w-64 shadow-xl bg-[#FAF8F5] dark:bg-[#141210] border-e border-[#E6DFD5] dark:border-[#2A2622] flex flex-col overflow-hidden'
+                : 'w-full md:w-64 shrink-0 bg-[#FAF8F5] dark:bg-[#141210] border-b md:border-b-0 md:border-e border-[#E6DFD5] dark:border-[#2A2622] flex flex-col max-h-56 md:max-h-none overflow-hidden'
+            }
           >
             <div className="p-3 border-b border-[#E6DFD5]/70 dark:border-[#2A2622] flex items-center justify-between gap-2">
               <button

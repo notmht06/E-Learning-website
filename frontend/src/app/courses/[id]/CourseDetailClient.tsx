@@ -2,6 +2,7 @@
 
 import React, { useState } from 'react';
 import { useRouter } from 'next/navigation';
+import { Sparkles, BookOpen } from 'lucide-react';
 import { Navbar } from '@/components/Navbar';
 import { CartModal } from '@/components/CartModal';
 import { AuthModal } from '@/components/auth/AuthModal';
@@ -17,6 +18,7 @@ import { CourseReviewsSection } from '@/components/course/CourseReviewsSection';
 import { CourseEnrollmentCard } from '@/components/course/CourseEnrollmentCard';
 import { StickyEnrollmentBar } from '@/components/course/StickyEnrollmentBar';
 import { useCourseEnrollment } from '@/components/course/useCourseEnrollment';
+import { CourseScopedAITutor } from '@/components/learn/CourseScopedAITutor';
 
 export function CourseDetailClient({ courseId }: { courseId: string }) {
   const router = useRouter();
@@ -27,6 +29,7 @@ export function CourseDetailClient({ courseId }: { courseId: string }) {
 
   const [isAuthModalOpen, setIsAuthModalOpen] = useState(false);
   const [targetChapterOnLogin, setTargetChapterOnLogin] = useState<number | undefined>(undefined);
+  const [activeDetailTab, setActiveDetailTab] = useState<'syllabus' | 'ai'>('syllabus');
 
   const locCourse = getLocalizedCourse(course, currentLang);
   const title = locCourse?.title || course.title_fa;
@@ -78,21 +81,90 @@ export function CourseDetailClient({ courseId }: { courseId: string }) {
           toLocale={toLocale}
         />
 
-        {/* Stage 7: Course Syllabus Accordion, Scholar Biography & FAQ Grid */}
+        {/* Stage 7: Course Syllabus Accordion, Course-Level AI Tutor, Scholar Biography & FAQ Grid */}
         <div className="grid grid-cols-1 lg:grid-cols-12 gap-8 items-start pt-4 border-t border-[#E6DFD5] dark:border-[#24262D]">
           {/* Main 8-Column Content Flow */}
-          <div className="lg:col-span-8 space-y-10">
-            <CourseSyllabusAccordion
-              course={course}
-              chapters={course.chapters || []}
-              locChapters={locCourse?.chapters}
-              isEnrolled={isEnrolled}
-              onRequestLogin={handleRequestLogin}
-            />
+          <div className="lg:col-span-8 space-y-8">
+            {/* Course-Level Navigation Tabs */}
+            <div
+              role="tablist"
+              aria-label="بخش‌های دوره"
+              className="grid grid-cols-2 gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#24262D] shadow-xs"
+            >
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeDetailTab === 'syllabus'}
+                onClick={() => setActiveDetailTab('syllabus')}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                  activeDetailTab === 'syllabus'
+                    ? 'bg-[#B85D36] text-[#F7F4EF] shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                <BookOpen className="w-4 h-4 shrink-0" />
+                <span>سرفصل‌ها و معرفی دوره</span>
+              </button>
+              <button
+                type="button"
+                role="tab"
+                aria-selected={activeDetailTab === 'ai'}
+                onClick={() => setActiveDetailTab('ai')}
+                className={`px-4 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+                  activeDetailTab === 'ai'
+                    ? 'bg-[#B85D36] text-[#F7F4EF] shadow-xs'
+                    : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100'
+                }`}
+              >
+                <Sparkles className="w-4 h-4 shrink-0" />
+                <span>دستیار هوشمند دوره</span>
+              </button>
+            </div>
 
-            <CourseInstructorCard />
+            {activeDetailTab === 'ai' ? (
+              <div className="space-y-4">
+                {isAuthenticated ? (
+                  <CourseScopedAITutor
+                    courseId={course.id}
+                    courseTitle={title}
+                    subject={course.subject}
+                  />
+                ) : (
+                  <div className="rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#24262D] p-6 text-center space-y-3">
+                    <div className="w-11 h-11 rounded-2xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center mx-auto">
+                      <Sparkles className="w-5 h-5" />
+                    </div>
+                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                      گفتگو با دستیار هوشمند دوره
+                    </h3>
+                    <p className="text-xs text-zinc-500 max-w-md mx-auto leading-relaxed">
+                      برای پرسش از دستیار هوشمند درباره سرفصل‌ها، منابع درسی و مفاهیم این دوره، وارد حساب کاربری خود شوید.
+                    </p>
+                    <button
+                      type="button"
+                      onClick={() => handleRequestLogin(0)}
+                      className="px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition cursor-pointer"
+                    >
+                      ورود و شروع گفتگو
+                    </button>
+                  </div>
+                )}
+              </div>
+            ) : (
+              <>
+                <CourseSyllabusAccordion
+                  course={course}
+                  chapters={course.chapters || []}
+                  locChapters={locCourse?.chapters}
+                  isEnrolled={isEnrolled}
+                  onRequestLogin={handleRequestLogin}
+                />
 
-            <CourseReviewsSection courseId={course.id} />
+                <CourseInstructorCard />
+
+                <CourseReviewsSection courseId={course.id} />
+              </>
+            )}
           </div>
 
           {/* Sticky Enrollment Card Sidebar */}

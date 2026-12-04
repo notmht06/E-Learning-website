@@ -1,12 +1,11 @@
 'use client';
 
 import React, { useState } from 'react';
-import { FileText, Download, Sparkles, ClipboardCheck } from 'lucide-react';
+import { FileText, Download, ClipboardCheck } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
 import { LessonNotesTab } from './LessonNotesTab';
 import { LessonAttachmentsTab } from './LessonAttachmentsTab';
-import { LessonAiQnATab } from './LessonAiQnATab';
 import { LessonQuizTab } from './LessonQuizTab';
 
 export interface LessonWorkspaceTabsProps {
@@ -14,17 +13,19 @@ export interface LessonWorkspaceTabsProps {
   chapterId: number;
   courseTitle: string;
   chapterTitle: string;
+  onActiveTabChange?: (tab: WorkspaceTabKey) => void;
 }
 
-export type WorkspaceTabKey = 'notes' | 'attachments' | 'ai' | 'quiz';
+export type WorkspaceTabKey = 'notes' | 'attachments' | 'quiz';
 
 export function LessonWorkspaceTabs({
   courseId,
   chapterId,
   courseTitle,
   chapterTitle,
+  onActiveTabChange,
 }: LessonWorkspaceTabsProps) {
-  const { dict, currentLang } = useLanguage();
+  const { dict } = useLanguage();
   const [activeTab, setActiveTab] = useState<WorkspaceTabKey>('notes');
 
   const tabs: Array<{ key: WorkspaceTabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
@@ -39,11 +40,6 @@ export function LessonWorkspaceTabs({
       icon: Download,
     },
     {
-      key: 'ai',
-      label: dict.learn_tab_ai_discourse,
-      icon: Sparkles,
-    },
-    {
       key: 'quiz',
       label: 'آزمونک پایان فصل',
       icon: ClipboardCheck,
@@ -53,6 +49,7 @@ export function LessonWorkspaceTabs({
   const handleSelectTab = (key: WorkspaceTabKey) => {
     triggerTactileHaptic('tick');
     setActiveTab(key);
+    onActiveTabChange?.(key);
   };
 
   return (
@@ -60,7 +57,7 @@ export function LessonWorkspaceTabs({
       {/* Segmented Tab Navigation Bar */}
       <nav
         aria-label="منوی بخش‌های آموزشی جلسه"
-        className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] shadow-xs select-none"
+        className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] shadow-xs select-none"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -100,17 +97,6 @@ export function LessonWorkspaceTabs({
         {activeTab === 'attachments' && (
           <div key="tab-panel-attachments" className="animate-tab-fade">
             <LessonAttachmentsTab
-              courseId={courseId}
-              chapterId={chapterId}
-              courseTitle={courseTitle}
-              chapterTitle={chapterTitle}
-            />
-          </div>
-        )}
-
-        {activeTab === 'ai' && (
-          <div key="tab-panel-ai" className="animate-tab-fade">
-            <LessonAiQnATab
               courseId={courseId}
               chapterId={chapterId}
               courseTitle={courseTitle}
