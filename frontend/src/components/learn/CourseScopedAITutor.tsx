@@ -1,8 +1,31 @@
 'use client';
 
-import React, { useState, useEffect, useRef } from 'react';
+import React, { useState, useEffect, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'motion/react';
-import { Sparkles, Send, BookOpen, Clock, RotateCcw, User, Bot, Copy, Check, RefreshCw, ThumbsUp, ThumbsDown, Download } from 'lucide-react';
+import {
+  Sparkles,
+  Send,
+  BookOpen,
+  Clock,
+  RotateCcw,
+  User,
+  Bot,
+  Copy,
+  Check,
+  RefreshCw,
+  ThumbsUp,
+  ThumbsDown,
+  Download,
+  History,
+  Trash2,
+  Zap,
+  Globe,
+  GitBranch,
+  ChevronDown,
+  ChevronUp,
+  ExternalLink,
+  Plus,
+} from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
 import { SCHOLAR_NAME } from '@/lib/constants';
@@ -23,6 +46,13 @@ interface CitationItem {
   media_type?: string;
   timestamp_label?: string;
   start_sec?: number;
+  url?: string;
+}
+
+interface TraceStep {
+  node: string;
+  status: string;
+  detail: string;
 }
 
 interface TutorMessage {
@@ -31,11 +61,21 @@ interface TutorMessage {
   content: string;
   citations?: CitationItem[];
   suggestedFollowups?: string[];
+  mode?: string;
+  agentTrace?: TraceStep[];
+}
+
+interface ThreadSummary {
+  id: string;
+  title: string;
+  mode: string;
+  message_count?: number;
+  updated_at: string;
 }
 
 function TypingDots() {
   return (
-    <span className="inline-flex items-center gap-1 py-1 px-0.5" aria-label="در حال نگارش...">
+    <span className="inline-flex items-center gap-1 py-1 px-0.5" aria-label="...">
       {[0, 1, 2].map((i) => (
         <motion.span
           key={i}
@@ -61,23 +101,50 @@ export function CourseScopedAITutor({
   subject = 'حکمت متعالیه',
   onSeekToSecond,
 }: CourseScopedAITutorProps) {
-  const { currentLang, toLocale, dict, isRtl } = useLanguage();
+  const { currentLang, toLocale, dict } = useLanguage();
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
   const [feedbackMap, setFeedbackMap] = useState<Record<string, 'up' | 'down'>>({});
+  const [boostEnabled, setBoostEnabled] = useState(false);
+  const [browserEnabled, setBrowserEnabled] = useState(false);
+  const [showSlashMenu, setShowSlashMenu] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [threads, setThreads] = useState<ThreadSummary[]>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [expandedTraceMap, setExpandedTraceMap] = useState<Record<string, boolean>>({});
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
   const threadRef = useRef<HTMLDivElement>(null);
+
+  const loadThreads = useCallback(async () => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
+    setIsAuthenticated(Boolean(token));
+    if (!token) {
+      setThreads([]);
+      return;
+    }
+    try {
+      const res = await apiClient.ai.threads.list(courseId);
+      setThreads(res.threads || []);
+    } catch (err) {
+      console.warn('Failed to load AI threads:', err);
+    }
+  }, [courseId]);
+
+  useEffect(() => {
+    loadThreads();
+  }, [loadThreads]);
 
   const handleCopyMessage = (msgId: string, content: string) => {
     if (!content) return;
-    navigator.clipboard?.writeText(content).catch(() => {});
+    navigator.clipboard?.writeText(content).catch((err) => console.warn('Clipboard copy failed:', err));
     setCopiedMsgId(msgId);
     setTimeout(() => setCopiedMsgId((prev) => (prev === msgId ? null : prev)), 2000);
   };
 
   const handleExportChat = () => {
     const lines = messages.map((m) =>
-      `${m.role === 'user' ? 'پرسش دانشجو' : 'دستیار هوشمند'}:\n${m.content}\n`
+      `${m.role === 'user' ? 'User' : 'AI'}:\n${m.content}\n`
     );
     const blob = new Blob([lines.join('\n---\n\n')], { type: 'text/plain;charset=utf-8' });
     const url = URL.createObjectURL(blob);
@@ -134,6 +201,7 @@ export function CourseScopedAITutor({
   ]);
 
   useEffect(() => {
+    setActiveThreadId(null);
     setMessages([
       {
         id: 'welcome',
@@ -153,6 +221,111 @@ export function CourseScopedAITutor({
     }
   }, [messages, isLoading]);
 
+  const handleSelectThread = async (threadId: string) => {
+    try {
+      const detail = await apiClient.ai.threads.get(threadId);
+      setActiveThreadId(detail.id);
+      const loadedMsgs: TutorMessage[] = (detail.messages || []).map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        citations: m.citations,
+        suggestedFollowups: m.suggested_followups,
+        mode: m.mode,
+        agentTrace: m.agent_trace,
+      }));
+      const fb: Record<string, 'up' | 'down'> = {};
+      (detail.messages || []).forEach((m) => {
+        if (m.feedback === 'up' || m.feedback === 'down') {
+          fb[m.id] = m.feedback;
+        }
+      });
+      setFeedbackMap(fb);
+      setMessages(
+        loadedMsgs.length > 0
+          ? loadedMsgs
+          : [
+              {
+                id: 'welcome',
+                role: 'assistant',
+                content: welcomeText,
+                suggestedFollowups: defaultFollowups,
+              },
+            ]
+      );
+      setShowHistory(false);
+    } catch (err) {
+      console.warn('Failed to load thread detail:', err);
+    }
+  };
+
+  const handleDeleteThread = async (e: React.MouseEvent, threadId: string) => {
+    e.stopPropagation();
+    try {
+      await apiClient.ai.threads.delete(threadId);
+      setThreads((prev) => prev.filter((t) => t.id !== threadId));
+      if (activeThreadId === threadId) {
+        setActiveThreadId(null);
+        setMessages([
+          {
+            id: 'welcome-reset',
+            role: 'assistant',
+            content: welcomeText,
+            suggestedFollowups: defaultFollowups,
+          },
+        ]);
+      }
+    } catch (err) {
+      console.warn('Failed to delete thread:', err);
+    }
+  };
+
+  const handleNewChat = () => {
+    setActiveThreadId(null);
+    setMessages([
+      {
+        id: 'welcome-reset',
+        role: 'assistant',
+        content: welcomeText,
+        suggestedFollowups: defaultFollowups,
+      },
+    ]);
+    setShowHistory(false);
+  };
+
+  const handleInputChange = (val: string) => {
+    setInput(val);
+    const trimmed = val.trimStart();
+    setShowSlashMenu(trimmed === '/' || trimmed === '/b' || trimmed === '/bo' || trimmed === '/br');
+  };
+
+  const applySlashCommand = (cmd: '/boost' | '/browser') => {
+    if (cmd === '/boost') setBoostEnabled(true);
+    if (cmd === '/browser') setBrowserEnabled(true);
+    setInput((prev) => prev.replace(/\/[a-zA-Z]*$/, '').trimStart());
+    setShowSlashMenu(false);
+  };
+
+  const handleFeedback = async (msgId: string, val: 'up' | 'down') => {
+    const nextVal = feedbackMap[msgId] === val ? null : val;
+    setFeedbackMap((prev) => {
+      const updated = { ...prev };
+      if (nextVal) {
+        updated[msgId] = nextVal;
+      } else {
+        delete updated[msgId];
+      }
+      return updated;
+    });
+    if (msgId.startsWith('msg-')) {
+      try {
+        await apiClient.ai.threads.feedback(msgId, nextVal);
+      } catch (err) {
+        console.warn('Failed to persist feedback:', err);
+      }
+    }
+  };
+
   const handleSend = async (customQuery?: string) => {
     const q = (customQuery || input).trim();
     if (!q || isLoading) return;
@@ -170,6 +343,7 @@ export function CourseScopedAITutor({
       { id: botId, role: 'assistant', content: '' },
     ]);
     setInput('');
+    setShowSlashMenu(false);
     setIsLoading(true);
 
     try {
@@ -180,6 +354,9 @@ export function CourseScopedAITutor({
           course_id: courseId,
           subject_filter: subject,
           lang: currentLang,
+          thread_id: activeThreadId || undefined,
+          boost: boostEnabled,
+          browser: browserEnabled,
         },
         (liveText) => {
           setMessages((prev) =>
@@ -188,14 +365,25 @@ export function CourseScopedAITutor({
         }
       );
 
+      if (res.thread_id && res.thread_id !== activeThreadId) {
+        setActiveThreadId(res.thread_id);
+        loadThreads();
+      } else if (isAuthenticated) {
+        loadThreads();
+      }
+
+      const finalMsgId = res.message_id || botId;
       setMessages((prev) =>
         prev.map((m) =>
           m.id === botId
             ? {
                 ...m,
+                id: finalMsgId,
                 content: res.reply,
                 citations: res.citations,
                 suggestedFollowups: res.suggested_followups,
+                mode: res.mode,
+                agentTrace: res.agent_trace,
               }
             : m
         )
@@ -218,7 +406,7 @@ export function CourseScopedAITutor({
   };
 
   return (
-    <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] rounded-3xl shadow-xs flex flex-col overflow-hidden text-start">
+    <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] rounded-3xl shadow-xs flex flex-col overflow-hidden text-start relative">
       {/* Chatbot Header */}
       <div className="flex flex-wrap items-center justify-between gap-3 px-5 py-4 bg-[#FAF8F5] dark:bg-[#141210] border-b border-[#E6DFD5] dark:border-[#2A2622]">
         <div className="flex items-center gap-3 min-w-0">
@@ -231,7 +419,7 @@ export function CourseScopedAITutor({
                 {dict.ai_tutor_title}
               </h3>
               <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] border border-[#B85D36]/20 shrink-0">
-                AI
+                LangGraph
               </span>
             </div>
             <p className="text-xs text-zinc-500 font-dana truncate">
@@ -244,34 +432,101 @@ export function CourseScopedAITutor({
           <motion.button
             type="button"
             whileTap={{ scale: 0.95 }}
-            onClick={handleExportChat}
-            title="ذخیره گفتگو"
-            aria-label="ذخیره گفتگو"
-            className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63] inline-flex items-center gap-1.5 leading-none cursor-pointer transition"
+            onClick={() => setShowHistory((prev) => !prev)}
+            title={dict.ai_tutor_history_title}
+            aria-label={dict.ai_tutor_history_title}
+            className={`px-2.5 py-1.5 rounded-xl border text-xs inline-flex items-center gap-1.5 leading-none cursor-pointer transition ${
+              showHistory
+                ? 'bg-[#B85D36] text-[#F7F4EF] border-[#B85D36]'
+                : 'bg-white dark:bg-[#181614] border-[#E6DFD5] dark:border-[#2A2622] text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63]'
+            }`}
           >
-            <Download className="w-3.5 h-3.5 shrink-0" />
-            <span className="hidden sm:inline">ذخیره</span>
+            <History className="w-3.5 h-3.5 shrink-0" />
+            <span className="hidden sm:inline">{dict.ai_tutor_history_title}</span>
           </motion.button>
+
           <motion.button
             type="button"
             whileTap={{ scale: 0.95 }}
-            onClick={() =>
-              setMessages([
-                {
-                  id: 'welcome-reset',
-                  role: 'assistant',
-                  content: welcomeText,
-                  suggestedFollowups: defaultFollowups,
-                },
-              ])
-            }
+            onClick={handleExportChat}
+            title={dict.ui_copy_text}
+            aria-label={dict.ui_copy_text}
+            className="px-2.5 py-1.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63] inline-flex items-center gap-1.5 leading-none cursor-pointer transition"
+          >
+            <Download className="w-3.5 h-3.5 shrink-0" />
+          </motion.button>
+
+          <motion.button
+            type="button"
+            whileTap={{ scale: 0.95 }}
+            onClick={handleNewChat}
             className="px-3 py-1.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] dark:hover:text-[#E08A63] inline-flex items-center gap-1.5 leading-none cursor-pointer transition"
           >
-            <RotateCcw className="w-3.5 h-3.5 shrink-0" />
+            <Plus className="w-3.5 h-3.5 shrink-0" />
             <span>{dict.ai_tutor_reset}</span>
           </motion.button>
         </div>
       </div>
+
+      {/* Collapsible History Drawer */}
+      <AnimatePresence>
+        {showHistory && (
+          <motion.div
+            initial={{ height: 0, opacity: 0 }}
+            animate={{ height: 'auto', opacity: 1 }}
+            exit={{ height: 0, opacity: 0 }}
+            className="overflow-hidden bg-[#FAF8F5] dark:bg-[#141210] border-b border-[#E6DFD5] dark:border-[#2A2622]"
+          >
+            <div className="p-3 sm:p-4 max-h-56 overflow-y-auto space-y-2">
+              <div className="flex items-center justify-between text-xs font-bold text-[#1F1A17] dark:text-[#F7F4EF] pb-1">
+                <span>{dict.ai_tutor_history_title}</span>
+                {!isAuthenticated && (
+                  <span className="text-[11px] font-normal text-[#B85D36] dark:text-[#E08A63]">
+                    {dict.ai_tutor_login_for_history}
+                  </span>
+                )}
+              </div>
+              {threads.length === 0 ? (
+                <p className="text-xs text-zinc-500 py-2 font-dana">
+                  {dict.ai_tutor_no_history}
+                </p>
+              ) : (
+                <div className="space-y-1.5">
+                  {threads.map((thr) => (
+                    <div
+                      key={thr.id}
+                      onClick={() => handleSelectThread(thr.id)}
+                      className={`flex items-center justify-between gap-2 px-3 py-2 rounded-xl border text-xs cursor-pointer transition ${
+                        activeThreadId === thr.id
+                          ? 'bg-[#B85D36]/10 border-[#B85D36]/40 text-[#B85D36] dark:text-[#E08A63] font-bold'
+                          : 'bg-white dark:bg-[#181614] border-[#E6DFD5] dark:border-[#2A2622] text-zinc-700 dark:text-zinc-300 hover:border-[#B85D36]/50'
+                      }`}
+                    >
+                      <span className="truncate flex-1 font-dana">{thr.title}</span>
+                      <div className="flex items-center gap-2 shrink-0">
+                        {typeof thr.message_count === 'number' && (
+                          <span className="text-[10px] text-zinc-400 font-num">
+                            {toLocale(String(thr.message_count))}
+                          </span>
+                        )}
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteThread(e, thr.id)}
+                          aria-label={dict.ai_tutor_delete_thread}
+                          title={dict.ai_tutor_delete_thread}
+                          className="p-1 rounded-lg text-zinc-400 hover:text-red-600 hover:bg-red-50 dark:hover:bg-red-950/30 transition"
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    </div>
+                  ))}
+                </div>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Scrollable Chat Thread */}
       <div
@@ -281,6 +536,7 @@ export function CourseScopedAITutor({
         <AnimatePresence initial={false}>
           {messages.map((msg, msgIdx) => {
             const isUser = msg.role === 'user';
+            const isTraceExpanded = Boolean(expandedTraceMap[msg.id]);
             return (
               <motion.div
                 key={msg.id}
@@ -315,21 +571,57 @@ export function CourseScopedAITutor({
                   >
                     {msg.content ? (
                       <div className="space-y-2">
+                        {/* Mode & LangGraph Trace Toggle */}
+                        {!isUser && msg.agentTrace && msg.agentTrace.length > 0 && (
+                          <div className="pb-1">
+                            <button
+                              type="button"
+                              onClick={() =>
+                                setExpandedTraceMap((prev) => ({
+                                  ...prev,
+                                  [msg.id]: !prev[msg.id],
+                                }))
+                              }
+                              className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-lg bg-[#FAF8F5] dark:bg-[#141210] border border-[#E6DFD5] dark:border-[#2A2622] text-[10px] text-[#8A532B] dark:text-[#D49A4E] hover:border-[#B85D36] transition cursor-pointer"
+                            >
+                              <GitBranch className="w-3 h-3" />
+                              <span>{dict.ai_tutor_trace_title}</span>
+                              {msg.mode && msg.mode !== 'standard' && (
+                                <span className="px-1.5 py-0.2 rounded bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] font-bold">
+                                  {msg.mode}
+                                </span>
+                              )}
+                              {isTraceExpanded ? (
+                                <ChevronUp className="w-3 h-3" />
+                              ) : (
+                                <ChevronDown className="w-3 h-3" />
+                              )}
+                            </button>
+                            {isTraceExpanded && (
+                              <div className="mt-2 p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#141210] border border-[#E6DFD5] dark:border-[#2A2622] space-y-1 text-[11px]">
+                                {msg.agentTrace.map((step, sIdx) => (
+                                  <div key={sIdx} className="flex items-start gap-2 text-zinc-600 dark:text-zinc-400">
+                                    <span className="font-mono text-[10px] text-[#B85D36] dark:text-[#E08A63] shrink-0">
+                                      {step.node}:
+                                    </span>
+                                    <span className="font-dana">{step.detail}</span>
+                                  </div>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        )}
+
                         <p className="whitespace-pre-line text-start font-dana leading-[1.75]">
                           {msg.content}
                         </p>
+
                         {!isUser && (
                           <div className="flex items-center justify-end gap-1 pt-1">
                             <button
                               type="button"
-                              onClick={() =>
-                                setFeedbackMap((prev) => ({
-                                  ...prev,
-                                  [msg.id]: prev[msg.id] === 'up' ? (undefined as unknown as 'up') : 'up',
-                                }))
-                              }
-                              aria-label="پاسخ مفید بود"
-                              title="پاسخ مفید بود"
+                              onClick={() => handleFeedback(msg.id, 'up')}
+                              aria-label="Thumbs Up"
                               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                                 feedbackMap[msg.id] === 'up'
                                   ? 'text-emerald-600 bg-emerald-50 dark:bg-emerald-950/30'
@@ -340,14 +632,8 @@ export function CourseScopedAITutor({
                             </button>
                             <button
                               type="button"
-                              onClick={() =>
-                                setFeedbackMap((prev) => ({
-                                  ...prev,
-                                  [msg.id]: prev[msg.id] === 'down' ? (undefined as unknown as 'down') : 'down',
-                                }))
-                              }
-                              aria-label="پاسخ نیاز به بهبود دارد"
-                              title="پاسخ نیاز به بهبود دارد"
+                              onClick={() => handleFeedback(msg.id, 'down')}
+                              aria-label="Thumbs Down"
                               className={`p-1.5 rounded-lg transition-colors cursor-pointer ${
                                 feedbackMap[msg.id] === 'down'
                                   ? 'text-red-600 bg-red-50 dark:bg-red-950/30'
@@ -361,31 +647,20 @@ export function CourseScopedAITutor({
                                 type="button"
                                 onClick={() => handleRegenerate(msgIdx)}
                                 disabled={isLoading}
-                                aria-label="بازتولید پاسخ"
-                                title="بازتولید پاسخ"
                                 className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] leading-none text-[#8C827A] hover:text-[#B85D36] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition-colors cursor-pointer disabled:opacity-50"
                               >
                                 <RefreshCw className="w-3 h-3 shrink-0" />
-                                <span>بازتولید</span>
                               </button>
                             )}
                             <button
                               type="button"
                               onClick={() => handleCopyMessage(msg.id, msg.content)}
-                              aria-label={copiedMsgId === msg.id ? 'کپی شد' : 'کپی پاسخ'}
-                              title={copiedMsgId === msg.id ? 'کپی شد' : 'کپی پاسخ'}
                               className="inline-flex items-center gap-1 px-2 py-1 rounded-lg text-[11px] leading-none text-[#8C827A] hover:text-[#B85D36] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition-colors cursor-pointer"
                             >
                               {copiedMsgId === msg.id ? (
-                                <>
-                                  <Check className="w-3 h-3 text-emerald-600 shrink-0" />
-                                  <span className="text-emerald-600">کپی شد</span>
-                                </>
+                                <Check className="w-3 h-3 text-emerald-600 shrink-0" />
                               ) : (
-                                <>
-                                  <Copy className="w-3 h-3 shrink-0" />
-                                  <span>کپی</span>
-                                </>
+                                <Copy className="w-3 h-3 shrink-0" />
                               )}
                             </button>
                           </div>
@@ -411,7 +686,17 @@ export function CourseScopedAITutor({
                               <span className="font-bold text-[#1F1A17] dark:text-zinc-100">
                                 {cite.source}
                               </span>
-                              {cite.timestamp_label && (
+                              {cite.url ? (
+                                <a
+                                  href={cite.url}
+                                  target="_blank"
+                                  rel="noopener noreferrer"
+                                  className="px-2 py-0.5 rounded-md bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63] text-[11px] inline-flex items-center gap-1 hover:bg-[#B85D36] hover:text-white transition"
+                                >
+                                  <ExternalLink className="w-3 h-3" />
+                                  <span>{dict.ai_tutor_media_web}</span>
+                                </a>
+                              ) : cite.timestamp_label ? (
                                 <button
                                   type="button"
                                   onClick={() => {
@@ -424,7 +709,7 @@ export function CourseScopedAITutor({
                                   <Clock className="w-3 h-3" />
                                   <span>{toLocale(cite.timestamp_label)}</span>
                                 </button>
-                              )}
+                              ) : null}
                             </div>
                             <p className="text-[11px] text-zinc-500">{cite.page_or_session}</p>
                             <p className="text-xs text-zinc-600 dark:text-zinc-400 font-dana">
@@ -461,33 +746,103 @@ export function CourseScopedAITutor({
         </AnimatePresence>
       </div>
 
-      {/* Docked Input Composer */}
-      <form
-        onSubmit={(e) => {
-          e.preventDefault();
-          handleSend();
-        }}
-        className="flex items-center gap-2 p-3 sm:p-4 bg-[#FAF8F5] dark:bg-[#141210] border-t border-[#E6DFD5] dark:border-[#2A2622]"
-      >
-        <input
-          type="text"
-          value={input}
-          onChange={(e) => setInput(e.target.value)}
-          placeholder={dict.ai_tutor_input_placeholder}
-          className="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs sm:text-sm outline-none focus:border-[#B85D36] dark:focus:border-[#E08A63] font-dana transition-colors"
-        />
-        <motion.button
-          type="submit"
-          whileTap={{ scale: 0.92 }}
-          whileHover={{ scale: 1.04 }}
-          disabled={!input.trim() || isLoading}
-          aria-label={dict.ai_tutor_submit_btn || 'ارسال'}
-          title={dict.ai_tutor_submit_btn || 'ارسال'}
-          className="w-9 h-9 rounded-full bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-45 text-[#F7F4EF] flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-xs"
+      {/* Capability Toolbar + Docked Input Composer */}
+      <div className="bg-[#FAF8F5] dark:bg-[#141210] border-t border-[#E6DFD5] dark:border-[#2A2622] p-3 sm:p-4 space-y-2.5 relative">
+        {/* Slash Command Autocomplete Menu */}
+        <AnimatePresence>
+          {showSlashMenu && (
+            <motion.div
+              initial={{ opacity: 0, y: 6 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={{ opacity: 0, y: 6 }}
+              className="absolute bottom-full mb-2 start-4 end-4 bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] rounded-2xl shadow-md p-2 space-y-1 z-20"
+            >
+              <button
+                type="button"
+                onClick={() => applySlashCommand('/boost')}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-[#FAF8F5] dark:hover:bg-[#141210] text-xs text-start transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2 font-bold text-[#B85D36] dark:text-[#E08A63]">
+                  <Zap className="w-3.5 h-3.5" />
+                  <span>/boost</span>
+                </span>
+                <span className="text-zinc-500 font-dana">{dict.ai_tutor_boost_label}</span>
+              </button>
+              <button
+                type="button"
+                onClick={() => applySlashCommand('/browser')}
+                className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-[#FAF8F5] dark:hover:bg-[#141210] text-xs text-start transition cursor-pointer"
+              >
+                <span className="flex items-center gap-2 font-bold text-[#B85D36] dark:text-[#E08A63]">
+                  <Globe className="w-3.5 h-3.5" />
+                  <span>/browser</span>
+                </span>
+                <span className="text-zinc-500 font-dana">{dict.ai_tutor_browser_label}</span>
+              </button>
+            </motion.div>
+          )}
+        </AnimatePresence>
+
+        {/* Capability Pills (/boost, /browser) */}
+        <div className="flex flex-wrap items-center justify-between gap-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setBoostEnabled((prev) => !prev)}
+              className={`px-2.5 py-1 rounded-xl border text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer ${
+                boostEnabled
+                  ? 'bg-[#B85D36] text-[#F7F4EF] border-[#B85D36]'
+                  : 'bg-white dark:bg-[#181614] border-[#E6DFD5] dark:border-[#2A2622] text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36]'
+              }`}
+            >
+              <Zap className="w-3 h-3" />
+              <span>{dict.ai_tutor_boost_label}</span>
+            </button>
+            <button
+              type="button"
+              onClick={() => setBrowserEnabled((prev) => !prev)}
+              className={`px-2.5 py-1 rounded-xl border text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer ${
+                browserEnabled
+                  ? 'bg-[#B85D36] text-[#F7F4EF] border-[#B85D36]'
+                  : 'bg-white dark:bg-[#181614] border-[#E6DFD5] dark:border-[#2A2622] text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36]'
+              }`}
+            >
+              <Globe className="w-3 h-3" />
+              <span>{dict.ai_tutor_browser_label}</span>
+            </button>
+          </div>
+          <span className="text-[10px] text-zinc-400 hidden sm:inline font-dana">
+            {dict.ai_tutor_slash_hint}
+          </span>
+        </div>
+
+        <form
+          onSubmit={(e) => {
+            e.preventDefault();
+            handleSend();
+          }}
+          className="flex items-center gap-2"
         >
-          <Send className="w-4 h-4" />
-        </motion.button>
-      </form>
+          <input
+            type="text"
+            value={input}
+            onChange={(e) => handleInputChange(e.target.value)}
+            placeholder={dict.ai_tutor_input_placeholder}
+            className="flex-1 px-4 py-2.5 rounded-xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] text-xs sm:text-sm outline-none focus:border-[#B85D36] dark:focus:border-[#E08A63] font-dana transition-colors"
+          />
+          <motion.button
+            type="submit"
+            whileTap={{ scale: 0.92 }}
+            whileHover={{ scale: 1.04 }}
+            disabled={!input.trim() || isLoading}
+            aria-label={dict.ai_tutor_submit_btn || 'Send'}
+            title={dict.ai_tutor_submit_btn || 'Send'}
+            className="w-9 h-9 rounded-full bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-45 text-[#F7F4EF] flex items-center justify-center transition-colors cursor-pointer shrink-0 shadow-xs"
+          >
+            <Send className="w-4 h-4" />
+          </motion.button>
+        </form>
+      </div>
     </div>
   );
 }

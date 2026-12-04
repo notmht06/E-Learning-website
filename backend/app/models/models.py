@@ -738,3 +738,120 @@ class QuizSubmission(Base):
         }
 
 
+class AIChatThread(Base):
+    __tablename__ = "ai_chat_threads"
+    __table_args__ = (
+        Index("ix_ai_threads_user_updated", "user_id", "updated_at"),
+    )
+
+    id = Column(String(50), primary_key=True, index=True)
+    user_id = Column(String(50), ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True)
+    course_id = Column(String(50), nullable=True, index=True)
+    title = Column(String(255), nullable=False, default="گفتگوی جدید")
+    mode = Column(String(30), default="standard", nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    messages = relationship(
+        "AIChatMessage",
+        back_populates="thread",
+        cascade="all, delete-orphan",
+        order_by="AIChatMessage.created_at",
+    )
+
+    def to_dict(self, include_messages: bool = False) -> Dict[str, Any]:
+        data: Dict[str, Any] = {
+            "id": self.id,
+            "user_id": self.user_id,
+            "course_id": self.course_id,
+            "title": self.title,
+            "mode": self.mode or "standard",
+            "created_at": self.created_at.isoformat() if self.created_at else datetime.utcnow().isoformat(),
+            "updated_at": self.updated_at.isoformat() if self.updated_at else datetime.utcnow().isoformat(),
+        }
+        if "messages" in self.__dict__ and self.messages is not None:
+            data["message_count"] = len(self.messages)
+            if include_messages:
+                data["messages"] = [m.to_dict() for m in self.messages]
+        elif include_messages:
+            data["message_count"] = 0
+            data["messages"] = []
+        return data
+
+
+class AIChatMessage(Base):
+    __tablename__ = "ai_chat_messages"
+    __table_args__ = (
+        Index("ix_ai_messages_thread_created", "thread_id", "created_at"),
+    )
+
+    id = Column(String(50), primary_key=True, index=True)
+    thread_id = Column(String(50), ForeignKey("ai_chat_threads.id", ondelete="CASCADE"), nullable=False, index=True)
+    role = Column(String(20), nullable=False)  # 'user' | 'assistant'
+    content = Column(Text, nullable=False)
+    citations_json = Column(JSON, nullable=True)
+    followups_json = Column(JSON, nullable=True)
+    mode = Column(String(30), default="standard", nullable=False)
+    agent_trace_json = Column(JSON, nullable=True)
+    feedback = Column(String(10), nullable=True)  # 'up' | 'down' | None
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    thread = relationship("AIChatThread", back_populates="messages")
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "thread_id": self.thread_id,
+            "role": self.role,
+            "content": self.content,
+            "citations": self.citations_json or [],
+            "suggested_followups": self.followups_json or [],
+            "mode": self.mode or "standard",
+            "agent_trace": self.agent_trace_json or [],
+            "feedback": self.feedback,
+            "created_at": self.created_at.isoformat() if self.created_at else datetime.utcnow().isoformat(),
+        }
+
+
+class VectorDocument(Base):
+    __tablename__ = "vector_documents"
+    __table_args__ = (
+        Index("ix_vector_docs_course_subject", "course_id", "subject"),
+    )
+
+    id = Column(String(100), primary_key=True, index=True)
+    course_id = Column(String(50), nullable=True, index=True)
+    title = Column(String(255), nullable=False)
+    source = Column(String(255), nullable=False)
+    page_or_session = Column(String(255), nullable=True)
+    media_type = Column(String(20), default="text", nullable=False)
+    start_sec = Column(Integer, nullable=True)
+    end_sec = Column(Integer, nullable=True)
+    timestamp_label = Column(String(50), nullable=True)
+    subject = Column(String(100), nullable=True, index=True)
+    keywords_json = Column(JSON, nullable=True)
+    snippet = Column(Text, nullable=False)
+    followups_json = Column(JSON, nullable=True)
+    embedding_json = Column(JSON, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow)
+
+    def to_chunk_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "course_id": self.course_id,
+            "title": self.title,
+            "source": self.source,
+            "page_or_session": self.page_or_session or "",
+            "media_type": self.media_type or "text",
+            "start_sec": self.start_sec,
+            "end_sec": self.end_sec,
+            "timestamp_label": self.timestamp_label,
+            "subject": self.subject or "",
+            "keywords": self.keywords_json or [],
+            "snippet": self.snippet,
+            "followups": self.followups_json or [],
+            "embedding": self.embedding_json,
+        }
+
+
+

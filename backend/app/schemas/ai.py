@@ -1,4 +1,4 @@
-from typing import List, Optional
+from typing import List, Optional, Dict, Any
 from pydantic import BaseModel, Field
 
 
@@ -13,6 +13,9 @@ class AIChatRequest(BaseModel):
     history: Optional[List[ChatMessage]] = Field(default=[], description="Prior multi-turn chat history")
     subject_filter: Optional[str] = Field(default=None, description="Optional discipline filter (e.g. حکمت متعالیه, فلسفه اشراق)")
     course_id: Optional[str] = Field(default=None, description="Optional course identifier for scoped tutoring")
+    thread_id: Optional[str] = Field(default=None, description="Persistent chat thread ID")
+    boost: bool = Field(default=False, description="Enable /boost deep multi-angle reasoning & expanded vector retrieval")
+    browser: bool = Field(default=False, description="Enable /browser live web search tool")
     file_context: Optional[str] = Field(default=None, description="Extracted content from uploaded PDF/document")
     file_name: Optional[str] = Field(default=None, description="Name of the uploaded file")
     lang: Optional[str] = Field(default=None, description="Target response language ('fa', 'en', 'ar')")
@@ -23,10 +26,11 @@ class AICitation(BaseModel):
     source: str = Field(..., description="Reference treatise or course title")
     page_or_session: str = Field(..., description="Section, volume, or session reference")
     snippet: str = Field(..., description="Direct quote or doctrinal summary")
-    media_type: Optional[str] = Field(default="text", description="Media type: audio, video, or text")
+    media_type: Optional[str] = Field(default="text", description="Media type: audio, video, text, or web")
     timestamp_label: Optional[str] = Field(default=None, description="Timestamp interval e.g. 04:12 - 06:12")
     start_sec: Optional[int] = Field(default=None, description="Start second in media")
     end_sec: Optional[int] = Field(default=None, description="End second in media")
+    url: Optional[str] = Field(default=None, description="External URL when media_type is web")
 
 
 class MediaTranscriptIngestRequest(BaseModel):
@@ -49,6 +53,24 @@ class AIChatResponse(BaseModel):
     citations: List[AICitation] = Field(default=[], description="Authoritative grounding citations")
     suggested_followups: List[str] = Field(default=[], description="Related inquiries to advance comprehension")
     scholar_identity: str = Field(default="حجت الاسلام دکتر زنجیرزن حسینی", description="Official scholar name")
+    thread_id: Optional[str] = Field(default=None, description="Persistent thread ID if saved")
+    message_id: Optional[str] = Field(default=None, description="Persistent assistant message ID if saved")
+    mode: str = Field(default="standard", description="Execution mode: standard, boost, browser, boost+browser")
+    agent_trace: List[Dict[str, Any]] = Field(default=[], description="LangGraph execution trace")
+
+
+class AIThreadCreateRequest(BaseModel):
+    course_id: Optional[str] = None
+    title: Optional[str] = None
+    mode: str = "standard"
+
+
+class AIThreadRenameRequest(BaseModel):
+    title: str = Field(..., min_length=1, max_length=255)
+
+
+class AIMessageFeedbackRequest(BaseModel):
+    feedback: Optional[str] = Field(default=None, description="'up', 'down', or null")
 
 
 class AITranscribeRequest(BaseModel):

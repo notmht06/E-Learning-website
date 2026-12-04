@@ -560,6 +560,9 @@ class ApiClient {
       history?: Array<{ role: string; content: string }>;
       subject_filter?: string;
       course_id?: string;
+      thread_id?: string;
+      boost?: boolean;
+      browser?: boolean;
       file_context?: string;
       file_name?: string;
       lang?: string;
@@ -574,9 +577,14 @@ class ApiClient {
           timestamp_label?: string;
           start_sec?: number;
           end_sec?: number;
+          url?: string;
         }>;
         suggested_followups: string[];
         scholar_identity: string;
+        thread_id?: string;
+        message_id?: string;
+        mode?: string;
+        agent_trace?: Array<{ node: string; status: string; detail: string }>;
       }>('/ai/chat', {
         method: 'POST',
         body: JSON.stringify(data),
@@ -588,6 +596,9 @@ class ApiClient {
         history?: Array<{ role: string; content: string }>;
         subject_filter?: string;
         course_id?: string;
+        thread_id?: string;
+        boost?: boolean;
+        browser?: boolean;
         file_context?: string;
         file_name?: string;
         lang?: string;
@@ -604,9 +615,14 @@ class ApiClient {
           timestamp_label?: string;
           start_sec?: number;
           end_sec?: number;
+          url?: string;
         }>;
         suggested_followups: string[];
         scholar_identity: string;
+        thread_id?: string;
+        message_id?: string;
+        mode?: string;
+        agent_trace?: Array<{ node: string; status: string; detail: string }>;
       }) => void,
       onError?: (err: any) => void,
       signal?: AbortSignal
@@ -620,9 +636,14 @@ class ApiClient {
         timestamp_label?: string;
         start_sec?: number;
         end_sec?: number;
+        url?: string;
       }>;
       suggested_followups: string[];
       scholar_identity: string;
+      thread_id?: string;
+      message_id?: string;
+      mode?: string;
+      agent_trace?: Array<{ node: string; status: string; detail: string }>;
     }> => {
       const url = `${API_BASE_URL}/ai/chat/stream`;
       const headers = { ...this.getAuthHeaders() };
@@ -705,6 +726,10 @@ class ApiClient {
           citations: finalPayload?.citations || [],
           suggested_followups: finalPayload?.suggested_followups || [],
           scholar_identity: finalPayload?.scholar_identity || 'حجت الاسلام دکتر زنجیرزن حسینی',
+          thread_id: finalPayload?.thread_id,
+          message_id: finalPayload?.message_id,
+          mode: finalPayload?.mode || 'standard',
+          agent_trace: finalPayload?.agent_trace || [],
         };
 
         if (onDone) {
@@ -723,6 +748,64 @@ class ApiClient {
         }
         return (await this.ai.chat(data)) as any;
       }
+    },
+
+    threads: {
+      list: (courseId?: string) =>
+        this.request<{
+          threads: Array<{
+            id: string;
+            user_id: string;
+            course_id?: string | null;
+            title: string;
+            mode: string;
+            message_count?: number;
+            created_at: string;
+            updated_at: string;
+          }>;
+        }>(`/ai/threads${courseId ? `?course_id=${encodeURIComponent(courseId)}` : ''}`),
+      create: (data: { course_id?: string; title?: string; mode?: string }) =>
+        this.request<{
+          id: string;
+          title: string;
+          mode: string;
+          messages: any[];
+        }>('/ai/threads', {
+          method: 'POST',
+          body: JSON.stringify(data),
+        }),
+      get: (threadId: string) =>
+        this.request<{
+          id: string;
+          title: string;
+          mode: string;
+          course_id?: string | null;
+          messages: Array<{
+            id: string;
+            role: 'user' | 'assistant';
+            content: string;
+            citations?: any[];
+            suggested_followups?: string[];
+            mode?: string;
+            agent_trace?: Array<{ node: string; status: string; detail: string }>;
+            feedback?: 'up' | 'down' | null;
+            created_at: string;
+          }>;
+        }>(`/ai/threads/${threadId}`),
+      rename: (threadId: string, title: string) =>
+        this.request<{ id: string; title: string }>(`/ai/threads/${threadId}`, {
+          method: 'PATCH',
+          body: JSON.stringify({ title }),
+        }),
+      delete: (threadId: string) =>
+        this.request<{ success: boolean; id: string }>(`/ai/threads/${threadId}`, {
+          method: 'DELETE',
+        }),
+      feedback: (messageId: string, feedback: 'up' | 'down' | null) =>
+        this.request<{ success: boolean; id: string; feedback: string | null }>(`/ai/messages/${messageId}/feedback`, {
+          method: 'POST',
+          body: JSON.stringify({ feedback }),
+        }),
     },
 
     ingestMediaTranscript: (data: {

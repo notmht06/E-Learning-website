@@ -20,6 +20,13 @@ import {
   Video,
   Headphones,
   Clock,
+  History,
+  Zap,
+  Globe,
+  Trash2,
+  GitBranch,
+  ChevronDown,
+  ChevronUp,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
 import { useLanguage } from '@/context/LanguageContext';
@@ -38,8 +45,11 @@ interface Message {
     timestamp_label?: string;
     start_sec?: number;
     end_sec?: number;
+    url?: string;
   }>;
   suggestedFollowups?: string[];
+  mode?: string;
+  agentTrace?: Array<{ node: string; status: string; detail: string }>;
   timestamp: string;
 }
 
@@ -82,6 +92,35 @@ export function ScholarlyAIAssistant() {
   const [isLoading, setIsLoading] = useState(false);
   const [activeSubject, setActiveSubject] = useState<string>('همه');
   const [uploadedFile, setUploadedFile] = useState<{ name: string; content: string } | null>(null);
+  const [boostEnabled, setBoostEnabled] = useState(false);
+  const [browserEnabled, setBrowserEnabled] = useState(false);
+  const [showSlashMenu, setShowSlashMenu] = useState(false);
+  const [showHistory, setShowHistory] = useState(false);
+  const [threads, setThreads] = useState<Array<{ id: string; title: string; message_count?: number }>>([]);
+  const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
+  const [expandedTraceMap, setExpandedTraceMap] = useState<Record<string, boolean>>({});
+  const [isAuthenticated, setIsAuthenticated] = useState(false);
+
+  const loadThreads = async () => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
+    setIsAuthenticated(Boolean(token));
+    if (!token) {
+      setThreads([]);
+      return;
+    }
+    try {
+      const res = await apiClient.ai.threads.list();
+      setThreads(res.threads || []);
+    } catch (err) {
+      console.warn('ScholarlyAIAssistant loadThreads failed:', err);
+    }
+  };
+
+  useEffect(() => {
+    if (isOpen) {
+      loadThreads();
+    }
+  }, [isOpen]);
 
   useEffect(() => {
     setMessages((prev) => {
@@ -310,6 +349,9 @@ export function ScholarlyAIAssistant() {
           message: query,
           history: historyPayload,
           subject_filter: activeSubject !== 'همه' ? activeSubject : undefined,
+          thread_id: activeThreadId || undefined,
+          boost: boostEnabled,
+          browser: browserEnabled,
           file_context: uploadedFile?.content,
           file_name: uploadedFile?.name,
           lang: currentLang,
@@ -329,14 +371,25 @@ export function ScholarlyAIAssistant() {
 
       if (controller.signal.aborted) return;
 
+      if (res.thread_id && res.thread_id !== activeThreadId) {
+        setActiveThreadId(res.thread_id);
+        loadThreads();
+      } else if (isAuthenticated) {
+        loadThreads();
+      }
+
+      const finalMsgId = res.message_id || assistantMsgId;
       setMessages((prev) =>
         prev.map((m) =>
           m.id === assistantMsgId
             ? {
                 ...m,
+                id: finalMsgId,
                 content: res.reply,
                 citations: res.citations,
                 suggestedFollowups: res.suggested_followups,
+                mode: res.mode,
+                agentTrace: res.agent_trace,
               }
             : m
         )
@@ -376,9 +429,10 @@ export function ScholarlyAIAssistant() {
       abortControllerRef.current = null;
     }
     setIsLoading(false);
+    setActiveThreadId(null);
     cleanupRecognition();
     cancelSpeechSynthesis();
-    const initialWelcome = getInitialWelcome(currentLang);
+    const initialWelcome = getInitialWelcome(currentLang, siteConfig, dict);
     setMessages([
       {
         ...initialWelcome,
@@ -386,6 +440,57 @@ export function ScholarlyAIAssistant() {
       },
     ]);
     setUploadedFile(null);
+  };
+
+  const handleSelectThread = async (threadId: string) => {
+    try {
+      const detail = await apiClient.ai.threads.get(threadId);
+      setActiveThreadId(detail.id);
+      const loaded = (detail.messages || []).map((m) => ({
+        id: m.id,
+        role: m.role,
+        content: m.content,
+        citations: m.citations,
+        suggestedFollowups: m.suggested_followups,
+        mode: m.mode,
+        agentTrace: m.agent_trace,
+        timestamp: dict.ui_just_now,
+      }));
+      setMessages(
+        loaded.length > 0
+          ? loaded
+          : [getInitialWelcome(currentLang, siteConfig, dict)]
+      );
+      setShowHistory(false);
+    } catch (err) {
+      console.warn('Failed to load thread:', err);
+    }
+  };
+
+  const handleInputChange = (val: string) => {
+    setInputText(val);
+    const trimmed = val.trimStart();
+    setShowSlashMenu(trimmed === '/' || trimmed === '/b' || trimmed === '/bo' || trimmed === '/br');
+  };
+
+  const applySlashCommand = (cmd: '/boost' | '/browser') => {
+    if (cmd === '/boost') setBoostEnabled(true);
+    if (cmd === '/browser') setBrowserEnabled(true);
+    setInputText((prev) => prev.replace(/\/[a-zA-Z]*$/, '').trimStart());
+    setShowSlashMenu(false);
+  };
+
+  const handleDeleteThread = async (e: React.MouseEvent, threadId: string) => {
+    e.stopPropagation();
+    try {
+      await apiClient.ai.threads.delete(threadId);
+      setThreads((prev) => prev.filter((t) => t.id !== threadId));
+      if (activeThreadId === threadId) {
+        handleResetChat();
+      }
+    } catch (err) {
+      console.warn('Failed to delete thread:', err);
+    }
   };
 
   return (
@@ -434,6 +539,17 @@ export function ScholarlyAIAssistant() {
 
                 <div className="flex items-center gap-2">
                   <button
+                    onClick={() => setShowHistory((prev) => !prev)}
+                    className={`p-2 rounded-xl transition ${
+                      showHistory
+                        ? 'bg-[#B85D36] text-white'
+                        : 'text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-neutral-800'
+                    }`}
+                    title={dict.ai_tutor_history_title}
+                  >
+                    <History className="w-4 h-4" />
+                  </button>
+                  <button
                     onClick={handleResetChat}
                     className="p-2 rounded-xl text-stone-500 hover:text-stone-800 dark:hover:text-stone-200 hover:bg-stone-100 dark:hover:bg-neutral-800 transition"
                     title={dict.ui_new_conversation}
@@ -449,6 +565,46 @@ export function ScholarlyAIAssistant() {
                   </button>
                 </div>
               </div>
+
+              {showHistory && (
+                <div className="px-4 py-3 bg-[#FAF8F5] dark:bg-[#16171B] border-b border-stone-200 dark:border-neutral-800 max-h-44 overflow-y-auto space-y-1.5 shrink-0">
+                  <div className="flex items-center justify-between gap-2 mb-1">
+                    <p className="text-xs font-bold text-stone-700 dark:text-stone-200">
+                      {dict.ai_tutor_history_title}
+                    </p>
+                    {!isAuthenticated && (
+                      <span className="text-[10px] text-[#B85D36] dark:text-[#E08A63]">
+                        {dict.ai_tutor_login_for_history}
+                      </span>
+                    )}
+                  </div>
+                  {threads.length === 0 ? (
+                    <p className="text-xs text-stone-500">{dict.ai_tutor_no_history}</p>
+                  ) : (
+                    threads.map((thr) => (
+                      <div
+                        key={thr.id}
+                        onClick={() => handleSelectThread(thr.id)}
+                        className={`flex items-center justify-between gap-2 px-3 py-1.5 rounded-xl border text-xs cursor-pointer transition ${
+                          activeThreadId === thr.id
+                            ? 'bg-[#B85D36]/10 border-[#B85D36]/40 text-[#B85D36] font-bold'
+                            : 'bg-white dark:bg-neutral-900 border-stone-200 dark:border-neutral-800 text-stone-700 dark:text-stone-300'
+                        }`}
+                      >
+                        <span className="truncate flex-1">{thr.title}</span>
+                        <button
+                          type="button"
+                          onClick={(e) => handleDeleteThread(e, thr.id)}
+                          className="p-1 text-stone-400 hover:text-red-600"
+                          title={dict.ai_tutor_delete_thread}
+                        >
+                          <Trash2 className="w-3.5 h-3.5" />
+                        </button>
+                      </div>
+                    ))
+                  )}
+                </div>
+              )}
 
               {/* Subject Discipline Filter Chips */}
               <div className="px-4 py-3 bg-stone-100/70 dark:bg-[#18191D] border-b border-stone-200 dark:border-neutral-800 flex items-center gap-2 overflow-x-auto scrollbar-none text-xs shrink-0">
@@ -491,7 +647,48 @@ export function ScholarlyAIAssistant() {
                           </span>
                         </div>
                       ) : (
-                        <p className="whitespace-pre-line text-start leading-[1.75]">{msg.content}</p>
+                        <div className="space-y-2">
+                          {msg.role === 'assistant' && msg.agentTrace && msg.agentTrace.length > 0 && (
+                            <div>
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  setExpandedTraceMap((prev) => ({
+                                    ...prev,
+                                    [msg.id]: !prev[msg.id],
+                                  }))
+                                }
+                                className="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-lg bg-[#FAF8F5] dark:bg-neutral-900 border border-stone-200 dark:border-neutral-800 text-[10px] text-[#8A532B] dark:text-[#D49A4E] hover:border-[#B85D36] transition cursor-pointer"
+                              >
+                                <GitBranch className="w-3 h-3" />
+                                <span>{dict.ai_tutor_trace_title}</span>
+                                {msg.mode && msg.mode !== 'standard' && (
+                                  <span className="px-1 rounded bg-[#B85D36]/15 text-[#B85D36] dark:text-[#E08A63] font-bold">
+                                    {msg.mode}
+                                  </span>
+                                )}
+                                {expandedTraceMap[msg.id] ? (
+                                  <ChevronUp className="w-3 h-3" />
+                                ) : (
+                                  <ChevronDown className="w-3 h-3" />
+                                )}
+                              </button>
+                              {expandedTraceMap[msg.id] && (
+                                <div className="mt-1.5 p-2 rounded-xl bg-[#FAF8F5] dark:bg-neutral-900 border border-stone-200 dark:border-neutral-800 space-y-1 text-[10px]">
+                                  {msg.agentTrace.map((step, sIdx) => (
+                                    <div key={sIdx} className="flex items-start gap-1.5 text-stone-600 dark:text-stone-400">
+                                      <span className="font-mono text-[#B85D36] dark:text-[#E08A63] shrink-0">
+                                        {step.node}:
+                                      </span>
+                                      <span>{step.detail}</span>
+                                    </div>
+                                  ))}
+                                </div>
+                              )}
+                            </div>
+                          )}
+                          <p className="whitespace-pre-line text-start leading-[1.75]">{msg.content}</p>
+                        </div>
                       )}
 
                       {/* Citations Card */}
@@ -512,15 +709,31 @@ export function ScholarlyAIAssistant() {
                                 <div className="font-bold text-stone-800 dark:text-stone-200 truncate">
                                   {cite.source}
                                 </div>
-                                {cite.media_type && cite.media_type !== 'text' && (
+                                {cite.url ? (
+                                  <a
+                                    href={cite.url}
+                                    target="_blank"
+                                    rel="noopener noreferrer"
+                                    className="shrink-0 px-2 py-0.5 rounded-md bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] text-[11px] font-medium flex items-center gap-1 hover:bg-[#B85D36] hover:text-white transition"
+                                  >
+                                    <ExternalLink className="w-3 h-3" />
+                                    <span>{dict.ai_tutor_media_web}</span>
+                                  </a>
+                                ) : cite.media_type && cite.media_type !== 'text' && (
                                   <span className="shrink-0 px-2 py-0.5 rounded-md bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] text-[11px] font-medium flex items-center gap-1">
                                     {cite.media_type === 'video' ? (
                                       <Video className="w-3 h-3" />
+                                    ) : cite.media_type === 'web' ? (
+                                      <Globe className="w-3 h-3" />
                                     ) : (
                                       <Headphones className="w-3 h-3" />
                                     )}
                                     <span>
-                                      {cite.media_type === 'video' ? 'قطعه تصویری' : 'قطعه صوتی'}
+                                      {cite.media_type === 'video'
+                                        ? dict.ai_tutor_media_video
+                                        : cite.media_type === 'web'
+                                        ? dict.ai_tutor_media_web
+                                        : dict.ai_tutor_media_audio}
                                     </span>
                                   </span>
                                 )}
@@ -625,7 +838,66 @@ export function ScholarlyAIAssistant() {
               )}
 
               {/* Footer Input Box */}
-              <div className="p-3 sm:p-4 bg-white dark:bg-[#16171B] border-t border-stone-200 dark:border-neutral-800 shrink-0 space-y-2">
+              <div className="p-3 sm:p-4 bg-white dark:bg-[#16171B] border-t border-stone-200 dark:border-neutral-800 shrink-0 space-y-2 relative">
+                <AnimatePresence>
+                  {showSlashMenu && (
+                    <motion.div
+                      initial={{ opacity: 0, y: 6 }}
+                      animate={{ opacity: 1, y: 0 }}
+                      exit={{ opacity: 0, y: 6 }}
+                      className="absolute bottom-full mb-2 start-4 end-4 bg-white dark:bg-[#18191D] border border-stone-200 dark:border-neutral-800 rounded-2xl shadow-md p-2 space-y-1 z-20"
+                    >
+                      <button
+                        type="button"
+                        onClick={() => applySlashCommand('/boost')}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-neutral-800 text-xs text-start transition cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 font-bold text-[#B85D36] dark:text-[#E08A63]">
+                          <Zap className="w-3.5 h-3.5" />
+                          <span>/boost</span>
+                        </span>
+                        <span className="text-stone-500">{dict.ai_tutor_boost_label}</span>
+                      </button>
+                      <button
+                        type="button"
+                        onClick={() => applySlashCommand('/browser')}
+                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-neutral-800 text-xs text-start transition cursor-pointer"
+                      >
+                        <span className="flex items-center gap-2 font-bold text-[#B85D36] dark:text-[#E08A63]">
+                          <Globe className="w-3.5 h-3.5" />
+                          <span>/browser</span>
+                        </span>
+                        <span className="text-stone-500">{dict.ai_tutor_browser_label}</span>
+                      </button>
+                    </motion.div>
+                  )}
+                </AnimatePresence>
+                <div className="flex items-center gap-2">
+                  <button
+                    type="button"
+                    onClick={() => setBoostEnabled((prev) => !prev)}
+                    className={`px-2.5 py-1 rounded-xl border text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      boostEnabled
+                        ? 'bg-[#B85D36] text-white border-[#B85D36]'
+                        : 'bg-stone-100 dark:bg-neutral-800 border-stone-200 dark:border-neutral-700 text-stone-600 dark:text-stone-300'
+                    }`}
+                  >
+                    <Zap className="w-3 h-3" />
+                    <span>{dict.ai_tutor_boost_label}</span>
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setBrowserEnabled((prev) => !prev)}
+                    className={`px-2.5 py-1 rounded-xl border text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer ${
+                      browserEnabled
+                        ? 'bg-[#B85D36] text-white border-[#B85D36]'
+                        : 'bg-stone-100 dark:bg-neutral-800 border-stone-200 dark:border-neutral-700 text-stone-600 dark:text-stone-300'
+                    }`}
+                  >
+                    <Globe className="w-3 h-3" />
+                    <span>{dict.ai_tutor_browser_label}</span>
+                  </button>
+                </div>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
@@ -666,7 +938,7 @@ export function ScholarlyAIAssistant() {
                   <input
                     type="text"
                     value={inputText}
-                    onChange={(e) => setInputText(e.target.value)}
+                    onChange={(e) => handleInputChange(e.target.value)}
                     placeholder={
                       isRecording
                         ? dict.ui_listening_please_speak

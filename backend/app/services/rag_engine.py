@@ -8,9 +8,16 @@ import os
 import json
 import re
 import math
+import hashlib
+import logging
 from pathlib import Path
 from typing import List, Dict, Any, Optional, Set
+import numpy as np
 from backend.app.core.config import settings
+
+logger = logging.getLogger("platform.rag")
+
+EMBEDDING_DIM = 128
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
 PERSISTENCE_PATHS = [
@@ -74,7 +81,7 @@ CROSS_LINGUAL_SYNONYMS = {
     "knowledge": ["علم", "تصور", "تصدیق", "حضوری"],
     "presence": ["حضوری", "شهود"],
     "conception": ["تصور"],
-    "assent": ["تصدیq", "تصدیقات"],
+    "assent": ["تصدیق", "تصدیقات"],
     "motion": ["حرکت", "حرکت جوهری"],
     "substantial": ["جوهری", "حرکت"],
     "sincere": ["صدیقین", "برهان صدیقین"],
@@ -129,16 +136,52 @@ def _tokenize(text: str) -> List[str]:
     return expanded
 
 
+def _compute_dense_embedding(text: str, dim: int = EMBEDDING_DIM) -> List[float]:
+    """
+    Computes a deterministic L2-normalized dense semantic vector using
+    subword character n-grams + expanded philosophical tokens.
+    """
+    vec = np.zeros(dim, dtype=np.float32)
+    normalized = _normalize_persian(text)
+    tokens = _tokenize(text)
+    if not normalized and not tokens:
+        return vec.tolist()
+
+    # 1. Word-level & cross-lingual synonym projection (weight 1.5)
+    for tok in tokens:
+        h = int.from_bytes(hashlib.blake2b(tok.encode("utf-8"), digest_size=8).digest(), "little")
+        idx = h % dim
+        sign = 1.0 if ((h >> 8) & 1) == 0 else -1.0
+        vec[idx] += 1.5 * sign
+
+    # 2. Character 3-gram & 4-gram projection for Persian morphological variants (weight 0.6)
+    padded = f" {normalized} "
+    for n in (3, 4):
+        for i in range(max(0, len(padded) - n + 1)):
+            gram = padded[i : i + n]
+            h = int.from_bytes(hashlib.blake2b(gram.encode("utf-8"), digest_size=8).digest(), "little")
+            idx = h % dim
+            sign = 1.0 if ((h >> 8) & 1) == 0 else -1.0
+            vec[idx] += 0.6 * sign
+
+    norm = float(np.linalg.norm(vec))
+    if norm > 1e-8:
+        vec /= norm
+    return [round(float(x), 6) for x in vec]
+
+
 class RAGEngine:
     """
-    Hybrid Vector, Lexical & Timestamped Media Retrieval Engine.
-    Indexes all 21 courses, audio/video lectures, and treatises of حجت الاسلام دکتر زنجیرزن حسینی.
+    Hybrid Vector Database (Dense Embeddings + SQLAlchemy VectorDocument) & Lexical Retrieval Engine.
+    Indexes all 21 courses, audio/video lectures, articles, books, and treatises of حجت الاسلام دکتر زنجیرزن حسینی.
     """
 
     def __init__(self):
         self.scholar_name = "حجت الاسلام دکتر زنجیرزن حسینی"
         self.chunks: List[Dict[str, Any]] = []
         self._doc_frequencies: Dict[str, int] = {}
+        self._embedding_matrix: Optional[np.ndarray] = None
+        self._db_synced: bool = False
         self._persistence_file = self._resolve_persistence_file()
         self._load_base_corpus()
         self._load_course_seed_chunks()
@@ -483,16 +526,176 @@ class RAGEngine:
             print(f"Warning: Failed to save transcripts to {self._persistence_file}: {e}")
 
     def _build_index(self):
-        """Builds term-frequency and document-frequency structures for rapid vector cosine ranking."""
+        """Builds term-frequency, document-frequency, and dense vector embedding matrix."""
         self._doc_frequencies.clear()
+        embeddings = []
         for chunk in self.chunks:
-            tokens = set(_tokenize(
+            text_for_index = (
                 f"{chunk.get('title', '')} {chunk.get('snippet', '')} "
-                f"{' '.join(chunk.get('keywords', []))} {chunk.get('subject', '')}"
-            ))
+                f"{' '.join(chunk.get('keywords', []))} {chunk.get('subject', '')} {chunk.get('source', '')}"
+            )
+            tokens = set(_tokenize(text_for_index))
             chunk["_tokens"] = tokens
             for tok in tokens:
                 self._doc_frequencies[tok] = self._doc_frequencies.get(tok, 0) + 1
+
+            emb = chunk.get("embedding")
+            if not isinstance(emb, list) or len(emb) != EMBEDDING_DIM:
+                emb = _compute_dense_embedding(text_for_index)
+                chunk["embedding"] = emb
+            embeddings.append(emb)
+
+        if embeddings:
+            self._embedding_matrix = np.array(embeddings, dtype=np.float32)
+        else:
+            self._embedding_matrix = np.zeros((0, EMBEDDING_DIM), dtype=np.float32)
+
+    async def sync_db_vectors(self, db: Any, force: bool = False) -> int:
+        """
+        Synchronizes Course, Lesson, ArticleModel, BookModel, and VectorDocument rows from SQLAlchemy DB
+        into the hybrid vector index and persists dense embeddings in VectorDocument.
+        """
+        if self._db_synced and not force:
+            return len(self.chunks)
+        try:
+            from sqlalchemy import select
+            from backend.app.models.models import Course, Lesson, ArticleModel, BookModel, VectorDocument
+
+            # 1. Load existing VectorDocuments from DB
+            existing_vec_res = await db.execute(select(VectorDocument))
+            existing_vec_docs = {v.id: v for v in existing_vec_res.scalars().all()}
+            existing_ids = {c["id"] for c in self.chunks}
+
+            for vid, vdoc in existing_vec_docs.items():
+                if vid not in existing_ids:
+                    self.chunks.append(vdoc.to_chunk_dict())
+                    existing_ids.add(vid)
+
+            # 2. Index Courses & Lessons from DB
+            courses_res = await db.execute(select(Course))
+            for course in courses_res.scalars().all():
+                cid = f"db-course-{course.id}"
+                if cid not in existing_ids:
+                    snippet = f"دوره «{course.title_fa}» به تدریس {course.author_name or self.scholar_name}. {course.desc_fa or ''}"
+                    chunk = {
+                        "id": cid,
+                        "course_id": course.id,
+                        "title": course.title_fa,
+                        "source": f"دوره: {course.title_fa}",
+                        "page_or_session": f"معرفی و سرفصل دوره ({course.level or 'سطوح عالی'})",
+                        "media_type": "text",
+                        "subject": "حکمت و علوم عقلی",
+                        "keywords": _tokenize(f"{course.title_fa} {course.desc_fa or ''}")[:8],
+                        "snippet": snippet[:500],
+                        "followups": [
+                            f"سرفصل‌های دوره {course.title_fa} چیست؟",
+                            f"مباحث محوری {course.title_fa} را تبیین کن.",
+                        ],
+                    }
+                    self.chunks.append(chunk)
+                    existing_ids.add(cid)
+
+            lessons_res = await db.execute(select(Lesson))
+            for lesson in lessons_res.scalars().all():
+                lid = f"db-lesson-{lesson.id}"
+                if lid not in existing_ids:
+                    chunk = {
+                        "id": lid,
+                        "course_id": lesson.course_id,
+                        "title": lesson.title_fa,
+                        "source": f"جلسه {lesson.session_number}: {lesson.title_fa}",
+                        "page_or_session": f"جلسه {_to_persian_digits(str(lesson.session_number))}",
+                        "media_type": "audio",
+                        "start_sec": 0,
+                        "end_sec": lesson.duration_seconds or 180,
+                        "timestamp_label": "۰۰:۰۰",
+                        "subject": "تقریرات دروس",
+                        "keywords": _tokenize(lesson.title_fa)[:8],
+                        "snippet": f"جلسه {_to_persian_digits(str(lesson.session_number))} با عنوان «{lesson.title_fa}» از دروس {self.scholar_name}.",
+                        "followups": [f"خلاصه جلسه {lesson.title_fa} چیست؟"],
+                    }
+                    self.chunks.append(chunk)
+                    existing_ids.add(lid)
+
+            # 3. Index Articles & Books from DB
+            articles_res = await db.execute(select(ArticleModel))
+            for art in articles_res.scalars().all():
+                aid = f"db-article-{art.id}"
+                if aid not in existing_ids:
+                    body = art.abstract_fa or art.content_fa or ""
+                    chunk = {
+                        "id": aid,
+                        "course_id": None,
+                        "title": art.title_fa,
+                        "source": f"مقاله: {art.title_fa}",
+                        "page_or_session": art.category_fa or "مقاله پژوهشی",
+                        "media_type": "text",
+                        "subject": art.category_fa or "فلسفه",
+                        "keywords": _tokenize(f"{art.title_fa} {body[:300]}")[:8],
+                        "snippet": (body[:420] + "...") if len(body) > 420 else (body or art.title_fa),
+                        "followups": [f"مدعای اصلی مقاله «{art.title_fa}» چیست؟"],
+                    }
+                    self.chunks.append(chunk)
+                    existing_ids.add(aid)
+
+            books_res = await db.execute(select(BookModel))
+            for book in books_res.scalars().all():
+                bid = f"db-book-{book.id}"
+                if bid not in existing_ids:
+                    desc = book.synopsis or book.subtitle or ""
+                    chunk = {
+                        "id": bid,
+                        "course_id": None,
+                        "title": book.title,
+                        "source": f"کتاب: {book.title}",
+                        "page_or_session": f"تألیف {book.author or self.scholar_name}",
+                        "media_type": "text",
+                        "subject": "آثار مکتوب",
+                        "keywords": _tokenize(f"{book.title} {desc[:300]}")[:8],
+                        "snippet": (desc[:420] + "...") if len(desc) > 420 else (desc or book.title),
+                        "followups": [f"معرفی اجمالی کتاب «{book.title}»"],
+                    }
+                    self.chunks.append(chunk)
+                    existing_ids.add(bid)
+
+            self._build_index()
+
+            # 4. Persist any chunks missing from VectorDocument table (deduplicated)
+            seen_insert_ids = set(existing_vec_docs.keys())
+            added_to_db = 0
+            for c in self.chunks:
+                cid = c["id"]
+                if cid not in seen_insert_ids:
+                    seen_insert_ids.add(cid)
+                    vdoc = VectorDocument(
+                        id=cid,
+                        course_id=c.get("course_id"),
+                        title=str(c.get("title", ""))[:250],
+                        source=str(c.get("source", ""))[:250],
+                        page_or_session=str(c.get("page_or_session", ""))[:250],
+                        media_type=str(c.get("media_type", "text"))[:20],
+                        start_sec=c.get("start_sec"),
+                        end_sec=c.get("end_sec"),
+                        timestamp_label=c.get("timestamp_label"),
+                        subject=str(c.get("subject", ""))[:95],
+                        keywords_json=list(c.get("keywords", [])),
+                        snippet=str(c.get("snippet", "")),
+                        followups_json=list(c.get("followups", [])),
+                        embedding_json=c.get("embedding"),
+                    )
+                    db.add(vdoc)
+                    added_to_db += 1
+            if added_to_db > 0:
+                await db.commit()
+
+            self._db_synced = True
+        except Exception as exc:
+            logger.warning("Vector DB sync skipped/failed: %s", exc)
+            try:
+                await db.rollback()
+            except Exception as rb_exc:
+                logger.warning("Vector DB rollback failed: %s", rb_exc)
+        return len(self.chunks)
 
     def ingest_media_transcript(
         self,
@@ -561,32 +764,41 @@ class RAGEngine:
         top_k: int = 4,
         min_score: float = 0.10,
         allowed_course_ids: Optional[List[str]] = None,
+        boost: bool = False,
     ) -> List[Dict[str, Any]]:
         """
-        Hybrid vector and lexical retrieval scoring.
-        Calculates cosine similarity over normalized term vectors + keyword overlap + subject match.
+        Hybrid Dense Vector + Lexical TF-IDF retrieval scoring.
+        Calculates dense vector cosine similarity (numpy) + IDF lexical cosine + keyword overlap + subject match.
+        When boost=True, expands recall (higher top_k and slightly relaxed threshold).
         """
         query_tokens = _tokenize(query)
         if not query_tokens:
             return []
 
+        effective_top_k = max(top_k, 8) if boost else top_k
+        effective_min_score = (min_score * 0.75) if boost else min_score
+
         q_vec: Dict[str, float] = {}
         for tok in query_tokens:
-            # IDF weighting: ln(N / (df + 1))
             df = self._doc_frequencies.get(tok, 0)
             idf = math.log((len(self.chunks) + 1) / (df + 1)) + 1.0
             q_vec[tok] = q_vec.get(tok, 0.0) + idf
 
-        # Normalize query vector
         q_norm = math.sqrt(sum(v * v for v in q_vec.values())) or 1.0
+
+        # Dense vector cosine similarity across all chunks
+        q_dense = np.array(_compute_dense_embedding(query), dtype=np.float32)
+        if self._embedding_matrix is not None and len(self._embedding_matrix) == len(self.chunks):
+            dense_scores = self._embedding_matrix @ q_dense
+        else:
+            dense_scores = np.zeros(len(self.chunks), dtype=np.float32)
 
         scored = []
         allowed_set = set(allowed_course_ids) if allowed_course_ids is not None else None
-        for chunk in self.chunks:
+        for idx, chunk in enumerate(self.chunks):
             if allowed_set is not None:
                 chunk_cid = chunk.get("course_id") or ""
                 chunk_id_str = chunk.get("id") or ""
-                # Check if chunk belongs to one of the student's enrolled courses
                 matched_allowed = False
                 for acid in allowed_set:
                     slug_part = acid.replace("course-", "").split("-")[0]
@@ -599,22 +811,21 @@ class RAGEngine:
                         break
                 if not matched_allowed:
                     continue
+
             chunk_tokens = chunk.get("_tokens", set())
             overlap = [t for t in query_tokens if t in chunk_tokens]
-            if not overlap:
-                continue
-            
-            # Cosine component
-            dot_product = sum(q_vec[t] for t in overlap)
-            # Estimate chunk length norm
-            c_norm = math.sqrt(len(chunk_tokens)) or 1.0
-            cosine = dot_product / (q_norm * c_norm)
+            dense_sim = max(0.0, float(dense_scores[idx]))
 
-            # Keyword bonus
+            if not overlap and (not boost or dense_sim < 0.28):
+                continue
+
+            dot_product = sum(q_vec[t] for t in overlap)
+            c_norm = math.sqrt(len(chunk_tokens)) or 1.0
+            lexical_cosine = dot_product / (q_norm * c_norm)
+
             kw_matches = sum(1 for kw in chunk.get("keywords", []) if kw in query)
             kw_score = min(0.5, kw_matches * 0.15)
 
-            # Subject filter weight
             subject_boost = 0.0
             if subject_filter and subject_filter != "همه":
                 if subject_filter in chunk.get("subject", ""):
@@ -622,15 +833,19 @@ class RAGEngine:
                 elif chunk.get("subject", "") in subject_filter:
                     subject_boost = 0.25
 
-            final_score = cosine + kw_score + subject_boost
+            # Hybrid fusion: lexical TF-IDF + dense vector embedding similarity + keyword + subject
+            final_score = (0.70 * lexical_cosine) + (0.35 * dense_sim) + kw_score + subject_boost
 
-            if final_score >= min_score:
+            if final_score >= effective_min_score:
                 item = dict(chunk)
+                item.pop("embedding", None)
+                item.pop("_tokens", None)
                 item["similarity_score"] = round(final_score, 4)
+                item["vector_score"] = round(dense_sim, 4)
                 scored.append(item)
 
         scored.sort(key=lambda x: x["similarity_score"], reverse=True)
-        return scored[:top_k]
+        return scored[:effective_top_k]
 
     def is_grounded(self, query: str, threshold: float = 0.10) -> bool:
         """
@@ -642,6 +857,7 @@ class RAGEngine:
 
     def reindex(self) -> int:
         """Reloads the base corpus, incorporates persisted dynamic media records, and rebuilds indexes."""
+        self._db_synced = False
         self._load_base_corpus()
         self._load_course_seed_chunks()
         self._load_persisted_transcripts()

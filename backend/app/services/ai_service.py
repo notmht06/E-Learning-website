@@ -471,22 +471,31 @@ class AIScholarlyService:
     ) -> AIChatResponse:
         """
         Asynchronous chat synthesis.
-        Performs hybrid vector retrieval on audio/video/text chunks, then routes to remote LLM or local engine.
+        Performs hybrid vector retrieval on audio/video/text chunks, routes through LangGraph
+        for course-scoped, /boost, or /browser queries, or delegates to remote LLM.
         """
         user_msg = req.message.strip()
         lang = self._detect_language(user_msg, getattr(req, "lang", None))
         scholar = self.get_scholar_name(lang)
 
-        # Route course-scoped queries through LangGraph 5-Node StateGraph
+        has_slash_cmd = bool(re.search(r"(?:^|\s)/(?:boost|browser)(?:\s|$)", user_msg, flags=re.IGNORECASE))
+        use_boost = bool(getattr(req, "boost", False))
+        use_browser = bool(getattr(req, "browser", False))
+
+        # Route course-scoped or /boost /browser agentic queries through LangGraph StateGraph
         course_id = getattr(req, "course_id", None)
-        if "[دوره فعلی دانشجو:" in user_msg or course_id:
-            from backend.app.services.langgraph_tutor import run_course_tutor
-            tutor_res = run_course_tutor(
+        if "[دوره فعلی دانشجو:" in user_msg or course_id or use_boost or use_browser or has_slash_cmd:
+            from backend.app.services.langgraph_tutor import run_agentic_chat
+            history_dicts = [{"role": h.role, "content": h.content} for h in (req.history or [])[-8:]]
+            tutor_res = run_agentic_chat(
                 raw_query=user_msg,
                 course_id=course_id,
                 subject_filter=req.subject_filter,
                 lang=lang,
                 allowed_course_ids=allowed_course_ids,
+                boost=use_boost,
+                browser=use_browser,
+                history=history_dicts,
             )
             citations = [
                 AICitation(
@@ -497,6 +506,7 @@ class AIScholarlyService:
                     timestamp_label=c.get("timestamp_label"),
                     start_sec=c.get("start_sec"),
                     end_sec=c.get("end_sec"),
+                    url=c.get("url"),
                 )
                 for c in tutor_res.get("citations", [])
             ]
@@ -505,6 +515,9 @@ class AIScholarlyService:
                 citations=citations,
                 suggested_followups=tutor_res.get("suggested_followups", []),
                 scholar_identity=tutor_res.get("scholar_identity", scholar),
+                thread_id=getattr(req, "thread_id", None),
+                mode=tutor_res.get("mode", "standard"),
+                agent_trace=tutor_res.get("agent_trace", []),
             )
 
         matched_chunks = rag_engine.search(
@@ -651,16 +664,24 @@ class AIScholarlyService:
         lang = self._detect_language(user_msg, getattr(req, "lang", None))
         scholar = self.get_scholar_name(lang)
 
-        # Route course-scoped queries through LangGraph 5-Node StateGraph
+        has_slash_cmd = bool(re.search(r"(?:^|\s)/(?:boost|browser)(?:\s|$)", user_msg, flags=re.IGNORECASE))
+        use_boost = bool(getattr(req, "boost", False))
+        use_browser = bool(getattr(req, "browser", False))
+
+        # Route course-scoped or /boost /browser agentic queries through LangGraph StateGraph
         course_id = getattr(req, "course_id", None)
-        if "[دوره فعلی دانشجو:" in user_msg or course_id:
-            from backend.app.services.langgraph_tutor import run_course_tutor
-            tutor_res = run_course_tutor(
+        if "[دوره فعلی دانشجو:" in user_msg or course_id or use_boost or use_browser or has_slash_cmd:
+            from backend.app.services.langgraph_tutor import run_agentic_chat
+            history_dicts = [{"role": h.role, "content": h.content} for h in (req.history or [])[-8:]]
+            tutor_res = run_agentic_chat(
                 raw_query=user_msg,
                 course_id=course_id,
                 subject_filter=req.subject_filter,
                 lang=lang,
                 allowed_course_ids=allowed_course_ids,
+                boost=use_boost,
+                browser=use_browser,
+                history=history_dicts,
             )
             full_text = tutor_res["final_reply"]
             tokens = re.findall(r"\S+\s*", full_text) or [full_text]
@@ -678,6 +699,7 @@ class AIScholarlyService:
                     timestamp_label=c.get("timestamp_label"),
                     start_sec=c.get("start_sec"),
                     end_sec=c.get("end_sec"),
+                    url=c.get("url"),
                 ).model_dump()
                 for c in tutor_res.get("citations", [])
             ]
@@ -688,6 +710,9 @@ class AIScholarlyService:
                 "citations": citations,
                 "suggested_followups": tutor_res.get("suggested_followups", []),
                 "scholar_identity": tutor_res.get("scholar_identity", scholar),
+                "thread_id": getattr(req, "thread_id", None),
+                "mode": tutor_res.get("mode", "standard"),
+                "agent_trace": tutor_res.get("agent_trace", []),
             }
             yield f"data: {json.dumps(terminal_payload, ensure_ascii=False)}\n\n"
             return
@@ -847,6 +872,7 @@ class AIScholarlyService:
             file_context=req.file_context,
             file_name=req.file_name,
             lang=lang,
+            allowed_course_ids=allowed_course_ids,
         )
         full_text = local_res.reply
         tokens = re.findall(r"\S+\s*", full_text) or [full_text]

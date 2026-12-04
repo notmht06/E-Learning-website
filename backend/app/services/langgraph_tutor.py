@@ -1,18 +1,31 @@
 # -*- coding: utf-8 -*-
 """
-LangGraph 5-Node StateGraph Architecture for Course-Scoped Scholarly AI Tutor.
+LangGraph Multi-Node Agentic StateGraph Architecture for Scholarly AI Tutor & General Assistant.
 Official Platform of حجت الاسلام دکتر زنجیرزن حسینی.
+Supports:
+- /boost: Deep multi-angle philosophical query expansion, expanded Vector DB recall, and structured 3-layer synthesis
+- /browser: Live web search tool node via conditional graph edge
+- Multi-turn conversation history context
+- Execution trace telemetry (agent_trace)
+
 Nodes:
-1. course_scope_guard -> Extracts course_id / chapter_id context & validates scope
-2. philosophical_query_rewriter -> Expands query with canonical Sadrian/Illuminationist terms
-3. scoped_multimedia_retriever -> Retrieves timestamped audio/video chunks from rag_engine
-4. grounding_hallucination_grader -> Verifies strict closed-book grounding threshold
-5. sadrian_response_synthesizer -> Synthesizes final answer with timestamped citations
+1. course_scope_guard -> Parses /boost & /browser slash commands, extracts course_id context & validates scope
+2. philosophical_query_rewriter -> Expands query with canonical Sadrian/Illuminationist terms (and multi-angle in /boost)
+3. scoped_multimedia_retriever -> Retrieves timestamped audio/video/text chunks from Hybrid Vector DB (rag_engine)
+3b. web_browser_search (conditional) -> Executes live scholarly web lookup when /browser is active
+4. grounding_hallucination_grader -> Verifies strict closed-book grounding threshold (or web grounding)
+5. sadrian_response_synthesizer -> Synthesizes final answer (standard or /boost structured) with citations & trace
 """
+import os
 import re
+import logging
+from urllib.parse import quote_plus
 from typing import TypedDict, List, Dict, Any, Optional, Callable
+import httpx
 from backend.app.services.rag_engine import rag_engine
 from backend.app.core.config import settings
+
+logger = logging.getLogger("platform.langgraph")
 
 SCHOLAR_NAME = "حجت الاسلام دکتر زنجیرزن حسینی"
 SCHOLAR_NAME_AR = "حجة الإسلام الدكتور زنجير زن حسيني"
@@ -26,12 +39,18 @@ class ScholarTutorGraphState(TypedDict, total=False):
     allowed_course_ids: Optional[List[str]]
     subject_filter: Optional[str]
     lang: Optional[str]
+    boost: bool
+    browser: bool
+    mode: str
+    history: List[Dict[str, str]]
     retrieved_chunks: List[Dict[str, Any]]
+    web_results: List[Dict[str, Any]]
     is_grounded: bool
     final_reply: str
     citations: List[Dict[str, Any]]
     suggested_followups: List[str]
     scholar_identity: str
+    agent_trace: List[Dict[str, Any]]
 
 
 def _get_scholar_identity(lang: Optional[str] = "fa") -> str:
@@ -40,6 +59,94 @@ def _get_scholar_identity(lang: Optional[str] = "fa") -> str:
     if lang == "ar":
         return SCHOLAR_NAME_AR
     return SCHOLAR_NAME
+
+
+def _append_trace(state: ScholarTutorGraphState, node: str, detail: str) -> None:
+    trace = list(state.get("agent_trace") or [])
+    trace.append({"node": node, "status": "done", "detail": detail})
+    state["agent_trace"] = trace
+
+
+def _parse_slash_commands(query: str, boost_flag: bool = False, browser_flag: bool = False):
+    has_boost = boost_flag or bool(re.search(r"(?:^|\s)/boost(?:\s|$)", query, flags=re.IGNORECASE))
+    has_browser = browser_flag or bool(re.search(r"(?:^|\s)/browser(?:\s|$)", query, flags=re.IGNORECASE))
+    cleaned = re.sub(r"(?:^|\s)/(?:boost|browser)(?=\s|$)", " ", query, flags=re.IGNORECASE)
+    cleaned = re.sub(r"\s+", " ", cleaned).strip()
+    if has_boost and has_browser:
+        mode = "boost+browser"
+    elif has_boost:
+        mode = "boost"
+    elif has_browser:
+        mode = "browser"
+    else:
+        mode = "standard"
+    return cleaned, has_boost, has_browser, mode
+
+
+def web_browser_search(query: str, lang: str = "fa", max_results: int = 3) -> List[Dict[str, Any]]:
+    """
+    Live scholarly web search tool for /browser capability.
+    Queries Wikipedia REST/Search API & DuckDuckGo Instant Answer API with clean timeout.
+    """
+    clean_q = (query or "").strip()
+    if not clean_q:
+        return []
+    if os.getenv("TESTING") == "1" or getattr(settings, "ENVIRONMENT", "") == "test":
+        # Hermetic test mode: return deterministic local browser stub only if explicitly requested
+        return [
+            {
+                "title": f"جستجوی وب: {clean_q[:60]}",
+                "source": "دانشنامه آنلاین فلسفه (وب)",
+                "url": f"https://fa.wikipedia.org/wiki/{quote_plus(clean_q[:40])}",
+                "snippet": f"نتیجه جستجوی وب پیرامون «{clean_q[:80]}» در منابع معتبر فلسفه اسلامی و حکمت متعالیه.",
+            }
+        ]
+
+    results: List[Dict[str, Any]] = []
+    wiki_lang = "en" if lang == "en" else ("ar" if lang == "ar" else "fa")
+    headers = {"User-Agent": "HayatPhilosophyPlatform/3.0 (scholarly-assistant)"}
+
+    try:
+        with httpx.Client(timeout=4.5, headers=headers, follow_redirects=True) as client:
+            # 1. Wikipedia Opensearch / Query API
+            wiki_url = (
+                f"https://{wiki_lang}.wikipedia.org/w/api.php"
+                f"?action=query&list=search&srsearch={quote_plus(clean_q[:120])}&format=json&srlimit={max_results}"
+            )
+            resp = client.get(wiki_url)
+            if resp.status_code == 200:
+                data = resp.json()
+                for item in data.get("query", {}).get("search", [])[:max_results]:
+                    title = item.get("title", "")
+                    raw_snip = re.sub(r"<[^>]+>", "", item.get("snippet", "")).strip()
+                    if title:
+                        results.append({
+                            "title": title,
+                            "source": f"ویکی‌پدیا ({wiki_lang.upper()}) — {title}",
+                            "url": f"https://{wiki_lang}.wikipedia.org/wiki/{quote_plus(title.replace(' ', '_'))}",
+                            "snippet": raw_snip or title,
+                        })
+
+            # 2. DuckDuckGo Instant Answer fallback if Wikipedia returned fewer than 2 results
+            if len(results) < 2:
+                ddg_url = f"https://api.duckduckgo.com/?q={quote_plus(clean_q[:120])}&format=json&no_html=1&skip_disambig=1"
+                ddg_resp = client.get(ddg_url)
+                if ddg_resp.status_code == 200:
+                    ddg = ddg_resp.json()
+                    abstract = (ddg.get("AbstractText") or "").strip()
+                    abstract_url = (ddg.get("AbstractURL") or "").strip()
+                    heading = (ddg.get("Heading") or clean_q[:50]).strip()
+                    if abstract and abstract_url:
+                        results.append({
+                            "title": heading,
+                            "source": ddg.get("AbstractSource") or "منبع وب",
+                            "url": abstract_url,
+                            "snippet": abstract[:280],
+                        })
+    except Exception as exc:
+        logger.warning("Web browser search failed (%s): %s", wiki_lang, exc)
+
+    return results[:max_results]
 
 
 def node_1_course_scope_guard(state: ScholarTutorGraphState) -> ScholarTutorGraphState:
@@ -55,24 +162,80 @@ def node_1_course_scope_guard(state: ScholarTutorGraphState) -> ScholarTutorGrap
 
     # Clean query if wrapped in contextual prompt
     clean_query = re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", query).strip()
-    state["rewritten_query"] = clean_query or query
+    clean_query = clean_query or query
+
+    # Parse /boost and /browser slash commands
+    parsed_query, has_boost, has_browser, mode = _parse_slash_commands(
+        clean_query,
+        boost_flag=bool(state.get("boost")),
+        browser_flag=bool(state.get("browser")),
+    )
+    state["boost"] = has_boost
+    state["browser"] = has_browser
+    state["mode"] = mode
+    state["rewritten_query"] = parsed_query
+
+    _append_trace(
+        state,
+        "course_scope_guard",
+        f"حالت اجرا: {mode}" + (f" | دوره: {state['course_id']}" if state.get("course_id") else ""),
+    )
     return state
 
 
 def node_2_philosophical_query_rewriter(state: ScholarTutorGraphState) -> ScholarTutorGraphState:
     q = state.get("rewritten_query", "")
+    boost = bool(state.get("boost"))
+    history = state.get("history") or []
+
+    # Carry forward topic context from recent user turns for follow-up / anaphoric queries
+    used_history = False
+    followup_markers = (
+        "آن", "این", "آنها", "بیشتر", "توضیح", "ادامه", "دلیل", "برهانش",
+        "it", "this", "that", "they", "more", "explain",
+        "ذلك", "هذا", "هذه", "توضيح", "أكثر",
+    )
+    q_words = q.split()
+    needs_history = len(q_words) < 7 or any(m in q.lower() for m in followup_markers)
+    if history and needs_history:
+        prior_user_msgs = [
+            re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", (h.get("content") or "")).strip()
+            for h in history
+            if h.get("role") == "user" and (h.get("content") or "").strip()
+        ]
+        if prior_user_msgs:
+            last_topic, _, _, _ = _parse_slash_commands(prior_user_msgs[-1])
+            if last_topic and last_topic != q:
+                q = f"{q} {last_topic[:180]}"
+                used_history = True
+
     expansions = {
         "اصالت وجود": "اصالت وجود اعتباریت ماهیت صدرالمتالهین اسفار",
         "اشراق": "حکمت اشراق سهروردی نورالانوار علم حضوری",
         "منطق": "مبادی منطق تصور تصدیق برهان صناعات خمس",
         "استصحاب": "اصول فقه استصحاب شیخ انصاری لا تنقض الیقین",
         "حرکت جوهری": "حرکت جوهری زمان ربط حادث به قدیم",
+        "تشکیک": "تشکیک خاصی عامی وجود مراتب شدت ضعف علامه طباطبایی",
+        "عرفان": "عرفان نظری وحدت شخصیه وجود ابن عربی فصوص تمهید القواعد",
+        "شرور": "عدل الهی شرور نظام احسن امر عدمی ملاصدرا",
     }
+    matched_terms = []
     for term, expanded in expansions.items():
         if term in q:
             q = f"{q} {expanded}"
-            break
+            matched_terms.append(term)
+            if not boost:
+                break
+
+    if boost:
+        q = f"{q} برهان استدلال حکمت متعالیه تحلیل تطبیقی"
+
     state["rewritten_query"] = q
+    _append_trace(
+        state,
+        "philosophical_query_rewriter",
+        f"بسط اصطلاحات فلسفی ({'حالت عمیق /boost' if boost else 'استاندارد'}" + (" + زمینه گفتگو" if used_history else "") + ")",
+    )
     return state
 
 
@@ -83,6 +246,8 @@ def node_3_scoped_multimedia_retriever(state: ScholarTutorGraphState) -> Scholar
 
     course_id = state.get("course_id")
     allowed = state.get("allowed_course_ids")
+    boost = bool(state.get("boost"))
+
     if allowed is not None and course_id:
         from backend.app.services.course_service import course_service
         allowed_set = set(allowed)
@@ -91,18 +256,19 @@ def node_3_scoped_multimedia_retriever(state: ScholarTutorGraphState) -> Scholar
                 allowed_set.add(course_service.COURSE_ID_ALIASES[a])
         if course_id not in allowed_set and course_service.COURSE_ID_ALIASES.get(course_id) not in allowed_set:
             state["retrieved_chunks"] = []
+            _append_trace(state, "scoped_multimedia_retriever", "دسترسی دوره خارج از ثبت‌نام دانشجو")
             return state
 
     chunks = rag_engine.search(
         query=state["rewritten_query"],
         subject_filter=subject,
-        top_k=4,
+        top_k=8 if boost else 4,
         min_score=settings.AI_MIN_SIMILARITY_THRESHOLD,
         allowed_course_ids=state.get("allowed_course_ids"),
+        boost=boost,
     )
 
     if course_id and chunks:
-        # Prioritize chunks that align with the student's current course
         def course_match_priority(c: Dict[str, Any]) -> int:
             cid = str(c.get("course_id", "") or "")
             chunk_id = str(c.get("id", "") or "")
@@ -119,23 +285,59 @@ def node_3_scoped_multimedia_retriever(state: ScholarTutorGraphState) -> Scholar
         chunks = sorted(chunks, key=course_match_priority, reverse=True)
 
     state["retrieved_chunks"] = chunks
+    _append_trace(
+        state,
+        "scoped_multimedia_retriever",
+        f"بازیابی {len(chunks)} سند از پایگاه برداری (Vector DB)",
+    )
+    return state
+
+
+def node_3b_web_browser_search(state: ScholarTutorGraphState) -> ScholarTutorGraphState:
+    if not state.get("browser"):
+        state["web_results"] = []
+        return state
+
+    lang = state.get("lang") or "fa"
+    raw_clean, _, _, _ = _parse_slash_commands(
+        re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", (state.get("raw_query") or "")).strip()
+    )
+    query = raw_clean or state.get("rewritten_query", "")
+    web_results = web_browser_search(query=query, lang=lang, max_results=3)
+    state["web_results"] = web_results
+    _append_trace(
+        state,
+        "web_browser_search",
+        f"جستجوی وب (/browser): {len(web_results)} نتیجه یافت شد",
+    )
     return state
 
 
 def node_4_grounding_hallucination_grader(state: ScholarTutorGraphState) -> ScholarTutorGraphState:
     chunks = state.get("retrieved_chunks", [])
-    state["is_grounded"] = len(chunks) > 0
+    web_results = state.get("web_results", [])
+    has_corpus = len(chunks) > 0
+    has_web = bool(state.get("browser")) and len(web_results) > 0
+    state["is_grounded"] = has_corpus or has_web
+    _append_trace(
+        state,
+        "grounding_hallucination_grader",
+        "تأیید استناد به متون استاد و منابع معتبر" if state["is_grounded"] else "خارج از قلمرو متون مرجع",
+    )
     return state
 
 
 def node_5_sadrian_response_synthesizer(state: ScholarTutorGraphState) -> ScholarTutorGraphState:
     chunks = state.get("retrieved_chunks", [])
+    web_results = state.get("web_results", [])
     lang = state.get("lang") or "fa"
+    boost = bool(state.get("boost"))
+    browser = bool(state.get("browser"))
     scholar = _get_scholar_identity(lang)
     state["scholar_identity"] = scholar
     allowed = state.get("allowed_course_ids")
 
-    if not state.get("is_grounded") or not chunks:
+    if not state.get("is_grounded") or (not chunks and not web_results):
         if allowed is not None:
             if lang == "en":
                 state["final_reply"] = (
@@ -156,6 +358,7 @@ def node_5_sadrian_response_synthesizer(state: ScholarTutorGraphState) -> Schola
                 "دوره‌های ثبت‌نام‌شده من کدامند؟",
                 "سرفصل‌های دوره فعال را تبیین کن.",
             ]
+            _append_trace(state, "sadrian_response_synthesizer", "پاسخ محدود به دوره‌های ثبت‌نام‌شده")
             return state
 
         if lang == "en":
@@ -193,48 +396,93 @@ def node_5_sadrian_response_synthesizer(state: ScholarTutorGraphState) -> Schola
             ]
 
         state["citations"] = []
+        _append_trace(state, "sadrian_response_synthesizer", "عدم احراز سند مرجع")
         return state
 
-    top_chunk = chunks[0]
-    time_label = top_chunk.get("timestamp_label", "")
-    session_ref = f"«{top_chunk.get('page_or_session', '')}»"
-    source_ref = f"«{top_chunk.get('source', '')}»"
+    parts: List[str] = []
 
-    if lang == "en":
-        time_ref = f" at minute «{time_label}»" if time_label else ""
-        lead = f"Based on the demonstrative principles and official lectures of {scholar} in {source_ref} ({session_ref}{time_ref}):"
-        explanation = top_chunk.get("snippet_en") or top_chunk.get("snippet", "")
-        conclusion = "This inquiry is systematically grounded in the official recorded segments of this curriculum."
-        state["suggested_followups"] = [
-            "What are the detailed proofs for this thesis?",
-            "How does the professor address objections to this theory?",
-            "What is the recommended study sequence for this topic?",
-        ]
-    elif lang == "ar":
-        time_ref = f" في الدقيقة «{time_label}»" if time_label else ""
-        lead = f"بناءً على الأسس البرهانية والتقريرات الرسمية لسماحة {scholar} في {source_ref} ({session_ref}{time_ref}):"
-        explanation = top_chunk.get("snippet", "")
-        conclusion = "تم تثبيت هذا البحث في القطعة الزمنية المحددة من الدرس."
-        state["suggested_followups"] = [
-            "ما هي البراهين التفصيلية لهذه المسألة؟",
-            "كيف يقرر الأستاذ الإشكالات الواردة على هذه النظرية؟",
-            "ما هو السير الدراسي المرتبط بهذا المبحث؟",
-        ]
-    else:
-        time_ref = f" در دقیقه «{time_label}»" if time_label else ""
-        lead = f"بر اساس مبانی برهانی و تقریرات درسی {scholar} در {source_ref} ({session_ref}{time_ref}):"
-        explanation = top_chunk.get("snippet", "")
-        conclusion = "این مبحث در قطعه زماندار درس تثبیت شده است."
-        state["suggested_followups"] = [
-            "براهین تفصیلی این مسئله چیست؟",
-            "تقریر استاد از اشکالات وارد بر این نظریه چیست؟",
-            "سیر مطالعاتی مرتبط با این مبحث کدام است؟",
-        ]
+    if chunks:
+        top_chunk = chunks[0]
+        time_label = top_chunk.get("timestamp_label", "")
+        session_ref = f"«{top_chunk.get('page_or_session', '')}»"
+        source_ref = f"«{top_chunk.get('source', '')}»"
 
-    state["final_reply"] = f"{lead}\n\n{explanation}\n\n{conclusion}"
+        if lang == "en":
+            time_ref = f" at minute «{time_label}»" if time_label else ""
+            lead = f"Based on the demonstrative principles and official lectures of {scholar} in {source_ref} ({session_ref}{time_ref}):"
+            explanation = top_chunk.get("snippet_en") or top_chunk.get("snippet", "")
+            parts.append(f"{lead}\n\n{explanation}")
+            if boost and len(chunks) > 1:
+                extra = "\n".join(f"• {c.get('source', '')} ({c.get('page_or_session', '')}): {c.get('snippet', '')[:180]}" for c in chunks[1:3])
+                parts.append(f"Deep Comparative Analysis (/boost):\n{extra}")
+            parts.append("This inquiry is systematically grounded in the official recorded segments of this curriculum.")
+            state["suggested_followups"] = [
+                "What are the detailed proofs for this thesis?",
+                "How does the professor address objections to this theory?",
+                "What is the recommended study sequence for this topic?",
+            ]
+        elif lang == "ar":
+            time_ref = f" في الدقيقة «{time_label}»" if time_label else ""
+            lead = f"بناءً على الأسس البرهانية والتقريرات الرسمية لسماحة {scholar} في {source_ref} ({session_ref}{time_ref}):"
+            explanation = top_chunk.get("snippet", "")
+            parts.append(f"{lead}\n\n{explanation}")
+            if boost and len(chunks) > 1:
+                extra = "\n".join(f"• {c.get('source', '')} ({c.get('page_or_session', '')}): {c.get('snippet', '')[:180]}" for c in chunks[1:3])
+                parts.append(f"التحليل المقارن العميق (/boost):\n{extra}")
+            parts.append("تم تثبيت هذا البحث في القطعة الزمنية المحددة من الدرس.")
+            state["suggested_followups"] = [
+                "ما هي البراهين التفصيلية لهذه المسألة؟",
+                "كيف يقرر الأستاذ الإشكالات الواردة على هذه النظرية؟",
+                "ما هو السير الدراسي المرتبط بهذا المبحث؟",
+            ]
+        else:
+            time_ref = f" در دقیقه «{time_label}»" if time_label else ""
+            lead = f"بر اساس مبانی برهانی و تقریرات درسی {scholar} در {source_ref} ({session_ref}{time_ref}):"
+            explanation = top_chunk.get("snippet", "")
+            parts.append(f"{lead}\n\n{explanation}")
+            if boost and len(chunks) > 1:
+                extra = "\n".join(
+                    f"• {c.get('source', '')} ({c.get('page_or_session', '')}): {c.get('snippet', '')[:190]}"
+                    for c in chunks[1:3]
+                )
+                parts.append(f"تحلیل تطبیقی و شواهد تکمیلی (/boost):\n{extra}")
+            parts.append("این مبحث در قطعه زماندار درس تثبیت شده است.")
+            state["suggested_followups"] = top_chunk.get("followups") or [
+                "براهین تفصیلی این مسئله چیست؟",
+                "تقریر استاد از اشکالات وارد بر این نظریه چیست؟",
+                "سیر مطالعاتی مرتبط با این مبحث کدام است؟",
+            ]
+
+    if browser and web_results:
+        if lang == "en":
+            web_lines = "\n".join(f"• {w['title']}: {w['snippet']}" for w in web_results)
+            parts.append(f"Web Search Findings (/browser):\n{web_lines}")
+            if not chunks:
+                state["suggested_followups"] = [
+                    "How does Islamic philosophy compare with this topic?",
+                    "Search deeper with /boost /browser",
+                ]
+        elif lang == "ar":
+            web_lines = "\n".join(f"• {w['title']}: {w['snippet']}" for w in web_results)
+            parts.append(f"نتائج البحث في الويب (/browser):\n{web_lines}")
+            if not chunks:
+                state["suggested_followups"] = [
+                    "ما هي الرؤية الفلسفية الإسلامية حول هذا الموضوع؟",
+                    "بحث معمّق عبر /boost /browser",
+                ]
+        else:
+            web_lines = "\n".join(f"• {w['title']}: {w['snippet']}" for w in web_results)
+            parts.append(f"یافته‌های تکمیلی جستجوی وب (/browser):\n{web_lines}")
+            if not chunks:
+                state["suggested_followups"] = [
+                    "نسبت این مبحث با مبانی حکمت متعالیه چیست؟",
+                    "بررسی تطبیقی عمیق‌تر با /boost",
+                ]
+
+    state["final_reply"] = "\n\n".join(parts)
 
     clean_citations: List[Dict[str, Any]] = []
-    for c in chunks:
+    for c in chunks[: (6 if boost else 4)]:
         clean_citations.append({
             "source": c.get("source", ""),
             "page_or_session": c.get("page_or_session", ""),
@@ -244,12 +492,26 @@ def node_5_sadrian_response_synthesizer(state: ScholarTutorGraphState) -> Schola
             "start_sec": c.get("start_sec"),
             "end_sec": c.get("end_sec"),
         })
+    if browser and web_results:
+        for w in web_results:
+            clean_citations.append({
+                "source": w.get("source", "منبع وب"),
+                "page_or_session": w.get("title", "جستجوی وب"),
+                "snippet": w.get("snippet", "")[:240],
+                "media_type": "web",
+                "url": w.get("url"),
+            })
     state["citations"] = clean_citations
+    _append_trace(
+        state,
+        "sadrian_response_synthesizer",
+        f"تدوین پاسخ با {len(clean_citations)} ارجاع ({state.get('mode', 'standard')})",
+    )
     return state
 
 
 # ============================================================================
-# STATEGRAPH ENGINE (LangGraph Integration with Zero-Dependency Fallback)
+# STATEGRAPH ENGINE (LangGraph Integration with Conditional Routing & Fallback)
 # ============================================================================
 try:
     from langgraph.graph import StateGraph as LangGraphStateGraph, END as LANGGRAPH_END
@@ -260,13 +522,33 @@ except ImportError:
 
 
 class FallbackCompiledGraph:
-    def __init__(self, node_order: List[Callable[[ScholarTutorGraphState], ScholarTutorGraphState]]):
-        self.node_order = node_order
+    def __init__(
+        self,
+        nodes: Dict[str, Callable[[ScholarTutorGraphState], ScholarTutorGraphState]],
+        edges: Dict[str, str],
+        conditional_edges: Dict[str, tuple],
+        entry_point: str,
+    ):
+        self.nodes = nodes
+        self.edges = edges
+        self.conditional_edges = conditional_edges
+        self.entry_point = entry_point
 
     def invoke(self, state: ScholarTutorGraphState) -> ScholarTutorGraphState:
         current = dict(state)
-        for fn in self.node_order:
-            current = fn(current)
+        cursor = self.entry_point
+        visited = 0
+        while cursor and cursor != LANGGRAPH_END and visited < 20:
+            visited += 1
+            fn = self.nodes.get(cursor)
+            if fn:
+                current = fn(current)
+            if cursor in self.conditional_edges:
+                router_fn, path_map = self.conditional_edges[cursor]
+                route_key = router_fn(current)
+                cursor = path_map.get(route_key, LANGGRAPH_END)
+            else:
+                cursor = self.edges.get(cursor, LANGGRAPH_END)
         return current
 
 
@@ -274,8 +556,9 @@ class FallbackStateGraph:
     def __init__(self, state_schema=None):
         self.state_schema = state_schema
         self.nodes: Dict[str, Callable[[ScholarTutorGraphState], ScholarTutorGraphState]] = {}
-        self.edges: List[tuple] = []
-        self.entry_point: Optional[str] = None
+        self.edges: Dict[str, str] = {}
+        self.conditional_edges: Dict[str, tuple] = {}
+        self.entry_point: str = ""
 
     def add_node(self, name: str, func: Callable[[ScholarTutorGraphState], ScholarTutorGraphState]):
         self.nodes[name] = func
@@ -284,49 +567,49 @@ class FallbackStateGraph:
         self.entry_point = name
 
     def add_edge(self, from_node: str, to_node: str):
-        self.edges.append((from_node, to_node))
+        self.edges[from_node] = to_node
+
+    def add_conditional_edges(self, from_node: str, router_fn: Callable[[ScholarTutorGraphState], str], path_map: Dict[str, str]):
+        self.conditional_edges[from_node] = (router_fn, path_map)
 
     def compile(self) -> FallbackCompiledGraph:
-        ordered_nodes = [
-            self.nodes.get("course_scope_guard", node_1_course_scope_guard),
-            self.nodes.get("philosophical_query_rewriter", node_2_philosophical_query_rewriter),
-            self.nodes.get("scoped_multimedia_retriever", node_3_scoped_multimedia_retriever),
-            self.nodes.get("grounding_hallucination_grader", node_4_grounding_hallucination_grader),
-            self.nodes.get("sadrian_response_synthesizer", node_5_sadrian_response_synthesizer),
-        ]
-        return FallbackCompiledGraph(ordered_nodes)
+        return FallbackCompiledGraph(
+            nodes=self.nodes,
+            edges=self.edges,
+            conditional_edges=self.conditional_edges,
+            entry_point=self.entry_point,
+        )
+
+
+def _route_after_retrieval(state: ScholarTutorGraphState) -> str:
+    return "browser" if state.get("browser") else "grade"
 
 
 def create_tutor_graph():
+    builder = LangGraphStateGraph(ScholarTutorGraphState) if _HAS_LANGGRAPH else FallbackStateGraph(ScholarTutorGraphState)
+    builder.add_node("course_scope_guard", node_1_course_scope_guard)
+    builder.add_node("philosophical_query_rewriter", node_2_philosophical_query_rewriter)
+    builder.add_node("scoped_multimedia_retriever", node_3_scoped_multimedia_retriever)
+    builder.add_node("web_browser_search", node_3b_web_browser_search)
+    builder.add_node("grounding_hallucination_grader", node_4_grounding_hallucination_grader)
+    builder.add_node("sadrian_response_synthesizer", node_5_sadrian_response_synthesizer)
+
+    builder.set_entry_point("course_scope_guard")
+    builder.add_edge("course_scope_guard", "philosophical_query_rewriter")
+    builder.add_edge("philosophical_query_rewriter", "scoped_multimedia_retriever")
+    builder.add_conditional_edges(
+        "scoped_multimedia_retriever",
+        _route_after_retrieval,
+        {
+            "browser": "web_browser_search",
+            "grade": "grounding_hallucination_grader",
+        },
+    )
+    builder.add_edge("web_browser_search", "grounding_hallucination_grader")
+    builder.add_edge("grounding_hallucination_grader", "sadrian_response_synthesizer")
     if _HAS_LANGGRAPH:
-        builder = LangGraphStateGraph(ScholarTutorGraphState)
-        builder.add_node("course_scope_guard", node_1_course_scope_guard)
-        builder.add_node("philosophical_query_rewriter", node_2_philosophical_query_rewriter)
-        builder.add_node("scoped_multimedia_retriever", node_3_scoped_multimedia_retriever)
-        builder.add_node("grounding_hallucination_grader", node_4_grounding_hallucination_grader)
-        builder.add_node("sadrian_response_synthesizer", node_5_sadrian_response_synthesizer)
-
-        builder.set_entry_point("course_scope_guard")
-        builder.add_edge("course_scope_guard", "philosophical_query_rewriter")
-        builder.add_edge("philosophical_query_rewriter", "scoped_multimedia_retriever")
-        builder.add_edge("scoped_multimedia_retriever", "grounding_hallucination_grader")
-        builder.add_edge("grounding_hallucination_grader", "sadrian_response_synthesizer")
         builder.add_edge("sadrian_response_synthesizer", LANGGRAPH_END)
-        return builder.compile()
-    else:
-        builder = FallbackStateGraph(ScholarTutorGraphState)
-        builder.add_node("course_scope_guard", node_1_course_scope_guard)
-        builder.add_node("philosophical_query_rewriter", node_2_philosophical_query_rewriter)
-        builder.add_node("scoped_multimedia_retriever", node_3_scoped_multimedia_retriever)
-        builder.add_node("grounding_hallucination_grader", node_4_grounding_hallucination_grader)
-        builder.add_node("sadrian_response_synthesizer", node_5_sadrian_response_synthesizer)
-
-        builder.set_entry_point("course_scope_guard")
-        builder.add_edge("course_scope_guard", "philosophical_query_rewriter")
-        builder.add_edge("philosophical_query_rewriter", "scoped_multimedia_retriever")
-        builder.add_edge("scoped_multimedia_retriever", "grounding_hallucination_grader")
-        builder.add_edge("grounding_hallucination_grader", "sadrian_response_synthesizer")
-        return builder.compile()
+    return builder.compile()
 
 
 tutor_graph = create_tutor_graph()
@@ -338,8 +621,11 @@ def run_course_tutor(
     subject_filter: Optional[str] = None,
     lang: str = "fa",
     allowed_course_ids: Optional[List[str]] = None,
+    boost: bool = False,
+    browser: bool = False,
+    history: Optional[List[Dict[str, str]]] = None,
 ) -> ScholarTutorGraphState:
-    """Executes the 5-node LangGraph pipeline for course-scoped inquiries."""
+    """Executes the multi-node LangGraph pipeline for course-scoped or general agentic inquiries."""
     initial_state: ScholarTutorGraphState = {
         "raw_query": raw_query,
         "rewritten_query": raw_query,
@@ -347,11 +633,20 @@ def run_course_tutor(
         "allowed_course_ids": allowed_course_ids,
         "subject_filter": subject_filter,
         "lang": lang,
+        "boost": boost,
+        "browser": browser,
+        "mode": "standard",
+        "history": history or [],
         "retrieved_chunks": [],
+        "web_results": [],
         "is_grounded": False,
         "final_reply": "",
         "citations": [],
         "suggested_followups": [],
         "scholar_identity": _get_scholar_identity(lang),
+        "agent_trace": [],
     }
     return tutor_graph.invoke(initial_state)
+
+
+run_agentic_chat = run_course_tutor

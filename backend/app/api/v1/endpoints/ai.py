@@ -5,9 +5,15 @@ Multi-turn conversational RAG, token-by-token SSE streaming, document analysis, 
 Complies with BACKEND_SYSTEM_DESIGN.md (Performance Engine - Async Def).
 """
 import uuid
-from typing import Optional, Dict, Any
-from fastapi import APIRouter, Request, HTTPException, Depends
+import re
+import json
+from datetime import datetime
+from typing import Optional, Dict, Any, List
+from fastapi import APIRouter, Request, HTTPException, Depends, Query
 from fastapi.responses import StreamingResponse
+from sqlalchemy import select, desc
+from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
 from backend.app.schemas.ai import (
     AIChatRequest,
     AIChatResponse,
@@ -16,12 +22,18 @@ from backend.app.schemas.ai import (
     AIDocumentAnalysisRequest,
     AIDocumentAnalysisResponse,
     MediaTranscriptIngestRequest,
+    AIThreadCreateRequest,
+    AIThreadRenameRequest,
+    AIMessageFeedbackRequest,
+    ChatMessage,
 )
 from backend.app.services.ai_service import ai_service
 from backend.app.services.rag_engine import rag_engine
 from backend.app.core.rate_limiter import ai_token_bucket_limiter
 from backend.app.core.config import settings
 from backend.app.api.deps import get_optional_user, get_current_user, get_current_admin
+from backend.app.models.database import get_db
+from backend.app.models.models import AIChatThread, AIChatMessage
 
 router = APIRouter()
 
@@ -89,20 +101,224 @@ def _check_ai_rate_limit(request: Request, user: Optional[Dict[str, Any]]):
     return remaining
 
 
+def _derive_thread_title(raw_msg: str) -> str:
+    clean = re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", (raw_msg or "")).strip()
+    clean = re.sub(r"(?:^|\s)/(?:boost|browser)(?=\s|$)", " ", clean, flags=re.IGNORECASE).strip()
+    clean = re.sub(r"\s+", " ", clean)
+    if not clean:
+        return "گفتگوی جدید"
+    return (clean[:60] + "...") if len(clean) > 60 else clean
+
+
+async def _resolve_or_create_thread(
+    db: AsyncSession,
+    user: Optional[Dict[str, Any]],
+    req: AIChatRequest,
+) -> Optional[AIChatThread]:
+    if not user or not user.get("id"):
+        return None
+    user_id = user["id"]
+    if req.thread_id:
+        res = await db.execute(select(AIChatThread).where(AIChatThread.id == req.thread_id))
+        thread = res.scalar_one_or_none()
+        if not thread:
+            raise HTTPException(status_code=404, detail="رشته گفتگوی مورد نظر یافت نشد.")
+        if thread.user_id != user_id and user.get("role") != "admin":
+            raise HTTPException(status_code=403, detail="دسترسی به این رشته گفتگو مجاز نیست.")
+        return thread
+
+    thread = AIChatThread(
+        id=f"thr-{uuid.uuid4().hex[:12]}",
+        user_id=user_id,
+        course_id=req.course_id,
+        title=_derive_thread_title(req.message),
+        mode="boost+browser" if (req.boost and req.browser) else ("boost" if req.boost else ("browser" if req.browser else "standard")),
+    )
+    db.add(thread)
+    await db.flush()
+    return thread
+
+
+async def _load_thread_history(db: AsyncSession, thread_id: str, limit: int = 10) -> List[ChatMessage]:
+    res = await db.execute(
+        select(AIChatMessage)
+        .where(AIChatMessage.thread_id == thread_id)
+        .order_by(AIChatMessage.created_at.desc())
+        .limit(limit)
+    )
+    rows = list(reversed(res.scalars().all()))
+    return [ChatMessage(role=m.role, content=m.content) for m in rows]
+
+
+@router.get("/threads", summary="List user's persistent AI chat threads")
+async def list_chat_threads(
+    course_id: Optional[str] = Query(default=None),
+    user: Dict[str, Any] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    stmt = (
+        select(AIChatThread)
+        .options(selectinload(AIChatThread.messages))
+        .where(AIChatThread.user_id == user["id"])
+    )
+    if course_id:
+        stmt = stmt.where(AIChatThread.course_id == course_id)
+    stmt = stmt.order_by(desc(AIChatThread.updated_at)).limit(50)
+    res = await db.execute(stmt)
+    threads = res.scalars().all()
+    return {"threads": [t.to_dict(include_messages=False) for t in threads]}
+
+
+@router.post("/threads", summary="Create a new AI chat thread")
+async def create_chat_thread(
+    req: AIThreadCreateRequest,
+    user: Dict[str, Any] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    thread = AIChatThread(
+        id=f"thr-{uuid.uuid4().hex[:12]}",
+        user_id=user["id"],
+        course_id=req.course_id,
+        title=(req.title or "گفتگوی جدید").strip()[:255],
+        mode=req.mode or "standard",
+    )
+    db.add(thread)
+    await db.commit()
+    await db.refresh(thread)
+    return thread.to_dict(include_messages=True)
+
+
+@router.get("/threads/{thread_id}", summary="Get a chat thread with full message history")
+async def get_chat_thread(
+    thread_id: str,
+    user: Dict[str, Any] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(
+        select(AIChatThread)
+        .options(selectinload(AIChatThread.messages))
+        .where(AIChatThread.id == thread_id)
+    )
+    thread = res.scalar_one_or_none()
+    if not thread:
+        raise HTTPException(status_code=404, detail="رشته گفتگوی مورد نظر یافت نشد.")
+    if thread.user_id != user["id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="دسترسی به این رشته گفتگو مجاز نیست.")
+    return thread.to_dict(include_messages=True)
+
+
+@router.patch("/threads/{thread_id}", summary="Rename a chat thread")
+async def rename_chat_thread(
+    thread_id: str,
+    req: AIThreadRenameRequest,
+    user: Dict[str, Any] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(select(AIChatThread).where(AIChatThread.id == thread_id))
+    thread = res.scalar_one_or_none()
+    if not thread:
+        raise HTTPException(status_code=404, detail="رشته گفتگوی مورد نظر یافت نشد.")
+    if thread.user_id != user["id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="دسترسی به این رشته گفتگو مجاز نیست.")
+    thread.title = req.title.strip()
+    thread.updated_at = datetime.utcnow()
+    await db.commit()
+    return thread.to_dict(include_messages=False)
+
+
+@router.delete("/threads/{thread_id}", summary="Delete a chat thread")
+async def delete_chat_thread(
+    thread_id: str,
+    user: Dict[str, Any] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(select(AIChatThread).where(AIChatThread.id == thread_id))
+    thread = res.scalar_one_or_none()
+    if not thread:
+        raise HTTPException(status_code=404, detail="رشته گفتگوی مورد نظر یافت نشد.")
+    if thread.user_id != user["id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="دسترسی به این رشته گفتگو مجاز نیست.")
+    await db.delete(thread)
+    await db.commit()
+    return {"success": True, "id": thread_id}
+
+
+@router.post("/messages/{message_id}/feedback", summary="Save thumbs up/down feedback on AI message")
+async def save_message_feedback(
+    message_id: str,
+    req: AIMessageFeedbackRequest,
+    user: Dict[str, Any] = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    res = await db.execute(
+        select(AIChatMessage)
+        .options(selectinload(AIChatMessage.thread))
+        .where(AIChatMessage.id == message_id)
+    )
+    msg = res.scalar_one_or_none()
+    if not msg:
+        raise HTTPException(status_code=404, detail="پیام مورد نظر یافت نشد.")
+    if msg.thread and msg.thread.user_id != user["id"] and user.get("role") != "admin":
+        raise HTTPException(status_code=403, detail="دسترسی به این پیام مجاز نیست.")
+    if req.feedback not in (None, "up", "down"):
+        raise HTTPException(status_code=400, detail="مقدار بازخورد نامعتبر است.")
+    msg.feedback = req.feedback
+    await db.commit()
+    return {"success": True, "id": message_id, "feedback": msg.feedback}
+
+
 @router.post("/chat", response_model=AIChatResponse, summary="Chat with AI Scholarly Assistant")
 async def chat_with_assistant(
     req: AIChatRequest,
     request: Request,
     user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     RAG-grounded philosophical conversational response citing official treatises
     of حجت الاسلام دکتر زنجیرزن حسینی.
     """
     _validate_prompt_length(req.message)
+    await rag_engine.sync_db_vectors(db)
     _check_ai_rate_limit(request, user)
     allowed_courses = _resolve_allowed_courses_for_user(user, getattr(req, "course_id", None))
-    return await ai_service.chat(req, allowed_course_ids=allowed_courses)
+
+    thread = await _resolve_or_create_thread(db, user, req)
+    if thread and not req.history:
+        req.history = await _load_thread_history(db, thread.id)
+
+    res = await ai_service.chat(req, allowed_course_ids=allowed_courses)
+
+    if thread:
+        clean_user_text = re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", req.message).strip() or req.message
+        u_msg = AIChatMessage(
+            id=f"msg-{uuid.uuid4().hex[:12]}",
+            thread_id=thread.id,
+            role="user",
+            content=clean_user_text,
+            mode=res.mode,
+        )
+        a_msg = AIChatMessage(
+            id=f"msg-{uuid.uuid4().hex[:12]}",
+            thread_id=thread.id,
+            role="assistant",
+            content=res.reply,
+            citations_json=[c.model_dump() for c in res.citations],
+            followups_json=list(res.suggested_followups or []),
+            mode=res.mode,
+            agent_trace_json=list(res.agent_trace or []),
+        )
+        db.add(u_msg)
+        db.add(a_msg)
+        if thread.title == "گفتگوی جدید":
+            thread.title = _derive_thread_title(req.message)
+        thread.mode = res.mode
+        thread.updated_at = datetime.utcnow()
+        await db.commit()
+        res.thread_id = thread.id
+        res.message_id = a_msg.id
+
+    return res
 
 
 @router.post("/chat/stream", summary="Stream chat with AI Scholarly Assistant (SSE)")
@@ -110,16 +326,90 @@ async def stream_chat_with_assistant(
     req: AIChatRequest,
     request: Request,
     user: Optional[Dict[str, Any]] = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Token-by-token SSE streaming response citing official treatises
     of حجت الاسلام دکتر زنجیرزن حسینی.
     """
     _validate_prompt_length(req.message)
+    await rag_engine.sync_db_vectors(db)
     _check_ai_rate_limit(request, user)
     allowed_courses = _resolve_allowed_courses_for_user(user, getattr(req, "course_id", None))
+
+    user_id = user.get("id") if user else None
+    user_role = user.get("role") if user else None
+
+    if user_id and req.thread_id:
+        res = await db.execute(select(AIChatThread).where(AIChatThread.id == req.thread_id))
+        existing_thread = res.scalar_one_or_none()
+        if not existing_thread:
+            raise HTTPException(status_code=404, detail="رشته گفتگوی مورد نظر یافت نشد.")
+        if existing_thread.user_id != user_id and user_role != "admin":
+            raise HTTPException(status_code=403, detail="دسترسی به این رشته گفتگو مجاز نیست.")
+        if not req.history:
+            req.history = await _load_thread_history(db, existing_thread.id)
+
+    async def _stream_and_persist():
+        async for chunk_sse in ai_service.stream_chat(req, allowed_course_ids=allowed_courses):
+            if chunk_sse.startswith("data: "):
+                try:
+                    parsed = json.loads(chunk_sse[6:].strip())
+                    if parsed.get("done") is True:
+                        if user_id:
+                            from backend.app.models.database import async_session
+                            async with async_session() as save_db:
+                                thr = None
+                                if req.thread_id:
+                                    thr_res = await save_db.execute(select(AIChatThread).where(AIChatThread.id == req.thread_id))
+                                    thr = thr_res.scalar_one_or_none()
+                                if thr is None:
+                                    thr = AIChatThread(
+                                        id=f"thr-{uuid.uuid4().hex[:12]}",
+                                        user_id=user_id,
+                                        course_id=req.course_id,
+                                        title=_derive_thread_title(req.message),
+                                        mode=parsed.get("mode", "standard"),
+                                    )
+                                    save_db.add(thr)
+                                    await save_db.flush()
+
+                                clean_user_text = re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", req.message).strip() or req.message
+                                u_msg = AIChatMessage(
+                                    id=f"msg-{uuid.uuid4().hex[:12]}",
+                                    thread_id=thr.id,
+                                    role="user",
+                                    content=clean_user_text,
+                                    mode=parsed.get("mode", "standard"),
+                                )
+                                a_msg = AIChatMessage(
+                                    id=f"msg-{uuid.uuid4().hex[:12]}",
+                                    thread_id=thr.id,
+                                    role="assistant",
+                                    content=parsed.get("reply", ""),
+                                    citations_json=parsed.get("citations", []),
+                                    followups_json=parsed.get("suggested_followups", []),
+                                    mode=parsed.get("mode", "standard"),
+                                    agent_trace_json=parsed.get("agent_trace", []),
+                                )
+                                save_db.add(u_msg)
+                                save_db.add(a_msg)
+                                if thr.title == "گفتگوی جدید":
+                                    thr.title = _derive_thread_title(req.message)
+                                thr.mode = parsed.get("mode", "standard")
+                                thr.updated_at = datetime.utcnow()
+                                await save_db.commit()
+                                parsed["thread_id"] = thr.id
+                                parsed["message_id"] = a_msg.id
+                        yield f"data: {json.dumps(parsed, ensure_ascii=False)}\n\n"
+                        continue
+                except Exception as exc:
+                    import logging
+                    logging.getLogger("platform.ai").warning("SSE terminal persistence error: %s", exc)
+            yield chunk_sse
+
     return StreamingResponse(
-        ai_service.stream_chat(req, allowed_course_ids=allowed_courses),
+        _stream_and_persist(),
         media_type="text/event-stream",
         headers={
             "Cache-Control": "no-cache",
@@ -221,11 +511,13 @@ async def ingest_media_transcript(
 @router.post("/reindex", summary="Rebuild multimedia RAG index")
 async def reindex_corpus(
     admin: Dict[str, Any] = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
 ):
     """
-    Admin-protected endpoint to rebuild and reindex all audio, video, and text chunks.
+    Admin-protected endpoint to rebuild and reindex all audio, video, text, and DB chunks.
     """
-    total = rag_engine.reindex()
+    rag_engine.reindex()
+    total = await rag_engine.sync_db_vectors(db, force=True)
     return {
         "success": True,
         "message": "فهرست برداری دروس، صوت‌ها و کتب استاد بازآرایی شد.",
