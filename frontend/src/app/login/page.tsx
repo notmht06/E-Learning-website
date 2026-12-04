@@ -174,16 +174,6 @@ function LoginContent() {
             </motion.div>
           )}
         </AnimatePresence>
-
-        {/* Back to Homepage Footer (mobile) */}
-        <div className="text-center pt-2 md:hidden">
-          <Link
-            href={localizeHref('/')}
-            className="text-xs sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63] px-3 py-1.5 rounded-xl hover:bg-[#FBF0EB] dark:hover:bg-[#211E1B] transition-colors inline-flex items-center gap-1"
-          >
-            <span>{dict.auth_back_to_home}</span>
-          </Link>
-        </div>
         </div>
       </div>
     </div>

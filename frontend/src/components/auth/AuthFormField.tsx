@@ -54,7 +54,7 @@ export function AuthFormField({
         {required && <span className="text-red-500 ms-1">*</span>}
       </label>
 
-      <div className="relative" dir={dir}>
+      <div className="relative">
         {icon && (
           <div className="absolute start-3 top-1/2 -translate-y-1/2 text-zinc-400 pointer-events-none flex items-center">
             {icon}
@@ -78,8 +78,10 @@ export function AuthFormField({
           } ${
             alignLtrPlaceholderRtl ? 'placeholder:text-end' : ''
           } ${
-            icon ? 'ps-9' : 'ps-3.5'
-          } ${isPasswordField || isValidIranPhone ? 'pe-10' : 'pe-3.5'} ${
+            alignLtrPlaceholderRtl
+              ? `${icon ? 'pr-9' : 'pr-3.5'} ${isPasswordField || isValidIranPhone ? 'pl-10' : 'pl-3.5'}`
+              : `${icon ? 'ps-9' : 'ps-3.5'} ${isPasswordField || isValidIranPhone ? 'pe-10' : 'pe-3.5'}`
+          } ${
             error
               ? 'border-red-400 dark:border-red-600 focus:border-red-500 focus:ring-red-500/15'
               : 'border-[#E6DFD5] dark:border-[#2A2622] focus:border-[#B85D36] dark:focus:border-[#E08A63] focus:ring-[#B85D36]/15'
