@@ -61,7 +61,7 @@ export interface AudioChapter {
   isFreePreview?: boolean;
   audioUrl?: string;
   videoUrl?: string;
-  media_type?: 'audio' | 'video';
+  media_type?: 'audio' | 'video' | 'quiz';
   season_id?: string;
   season_title?: string;
 }

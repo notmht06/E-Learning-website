@@ -10,6 +10,7 @@ import {
   Eye,
   ChevronDown,
   Layers,
+  ClipboardCheck,
 } from 'lucide-react';
 import { AudioCourse, coursesDatabase, toLocaleDigits } from '@/lib/data';
 import { useLanguage } from '@/context/LanguageContext';
@@ -120,6 +121,7 @@ export function CourseSyllabusAccordion({
   const renderSessionRow = (ch: any, idx: number) => {
     const rawTitle = locChapters?.[idx]?.title || ch.title_fa || ch.title || `جلسه ${idx + 1}`;
     const chTitle = rawTitle.replace(/^جلسه\s*[۰-۹0-9]+\s*[:：\-–]?\s*/u, '');
+    const isQuiz = ch.media_type === 'quiz';
     const isSample = idx === 0 || ch.is_preview || ch.isFreePreview;
     const canPlay = isEnrolled || isSample;
 
@@ -146,10 +148,14 @@ export function CourseSyllabusAccordion({
                 }
               }}
               className="w-9 h-9 sm:w-10 sm:h-10 rounded-full flex items-center justify-center shrink-0 transition shadow-xs cursor-pointer bg-zinc-100 dark:bg-[#1E2024] hover:bg-[#B85D36] hover:text-white dark:hover:bg-[#E08A63] text-zinc-700 dark:text-zinc-300"
-              title={isSample ? (dict.btn_sample_lecture_play || 'مشاهده جلسه رایگان') : (dict.course_sticky_enter_btn || 'مشاهده جلسه')}
-              aria-label={`مشاهده جلسه ${idx + 1}`}
+              title={isQuiz ? 'ورود به آزمون' : isSample ? (dict.btn_sample_lecture_play || 'مشاهده جلسه رایگان') : (dict.course_sticky_enter_btn || 'مشاهده جلسه')}
+              aria-label={isQuiz ? `آزمون ${idx + 1}` : `مشاهده جلسه ${idx + 1}`}
             >
-              <Play className="w-4 h-4 fill-current translate-x-0.5 rtl:-translate-x-0.5" />
+              {isQuiz ? (
+                <ClipboardCheck className="w-4 h-4" />
+              ) : (
+                <Play className="w-4 h-4 fill-current translate-x-0.5 rtl:-translate-x-0.5" />
+              )}
             </Link>
           ) : (
             <div
@@ -164,7 +170,7 @@ export function CourseSyllabusAccordion({
           <div className="min-w-0">
             <div className="flex items-center gap-2">
               <span className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] font-num">
-                {t.session_unit} {toLocaleDigits(idx + 1, currentLang)}
+                {isQuiz ? 'آزمون ارزیابی' : `${t.session_unit} ${toLocaleDigits(idx + 1, currentLang)}`}
               </span>
 
               {isSample && (

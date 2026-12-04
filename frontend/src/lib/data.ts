@@ -361,7 +361,7 @@ export interface AudioCourse {
     audioUrl?: string;
     videoUrl?: string;
     cloudUrl?: string;
-    media_type?: 'audio' | 'video';
+    media_type?: 'audio' | 'video' | 'quiz';
     season_id?: string;
     season_title?: string;
   }[];

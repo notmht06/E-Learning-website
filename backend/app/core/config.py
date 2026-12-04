@@ -56,6 +56,13 @@ class Settings(BaseModel):
     AI_STRICT_CORPUS_ONLY: bool = os.getenv("AI_STRICT_CORPUS_ONLY", "true").lower() == "true"
     AI_MIN_SIMILARITY_THRESHOLD: float = float(os.getenv("AI_MIN_SIMILARITY_THRESHOLD", "0.10"))
 
+    # LLM Observability (Langfuse & LangSmith)
+    LANGFUSE_PUBLIC_KEY: str = os.getenv("LANGFUSE_PUBLIC_KEY", "")
+    LANGFUSE_SECRET_KEY: str = os.getenv("LANGFUSE_SECRET_KEY", "")
+    LANGFUSE_HOST: str = os.getenv("LANGFUSE_HOST", "https://cloud.langfuse.com")
+    LANGSMITH_API_KEY: str = os.getenv("LANGSMITH_API_KEY") or os.getenv("LANGCHAIN_API_KEY") or ""
+    LANGSMITH_PROJECT: str = os.getenv("LANGSMITH_PROJECT", "zanjirzan-scholar-ai")
+
     # Media Upload Settings
     MAX_UPLOAD_SIZE_MB: int = int(os.getenv("MAX_UPLOAD_SIZE_MB", "500"))
 

@@ -9,6 +9,7 @@ Complies with BACKEND_SYSTEM_DESIGN.md (Performance Engine & Security Guardian).
 import os
 import json
 import re
+import time
 import asyncio
 import logging
 from typing import List, Dict, Any, Optional, AsyncGenerator
@@ -16,6 +17,7 @@ import httpx
 
 from backend.app.core.config import settings
 from backend.app.services.rag_engine import rag_engine
+from backend.app.services.llm_observability import record_llm_trace
 from backend.app.schemas.ai import (
     ChatMessage,
     AIChatRequest,
@@ -487,6 +489,7 @@ class AIScholarlyService:
         if "[دوره فعلی دانشجو:" in user_msg or course_id or use_boost or use_browser or has_slash_cmd:
             from backend.app.services.langgraph_tutor import run_agentic_chat
             history_dicts = [{"role": h.role, "content": h.content} for h in (req.history or [])[-8:]]
+            t0 = time.perf_counter()
             tutor_res = run_agentic_chat(
                 raw_query=user_msg,
                 course_id=course_id,
@@ -497,6 +500,7 @@ class AIScholarlyService:
                 browser=use_browser,
                 history=history_dicts,
             )
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
             citations = [
                 AICitation(
                     source=c.get("source", ""),
@@ -510,6 +514,17 @@ class AIScholarlyService:
                 )
                 for c in tutor_res.get("citations", [])
             ]
+            record_llm_trace(
+                query=user_msg,
+                reply=tutor_res["final_reply"],
+                course_id=course_id,
+                thread_id=getattr(req, "thread_id", None),
+                provider=settings.AI_PROVIDER,
+                model=settings.AI_MODEL,
+                latency_ms=elapsed_ms,
+                citations_count=len(citations),
+                agent_trace=tutor_res.get("agent_trace", []),
+            )
             return AIChatResponse(
                 reply=tutor_res["final_reply"],
                 citations=citations,
@@ -673,6 +688,7 @@ class AIScholarlyService:
         if "[دوره فعلی دانشجو:" in user_msg or course_id or use_boost or use_browser or has_slash_cmd:
             from backend.app.services.langgraph_tutor import run_agentic_chat
             history_dicts = [{"role": h.role, "content": h.content} for h in (req.history or [])[-8:]]
+            t0 = time.perf_counter()
             tutor_res = run_agentic_chat(
                 raw_query=user_msg,
                 course_id=course_id,
@@ -683,7 +699,19 @@ class AIScholarlyService:
                 browser=use_browser,
                 history=history_dicts,
             )
+            elapsed_ms = (time.perf_counter() - t0) * 1000.0
             full_text = tutor_res["final_reply"]
+            record_llm_trace(
+                query=user_msg,
+                reply=full_text,
+                course_id=course_id,
+                thread_id=getattr(req, "thread_id", None),
+                provider=settings.AI_PROVIDER,
+                model=settings.AI_MODEL,
+                latency_ms=elapsed_ms,
+                citations_count=len(tutor_res.get("citations", [])),
+                agent_trace=tutor_res.get("agent_trace", []),
+            )
             tokens = re.findall(r"\S+\s*", full_text) or [full_text]
             for token in tokens:
                 payload = {"chunk": token, "done": False}

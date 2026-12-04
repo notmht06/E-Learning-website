@@ -692,6 +692,27 @@ export function AdminCoursesTab() {
                           </button>
                           <button
                             type="button"
+                            onClick={async () => {
+                              const nextId = (activeStudioCourse.chapters?.length || 0) + 1;
+                              const quizTitle = `آزمون ارزیابی ${season.title}`;
+                              await addEpisode(activeStudioCourse.id, {
+                                id: nextId,
+                                season_id: season.id,
+                                title_fa: quizTitle,
+                                duration: '۱۰ دقیقه',
+                                isFreePreview: false,
+                                media_type: 'quiz',
+                              });
+                              setQuizChapterTarget({ id: nextId, title: quizTitle });
+                            }}
+                            className="px-2.5 py-1 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 hover:bg-[#B85D36] hover:text-white text-[#B85D36] dark:text-[#E08A63] text-[11px] font-bold flex items-center gap-1 transition cursor-pointer"
+                            title="افزودن آزمون به این سرفصل (مانند جلسه)"
+                          >
+                            <ClipboardCheck className="w-3 h-3" />
+                            <span>افزودن آزمون</span>
+                          </button>
+                          <button
+                            type="button"
                             onClick={() =>
                               triggerDelete({
                                 id: `season-${season.id}`,
@@ -715,6 +736,7 @@ export function AdminCoursesTab() {
                           </p>
                         ) : (
                           seasonEpisodes.map((ch, idx) => {
+                            const isQuiz = ch.media_type === 'quiz';
                             const hasVideo = Boolean(ch.videoUrl || ch.media_type === 'video');
                             return (
                               <div
@@ -723,7 +745,9 @@ export function AdminCoursesTab() {
                               >
                                 <div className="flex items-center gap-2.5 min-w-0">
                                   <span className="font-mono text-zinc-400 font-num">[{toLocale(idx + 1)}]</span>
-                                  {hasVideo ? (
+                                  {isQuiz ? (
+                                    <ClipboardCheck className="w-4 h-4 text-[#B85D36] shrink-0" />
+                                  ) : hasVideo ? (
                                     <FileVideo className="w-4 h-4 text-[#B85D36] shrink-0" />
                                   ) : (
                                     <FileAudio className="w-4 h-4 text-[#B85D36] shrink-0" />
@@ -732,7 +756,7 @@ export function AdminCoursesTab() {
                                     {ch.title_fa}
                                   </span>
                                   <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-[10px] font-bold">
-                                    {hasVideo ? 'ویدیو' : 'صوت'}
+                                    {isQuiz ? 'آزمون' : hasVideo ? 'ویدیو' : 'صوت'}
                                   </span>
                                   {ch.isFreePreview && (
                                     <span className="px-2 py-0.5 rounded-md bg-[#B85D36]/15 text-[#B85D36] text-[10px] font-bold">

@@ -92,9 +92,6 @@ export function ScholarlyAIAssistant() {
   const [isLoading, setIsLoading] = useState(false);
   const [activeSubject, setActiveSubject] = useState<string>('همه');
   const [uploadedFile, setUploadedFile] = useState<{ name: string; content: string } | null>(null);
-  const [boostEnabled, setBoostEnabled] = useState(false);
-  const [browserEnabled, setBrowserEnabled] = useState(false);
-  const [showSlashMenu, setShowSlashMenu] = useState(false);
   const [showHistory, setShowHistory] = useState(false);
   const [threads, setThreads] = useState<Array<{ id: string; title: string; message_count?: number }>>([]);
   const [activeThreadId, setActiveThreadId] = useState<string | null>(null);
@@ -350,8 +347,8 @@ export function ScholarlyAIAssistant() {
           history: historyPayload,
           subject_filter: activeSubject !== 'همه' ? activeSubject : undefined,
           thread_id: activeThreadId || undefined,
-          boost: boostEnabled,
-          browser: browserEnabled,
+          boost: false,
+          browser: false,
           file_context: uploadedFile?.content,
           file_name: uploadedFile?.name,
           lang: currentLang,
@@ -469,15 +466,6 @@ export function ScholarlyAIAssistant() {
 
   const handleInputChange = (val: string) => {
     setInputText(val);
-    const trimmed = val.trimStart();
-    setShowSlashMenu(trimmed === '/' || trimmed === '/b' || trimmed === '/bo' || trimmed === '/br');
-  };
-
-  const applySlashCommand = (cmd: '/boost' | '/browser') => {
-    if (cmd === '/boost') setBoostEnabled(true);
-    if (cmd === '/browser') setBrowserEnabled(true);
-    setInputText((prev) => prev.replace(/\/[a-zA-Z]*$/, '').trimStart());
-    setShowSlashMenu(false);
   };
 
   const handleDeleteThread = async (e: React.MouseEvent, threadId: string) => {
@@ -839,65 +827,6 @@ export function ScholarlyAIAssistant() {
 
               {/* Footer Input Box */}
               <div className="p-3 sm:p-4 bg-white dark:bg-[#16171B] border-t border-stone-200 dark:border-neutral-800 shrink-0 space-y-2 relative">
-                <AnimatePresence>
-                  {showSlashMenu && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 6 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 6 }}
-                      className="absolute bottom-full mb-2 start-4 end-4 bg-white dark:bg-[#18191D] border border-stone-200 dark:border-neutral-800 rounded-2xl shadow-md p-2 space-y-1 z-20"
-                    >
-                      <button
-                        type="button"
-                        onClick={() => applySlashCommand('/boost')}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-neutral-800 text-xs text-start transition cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2 font-bold text-[#B85D36] dark:text-[#E08A63]">
-                          <Zap className="w-3.5 h-3.5" />
-                          <span>/boost</span>
-                        </span>
-                        <span className="text-stone-500">{dict.ai_tutor_boost_label}</span>
-                      </button>
-                      <button
-                        type="button"
-                        onClick={() => applySlashCommand('/browser')}
-                        className="w-full flex items-center justify-between px-3 py-2 rounded-xl hover:bg-stone-100 dark:hover:bg-neutral-800 text-xs text-start transition cursor-pointer"
-                      >
-                        <span className="flex items-center gap-2 font-bold text-[#B85D36] dark:text-[#E08A63]">
-                          <Globe className="w-3.5 h-3.5" />
-                          <span>/browser</span>
-                        </span>
-                        <span className="text-stone-500">{dict.ai_tutor_browser_label}</span>
-                      </button>
-                    </motion.div>
-                  )}
-                </AnimatePresence>
-                <div className="flex items-center gap-2">
-                  <button
-                    type="button"
-                    onClick={() => setBoostEnabled((prev) => !prev)}
-                    className={`px-2.5 py-1 rounded-xl border text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer ${
-                      boostEnabled
-                        ? 'bg-[#B85D36] text-white border-[#B85D36]'
-                        : 'bg-stone-100 dark:bg-neutral-800 border-stone-200 dark:border-neutral-700 text-stone-600 dark:text-stone-300'
-                    }`}
-                  >
-                    <Zap className="w-3 h-3" />
-                    <span>{dict.ai_tutor_boost_label}</span>
-                  </button>
-                  <button
-                    type="button"
-                    onClick={() => setBrowserEnabled((prev) => !prev)}
-                    className={`px-2.5 py-1 rounded-xl border text-[11px] inline-flex items-center gap-1.5 transition cursor-pointer ${
-                      browserEnabled
-                        ? 'bg-[#B85D36] text-white border-[#B85D36]'
-                        : 'bg-stone-100 dark:bg-neutral-800 border-stone-200 dark:border-neutral-700 text-stone-600 dark:text-stone-300'
-                    }`}
-                  >
-                    <Globe className="w-3 h-3" />
-                    <span>{dict.ai_tutor_browser_label}</span>
-                  </button>
-                </div>
                 <form
                   onSubmit={(e) => {
                     e.preventDefault();
