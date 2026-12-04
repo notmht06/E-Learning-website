@@ -72,18 +72,82 @@ export function AdminCouponsTab() {
         </button>
       </div>
 
-      {/* Coupons Table */}
+      {/* Coupons List (Responsive Cards on Mobile/Tablet + Table on Desktop) */}
       <div className="surface-card rounded-[20px] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-start">
+        {/* Mobile & Tablet Card Grid */}
+        <div className="grid grid-cols-1 sm:grid-cols-2 gap-3 p-4 lg:hidden">
+          {visibleCoupons.length === 0 ? (
+            <div className="col-span-full py-8 text-center text-xs text-zinc-400">
+              هیچ کد تخفیفی ثبت نشده است.
+            </div>
+          ) : (
+            visibleCoupons.map((c) => (
+              <div
+                key={`card-${c.code}`}
+                className="rounded-2xl border border-[#E6DFD5] dark:border-[#2A2622] bg-[#FAF8F5]/70 dark:bg-[#141210]/70 p-3.5 flex flex-col gap-2.5"
+              >
+                <div className="flex items-center justify-between gap-2">
+                  <span className="font-mono font-bold text-zinc-900 dark:text-zinc-100 text-sm" style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}>
+                    <bdi dir="ltr">{c.code}</bdi>
+                  </span>
+                  <span className="font-num font-bold text-[#B85D36] text-sm">
+                    {toLocale(c.discountPercent)}٪
+                  </span>
+                </div>
+                <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-400">
+                  <span className="font-num whitespace-nowrap">
+                    {toLocale(c.usedCount)} {dict.ongoing_session_of} {toLocale(c.maxUses)}
+                  </span>
+                  <span className="font-num whitespace-nowrap">• {c.expiresAt}</span>
+                  <span
+                    className={`ms-auto px-2 py-0.5 rounded-md font-medium whitespace-nowrap ${
+                      c.isActive
+                        ? 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]'
+                        : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500'
+                    }`}
+                  >
+                    {c.isActive ? dict.admin_coupons_status_active : dict.admin_coupons_status_inactive}
+                  </span>
+                </div>
+                <div className="flex items-center justify-end gap-2 pt-2 border-t border-[#E6DFD5]/70 dark:border-[#2A2622]">
+                  <button
+                    type="button"
+                    onClick={() => toggleCoupon(c.code)}
+                    className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium transition active:scale-95 cursor-pointer"
+                  >
+                    {c.isActive ? dict.admin_coupons_btn_deactivate : dict.admin_coupons_btn_activate}
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerDelete({
+                        id: c.code,
+                        title: `کد تخفیف ${c.code}`,
+                        onCommit: () => deleteCoupon(c.code),
+                      })
+                    }
+                    className="p-1.5 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
+                    title="حذف کوپن"
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden lg:block overflow-x-auto">
+          <table className="w-full min-w-[680px] text-xs text-start">
             <thead>
               <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_code}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_percent}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_usage}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_expires}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_coupons_th_status}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.th_actions}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_coupons_th_code}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_coupons_th_percent}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_coupons_th_usage}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_coupons_th_expires}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_coupons_th_status}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.th_actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
@@ -96,21 +160,21 @@ export function AdminCouponsTab() {
               ) : (
                 visibleCoupons.map((c) => (
                   <tr key={c.code} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
-                    <td className="py-3.5 px-4 font-mono font-bold text-zinc-900 dark:text-zinc-100 text-sm">
-                      {c.code}
+                    <td className="py-3.5 px-4 font-mono font-bold text-zinc-900 dark:text-zinc-100 text-sm whitespace-nowrap" style={{ fontFamily: 'ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace' }}>
+                      <bdi dir="ltr">{c.code}</bdi>
                     </td>
-                    <td className="py-3.5 px-4 font-num font-bold text-[#B85D36]">
+                    <td className="py-3.5 px-4 font-num font-bold text-[#B85D36] whitespace-nowrap">
                       {toLocale(c.discountPercent)}٪
                     </td>
-                    <td className="py-3.5 px-4 font-num text-zinc-600 dark:text-zinc-400">
+                    <td className="py-3.5 px-4 font-num text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
                       {toLocale(c.usedCount)} {dict.ongoing_session_of} {toLocale(c.maxUses)}
                     </td>
-                    <td className="py-3.5 px-4 font-num text-zinc-600 dark:text-zinc-400">
+                    <td className="py-3.5 px-4 font-num text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
                       {c.expiresAt}
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <span
-                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium ${
+                        className={`px-2.5 py-1 rounded-md text-[11px] font-medium whitespace-nowrap ${
                           c.isActive
                             ? 'bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]'
                             : 'bg-zinc-200 dark:bg-zinc-800 text-zinc-500'
@@ -119,12 +183,12 @@ export function AdminCouponsTab() {
                         {c.isActive ? dict.admin_coupons_status_active : dict.admin_coupons_status_inactive}
                       </span>
                     </td>
-                    <td className="py-3.5 px-4">
+                    <td className="py-3.5 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"
                           onClick={() => toggleCoupon(c.code)}
-                          className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium transition active:scale-95 cursor-pointer"
+                          className="px-3 py-1.5 rounded-lg bg-zinc-100 dark:bg-zinc-800 hover:bg-zinc-200 dark:hover:bg-zinc-700 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium transition active:scale-95 cursor-pointer whitespace-nowrap"
                         >
                           {c.isActive ? dict.admin_coupons_btn_deactivate : dict.admin_coupons_btn_activate}
                         </button>

@@ -24,6 +24,9 @@ export function AdminOrdersTab() {
 
   const [activeSubTab, setActiveSubTab] = useState<'students' | 'orders'>('students');
   const [searchQuery, setSearchQuery] = useState('');
+  const [studentsPage, setStudentsPage] = useState(1);
+  const [ordersPage, setOrdersPage] = useState(1);
+  const PAGE_SIZE = 20;
   const [serverStudents, setServerStudents] = useState<any[]>([]);
   const [serverOrders, setServerOrders] = useState<any[]>([]);
   const [selectedStudent, setSelectedStudent] = useState<any | null>(null);
@@ -106,6 +109,22 @@ export function AdminOrdersTab() {
     );
   }, [mergedOrders, searchQuery]);
 
+  useEffect(() => {
+    setStudentsPage(1);
+    setOrdersPage(1);
+  }, [searchQuery, activeSubTab]);
+
+  const studentsTotalPages = Math.max(1, Math.ceil(filteredStudents.length / PAGE_SIZE));
+  const ordersTotalPages = Math.max(1, Math.ceil(filteredOrders.length / PAGE_SIZE));
+  const pagedStudents = useMemo(
+    () => filteredStudents.slice((studentsPage - 1) * PAGE_SIZE, studentsPage * PAGE_SIZE),
+    [filteredStudents, studentsPage]
+  );
+  const pagedOrders = useMemo(
+    () => filteredOrders.slice((ordersPage - 1) * PAGE_SIZE, ordersPage * PAGE_SIZE),
+    [filteredOrders, ordersPage]
+  );
+
   return (
     <div className="space-y-6 text-start" dir="rtl">
       {/* Header & Sub-navigation */}
@@ -155,32 +174,89 @@ export function AdminOrdersTab() {
           transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
           className="surface-card rounded-[20px] overflow-hidden"
         >
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-xs">
+          {/* Mobile & Tablet Card Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 lg:hidden">
+            {pagedStudents.length === 0 ? (
+              <div className="col-span-full py-10 text-center text-zinc-400 text-xs">
+                {isLoading ? 'در حال بارگذاری اطلاعات دانشجویان...' : 'هیچ دانشجویی با این مشخصات یافت نشد.'}
+              </div>
+            ) : (
+              pagedStudents.map((stu) => (
+                <div
+                  key={`card-stu-${stu.id}`}
+                  className="rounded-2xl border border-[#E6DFD5] dark:border-[#2A2622] bg-[#FAF8F5]/70 dark:bg-[#141210]/70 p-3.5 flex flex-col gap-2.5"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <div className="font-bold text-zinc-900 dark:text-zinc-100 text-sm truncate">
+                      {stu.full_name}
+                      {stu.role === 'admin' && (
+                        <span className="ms-1.5 px-2 py-0.5 text-[10px] rounded-full bg-[#B85D36]/10 text-[#B85D36] font-bold">
+                          مدیر
+                        </span>
+                      )}
+                    </div>
+                    <span className="font-mono tabular-nums text-[11px] text-zinc-500 shrink-0" dir="ltr">
+                      {stu.phone}
+                    </span>
+                  </div>
+                  <p className="text-[11px] text-zinc-600 dark:text-zinc-400 line-clamp-1">
+                    {(stu.enrolled_courses || []).length > 0
+                      ? stu.enrolled_courses.map((c: any) => c.course_title).join('، ')
+                      : 'بدون دوره فعال'}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E6DFD5]/70 dark:border-[#2A2622]">
+                    <div className="flex items-center gap-2 text-[11px]">
+                      <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-medium bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
+                        <BookOpen className="w-3 h-3" />
+                        <span>{toLocale(stu.enrolled_courses_count || 0)} دوره</span>
+                      </span>
+                      <span className="font-num font-semibold text-zinc-700 dark:text-zinc-300">
+                        {stu.total_spent > 0
+                          ? `${Number(stu.total_spent).toLocaleString('fa-IR')} تومان`
+                          : 'رایگان'}
+                      </span>
+                    </div>
+                    <button
+                      type="button"
+                      onClick={() => setSelectedStudent(stu)}
+                      className="inline-flex items-center gap-1 px-2.5 py-1 rounded-lg text-[11px] font-bold bg-[#B85D36]/10 hover:bg-[#B85D36]/20 text-[#B85D36] dark:text-[#E08A63] transition cursor-pointer"
+                    >
+                      <Eye className="w-3 h-3" />
+                      <span>پرونده</span>
+                    </button>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full min-w-[820px] text-start text-xs">
               <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 text-[#6E655F] dark:text-[#A89F96] border-b border-[#E6DFD5]/80 dark:border-[#2A2622]">
                 <tr>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">نام دانشجو</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">شماره تماس</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">تعداد دوره‌های ثبت‌نامی</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">آخرین دوره‌های فعال</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">مجموع تراکنش‌ها</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-center">پرونده و آمار</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">نام دانشجو</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">شماره تماس</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">تعداد دوره‌های ثبت‌نامی</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start min-w-[200px]">آخرین دوره‌های فعال</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">مجموع تراکنش‌ها</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-center whitespace-nowrap">پرونده و آمار</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-                {filteredStudents.length === 0 ? (
+                {pagedStudents.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-10 text-center text-zinc-400 text-xs">
                       {isLoading ? 'در حال بارگذاری اطلاعات دانشجویان...' : 'هیچ دانشجویی با این مشخصات یافت نشد.'}
                     </td>
                   </tr>
                 ) : (
-                  filteredStudents.map((stu) => (
+                  pagedStudents.map((stu) => (
                     <tr
                       key={stu.id}
                       className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition-colors"
                     >
-                      <td className="py-3.5 px-4 font-bold text-zinc-900 dark:text-zinc-100">
+                      <td className="py-3.5 px-4 font-bold text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
                         {stu.full_name}
                         {stu.role === 'admin' && (
                           <span className="ms-2 px-2 py-0.5 text-[10px] rounded-full bg-[#B85D36]/10 text-[#B85D36] font-bold">
@@ -188,11 +264,11 @@ export function AdminOrdersTab() {
                           </span>
                         )}
                       </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-600 dark:text-zinc-400">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
                         <bdi dir="ltr">{stu.phone}</bdi>
                       </td>
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1.5 px-2.5 py-1 rounded-md text-[11px] font-medium bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63] whitespace-nowrap">
                           <BookOpen className="w-3.5 h-3.5" />
                           <span>{toLocale(stu.enrolled_courses_count || 0)} دوره</span>
                         </span>
@@ -202,16 +278,16 @@ export function AdminOrdersTab() {
                           ? stu.enrolled_courses.map((c: any) => c.course_title).join('، ')
                           : 'بدون دوره فعال'}
                       </td>
-                      <td className="py-3.5 px-4 font-num tabular-nums text-xs font-semibold text-zinc-700 dark:text-zinc-300">
+                      <td className="py-3.5 px-4 font-num tabular-nums text-xs font-semibold text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
                         {stu.total_spent > 0
                           ? `${Number(stu.total_spent).toLocaleString('fa-IR')} تومان`
                           : 'رایگان (وقف علمی)'}
                       </td>
-                      <td className="py-3.5 px-4 text-center">
+                      <td className="py-3.5 px-4 text-center whitespace-nowrap">
                         <button
                           type="button"
                           onClick={() => setSelectedStudent(stu)}
-                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B85D36]/10 hover:bg-[#B85D36]/20 text-[#B85D36] dark:text-[#E08A63] transition-all active:scale-95 cursor-pointer"
+                          className="inline-flex items-center gap-1.5 px-3 py-1.5 rounded-lg text-xs font-bold bg-[#B85D36]/10 hover:bg-[#B85D36]/20 text-[#B85D36] dark:text-[#E08A63] transition-all active:scale-95 cursor-pointer whitespace-nowrap"
                         >
                           <Eye className="w-3.5 h-3.5" />
                           <span>مشاهده پرونده</span>
@@ -223,6 +299,32 @@ export function AdminOrdersTab() {
               </tbody>
             </table>
           </div>
+
+          {filteredStudents.length > PAGE_SIZE && (
+            <div className="flex items-center justify-between px-4 py-3 border-t border-[#E6DFD5]/70 dark:border-[#2A2622] text-xs text-[#6E655F] dark:text-[#A89F96]">
+              <span className="font-num">
+                صفحه {toLocale(studentsPage)} از {toLocale(studentsTotalPages)} ({toLocale(filteredStudents.length)} دانشجو)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={studentsPage <= 1}
+                  onClick={() => setStudentsPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg border border-[#E6DFD5] dark:border-[#2A2622] disabled:opacity-40 hover:border-[#B85D36] transition cursor-pointer"
+                >
+                  قبلی
+                </button>
+                <button
+                  type="button"
+                  disabled={studentsPage >= studentsTotalPages}
+                  onClick={() => setStudentsPage((p) => Math.min(studentsTotalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg border border-[#E6DFD5] dark:border-[#2A2622] disabled:opacity-40 hover:border-[#B85D36] transition cursor-pointer"
+                >
+                  بعدی
+                </button>
+              </div>
+            </div>
+          )}
         </motion.div>
       )}
 
@@ -236,45 +338,79 @@ export function AdminOrdersTab() {
           transition={{ duration: reduceMotion ? 0 : 0.18, ease: [0.16, 1, 0.3, 1] }}
           className="surface-card rounded-[20px] overflow-hidden"
         >
-          <div className="overflow-x-auto">
-            <table className="w-full text-start text-xs">
+          {/* Mobile & Tablet Card Grid */}
+          <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 lg:hidden">
+            {pagedOrders.length === 0 ? (
+              <div className="col-span-full py-10 text-center text-zinc-400 text-xs">
+                هنوز فاکتور یا ثبت‌نام جدیدی ثبت نشده است.
+              </div>
+            ) : (
+              pagedOrders.map((ord: any) => (
+                <div
+                  key={`card-ord-${ord.id}`}
+                  className="rounded-2xl border border-[#E6DFD5] dark:border-[#2A2622] bg-[#FAF8F5]/70 dark:bg-[#141210]/70 p-3.5 flex flex-col gap-2"
+                >
+                  <div className="flex items-center justify-between gap-2">
+                    <span className="font-bold text-zinc-900 dark:text-zinc-100 text-sm truncate">
+                      {ord.customer}
+                    </span>
+                    <span className="font-mono text-[11px] text-zinc-500 shrink-0" dir="ltr">
+                      {ord.id}
+                    </span>
+                  </div>
+                  <p className="text-xs text-zinc-700 dark:text-zinc-300 line-clamp-1">{ord.item}</p>
+                  <div className="flex items-center justify-between gap-2 pt-2 border-t border-[#E6DFD5]/70 dark:border-[#2A2622] text-[11px]">
+                    <span className="font-num font-bold text-[#B85D36]">{ord.total}</span>
+                    <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md font-bold bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
+                      <CheckCircle2 className="w-3 h-3" />
+                      <span>{ord.status}</span>
+                    </span>
+                  </div>
+                </div>
+              ))
+            )}
+          </div>
+
+          {/* Desktop Table */}
+          <div className="hidden lg:block overflow-x-auto">
+            <table className="w-full min-w-[820px] text-start text-xs">
               <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 text-[#6E655F] dark:text-[#A89F96] border-b border-[#E6DFD5]/80 dark:border-[#2A2622]">
                 <tr>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">شماره فاکتور</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">نام دانشجو</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">شماره موبایل</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">دوره ثبت‌نام‌شده</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">مبلغ</th>
-                  <th scope="col" className="py-3.5 px-4 font-medium text-start">وضعیت</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">شماره فاکتور</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">نام دانشجو</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">شماره موبایل</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start min-w-[200px]">دوره ثبت‌نام‌شده</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">مبلغ</th>
+                  <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">وضعیت</th>
                 </tr>
               </thead>
               <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-                {filteredOrders.length === 0 ? (
+                {pagedOrders.length === 0 ? (
                   <tr>
                     <td colSpan={6} className="py-10 text-center text-zinc-400 text-xs">
                       هنوز فاکتور یا ثبت‌نام جدیدی ثبت نشده است.
                     </td>
                   </tr>
                 ) : (
-                  filteredOrders.map((ord: any) => (
+                  pagedOrders.map((ord: any) => (
                     <tr key={ord.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-500">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-500 whitespace-nowrap">
                         <bdi dir="ltr">{ord.id}</bdi>
                       </td>
-                      <td className="py-3.5 px-4 font-bold text-zinc-900 dark:text-zinc-100">
+                      <td className="py-3.5 px-4 font-bold text-zinc-900 dark:text-zinc-100 whitespace-nowrap">
                         {ord.customer}
                       </td>
-                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-600 dark:text-zinc-400">
+                      <td className="py-3.5 px-4 font-mono tabular-nums text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
                         <bdi dir="ltr">{ord.phone}</bdi>
                       </td>
-                      <td className="py-3.5 px-4 text-zinc-700 dark:text-zinc-300">
+                      <td className="py-3.5 px-4 text-zinc-700 dark:text-zinc-300 max-w-xs truncate">
                         {ord.item}
                       </td>
-                      <td className="py-3.5 px-4 font-num tabular-nums font-bold text-[#B85D36]">
+                      <td className="py-3.5 px-4 font-num tabular-nums font-bold text-[#B85D36] whitespace-nowrap">
                         {ord.total}
                       </td>
-                      <td className="py-3.5 px-4">
-                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63]">
+                      <td className="py-3.5 px-4 whitespace-nowrap">
+                        <span className="inline-flex items-center gap-1 px-2.5 py-1 rounded-md text-[11px] font-bold bg-[#B85D36]/10 text-[#B85D36] dark:bg-[#E08A63]/20 dark:text-[#E08A63] whitespace-nowrap">
                           <CheckCircle2 className="w-3 h-3" />
                           <span>{ord.status}</span>
                         </span>
@@ -285,6 +421,32 @@ export function AdminOrdersTab() {
               </tbody>
             </table>
           </div>
+
+          {filteredOrders.length > PAGE_SIZE && (
+            <div className="flex items-center justify-between px-4 py-3 border-t border-[#E6DFD5]/70 dark:border-[#2A2622] text-xs text-[#6E655F] dark:text-[#A89F96]">
+              <span className="font-num">
+                صفحه {toLocale(ordersPage)} از {toLocale(ordersTotalPages)} ({toLocale(filteredOrders.length)} فاکتور)
+              </span>
+              <div className="flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={ordersPage <= 1}
+                  onClick={() => setOrdersPage((p) => Math.max(1, p - 1))}
+                  className="px-3 py-1.5 rounded-lg border border-[#E6DFD5] dark:border-[#2A2622] disabled:opacity-40 hover:border-[#B85D36] transition cursor-pointer"
+                >
+                  قبلی
+                </button>
+                <button
+                  type="button"
+                  disabled={ordersPage >= ordersTotalPages}
+                  onClick={() => setOrdersPage((p) => Math.min(ordersTotalPages, p + 1))}
+                  className="px-3 py-1.5 rounded-lg border border-[#E6DFD5] dark:border-[#2A2622] disabled:opacity-40 hover:border-[#B85D36] transition cursor-pointer"
+                >
+                  بعدی
+                </button>
+              </div>
+            </div>
+          )}
         </motion.div>
       )}
       </AnimatePresence>

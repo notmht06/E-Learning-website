@@ -60,7 +60,7 @@ export function LessonWorkspaceTabs({
       {/* Segmented Tab Navigation Bar */}
       <nav
         aria-label="منوی بخش‌های آموزشی جلسه"
-        className="flex items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] shadow-xs overflow-x-auto select-none"
+        className="grid grid-cols-2 sm:flex sm:items-center gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] shadow-xs select-none"
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -71,14 +71,14 @@ export function LessonWorkspaceTabs({
               key={tab.key}
               type="button"
               onClick={() => handleSelectTab(tab.key)}
-              className={`flex-1 min-w-[120px] sm:min-w-0 px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-2 cursor-pointer ${
+              className={`sm:flex-1 px-2.5 sm:px-3.5 py-2.5 rounded-xl text-xs font-bold transition flex items-center justify-center gap-1.5 sm:gap-2 cursor-pointer ${
                 isActive
                   ? 'bg-[#B85D36] text-[#F7F4EF] shadow-xs'
                   : 'text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800/60'
               }`}
             >
-              <Icon className={`w-3.5 h-3.5 ${isActive ? 'text-[#E8B874]' : 'text-zinc-400'}`} />
-              <span className="truncate">{tab.label}</span>
+              <Icon className={`w-3.5 h-3.5 shrink-0 ${isActive ? 'text-[#E8B874]' : 'text-zinc-400'}`} />
+              <span className="whitespace-nowrap">{tab.label}</span>
             </button>
           );
         })}

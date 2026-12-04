@@ -359,18 +359,129 @@ export function AdminCoursesTab() {
         </div>
       </div>
 
-      {/* Courses List Table */}
+      {/* Courses List (Responsive Cards on Mobile/Tablet + Table on Desktop) */}
       <div className="surface-card rounded-[20px] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-start">
+        {/* Mobile & Tablet Card Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 lg:hidden">
+          {coursesList.length === 0 ? (
+            <div className="col-span-full py-8 text-center text-xs text-zinc-400">
+              درس‌گفتاری با این مشخصات یافت نشد.
+            </div>
+          ) : (
+            coursesList.map((course) => (
+              <div
+                key={`card-${course.id}`}
+                className="rounded-2xl border border-[#E6DFD5] dark:border-[#2A2622] bg-[#FAF8F5]/70 dark:bg-[#141210]/70 p-3.5 flex flex-col gap-3"
+              >
+                <div className="flex items-start gap-3">
+                  <img
+                    src={course.thumbnail || '/images/ostad_zanjirzan.jpg'}
+                    alt={course.title_fa}
+                    className="w-12 h-12 rounded-xl object-cover border border-zinc-200 dark:border-zinc-700 shrink-0 shadow-xs"
+                  />
+                  <div className="min-w-0 flex-1">
+                    <h4 className="text-sm font-bold text-zinc-900 dark:text-zinc-100 line-clamp-2 leading-snug">
+                      {course.title_fa}
+                    </h4>
+                    <span className="text-[11px] text-zinc-400 font-normal mt-0.5 block truncate">
+                      مدرس: حجت الاسلام دکتر زنجیرزن حسینی
+                    </span>
+                  </div>
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span
+                    className={`px-2 py-0.5 rounded-md font-bold whitespace-nowrap ${
+                      course.content_kind === 'studio_course'
+                        ? 'bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
+                        : 'bg-amber-100/70 dark:bg-amber-950/40 text-[#B85D36] dark:text-[#E08A63] border border-amber-200 dark:border-amber-900/40'
+                    }`}
+                  >
+                    {course.content_kind === 'studio_course' ? 'دوره استودیویی' : 'دروس و نشست‌ها'}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap">
+                    {course.subject || 'فلسفه'}
+                  </span>
+                  <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-zinc-100/80 dark:bg-zinc-800/70 text-zinc-600 dark:text-zinc-300 whitespace-nowrap">
+                    {course.media_type === 'video' ? (
+                      <Video className="w-3 h-3 text-[#B85D36]" />
+                    ) : (
+                      <Headphones className="w-3 h-3 text-[#B85D36]" />
+                    )}
+                    {course.course_type === 'online'
+                      ? dict.admin_courses_type_online
+                      : dict.admin_courses_type_offline}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-zinc-100/80 dark:bg-zinc-800/70 text-zinc-600 dark:text-zinc-300 font-num whitespace-nowrap">
+                    {toLocale(course.chapters?.length || 0)} {dict.admin_courses_unit_session}
+                  </span>
+                  <span className="ms-auto font-bold text-[#B85D36] whitespace-nowrap">
+                    {course.price_fa || dict.admin_courses_price_free}
+                  </span>
+                </div>
+
+                <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-[#E6DFD5]/70 dark:border-[#2A2622]">
+                  <button
+                    type="button"
+                    onClick={() => setSelectedCourseForStudio(course.id)}
+                    className="flex-1 sm:flex-none px-3 py-1.5 rounded-lg bg-[#B85D36] hover:bg-[#9E4B28] text-white text-[11px] font-bold transition active:scale-95 cursor-pointer shadow-xs whitespace-nowrap"
+                  >
+                    {dict.admin_courses_btn_studio}
+                  </button>
+                  {course.course_type === 'online' && (
+                    <button
+                      type="button"
+                      onClick={() => {
+                        setReminderCourseId(course.id);
+                        setReminderTimeLabel(course.schedule || 'چهارشنبه ساعت ۱۸:۰۰');
+                        setReminderFeedback(null);
+                        setIsReminderModalOpen(true);
+                      }}
+                      className="p-2 rounded-lg border border-[#B85D36]/30 text-[#B85D36] dark:text-[#E08A63] hover:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 transition active:scale-95 cursor-pointer"
+                      title="ارسال اعلان فوری جلسه آنلاین"
+                    >
+                      <BellRing className="w-3.5 h-3.5" />
+                    </button>
+                  )}
+                  <button
+                    type="button"
+                    onClick={() => openEditCourseModal(course)}
+                    className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] transition active:scale-95 cursor-pointer"
+                    title="ویرایش مشخصات و کاور"
+                  >
+                    <Edit className="w-3.5 h-3.5" />
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() =>
+                      triggerDelete({
+                        id: `course-${course.id}`,
+                        title: course.title_fa,
+                        onCommit: () => deleteCourse(course.id),
+                      })
+                    }
+                    className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
+                    title={dict.admin_courses_btn_delete_tooltip}
+                  >
+                    <Trash2 className="w-3.5 h-3.5" />
+                  </button>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden lg:block overflow-x-auto">
+          <table className="w-full min-w-[860px] text-xs text-start">
             <thead>
               <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_title}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_subject}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_type}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_episodes}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_price}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_courses_th_actions}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start min-w-[280px]">{dict.admin_courses_th_title}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_courses_th_subject}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_courses_th_type}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_courses_th_episodes}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_courses_th_price}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_courses_th_actions}</th>
               </tr>
             </thead>
             <motion.tbody
@@ -389,7 +500,7 @@ export function AdminCoursesTab() {
               ) : (
                 coursesList.map((course) => (
                   <tr key={course.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
-                    <td className="py-3 px-4 font-bold text-zinc-900 dark:text-zinc-100">
+                    <td className="py-3 px-4 font-bold text-zinc-900 dark:text-zinc-100 min-w-[280px]">
                       <div className="flex items-center gap-3">
                         <img
                           src={course.thumbnail || '/images/ostad_zanjirzan.jpg'}
@@ -399,7 +510,7 @@ export function AdminCoursesTab() {
                         <div className="min-w-0">
                           <div className="flex items-center gap-2">
                             <span className="line-clamp-1 block text-sm">{course.title_fa}</span>
-                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 ${
+                            <span className={`px-2 py-0.5 rounded-md text-[10px] font-bold shrink-0 whitespace-nowrap ${
                               course.content_kind === 'studio_course'
                                 ? 'bg-purple-100 dark:bg-purple-950/40 text-purple-700 dark:text-purple-300 border border-purple-200 dark:border-purple-800'
                                 : 'bg-amber-100/70 dark:bg-amber-950/40 text-[#B85D36] dark:text-[#E08A63] border border-amber-200 dark:border-amber-900/40'
@@ -407,23 +518,23 @@ export function AdminCoursesTab() {
                               {course.content_kind === 'studio_course' ? 'دوره استودیویی' : 'دروس و نشست‌ها'}
                             </span>
                           </div>
-                          <span className="text-[11px] text-zinc-400 font-normal mt-0.5 block">
+                          <span className="text-[11px] text-zinc-400 font-normal mt-0.5 block truncate">
                             مدرس: حجت الاسلام دکتر زنجیرزن حسینی
                           </span>
                         </div>
                       </div>
                     </td>
-                    <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 font-medium">
-                      <span className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium">
+                    <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 font-medium whitespace-nowrap">
+                      <span className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 text-[11px] font-medium whitespace-nowrap">
                         {course.subject || 'فلسفه'}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400">
-                      <div className="flex items-center gap-1.5">
+                    <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
+                      <div className="flex items-center gap-1.5 whitespace-nowrap">
                         {course.media_type === 'video' ? (
-                          <Video className="w-3.5 h-3.5 text-[#B85D36]" />
+                          <Video className="w-3.5 h-3.5 text-[#B85D36] shrink-0" />
                         ) : (
-                          <Headphones className="w-3.5 h-3.5 text-[#B85D36]" />
+                          <Headphones className="w-3.5 h-3.5 text-[#B85D36] shrink-0" />
                         )}
                         <span>
                           {course.course_type === 'online'
@@ -432,13 +543,13 @@ export function AdminCoursesTab() {
                         </span>
                       </div>
                     </td>
-                    <td className="py-3 px-4 font-num text-zinc-600 dark:text-zinc-400">
+                    <td className="py-3 px-4 font-num text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
                       {toLocale(course.chapters?.length || 0)} {dict.admin_courses_unit_session}
                     </td>
-                    <td className="py-3 px-4 font-bold text-[#B85D36]">
+                    <td className="py-3 px-4 font-bold text-[#B85D36] whitespace-nowrap">
                       {course.price_fa || dict.admin_courses_price_free}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-1.5">
                         <button
                           type="button"

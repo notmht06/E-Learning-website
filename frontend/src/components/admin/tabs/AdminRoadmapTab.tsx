@@ -550,23 +550,26 @@ export function AdminRoadmapTab() {
                   </div>
 
                   {stage.coursesList && stage.coursesList.length > 0 ? (
-                    <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 gap-2">
+                    <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-2.5">
                       {stage.coursesList.map((crs, cIdx) => (
                         <div
                           key={cIdx}
-                          className="flex items-center justify-between p-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs"
+                          className="flex flex-col gap-1.5 p-3 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs min-w-0"
                         >
-                          <div className="truncate pe-2">
-                            <span className="font-bold text-zinc-800 dark:text-zinc-200 block truncate">
-                              {crs.title_fa}
-                            </span>
-                            <span className="text-[11px] text-zinc-500 font-num">
+                          <span className="font-bold text-zinc-800 dark:text-zinc-200 line-clamp-1">
+                            {crs.title_fa}
+                          </span>
+                          <div className="flex items-center justify-between gap-2 min-w-0">
+                            <span className="text-[11px] text-zinc-500 font-num shrink-0">
                               {crs.sessions_fa}
                             </span>
+                            <span
+                              dir="ltr"
+                              className="text-[10px] font-mono text-zinc-400 bg-zinc-200/80 dark:bg-zinc-800 px-1.5 py-0.5 rounded truncate max-w-[150px]"
+                            >
+                              {crs.slug}
+                            </span>
                           </div>
-                          <span className="text-[10px] font-mono text-zinc-400 bg-zinc-200 dark:bg-zinc-800 px-1.5 py-0.5 rounded">
-                            {crs.slug}
-                          </span>
                         </div>
                       ))}
                     </div>

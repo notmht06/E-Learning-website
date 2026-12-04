@@ -146,43 +146,99 @@ export function AdminBooksTab() {
         </button>
       </div>
 
-      {/* Books Table */}
+      {/* Books List (Responsive Cards on Mobile/Tablet + Table on Desktop) */}
       <div className="surface-card rounded-[20px] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-start">
+        {/* Mobile & Tablet Card Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 lg:hidden">
+          {booksList.filter((b) => !isPending(b.id)).map((book) => (
+            <div
+              key={`card-${book.id}`}
+              className="rounded-2xl border border-[#E6DFD5] dark:border-[#2A2622] bg-[#FAF8F5]/70 dark:bg-[#141210]/70 p-3.5 flex flex-col gap-2.5"
+            >
+              <div>
+                <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm line-clamp-2 leading-snug">
+                  {book.title_fa}
+                </h4>
+                <p className="text-[11px] text-zinc-500 mt-0.5 truncate">
+                  {book.author_fa || 'حجت الاسلام دکتر زنجیرزن حسینی'}
+                </p>
+              </div>
+              <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                <span className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-num whitespace-nowrap">
+                  {toLocale(book.stock || 50)} {dict.admin_books_unit_copies}
+                </span>
+                <span className="px-2 py-0.5 rounded bg-zinc-100/80 dark:bg-zinc-800/70 font-mono text-zinc-500 whitespace-nowrap">
+                  <bdi dir="ltr" className="tabular-nums">{book.isbn || '1403-ZAN-PUB'}</bdi>
+                </span>
+                <span className="ms-auto font-bold text-[#B85D36] whitespace-nowrap">
+                  {book.price_fa}
+                </span>
+              </div>
+              <div className="flex items-center justify-end gap-1.5 pt-2 border-t border-[#E6DFD5]/70 dark:border-[#2A2622]">
+                <button
+                  type="button"
+                  onClick={() => handleOpenEditBook(book)}
+                  className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] transition cursor-pointer"
+                  title={dict.admin_books_btn_edit_tooltip}
+                >
+                  <Edit className="w-3.5 h-3.5" />
+                </button>
+                <button
+                  type="button"
+                  onClick={() =>
+                    triggerDelete({
+                      id: book.id,
+                      title: book.title_fa,
+                      onCommit: () => deleteBook(book.id),
+                    })
+                  }
+                  className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
+                  title={dict.admin_books_btn_delete_tooltip}
+                >
+                  <Trash2 className="w-3.5 h-3.5" />
+                </button>
+              </div>
+            </div>
+          ))}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden lg:block overflow-x-auto">
+          <table className="w-full min-w-[780px] text-xs text-start">
             <thead>
               <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_books_th_title}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_books_th_author}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_books_th_isbn}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_books_th_stock}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_books_th_price}</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">{dict.admin_books_th_actions}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start min-w-[240px]">{dict.admin_books_th_title}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_books_th_author}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_books_th_isbn}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_books_th_stock}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_books_th_price}</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">{dict.admin_books_th_actions}</th>
               </tr>
             </thead>
             <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
               {booksList.filter((b) => !isPending(b.id)).map((book) => (
                 <tr key={book.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
-                  <td className="py-3 px-4 font-bold text-zinc-900 dark:text-zinc-100">
+                  <td className="py-3 px-4 font-bold text-zinc-900 dark:text-zinc-100 min-w-[240px]">
                     {book.title_fa}
                   </td>
-                  <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400">
+                  <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
                     {book.author_fa || 'حجت الاسلام دکتر زنجیرزن حسینی'}
                   </td>
-                  <td className="py-3 px-4 font-mono text-zinc-500">
+                  <td className="py-3 px-4 font-mono text-zinc-500 whitespace-nowrap">
                     <bdi dir="ltr" className="tabular-nums">{book.isbn || '1403-ZAN-PUB'}</bdi>
                   </td>
-                  <td className="py-3 px-4 font-num">
-                    <span className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300">
+                  <td className="py-3 px-4 font-num whitespace-nowrap">
+                    <span className="px-2 py-0.5 rounded bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 whitespace-nowrap">
                       {toLocale(book.stock || 50)} {dict.admin_books_unit_copies}
                     </span>
                   </td>
-                  <td className="py-3 px-4 font-bold text-[#B85D36]">
+                  <td className="py-3 px-4 font-bold text-[#B85D36] whitespace-nowrap">
                     {book.price_fa}
                   </td>
-                  <td className="py-3 px-4">
+                  <td className="py-3 px-4 whitespace-nowrap">
                     <div className="flex items-center gap-2">
                       <button
+                        type="button"
                         onClick={() => handleOpenEditBook(book)}
                         className="p-1 rounded-lg text-zinc-500 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-zinc-100 dark:hover:bg-zinc-800 transition cursor-pointer"
                         title={dict.admin_books_btn_edit_tooltip}

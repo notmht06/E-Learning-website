@@ -64,23 +64,31 @@ export function NumberTicker({
 
   useEffect(() => {
     let timer: ReturnType<typeof setTimeout> | null = null;
+    let fallbackTimer: ReturnType<typeof setTimeout> | null = null;
 
-    if (!isInView) return;
-
-    if (prefersReducedMotion()) {
-      motionValue.set(target);
-      if (ref.current) {
-        ref.current.textContent = formatNumber(target, decimalPlaces, locale);
+    const triggerAnimation = () => {
+      if (prefersReducedMotion()) {
+        motionValue.set(target);
+        if (ref.current) {
+          ref.current.textContent = formatNumber(target, decimalPlaces, locale);
+        }
+        return;
       }
-      return;
-    }
+      timer = setTimeout(() => {
+        motionValue.set(target);
+      }, delay * 1000);
+    };
 
-    timer = setTimeout(() => {
-      motionValue.set(target);
-    }, delay * 1000);
+    if (isInView) {
+      triggerAnimation();
+    } else {
+      // Ensure KPIs below the fold never stay stuck at 0 if IntersectionObserver hasn't fired
+      fallbackTimer = setTimeout(triggerAnimation, 350);
+    }
 
     return () => {
       if (timer !== null) clearTimeout(timer);
+      if (fallbackTimer !== null) clearTimeout(fallbackTimer);
     };
   }, [motionValue, isInView, delay, target, decimalPlaces, locale]);
 

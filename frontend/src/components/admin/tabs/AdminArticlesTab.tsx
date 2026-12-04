@@ -211,18 +211,96 @@ export function AdminArticlesTab() {
         </button>
       </div>
 
-      {/* Articles Table */}
+      {/* Articles List (Responsive Cards on Mobile/Tablet + Table on Desktop) */}
       <div className="surface-card rounded-[20px] overflow-hidden">
-        <div className="overflow-x-auto">
-          <table className="w-full text-xs text-start">
+        {/* Mobile & Tablet Card Grid */}
+        <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 lg:hidden">
+          {filteredArticles.length === 0 ? (
+            <div className="col-span-full py-8 text-center text-xs text-zinc-400">
+              مقاله پژوهشی با این مشخصات یافت نشد.
+            </div>
+          ) : (
+            filteredArticles.map((art) => (
+              <div
+                key={`card-${art.id}`}
+                className="rounded-2xl border border-[#E6DFD5] dark:border-[#2A2622] bg-[#FAF8F5]/70 dark:bg-[#141210]/70 p-3.5 flex flex-col gap-2.5"
+              >
+                <div>
+                  <h4 className="font-bold text-zinc-900 dark:text-zinc-100 text-sm line-clamp-2 leading-snug">
+                    {art.title_fa}
+                  </h4>
+                  {art.abstract_fa && (
+                    <p className="text-[11px] text-zinc-500 line-clamp-2 mt-1">
+                      {art.abstract_fa}
+                    </p>
+                  )}
+                </div>
+
+                <div className="flex flex-wrap items-center gap-1.5 text-[11px]">
+                  <span className="px-2 py-0.5 rounded-md bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium whitespace-nowrap">
+                    {art.category}
+                  </span>
+                  <span className="px-2 py-0.5 rounded-md bg-zinc-100/80 dark:bg-zinc-800/70 text-zinc-600 dark:text-zinc-400 font-num whitespace-nowrap">
+                    {art.published_at || art.publishDate || 'معاصر'}
+                  </span>
+                  {art.pdf_url && (
+                    <a
+                      href={art.pdf_url}
+                      target="_blank"
+                      rel="noreferrer"
+                      className="inline-flex items-center gap-1 text-[#B85D36] hover:underline font-bold whitespace-nowrap ms-auto"
+                    >
+                      <FileText className="w-3.5 h-3.5" />
+                      <span>دریافت PDF</span>
+                    </a>
+                  )}
+                </div>
+
+                <div className="flex items-center justify-between pt-2 border-t border-[#E6DFD5]/70 dark:border-[#2A2622]">
+                  <span className="text-[11px] text-zinc-500 truncate">
+                    {art.author || 'حجت الاسلام دکتر زنجیرزن حسینی'}
+                  </span>
+                  <div className="flex items-center gap-1.5 shrink-0">
+                    <button
+                      type="button"
+                      onClick={() => handleOpenEdit(art)}
+                      className="p-2 rounded-lg border border-zinc-200 dark:border-zinc-700 text-zinc-600 dark:text-zinc-300 hover:border-[#B85D36] hover:text-[#B85D36] transition active:scale-95 cursor-pointer"
+                      title="ویرایش مقاله"
+                    >
+                      <Edit3 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      type="button"
+                      onClick={() =>
+                        triggerDelete({
+                          id: art.id,
+                          title: art.title_fa || 'مقاله پژوهشی',
+                          onCommit: () => deleteArticle(art.id),
+                        })
+                      }
+                      className="p-2 rounded-lg text-rose-600 hover:bg-rose-50 dark:hover:bg-rose-950/40 transition active:scale-95 cursor-pointer"
+                      title="حذف مقاله"
+                    >
+                      <Trash2 className="w-3.5 h-3.5" />
+                    </button>
+                  </div>
+                </div>
+              </div>
+            ))
+          )}
+        </div>
+
+        {/* Desktop Table */}
+        <div className="hidden lg:block overflow-x-auto">
+          <table className="w-full min-w-[820px] text-xs text-start">
             <thead>
               <tr className="border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] bg-[#F7F4EF]/70 dark:bg-[#141210]/60">
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">عنوان مقاله</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">شاخه علمی</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">نویسنده</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">تاریخ نشر</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">نسخه PDF</th>
-                <th scope="col" className="py-3.5 px-4 font-medium text-start">عملیات</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start min-w-[260px]">عنوان مقاله</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">شاخه علمی</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">نویسنده</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">تاریخ نشر</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">نسخه PDF</th>
+                <th scope="col" className="py-3.5 px-4 font-medium text-start whitespace-nowrap">عملیات</th>
               </tr>
             </thead>
             <motion.tbody
@@ -241,7 +319,7 @@ export function AdminArticlesTab() {
               ) : (
                 filteredArticles.map((art) => (
                   <tr key={art.id} className="hover:bg-zinc-50 dark:hover:bg-zinc-900/40 transition">
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 min-w-[260px]">
                       <span className="font-bold text-zinc-900 dark:text-zinc-100 block text-sm">
                         {art.title_fa}
                       </span>
@@ -251,33 +329,33 @@ export function AdminArticlesTab() {
                         </span>
                       )}
                     </td>
-                    <td className="py-3 px-4">
-                      <span className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-[11px]">
+                    <td className="py-3 px-4 whitespace-nowrap">
+                      <span className="px-2.5 py-1 rounded-lg bg-zinc-100 dark:bg-zinc-800 text-zinc-700 dark:text-zinc-300 font-medium text-[11px] whitespace-nowrap">
                         {art.category}
                       </span>
                     </td>
-                    <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 font-medium">
+                    <td className="py-3 px-4 text-zinc-600 dark:text-zinc-400 font-medium whitespace-nowrap">
                       {art.author || 'حجت الاسلام دکتر زنجیرزن حسینی'}
                     </td>
-                    <td className="py-3 px-4 font-num text-zinc-500">
+                    <td className="py-3 px-4 font-num text-zinc-500 whitespace-nowrap">
                       {art.published_at || art.publishDate || 'معاصر'}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 whitespace-nowrap">
                       {art.pdf_url ? (
                         <a
                           href={art.pdf_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[#B85D36] hover:underline font-bold"
+                          className="inline-flex items-center gap-1.5 text-[#B85D36] hover:underline font-bold whitespace-nowrap"
                         >
-                          <FileText className="w-3.5 h-3.5" />
+                          <FileText className="w-3.5 h-3.5 shrink-0" />
                           <span>دریافت PDF</span>
                         </a>
                       ) : (
                         <span className="text-zinc-400">ندارد</span>
                       )}
                     </td>
-                    <td className="py-3 px-4">
+                    <td className="py-3 px-4 whitespace-nowrap">
                       <div className="flex items-center gap-2">
                         <button
                           type="button"

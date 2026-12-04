@@ -165,102 +165,176 @@ export function AdminReviewsTab() {
             دیدگاهی یافت نشد.
           </div>
         ) : (
-          <div className="overflow-x-auto">
-            <table className="w-full text-xs text-start">
-              <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] font-bold">
-                <tr>
-                  <th scope="col" className="px-4 py-3.5 text-start">دوره</th>
-                  <th scope="col" className="px-4 py-3.5 text-start">دانشجو</th>
-                  <th scope="col" className="px-4 py-3.5 text-center">امتیاز</th>
-                  <th scope="col" className="px-4 py-3.5 text-start">دیدگاه</th>
-                  <th scope="col" className="px-4 py-3.5 text-center">وضعیت کاربر</th>
-                  <th className="px-4 py-3 text-end">عملیات مدیریت</th>
-                </tr>
-              </thead>
-              <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
-                {filtered.map((rev) => (
-                  <tr key={rev.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 transition">
-                    <td className="px-4 py-3.5 max-w-[180px]">
-                      <span className="font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">
+          <>
+            {/* Mobile & Tablet Card Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-3 p-4 lg:hidden">
+              {filtered.map((rev) => (
+                <div
+                  key={`card-${rev.id}`}
+                  className="rounded-2xl border border-[#E6DFD5] dark:border-[#2A2622] bg-[#FAF8F5]/70 dark:bg-[#141210]/70 p-3.5 flex flex-col gap-2.5"
+                >
+                  <div className="flex items-start justify-between gap-2">
+                    <div className="min-w-0">
+                      <span className="font-bold text-zinc-900 dark:text-zinc-100 text-xs line-clamp-1">
                         {rev.course_title || rev.course_id}
                       </span>
-                      {rev.created_at && (
-                        <span className="text-[11px] text-zinc-400 block font-num">
-                          {toLocale(new Date(rev.created_at).toLocaleDateString('fa-IR'))}
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 whitespace-nowrap">
-                      <span className="font-bold text-zinc-900 dark:text-zinc-100 block">
-                        {rev.user_name}
+                      <span className="text-[11px] text-zinc-500 block mt-0.5">
+                        {rev.user_name} {rev.user_phone ? `(${toLocale(rev.user_phone)})` : ''}
                       </span>
-                      {rev.user_phone && (
-                        <span className="text-[11px] text-zinc-400 font-num block">
-                          {toLocale(rev.user_phone)}
+                    </div>
+                    <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold font-num text-[11px] shrink-0">
+                      <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                      <span>{toLocale(rev.rating)}</span>
+                    </div>
+                  </div>
+                  <p className="text-xs text-zinc-700 dark:text-zinc-300 line-clamp-3 leading-relaxed">
+                    {rev.comment}
+                  </p>
+                  <div className="flex flex-wrap items-center justify-between gap-2 pt-2 border-t border-[#E6DFD5]/70 dark:border-[#2A2622]">
+                    {rev.is_user_banned ? (
+                      <span className="px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-bold border border-red-500/20">
+                        مسدود از ثبت نظر
+                      </span>
+                    ) : (
+                      <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] font-medium border border-emerald-500/20">
+                        فعال
+                      </span>
+                    )}
+                    <div className="inline-flex items-center gap-1.5">
+                      <button
+                        type="button"
+                        disabled={actionLoadingId === rev.user_id}
+                        onClick={() => setUserToToggleBan({ userId: rev.user_id, isBanned: Boolean(rev.is_user_banned) })}
+                        className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer flex items-center gap-1 ${
+                          rev.is_user_banned
+                            ? 'border-emerald-500/30 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20'
+                            : 'border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/20'
+                        }`}
+                      >
+                        <ShieldAlert className="w-3 h-3" />
+                        <span>
+                          {rev.is_user_banned ? dict.course_reviews_admin_unban : dict.course_reviews_admin_ban}
                         </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                      <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold font-num">
-                        <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
-                        <span>{toLocale(rev.rating)}</span>
-                      </div>
-                    </td>
-                    <td className="px-4 py-3.5 max-w-xs text-zinc-700 dark:text-zinc-300">
-                      <p className="line-clamp-2 leading-relaxed">
-                        {rev.comment}
-                      </p>
-                    </td>
-                    <td className="px-4 py-3.5 text-center whitespace-nowrap">
-                      {rev.is_user_banned ? (
-                        <span className="px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-bold border border-red-500/20">
-                          مسدود از ثبت نظر
-                        </span>
-                      ) : (
-                        <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] font-medium border border-emerald-500/20">
-                          فعال
-                        </span>
-                      )}
-                    </td>
-                    <td className="px-4 py-3.5 text-end whitespace-nowrap">
-                      <div className="inline-flex items-center gap-2">
-                        <button
-                          type="button"
-                          disabled={actionLoadingId === rev.user_id}
-                          onClick={() => setUserToToggleBan({ userId: rev.user_id, isBanned: Boolean(rev.is_user_banned) })}
-                          className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer flex items-center gap-1 ${
-                            rev.is_user_banned
-                              ? 'border-emerald-500/30 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20'
-                              : 'border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/20'
-                          }`}
-                        >
-                          <ShieldAlert className="w-3 h-3" />
-                          <span>
-                            {rev.is_user_banned ? dict.course_reviews_admin_unban : dict.course_reviews_admin_ban}
-                          </span>
-                        </button>
-                        <button
-                          type="button"
-                          disabled={actionLoadingId === rev.id}
-                          onClick={() =>
-                            triggerDelete({
-                              id: rev.id,
-                              title: `دیدگاه ${rev.user_name}`,
-                              onCommit: () => commitDeleteReview(rev.id),
-                            })
-                          }
-                          className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-[11px] font-medium transition cursor-pointer flex items-center gap-1"
-                        >
-                          <Trash2 className="w-3 h-3" />
-                          <span>{dict.course_reviews_admin_delete}</span>
-                        </button>
-                      </div>
-                    </td>
+                      </button>
+                      <button
+                        type="button"
+                        disabled={actionLoadingId === rev.id}
+                        onClick={() =>
+                          triggerDelete({
+                            id: rev.id,
+                            title: `دیدگاه ${rev.user_name}`,
+                            onCommit: () => commitDeleteReview(rev.id),
+                          })
+                        }
+                        className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-[11px] font-medium transition cursor-pointer flex items-center gap-1"
+                      >
+                        <Trash2 className="w-3 h-3" />
+                        <span>{dict.course_reviews_admin_delete}</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
+              ))}
+            </div>
+
+            {/* Desktop Table */}
+            <div className="hidden lg:block overflow-x-auto">
+              <table className="w-full min-w-[820px] text-xs text-start">
+                <thead className="bg-[#F7F4EF]/70 dark:bg-[#141210]/60 border-b border-[#E6DFD5]/80 dark:border-[#2A2622] text-[#6E655F] dark:text-[#A89F96] font-bold">
+                  <tr>
+                    <th scope="col" className="px-4 py-3.5 text-start min-w-[180px]">دوره</th>
+                    <th scope="col" className="px-4 py-3.5 text-start whitespace-nowrap">دانشجو</th>
+                    <th scope="col" className="px-4 py-3.5 text-center whitespace-nowrap">امتیاز</th>
+                    <th scope="col" className="px-4 py-3.5 text-start min-w-[220px]">دیدگاه</th>
+                    <th scope="col" className="px-4 py-3.5 text-center whitespace-nowrap">وضعیت کاربر</th>
+                    <th className="px-4 py-3 text-end whitespace-nowrap">عملیات مدیریت</th>
                   </tr>
-                ))}
-              </tbody>
-            </table>
-          </div>
+                </thead>
+                <tbody className="divide-y divide-zinc-100 dark:divide-zinc-800/80">
+                  {filtered.map((rev) => (
+                    <tr key={rev.id} className="hover:bg-zinc-50/50 dark:hover:bg-zinc-800/30 transition">
+                      <td className="px-4 py-3.5 min-w-[180px] max-w-[220px]">
+                        <span className="font-bold text-zinc-900 dark:text-zinc-100 line-clamp-1">
+                          {rev.course_title || rev.course_id}
+                        </span>
+                        {rev.created_at && (
+                          <span className="text-[11px] text-zinc-400 block font-num">
+                            {toLocale(new Date(rev.created_at).toLocaleDateString('fa-IR'))}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 whitespace-nowrap">
+                        <span className="font-bold text-zinc-900 dark:text-zinc-100 block">
+                          {rev.user_name}
+                        </span>
+                        {rev.user_phone && (
+                          <span className="text-[11px] text-zinc-400 font-num block">
+                            {toLocale(rev.user_phone)}
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                        <div className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md bg-amber-500/10 text-amber-700 dark:text-amber-300 font-bold font-num">
+                          <Star className="w-3 h-3 fill-amber-500 text-amber-500" />
+                          <span>{toLocale(rev.rating)}</span>
+                        </div>
+                      </td>
+                      <td className="px-4 py-3.5 min-w-[220px] max-w-xs text-zinc-700 dark:text-zinc-300">
+                        <p className="line-clamp-2 leading-relaxed">
+                          {rev.comment}
+                        </p>
+                      </td>
+                      <td className="px-4 py-3.5 text-center whitespace-nowrap">
+                        {rev.is_user_banned ? (
+                          <span className="px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-bold border border-red-500/20">
+                            مسدود از ثبت نظر
+                          </span>
+                        ) : (
+                          <span className="px-2 py-0.5 rounded-full bg-emerald-500/10 text-emerald-700 dark:text-emerald-400 text-[10px] font-medium border border-emerald-500/20">
+                            فعال
+                          </span>
+                        )}
+                      </td>
+                      <td className="px-4 py-3.5 text-end whitespace-nowrap">
+                        <div className="inline-flex items-center gap-2">
+                          <button
+                            type="button"
+                            disabled={actionLoadingId === rev.user_id}
+                            onClick={() => setUserToToggleBan({ userId: rev.user_id, isBanned: Boolean(rev.is_user_banned) })}
+                            className={`px-2.5 py-1 rounded-lg border text-[11px] font-medium transition cursor-pointer flex items-center gap-1 ${
+                              rev.is_user_banned
+                                ? 'border-emerald-500/30 text-emerald-600 hover:bg-emerald-50 dark:hover:bg-emerald-950/20'
+                                : 'border-amber-500/30 text-amber-700 dark:text-amber-400 hover:bg-amber-50 dark:hover:bg-amber-950/20'
+                            }`}
+                          >
+                            <ShieldAlert className="w-3 h-3" />
+                            <span>
+                              {rev.is_user_banned ? dict.course_reviews_admin_unban : dict.course_reviews_admin_ban}
+                            </span>
+                          </button>
+                          <button
+                            type="button"
+                            disabled={actionLoadingId === rev.id}
+                            onClick={() =>
+                              triggerDelete({
+                                id: rev.id,
+                                title: `دیدگاه ${rev.user_name}`,
+                                onCommit: () => commitDeleteReview(rev.id),
+                              })
+                            }
+                            className="px-2.5 py-1 rounded-lg bg-red-500/10 text-red-600 dark:text-red-400 hover:bg-red-500/20 text-[11px] font-medium transition cursor-pointer flex items-center gap-1"
+                          >
+                            <Trash2 className="w-3 h-3" />
+                            <span>{dict.course_reviews_admin_delete}</span>
+                          </button>
+                        </div>
+                      </td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          </>
         )}
       </div>
 
