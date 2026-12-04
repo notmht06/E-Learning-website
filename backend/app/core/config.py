@@ -43,15 +43,35 @@ class Settings(BaseModel):
     SKYROOM_API_KEY: str = os.getenv("SKYROOM_API_KEY", "")
     SKYROOM_DEFAULT_ROOM_ID: Optional[str] = os.getenv("SKYROOM_DEFAULT_ROOM_ID")
 
-    # AI Multi-Provider Router (DeepSeek 4.1 / V3-1017, OpenRouter Free, Gemini Flash Free, Groq Whisper) - Phase 7
-    AI_PROVIDER: str = os.getenv("AI_PROVIDER", "deepseek")  # deepseek | openrouter | gemini | groq | openai | local
+    # AI Multi-Provider Router & Key Pool (DeepSeek, Gemini, Groq, NVIDIA NIM, OneAI, OpenRouter, AvalAI)
+    AI_PROVIDER: str = os.getenv("AI_PROVIDER", "deepseek")  # deepseek | openrouter | gemini | groq | nvidia | oneai | avalai | openai | local
     AI_API_KEY: str = os.getenv("AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENROUTER_API_KEY") or ""
+    AI_API_KEYS: str = os.getenv("AI_API_KEYS", "")  # Comma-separated pool of keys for primary provider
     AI_BASE_URL: str = os.getenv("AI_BASE_URL", "https://api.deepseek.com/v1")
-    AI_MODEL: str = os.getenv("AI_MODEL", "deepseek-chat")  # e.g. deepseek-chat (V4.1/1017), deepseek/deepseek-chat:free, gemini-2.5-flash
+    AI_MODEL: str = os.getenv("AI_MODEL", "deepseek-chat")
     AI_FALLBACK_FREE_MODEL: str = os.getenv("AI_FALLBACK_FREE_MODEL", "deepseek/deepseek-chat:free")
+    AI_FALLBACK_CHAIN: str = os.getenv("AI_FALLBACK_CHAIN", "gemini,groq,nvidia,oneai,openrouter,avalai")
+    GEMINI_API_KEYS: str = os.getenv("GEMINI_API_KEYS") or os.getenv("GEMINI_API_KEY", "")
+    GROQ_API_KEYS: str = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY", "")
+    OPENROUTER_API_KEYS: str = os.getenv("OPENROUTER_API_KEYS") or os.getenv("OPENROUTER_API_KEY", "")
+    NVIDIA_API_KEYS: str = os.getenv("NVIDIA_API_KEYS") or os.getenv("NVIDIA_API_KEY", "")
+    ONEAI_API_KEYS: str = os.getenv("ONEAI_API_KEYS") or os.getenv("ONEAI_API_KEY", "")
+    AVALAI_API_KEYS: str = os.getenv("AVALAI_API_KEYS") or os.getenv("AVALAI_API_KEY", "")
+
+    # Speech-to-Text (STT) Multi-Provider Cascade (Shenava/BuzzASR local, Deepgram Nova-3, Gemini Audio, Groq Whisper, ElevenLabs Scribe)
     AI_WHISPER_BASE_URL: str = os.getenv("AI_WHISPER_BASE_URL", "https://api.groq.com/openai/v1")
     AI_WHISPER_API_KEY: str = os.getenv("AI_WHISPER_API_KEY") or os.getenv("GROQ_API_KEY") or os.getenv("AI_API_KEY") or ""
     AI_WHISPER_MODEL: str = os.getenv("AI_WHISPER_MODEL", "whisper-large-v3-turbo")
+    DEEPGRAM_API_KEY: str = os.getenv("DEEPGRAM_API_KEY", "")
+    DEEPGRAM_MODEL: str = os.getenv("DEEPGRAM_MODEL", "nova-3")
+    ELEVENLABS_API_KEY: str = os.getenv("ELEVENLABS_API_KEY", "")
+    STT_LOCAL_URL: str = os.getenv("STT_LOCAL_URL", "")
+    STT_FALLBACK_CHAIN: str = os.getenv("STT_FALLBACK_CHAIN", "local,deepgram,gemini,groq,elevenlabs")
+
+    # Per-User Daily AI Message Quotas (0 = unlimited)
+    AI_FREE_USER_DAILY_LIMIT: int = int(os.getenv("AI_FREE_USER_DAILY_LIMIT", "10"))
+    AI_PAID_USER_DAILY_LIMIT: int = int(os.getenv("AI_PAID_USER_DAILY_LIMIT", "100"))
+
     AI_TEMPERATURE: float = float(os.getenv("AI_TEMPERATURE", "0.1"))  # Low temperature for zero hallucination
     AI_STRICT_CORPUS_ONLY: bool = os.getenv("AI_STRICT_CORPUS_ONLY", "true").lower() == "true"
     AI_MIN_SIMILARITY_THRESHOLD: float = float(os.getenv("AI_MIN_SIMILARITY_THRESHOLD", "0.10"))

@@ -4,6 +4,7 @@ AI Scholarly Assistant Endpoints.
 Multi-turn conversational RAG, token-by-token SSE streaming, document analysis, and speech-to-text integration.
 Complies with BACKEND_SYSTEM_DESIGN.md (Performance Engine - Async Def).
 """
+import os
 import uuid
 import re
 import json
@@ -11,7 +12,7 @@ from datetime import datetime
 from typing import Optional, Dict, Any, List
 from fastapi import APIRouter, Request, HTTPException, Depends, Query
 from fastapi.responses import StreamingResponse
-from sqlalchemy import select, desc
+from sqlalchemy import select, desc, func
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
 from backend.app.schemas.ai import (
@@ -33,7 +34,7 @@ from backend.app.core.rate_limiter import ai_token_bucket_limiter
 from backend.app.core.config import settings
 from backend.app.api.deps import get_optional_user, get_current_user, get_current_admin
 from backend.app.models.database import get_db
-from backend.app.models.models import AIChatThread, AIChatMessage
+from backend.app.models.models import AIChatThread, AIChatMessage, Order
 
 router = APIRouter()
 
@@ -97,6 +98,43 @@ def _check_ai_rate_limit(request: Request, user: Optional[Dict[str, Any]]):
                 "X-RateLimit-Limit": str(int(ai_token_bucket_limiter.capacity)),
                 "X-RateLimit-Remaining": "0",
             }
+        )
+
+
+async def _check_daily_ai_quota(db: AsyncSession, user: Optional[Dict[str, Any]]):
+    """Enforces DB-backed daily AI message quotas for free vs paid students."""
+    if os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test":
+        return
+    if not user or not user.get("id") or str(user.get("role", "")).lower() == "admin":
+        return
+
+    paid_res = await db.execute(
+        select(func.count(Order.id)).where(
+            Order.user_id == user["id"],
+            Order.total_amount > 0,
+            Order.status.in_(["paid", "completed"]),
+        )
+    )
+    has_paid_order = (paid_res.scalar() or 0) > 0
+    limit = settings.AI_PAID_USER_DAILY_LIMIT if has_paid_order else settings.AI_FREE_USER_DAILY_LIMIT
+    if limit <= 0:
+        return
+
+    today_start = datetime.utcnow().replace(hour=0, minute=0, second=0, microsecond=0)
+    used_res = await db.execute(
+        select(func.count(AIChatMessage.id))
+        .join(AIChatThread, AIChatMessage.thread_id == AIChatThread.id)
+        .where(
+            AIChatThread.user_id == user["id"],
+            AIChatMessage.role == "user",
+            AIChatMessage.created_at >= today_start,
+        )
+    )
+    used_today = used_res.scalar() or 0
+    if used_today >= limit:
+        raise HTTPException(
+            status_code=429,
+            detail=f"سقف مجاز پرسش روزانه شما ({limit} پیام در روز) به پایان رسیده است. لطفاً فردا دوباره تلاش کنید.",
         )
     return remaining
 
@@ -281,6 +319,7 @@ async def chat_with_assistant(
     _validate_prompt_length(req.message)
     await rag_engine.sync_db_vectors(db)
     _check_ai_rate_limit(request, user)
+    await _check_daily_ai_quota(db, user)
     allowed_courses = _resolve_allowed_courses_for_user(user, getattr(req, "course_id", None))
 
     thread = await _resolve_or_create_thread(db, user, req)
@@ -335,6 +374,7 @@ async def stream_chat_with_assistant(
     _validate_prompt_length(req.message)
     await rag_engine.sync_db_vectors(db)
     _check_ai_rate_limit(request, user)
+    await _check_daily_ai_quota(db, user)
     allowed_courses = _resolve_allowed_courses_for_user(user, getattr(req, "course_id", None))
 
     user_id = user.get("id") if user else None

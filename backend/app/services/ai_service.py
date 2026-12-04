@@ -18,6 +18,10 @@ import httpx
 from backend.app.core.config import settings
 from backend.app.services.rag_engine import rag_engine
 from backend.app.services.llm_observability import record_llm_trace
+from backend.app.services.ai_provider_router import (
+    build_llm_candidates,
+    transcribe_with_stt_cascade,
+)
 from backend.app.schemas.ai import (
     ChatMessage,
     AIChatRequest,
@@ -602,56 +606,62 @@ class AIScholarlyService:
 
             messages.append({"role": "user", "content": user_prompt})
 
-            payload = {
-                "model": provider_info["model"],
-                "messages": messages,
-                "temperature": provider_info["temperature"],
-                "max_tokens": 1024,
-            }
-            headers = {
-                "Authorization": f"Bearer {provider_info['api_key']}",
-                "Content-Type": "application/json",
-            }
-            if provider_info["provider"] == "openrouter":
-                headers["HTTP-Referer"] = "https://zanjirzan.ir"
-                headers["X-Title"] = "Hayat Platform"
-
+            candidates = build_llm_candidates() or [provider_info]
             async with httpx.AsyncClient(timeout=15.0) as client:
-                res = await client.post(provider_info["endpoint"], json=payload, headers=headers)
-                if res.status_code == 200:
-                    data = res.json()
-                    ai_reply = data["choices"][0]["message"]["content"].strip()
+                for cand in candidates:
+                    payload = {
+                        "model": cand["model"],
+                        "messages": messages,
+                        "temperature": cand["temperature"],
+                        "max_tokens": 1024,
+                    }
+                    headers = dict(cand.get("headers") or {
+                        "Authorization": f"Bearer {cand['api_key']}",
+                        "Content-Type": "application/json",
+                    })
+                    try:
+                        res = await client.post(cand["endpoint"], json=payload, headers=headers)
+                    except Exception as req_exc:
+                        logger.warning("LLM candidate '%s' failed (%s); trying next.", cand["provider"], req_exc)
+                        continue
+                    if res.status_code == 200:
+                        data = res.json()
+                        ai_reply = data["choices"][0]["message"]["content"].strip()
 
-                    citations = [
-                        AICitation(
-                            source=c["source"],
-                            page_or_session=c["page_or_session"],
-                            snippet=c["snippet"][:240] + "...",
-                            media_type=c.get("media_type", "text"),
-                            timestamp_label=c.get("timestamp_label"),
-                            start_sec=c.get("start_sec"),
-                            end_sec=c.get("end_sec"),
+                        citations = [
+                            AICitation(
+                                source=c["source"],
+                                page_or_session=c["page_or_session"],
+                                snippet=c["snippet"][:240] + "...",
+                                media_type=c.get("media_type", "text"),
+                                timestamp_label=c.get("timestamp_label"),
+                                start_sec=c.get("start_sec"),
+                                end_sec=c.get("end_sec"),
+                            )
+                            for c in matched_chunks[:3]
+                        ]
+                        followups = [
+                            "What are the proofs for the Principality of Existence in Asfar?",
+                            "What is the structure of lights in Suhrawardi’s Illuminationism?",
+                        ] if lang == "en" else [
+                            "ما هي براهين أصالة الوجود في الأسفار الأربعة؟",
+                            "كيف ينتظم عالم الأنوار في حكمة الإشراق للسهروردي؟",
+                        ] if lang == "ar" else matched_chunks[0].get("followups", [
+                            "براهین اصالت وجود در اسفار اربعه چیست؟",
+                            "نظام انوار در حکمت اشراق سهروردی چگونه است؟",
+                        ])
+                        return AIChatResponse(
+                            reply=ai_reply,
+                            citations=citations,
+                            suggested_followups=followups,
+                            scholar_identity=scholar,
                         )
-                        for c in matched_chunks[:3]
-                    ]
-                    followups = [
-                        "What are the proofs for the Principality of Existence in Asfar?",
-                        "What is the structure of lights in Suhrawardi’s Illuminationism?",
-                    ] if lang == "en" else [
-                        "ما هي براهين أصالة الوجود في الأسفار الأربعة؟",
-                        "كيف ينتظم عالم الأنوار في حكمة الإشراق للسهروردي؟",
-                    ] if lang == "ar" else matched_chunks[0].get("followups", [
-                        "براهین اصالت وجود در اسفار اربعه چیست؟",
-                        "نظام انوار در حکمت اشراق سهروردی چگونه است؟",
-                    ])
-                    return AIChatResponse(
-                        reply=ai_reply,
-                        citations=citations,
-                        suggested_followups=followups,
-                        scholar_identity=scholar,
+                    logger.warning(
+                        "LLM candidate '%s' returned %d: %s; trying next.",
+                        cand["provider"],
+                        res.status_code,
+                        res.text[:200],
                     )
-                else:
-                    logger.warning("Remote LLM returned %d: %s. Falling back to local RAG.", res.status_code, res.text[:200])
         except Exception as e:
             logger.warning("Remote LLM call failed (%s). Falling back to local RAG.", str(e))
 
@@ -820,41 +830,48 @@ class AIScholarlyService:
 
             messages.append({"role": "user", "content": user_prompt})
 
-            payload = {
-                "model": provider_info["model"],
-                "messages": messages,
-                "temperature": provider_info["temperature"],
-                "max_tokens": 1024,
-                "stream": True,
-            }
-            headers = {
-                "Authorization": f"Bearer {provider_info['api_key']}",
-                "Content-Type": "application/json",
-            }
-            if provider_info["provider"] == "openrouter":
-                headers["HTTP-Referer"] = "https://zanjirzan.ir"
-                headers["X-Title"] = "Hayat Platform"
-
+            candidates = build_llm_candidates() or [provider_info]
             async with httpx.AsyncClient(timeout=20.0) as client:
-                async with client.stream("POST", provider_info["endpoint"], json=payload, headers=headers) as resp:
-                    if resp.status_code == 200:
-                        async for line in resp.aiter_lines():
-                            line = line.strip()
-                            if not line or not line.startswith("data:"):
+                for cand in candidates:
+                    payload = {
+                        "model": cand["model"],
+                        "messages": messages,
+                        "temperature": cand["temperature"],
+                        "max_tokens": 1024,
+                        "stream": True,
+                    }
+                    headers = dict(cand.get("headers") or {
+                        "Authorization": f"Bearer {cand['api_key']}",
+                        "Content-Type": "application/json",
+                    })
+                    try:
+                        async with client.stream("POST", cand["endpoint"], json=payload, headers=headers) as resp:
+                            if resp.status_code != 200:
+                                logger.warning("Stream candidate '%s' returned %d; trying next.", cand["provider"], resp.status_code)
                                 continue
-                            data_str = line[5:].strip()
-                            if data_str == "[DONE]":
-                                break
-                            try:
-                                chunk_json = json.loads(data_str)
-                                delta = chunk_json.get("choices", [{}])[0].get("delta", {})
-                                text_piece = delta.get("content", "")
-                                if text_piece:
-                                    accumulated_chunks.append(text_piece)
-                                    out = {"chunk": text_piece, "done": False}
-                                    yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
-                            except Exception:
-                                continue
+                            async for line in resp.aiter_lines():
+                                line = line.strip()
+                                if not line or not line.startswith("data:"):
+                                    continue
+                                data_str = line[5:].strip()
+                                if data_str == "[DONE]":
+                                    break
+                                try:
+                                    chunk_json = json.loads(data_str)
+                                    delta = chunk_json.get("choices", [{}])[0].get("delta", {})
+                                    text_piece = delta.get("content", "")
+                                    if text_piece:
+                                        accumulated_chunks.append(text_piece)
+                                        out = {"chunk": text_piece, "done": False}
+                                        yield f"data: {json.dumps(out, ensure_ascii=False)}\n\n"
+                                except Exception:
+                                    continue
+                    except Exception as stream_exc:
+                        logger.warning("Stream candidate '%s' failed (%s); trying next.", cand["provider"], stream_exc)
+                        continue
+
+                    if accumulated_chunks:
+                        break
 
             full_reply = "".join(accumulated_chunks).strip()
             if full_reply:
@@ -922,41 +939,22 @@ class AIScholarlyService:
 
     def transcribe_audio(self, audio_base64: str) -> AITranscribeResponse:
         """
-        Converts speech base64 to text with high Persian precision using real Groq/OpenAI Whisper API.
+        Converts speech base64 to text with high Persian precision using the multi-provider STT cascade:
+        local (Shenava/BuzzASR) -> Deepgram Nova-3 -> Gemini Audio -> Groq Whisper -> ElevenLabs Scribe.
         Falls back cleanly during hermetic unit tests if no API key is configured.
         """
         import base64
-        import tempfile
-        api_key = (settings.AI_WHISPER_API_KEY or settings.AI_API_KEY or "").strip()
+
         is_test_env = os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"
-        if api_key and not is_test_env and len(audio_base64 or "") > 64:
+        if not is_test_env and len(audio_base64 or "") > 64:
             try:
                 clean_b64 = audio_base64.split(",")[-1].strip()
                 audio_bytes = base64.b64decode(clean_b64)
-                with tempfile.NamedTemporaryFile(suffix=".webm", delete=False) as tmp:
-                    tmp.write(audio_bytes)
-                    tmp_path = tmp.name
-                is_groq = api_key.startswith("gsk_") or "groq" in (settings.AI_PROVIDER or "").lower()
-                url = "https://api.groq.com/openai/v1/audio/transcriptions" if is_groq else "https://api.openai.com/v1/audio/transcriptions"
-                model = "whisper-large-v3-turbo" if is_groq else "whisper-1"
-                with httpx.Client(timeout=30.0) as client:
-                    with open(tmp_path, "rb") as f:
-                        resp = client.post(
-                            url,
-                            headers={"Authorization": f"Bearer {api_key}"},
-                            data={"model": model, "language": "fa"},
-                            files={"file": ("voice_query.webm", f, "audio/webm")},
-                        )
-                try:
-                    os.remove(tmp_path)
-                except OSError:
-                    pass
-                if resp.status_code == 200:
-                    transcribed_text = (resp.json().get("text") or "").strip()
-                    if transcribed_text:
-                        return AITranscribeResponse(text=transcribed_text, confidence=0.99)
+                transcribed_text = transcribe_with_stt_cascade(audio_bytes, mime_type="audio/webm")
+                if transcribed_text:
+                    return AITranscribeResponse(text=transcribed_text, confidence=0.99)
             except Exception as exc:
-                logger.warning("Real Whisper voice transcription error: %s", exc)
+                logger.warning("STT cascade voice transcription error: %s", exc)
 
         return AITranscribeResponse(
             text="پرسش صوتی دریافت شد: لطفاً براهین اصالت وجود و تفاوت آن با اعتباریت ماهیت را تبیین فرمایید.",
