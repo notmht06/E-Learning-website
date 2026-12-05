@@ -43,14 +43,14 @@ class Settings(BaseModel):
     SKYROOM_API_KEY: str = os.getenv("SKYROOM_API_KEY", "")
     SKYROOM_DEFAULT_ROOM_ID: Optional[str] = os.getenv("SKYROOM_DEFAULT_ROOM_ID")
 
-    # AI Multi-Provider Router & Key Pool (DeepSeek, Gemini, Groq, NVIDIA NIM, OneAI, OpenRouter, AvalAI)
-    AI_PROVIDER: str = os.getenv("AI_PROVIDER", "deepseek")  # deepseek | openrouter | gemini | groq | nvidia | oneai | avalai | openai | local
-    AI_API_KEY: str = os.getenv("AI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENROUTER_API_KEY") or ""
+    # AI Multi-Provider Router & Key Pool (Chinese/Open-Weight Priority: OneAI DeepSeek-V4-Flash, OpenRouter Free, AvalAI)
+    AI_PROVIDER: str = os.getenv("AI_PROVIDER", "oneai")  # oneai | openrouter | deepseek | avalai | nvidia | groq | gemini | openai | local
+    AI_API_KEY: str = os.getenv("AI_API_KEY") or os.getenv("ONEAI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENROUTER_API_KEY") or ""
     AI_API_KEYS: str = os.getenv("AI_API_KEYS", "")  # Comma-separated pool of keys for primary provider
-    AI_BASE_URL: str = os.getenv("AI_BASE_URL", "https://api.deepseek.com/v1")
-    AI_MODEL: str = os.getenv("AI_MODEL", "deepseek-chat")
+    AI_BASE_URL: str = os.getenv("AI_BASE_URL", "https://api.oneaiapikey.com/v1")
+    AI_MODEL: str = os.getenv("AI_MODEL", "deepseek-v4-flash-0731-1:free")
     AI_FALLBACK_FREE_MODEL: str = os.getenv("AI_FALLBACK_FREE_MODEL", "baidu/ernie-5.5-flash-preview:free")
-    AI_FALLBACK_CHAIN: str = os.getenv("AI_FALLBACK_CHAIN", "gemini,groq,nvidia,oneai,openrouter,avalai")
+    AI_FALLBACK_CHAIN: str = os.getenv("AI_FALLBACK_CHAIN", "oneai,openrouter,avalai,nvidia")
     GEMINI_API_KEYS: str = os.getenv("GEMINI_API_KEYS") or os.getenv("GEMINI_API_KEY", "")
     GROQ_API_KEYS: str = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY", "")
     OPENROUTER_API_KEYS: str = os.getenv("OPENROUTER_API_KEYS") or os.getenv("OPENROUTER_API_KEY", "")

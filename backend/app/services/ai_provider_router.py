@@ -135,8 +135,8 @@ def build_llm_candidates() -> List[Dict[str, Any]]:
 
     raw_base = (settings.AI_BASE_URL or "").strip().rstrip("/")
     raw_model = (settings.AI_MODEL or "").strip()
-    is_default_base = (not raw_base) or (raw_base == "https://api.deepseek.com/v1")
-    is_default_model = (not raw_model) or (raw_model == "deepseek-chat")
+    is_default_base = (not raw_base) or (raw_base in ("https://api.deepseek.com/v1", "https://api.oneaiapikey.com/v1"))
+    is_default_model = (not raw_model) or (raw_model in ("deepseek-chat", "deepseek-v4-flash-0731-1:free"))
 
     candidates: List[Dict[str, Any]] = []
     seen_pairs = set()
