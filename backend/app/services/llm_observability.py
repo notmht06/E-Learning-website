@@ -25,41 +25,68 @@ async def _post_langfuse_trace(payload: Dict[str, Any]) -> None:
         return
     if settings.TESTING:
         return
-    url = f"{settings.LANGFUSE_HOST.rstrip('/')}/api/public/ingestion"
-    now_iso = datetime.now(timezone.utc).isoformat()
-    trace_id = payload.get("trace_id") or uuid.uuid4().hex
+    import json as _json
+    import time as _time
+
+    url = f"{settings.LANGFUSE_HOST.rstrip('/')}/api/public/otel/v1/traces"
+    end_ns = _time.time_ns()
+    latency_ms = int(payload.get("latency_ms") or 100)
+    start_ns = max(0, end_ns - latency_ms * 1_000_000)
+    trace_id = (payload.get("trace_id") or uuid.uuid4().hex).replace("-", "")[:32].ljust(32, "0")
+    span_id = uuid.uuid4().hex[:16]
+
+    attrs = [
+        {"key": "langfuse.observation.type", "value": {"stringValue": "generation"}},
+        {"key": "gen_ai.system", "value": {"stringValue": str(payload.get("provider") or "gemini")}},
+        {"key": "gen_ai.request.model", "value": {"stringValue": str(payload.get("model") or "gemini-2.5-flash")}},
+        {"key": "langfuse.observation.input", "value": {"stringValue": str(payload.get("query") or "")}},
+        {"key": "langfuse.observation.output", "value": {"stringValue": str(payload.get("reply_preview") or "")}},
+        {"key": "course_id", "value": {"stringValue": str(payload.get("course_id") or "")}},
+        {"key": "citations_count", "value": {"intValue": str(int(payload.get("citations_count") or 0))}},
+        {"key": "agent_trace", "value": {"stringValue": _json.dumps(payload.get("agent_trace") or [], ensure_ascii=False)}},
+    ]
+    if payload.get("user_id"):
+        attrs.append({"key": "langfuse.user.id", "value": {"stringValue": str(payload["user_id"])}})
+    if payload.get("thread_id"):
+        attrs.append({"key": "langfuse.session.id", "value": {"stringValue": str(payload["thread_id"])}})
+
     body = {
-        "batch": [
+        "resourceSpans": [
             {
-                "id": uuid.uuid4().hex,
-                "type": "trace-create",
-                "timestamp": now_iso,
-                "body": {
-                    "id": trace_id,
-                    "name": "scholar_langgraph_tutor",
-                    "userId": payload.get("user_id"),
-                    "sessionId": payload.get("thread_id"),
-                    "input": payload.get("query"),
-                    "output": payload.get("reply_preview"),
-                    "metadata": {
-                        "course_id": payload.get("course_id"),
-                        "provider": payload.get("provider"),
-                        "model": payload.get("model"),
-                        "latency_ms": payload.get("latency_ms"),
-                        "citations_count": payload.get("citations_count"),
-                        "agent_trace": payload.get("agent_trace"),
-                    },
+                "resource": {
+                    "attributes": [
+                        {"key": "service.name", "value": {"stringValue": "zanjirzan-scholar-ai"}}
+                    ]
                 },
+                "scopeSpans": [
+                    {
+                        "scope": {"name": "scholar-langgraph-tutor"},
+                        "spans": [
+                            {
+                                "traceId": trace_id,
+                                "spanId": span_id,
+                                "name": "scholar_langgraph_tutor",
+                                "kind": 1,
+                                "startTimeUnixNano": str(start_ns),
+                                "endTimeUnixNano": str(end_ns),
+                                "attributes": attrs,
+                            }
+                        ],
+                    }
+                ],
             }
         ]
     }
     try:
-        async with httpx.AsyncClient(timeout=3.0) as client_http:
-            await client_http.post(
+        async with httpx.AsyncClient(timeout=5.0) as client_http:
+            resp = await client_http.post(
                 url,
                 json=body,
+                headers={"x-langfuse-ingestion-version": "4"},
                 auth=(settings.LANGFUSE_PUBLIC_KEY, settings.LANGFUSE_SECRET_KEY),
             )
+            if resp.status_code >= 400:
+                logger.warning("Langfuse OTLP returned %s: %s", resp.status_code, resp.text[:200])
     except Exception as exc:
         logger.debug("Langfuse ingestion skipped/failed: %s", exc)
 
