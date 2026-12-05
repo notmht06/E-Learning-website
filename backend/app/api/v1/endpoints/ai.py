@@ -42,14 +42,25 @@ def _resolve_allowed_courses_for_user(user: Optional[dict], requested_course_id:
     """
     If a student is logged in, restricts AI RAG search
     strictly to their enrolled courses (unless user is admin).
+    Guests are restricted strictly to free/public courses (never paid courses).
     """
+    from backend.app.services.course_service import course_service
+    from backend.app.services.order_service import order_service
+
     if not user:
-        return None
+        free_ids = set()
+        for c in course_service.courses:
+            cid = c["id"]
+            if order_service.resolve_server_price({"item_type": "course", "item_id": cid}) == 0:
+                free_ids.add(cid)
+        for alias_k, alias_v in course_service.COURSE_ID_ALIASES.items():
+            if alias_k in free_ids or alias_v in free_ids:
+                free_ids.add(alias_k)
+                free_ids.add(alias_v)
+        return list(free_ids)
     if str(user.get("role", "")).lower() == "admin":
         return None
     enrolled = list(user.get("enrolled_course_ids") or [])
-    # Expand aliases so canonical and alias IDs both match
-    from backend.app.services.course_service import course_service
     expanded = set(enrolled)
     for cid in list(expanded):
         if cid in course_service.COURSE_ID_ALIASES:

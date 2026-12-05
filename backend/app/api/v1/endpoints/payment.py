@@ -127,8 +127,18 @@ async def initiate_payment(
         )
 
     order_uid = order.get("user_id") if isinstance(order, dict) else getattr(order, "user_id", None)
-    # Associate orphan order with authenticated user if unassigned
+    order_phone = (
+        order.get("recipient_phone") if isinstance(order, dict) else getattr(order, "recipient_phone", None)
+    )
+    # Only allow claiming an orphan guest order if admin or recipient phone matches authenticated user's phone
     if not order_uid and current_user and current_user.get("id"):
+        user_phone = current_user.get("phone")
+        if current_user.get("role") != "admin" and not (order_phone and user_phone and order_phone == user_phone):
+            raise AppException(
+                message="دسترسی غیرمجاز: شما مالک این سفارش مهمان نیستید.",
+                code="ORDER_FORBIDDEN",
+                status_code=403,
+            )
         if hasattr(order, "user_id"):
             order.user_id = current_user["id"]
             await db.commit()
@@ -194,6 +204,34 @@ async def initiate_payment(
             "gateway_redirect_url": f"{req.return_url}{sep}Authority={token}&Status=OK",
             "order_id": req.order_id,
             "amount": 0,
+        }
+
+    # Idempotency: reuse active pending transaction for the same order & amount instead of issuing duplicate Authority
+    pending_res = await db.execute(
+        select(PaymentTransaction)
+        .where(
+            PaymentTransaction.order_id == req.order_id,
+            PaymentTransaction.status == "pending",
+            PaymentTransaction.amount == amount,
+        )
+        .order_by(PaymentTransaction.created_at.desc())
+        .limit(1)
+    )
+    existing_pending = pending_res.scalar_one_or_none()
+    if existing_pending:
+        sep = "&" if "?" in req.return_url else "?"
+        redirect_url = (
+            f"{req.return_url}{sep}Authority={existing_pending.authority}&Status=OK"
+            if amount <= 0
+            else f"https://sandbox.zarinpal.com/pg/StartPay/{existing_pending.authority}"
+            if settings.ZARINPAL_SANDBOX
+            else f"https://www.zarinpal.com/pg/StartPay/{existing_pending.authority}"
+        )
+        return {
+            "payment_token": existing_pending.authority,
+            "gateway_redirect_url": redirect_url,
+            "order_id": req.order_id,
+            "amount": amount,
         }
 
     res = await payment_gateway.request_payment(

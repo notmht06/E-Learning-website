@@ -322,9 +322,25 @@ async def get_chapter_ai_summary(course_id: str, chapter_id: int):
 
 
 @router.get("/{course_id}/chapters/{chapter_id}/subtitles", summary="Get auto-generated Persian subtitles (JSON or WebVTT)")
-async def get_chapter_subtitles(course_id: str, chapter_id: int, format: str = "json", lang: str = "fa"):
+async def get_chapter_subtitles(
+    course_id: str,
+    chapter_id: int,
+    format: str = "json",
+    lang: str = "fa",
+    user: Optional[dict] = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+):
     from fastapi.responses import PlainTextResponse
     from backend.app.services.auto_media_pipeline import get_session_summary, build_webvtt_from_cues
+    from backend.app.services.order_service import order_service
+
+    is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
+    if is_paid_course and chapter_id > 1:
+        is_admin = bool(user and str(user.get("role", "")).lower() == "admin")
+        enrolled_ids = list((user or {}).get("enrolled_course_ids") or [])
+        if not is_admin and course_id not in enrolled_ids:
+            raise HTTPException(status_code=403, detail="دسترسی به زیرنویس جلسات این دوره نیازمند ثبت‌نام است.")
+
     saved = get_session_summary(course_id, chapter_id)
     cues = (saved or {}).get("subtitles") or [
         {

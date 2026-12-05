@@ -507,6 +507,7 @@ async def stream_video_with_quality(
     request: Request,
     src: str = Query(..., description="Original video URL or /videos/ path"),
     quality: str = Query("auto", description="Target quality: auto, 1080p, 720p, 480p, 360p"),
+    token: Optional[str] = Query(None, description="Optional DRM streaming token"),
     range_header: Optional[str] = Header(None, alias="Range"),
     user: Optional[dict] = Depends(get_optional_user),
 ):
@@ -517,6 +518,11 @@ async def stream_video_with_quality(
     local_path = _resolve_local_video_path(src)
     if not local_path or not local_path.exists():
         raise HTTPException(status_code=404, detail="فایل ویدیو یافت نشد.")
+
+    if settings.ENVIRONMENT == "production" and not user:
+        drm_payload = decode_drm_token(token) if token else None
+        if not drm_payload:
+            raise HTTPException(status_code=401, detail="دسترسی به پخش ویدیو نیازمند ورود یا توکن معتبر است.")
 
     target_file = _get_or_transcode_video_rendition(local_path, quality.lower().strip())
     file_size = target_file.stat().st_size
