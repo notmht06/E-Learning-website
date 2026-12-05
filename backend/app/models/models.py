@@ -854,4 +854,82 @@ class VectorDocument(Base):
         }
 
 
+class BackgroundJob(Base):
+    __tablename__ = "background_jobs"
+    __table_args__ = (
+        Index("ix_bg_jobs_queue_status", "queue_name", "status"),
+    )
+
+    id = Column(String(100), primary_key=True, index=True)
+    queue_name = Column(String(80), nullable=False, index=True)
+    task_name = Column(String(120), nullable=False, index=True)
+    idempotency_key = Column(String(200), unique=True, nullable=True, index=True)
+    payload_json = Column(JSON, nullable=False, default=dict)
+    status = Column(String(30), nullable=False, default="pending", index=True)  # pending | running | completed | failed | dlq
+    attempts = Column(Integer, nullable=False, default=0)
+    max_retries = Column(Integer, nullable=False, default=5)
+    last_error = Column(Text, nullable=True)
+    result_json = Column(JSON, nullable=True)
+    correlation_id = Column(String(100), nullable=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    started_at = Column(DateTime, nullable=True)
+    completed_at = Column(DateTime, nullable=True)
+    next_retry_at = Column(DateTime, nullable=True)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "job_id": self.id,
+            "queue_name": self.queue_name,
+            "task_name": self.task_name,
+            "idempotency_key": self.idempotency_key,
+            "payload": self.payload_json or {},
+            "status": self.status,
+            "attempts": self.attempts,
+            "max_retries": self.max_retries,
+            "last_error": self.last_error,
+            "result": self.result_json,
+            "correlation_id": self.correlation_id,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "started_at": self.started_at.isoformat() if self.started_at else None,
+            "completed_at": self.completed_at.isoformat() if self.completed_at else None,
+            "next_retry_at": self.next_retry_at.isoformat() if self.next_retry_at else None,
+        }
+
+
+class OutboxEvent(Base):
+    __tablename__ = "outbox_events"
+    __table_args__ = (
+        Index("ix_outbox_status_created", "status", "created_at"),
+    )
+
+    id = Column(String(100), primary_key=True, index=True)
+    event_type = Column(String(100), nullable=False, index=True)
+    aggregate_type = Column(String(80), nullable=False, index=True)
+    aggregate_id = Column(String(100), nullable=False, index=True)
+    idempotency_key = Column(String(200), unique=True, nullable=False, index=True)
+    payload_json = Column(JSON, nullable=False, default=dict)
+    status = Column(String(30), nullable=False, default="pending", index=True)  # pending | published | failed | dlq
+    attempts = Column(Integer, nullable=False, default=0)
+    last_error = Column(Text, nullable=True)
+    created_at = Column(DateTime, default=datetime.utcnow, index=True)
+    published_at = Column(DateTime, nullable=True)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "id": self.id,
+            "event_type": self.event_type,
+            "aggregate_type": self.aggregate_type,
+            "aggregate_id": self.aggregate_id,
+            "idempotency_key": self.idempotency_key,
+            "payload": self.payload_json or {},
+            "status": self.status,
+            "attempts": self.attempts,
+            "last_error": self.last_error,
+            "created_at": self.created_at.isoformat() if self.created_at else None,
+            "published_at": self.published_at.isoformat() if self.published_at else None,
+        }
+
+
+
 

@@ -22,6 +22,8 @@ from backend.app.services.course_service import course_service
 from backend.app.models.models import Order, Enrollment, Course, PaymentTransaction
 from backend.app.models.database import get_db
 from backend.app.core.exceptions import AppException
+from backend.app.core.queue import OutboxPublisher
+import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
 from backend.app.api.deps import get_current_user
 
 logger = logging.getLogger("platform.payment")
@@ -91,7 +93,19 @@ async def _process_order_paid_and_enroll(db: AsyncSession, order_id: str, tx_use
                         )
                         db.add(auto_enr)
 
-            await db.commit()
+        await OutboxPublisher.record_event(
+            db=db,
+            event_type="order.paid",
+            aggregate_type="order",
+            aggregate_id=order_id,
+            payload={
+                "order_id": order_id,
+                "user_id": effective_user_id,
+                "amount": int(getattr(order_obj, "total_amount", 0) or 0) if order_obj else 0,
+            },
+            idempotency_key=f"order.paid:{order_id}",
+        )
+        await db.commit()
     except Exception as exc:
         await db.rollback()
         logger.error("Error processing order payment and enrollment for %s: %s", order_id, exc)

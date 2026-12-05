@@ -26,6 +26,8 @@ class Settings(BaseModel):
     DATABASE_URL: str = os.getenv("DATABASE_URL", "sqlite+aiosqlite:///./zanjirzan_platform.db")
     SYNC_DATABASE_URL: str = os.getenv("SYNC_DATABASE_URL", "sqlite:///./zanjirzan_platform.db")
     REDIS_URL: str = os.getenv("REDIS_URL", "redis://localhost:6379/0")
+    RABBITMQ_URL: str = os.getenv("RABBITMQ_URL", "amqp://guest:guest@localhost:5672//")
+    QUEUE_BACKEND: str = os.getenv("QUEUE_BACKEND", "auto")  # auto | rabbitmq | in_process
     MAX_CONCURRENT_DEVICES: int = int(os.getenv("MAX_CONCURRENT_DEVICES", "3"))
 
     # OTP & SMS Gateway Settings

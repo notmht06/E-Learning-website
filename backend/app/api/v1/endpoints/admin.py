@@ -4,13 +4,20 @@ import json
 import logging
 from datetime import datetime
 from typing import Optional, Dict, Any, List
-from fastapi import APIRouter, Depends, UploadFile, File, BackgroundTasks
-from sqlalchemy import select
+from fastapi import APIRouter, Depends, UploadFile, File, Query
+from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 logger = logging.getLogger("backend.admin")
 from backend.app.core.config import settings
 from backend.app.core.exceptions import AppException, EntityNotFoundException
+from backend.app.core.queue import (
+    QUEUE_DOCUMENTS_INGEST,
+    QUEUE_MEDIA_TRANSCRIBE,
+    OutboxPublisher,
+    enqueue_job,
+)
+import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
 from backend.app.schemas.admin import (
     AdminAnalyticsResponse,
     CourseCreateRequest,
@@ -264,27 +271,37 @@ async def delete_course(
 async def add_chapter(
     course_id: str,
     req: ChapterCreateRequest,
-    background_tasks: BackgroundTasks,
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
     new_chapter = await admin_service.add_chapter(course_id=course_id, data=req.dict(), db=db)
+    job_info = None
     try:
-        from backend.app.services.auto_media_pipeline import process_uploaded_chapter_in_background
         from backend.app.services.course_service import course_service
         c_obj = course_service.get_course_by_id(course_id)
-        background_tasks.add_task(
-            process_uploaded_chapter_in_background,
-            course_id=course_id,
-            course_title=c_obj.get("title", course_id),
-            chapter_id=new_chapter.get("id", 1),
-            chapter_title=new_chapter.get("title", "جلسه جدید"),
-            media_url=new_chapter.get("audio_stream_url") or "",
-            media_type=new_chapter.get("media_type", "hybrid"),
+        chapter_id = new_chapter.get("id", 1)
+        job_info = await enqueue_job(
+            db=db,
+            queue_name=QUEUE_MEDIA_TRANSCRIBE,
+            task_name="transcribe_and_summarize_chapter",
+            payload={
+                "course_id": course_id,
+                "course_title": c_obj.get("title", course_id),
+                "chapter_id": chapter_id,
+                "chapter_title": new_chapter.get("title", "جلسه جدید"),
+                "media_url": new_chapter.get("audio_stream_url") or "",
+                "media_type": new_chapter.get("media_type", "hybrid"),
+            },
+            idempotency_key=f"transcribe:{course_id}:{chapter_id}:create",
         )
     except Exception as exc:
-        logger.warning("Failed to queue auto media pipeline in add_chapter: %s", exc)
-    return {"success": True, "chapter": new_chapter}
+        logger.warning("Failed to enqueue media.transcribe job in add_chapter: %s", exc)
+    return {
+        "success": True,
+        "chapter": new_chapter,
+        "job_id": job_info.get("job_id") if job_info else None,
+        "queue": QUEUE_MEDIA_TRANSCRIBE if job_info else None,
+    }
 
 
 @admin_router.put("/courses/{course_id}/chapters/{chapter_id}", summary="Update chapter metadata")
@@ -292,7 +309,6 @@ async def update_chapter(
     course_id: str,
     chapter_id: int,
     req: ChapterUpdateRequest,
-    background_tasks: BackgroundTasks,
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
@@ -302,22 +318,31 @@ async def update_chapter(
         data=req.dict(exclude_unset=True),
         db=db,
     )
+    job_info = None
     try:
-        from backend.app.services.auto_media_pipeline import process_uploaded_chapter_in_background
         from backend.app.services.course_service import course_service
         c_obj = course_service.get_course_by_id(course_id)
-        background_tasks.add_task(
-            process_uploaded_chapter_in_background,
-            course_id=course_id,
-            course_title=c_obj.get("title", course_id),
-            chapter_id=chapter_id,
-            chapter_title=updated.get("title", f"جلسه {chapter_id}"),
-            media_url=updated.get("audio_stream_url") or "",
-            media_type=updated.get("media_type", "hybrid"),
+        job_info = await enqueue_job(
+            db=db,
+            queue_name=QUEUE_MEDIA_TRANSCRIBE,
+            task_name="transcribe_and_summarize_chapter",
+            payload={
+                "course_id": course_id,
+                "course_title": c_obj.get("title", course_id),
+                "chapter_id": chapter_id,
+                "chapter_title": updated.get("title", f"جلسه {chapter_id}"),
+                "media_url": updated.get("audio_stream_url") or "",
+                "media_type": updated.get("media_type", "hybrid"),
+            },
         )
     except Exception as exc:
-        logger.warning("Failed to queue auto media pipeline in update_chapter: %s", exc)
-    return {"success": True, "chapter": updated}
+        logger.warning("Failed to enqueue media.transcribe job in update_chapter: %s", exc)
+    return {
+        "success": True,
+        "chapter": updated,
+        "job_id": job_info.get("job_id") if job_info else None,
+        "queue": QUEUE_MEDIA_TRANSCRIBE if job_info else None,
+    }
 
 
 @admin_router.delete("/courses/{course_id}/chapters/{chapter_id}", summary="Delete chapter from course")
@@ -834,8 +859,8 @@ async def upload_and_index_course_handout(
     course_id: str,
     payload: dict,
     admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
 ):
-    from backend.app.services.auto_media_pipeline import ingest_course_handout_in_background
     from backend.app.services.course_service import course_service
     try:
         c_obj = course_service.get_course_by_id(course_id)
@@ -843,15 +868,75 @@ async def upload_and_index_course_handout(
     except Exception:
         c_title = course_id
 
-    res = await ingest_course_handout_in_background(
-        course_id=course_id,
-        course_title=c_title,
-        handout_title=payload.get("title", "جزوه رسمی دوره"),
-        file_url=payload.get("file_url", ""),
-        chapter_id=payload.get("chapter_id"),
-        raw_text=payload.get("raw_text"),
+    handout_title = payload.get("title", "جزوه رسمی دوره")
+    job = await enqueue_job(
+        db=db,
+        queue_name=QUEUE_DOCUMENTS_INGEST,
+        task_name="ingest_course_handout",
+        payload={
+            "course_id": course_id,
+            "course_title": c_title,
+            "handout_title": handout_title,
+            "file_url": payload.get("file_url", ""),
+            "chapter_id": payload.get("chapter_id"),
+            "raw_text": payload.get("raw_text"),
+        },
+        idempotency_key=payload.get("idempotency_key"),
     )
-    return res
+    return {
+        "success": True,
+        "queued": True,
+        "job_id": job["job_id"],
+        "queue": QUEUE_DOCUMENTS_INGEST,
+        "status": job.get("status", "pending"),
+        "course_id": course_id,
+        "handout_title": handout_title,
+    }
+
+
+@router.get("/jobs", summary="List background queue jobs")
+async def list_background_jobs(
+    queue_name: Optional[str] = Query(default=None),
+    status: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.app.models.models import BackgroundJob
+
+    stmt = select(BackgroundJob).order_by(desc(BackgroundJob.created_at)).limit(limit)
+    if queue_name:
+        stmt = stmt.where(BackgroundJob.queue_name == queue_name)
+    if status:
+        stmt = stmt.where(BackgroundJob.status == status)
+    res = await db.execute(stmt)
+    jobs = [j.to_dict() for j in res.scalars().all()]
+    return {"jobs": jobs, "count": len(jobs)}
+
+
+@router.get("/jobs/{job_id}", summary="Get background job status by ID")
+async def get_background_job_status(
+    job_id: str,
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    from backend.app.models.models import BackgroundJob
+
+    res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
+    job = res.scalar_one_or_none()
+    if not job:
+        raise EntityNotFoundException("کار پس‌زمینه مورد نظر یافت نشد.")
+    return job.to_dict()
+
+
+@router.post("/outbox/publish", summary="Relay pending transactional outbox events to queues")
+async def trigger_outbox_publish(
+    limit: int = Query(default=50, ge=1, le=500),
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    result = await OutboxPublisher.publish_pending(db, limit=limit)
+    return {"success": True, **result}
 
 
 @router.get("/reviews", summary="List all course reviews for moderation")

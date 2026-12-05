@@ -13,6 +13,8 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import get_current_user, get_current_admin
 from backend.app.core.exceptions import AppException
+from backend.app.core.queue import QUEUE_NOTIFICATIONS_SMS, enqueue_job
+import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
 from backend.app.models.database import get_db
 from backend.app.models.models import Course, Enrollment, StudentNotification, User
 
@@ -161,8 +163,7 @@ async def send_class_reminder(
     )
 
     notified_count = 0
-    sms_count = 0
-    sms_mode = "disabled"
+    sms_recipients: List[str] = []
 
     for _enr, student in rows:
         db.add(
@@ -181,8 +182,23 @@ async def send_class_reminder(
         notified_count += 1
 
         if req.send_sms and student.mobile:
-            sms_mode = await _dispatch_sms_sandbox_or_live(student.mobile, reminder_body)
-            sms_count += 1
+            sms_recipients.append(student.mobile)
+
+    sms_job_id = None
+    sms_mode = "disabled"
+    if req.send_sms and sms_recipients:
+        job = await enqueue_job(
+            db=db,
+            queue_name=QUEUE_NOTIFICATIONS_SMS,
+            task_name="dispatch_bulk_sms",
+            payload={
+                "phone_numbers": sms_recipients,
+                "message_text": reminder_body,
+                "course_id": req.course_id,
+            },
+        )
+        sms_job_id = job.get("job_id")
+        sms_mode = "queued"
 
     await db.commit()
 
@@ -191,7 +207,10 @@ async def send_class_reminder(
         "course_id": req.course_id,
         "course_title": course_title,
         "notified_students_count": notified_count,
-        "sms_dispatched_count": sms_count,
+        "sms_dispatched_count": len(sms_recipients),
         "sms_mode": sms_mode,
+        "queued": bool(sms_job_id),
+        "job_id": sms_job_id,
+        "queue": QUEUE_NOTIFICATIONS_SMS if sms_job_id else None,
         "message": f"یادآوری جلسه برای {notified_count} دانشجوی ثبت‌نام‌شده ثبت شد.",
     }
