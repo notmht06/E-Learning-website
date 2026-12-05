@@ -143,6 +143,27 @@ async def initiate_payment(
             status_code=403
         )
 
+    order_status = order.get("status") if isinstance(order, dict) else getattr(order, "status", None)
+    if order_status in ("paid", "completed"):
+        raise AppException(
+            message="این سفارش پیش از این پرداخت و تکمیل شده است.",
+            code="ORDER_ALREADY_PAID",
+            status_code=400,
+        )
+
+    verified_res = await db.execute(
+        select(PaymentTransaction).where(
+            PaymentTransaction.order_id == req.order_id,
+            PaymentTransaction.status == "verified",
+        )
+    )
+    if verified_res.scalar_one_or_none():
+        raise AppException(
+            message="تراکنش پرداخت موفق برای این سفارش قبلاً ثبت شده است.",
+            code="ORDER_ALREADY_PAID",
+            status_code=400,
+        )
+
     amount = int(order.get("total_amount", 0) if isinstance(order, dict) else getattr(order, "total_amount", 0))
     if amount <= 0:
         amount = 0

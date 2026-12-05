@@ -1,9 +1,9 @@
-from typing import List, Optional, Dict, Any
+from typing import List, Optional, Dict, Any, Literal
 from pydantic import BaseModel, Field
 
 
 class ChatMessage(BaseModel):
-    role: str = Field(..., description="Role: 'user' or 'assistant' or 'system'")
+    role: Literal["user", "assistant"] = Field(..., description="Role: 'user' or 'assistant'")
     content: str = Field(..., description="Message text content")
     timestamp: Optional[str] = None
 

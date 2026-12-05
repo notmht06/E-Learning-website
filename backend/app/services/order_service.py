@@ -13,6 +13,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.exc import IntegrityError
+from backend.app.core.config import settings
 from backend.app.core.exceptions import InvalidCouponException, EntityNotFoundException, AppException
 from backend.app.models.models import Order, OrderItem, Enrollment, Course
 from backend.app.services.course_service import course_service
@@ -52,38 +53,54 @@ class OrderService:
                     return int(digits)
                 return 0
             except Exception:
+                if settings.ENVIRONMENT == "production":
+                    raise AppException(
+                        message=f"دوره «{item_id}» در کاتالوگ یافت نشد.",
+                        code="COURSE_NOT_FOUND",
+                        status_code=404,
+                    )
                 return 0
 
         # 2. Book catalog lookup
         if "book" in item_type or item_id.startswith("book-") or item_id.startswith("book"):
+            from backend.app.services.book_service import book_service
+            book = None
             try:
-                from backend.app.services.book_service import book_service
-                book = None
-                try:
-                    book = book_service.get_book_by_id(item_id)
-                except Exception:
-                    for b in book_service.books:
-                        b_id = b["id"]
-                        if b_id == item_id or b_id in item_id or item_id in b_id:
-                            book = b
-                            break
-                        if item_id in ("book1", "book-1") and b_id == "book-ishraq-1":
-                            book = b
-                            break
-                if book:
-                    if "print" in item_type or "physical" in item_type:
-                        price_str = str(book.get("physical_price") or book.get("price", "0"))
-                    else:
-                        price_str = str(book.get("price", "0"))
-                    persian_to_eng = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
-                    price_ascii = price_str.translate(persian_to_eng)
-                    digits = "".join([ch for ch in price_ascii if ch.isdigit()])
-                    if digits:
-                        return int(digits)
-            except Exception as exc:
-                logger.debug("Could not resolve dynamic price, falling back: %s", exc)
+                book = book_service.get_book_by_id(item_id)
+            except Exception:
+                for b in book_service.books:
+                    b_id = b["id"]
+                    if b_id == item_id or b_id in item_id or item_id in b_id:
+                        book = b
+                        break
+                    if item_id in ("book1", "book-1") and b_id == "book-ishraq-1":
+                        book = b
+                        break
+            if not book:
+                if settings.ENVIRONMENT == "production":
+                    raise AppException(
+                        message=f"کتاب «{item_id}» در کاتالوگ یافت نشد.",
+                        code="BOOK_NOT_FOUND",
+                        status_code=404,
+                    )
+            else:
+                if "print" in item_type or "physical" in item_type:
+                    price_str = str(book.get("physical_price") or book.get("price", "0"))
+                else:
+                    price_str = str(book.get("price", "0"))
+                persian_to_eng = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
+                price_ascii = price_str.translate(persian_to_eng)
+                digits = "".join([ch for ch in price_ascii if ch.isdigit()])
+                if digits:
+                    return int(digits)
+                return 0
 
-        # Fallback to non-negative item price
+        if settings.ENVIRONMENT == "production":
+            raise AppException(
+                message=f"محصول «{item_id}» نامعتبر است.",
+                code="ITEM_NOT_FOUND",
+                status_code=404,
+            )
         raw_p = item.get("price", 0)
         try:
             return max(0, int(raw_p))
@@ -178,6 +195,28 @@ class OrderService:
         user_id = user.get("id") if user else None
 
         if db is not None:
+            if coupon_code and discount > 0:
+                from sqlalchemy import update, select as sa_select
+                from backend.app.models.models import Coupon
+                code_upper = coupon_code.strip().upper()
+                existing_coupon = (
+                    await db.execute(sa_select(Coupon).where(Coupon.code == code_upper))
+                ).scalar_one_or_none()
+                if existing_coupon is not None:
+                    upd = await db.execute(
+                        update(Coupon)
+                        .where(
+                            Coupon.code == code_upper,
+                            Coupon.is_active == True,
+                            (Coupon.max_uses == None) | (Coupon.used_count < Coupon.max_uses),
+                        )
+                        .values(used_count=Coupon.used_count + 1)
+                    )
+                    if upd.rowcount == 0:
+                        raise InvalidCouponException(
+                            message=f"سقف مجاز استفاده از کد تخفیف «{code_upper}» به پایان رسیده است."
+                        )
+
             db_order = Order(
                 id=order_id,
                 user_id=user_id,

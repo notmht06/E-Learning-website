@@ -658,7 +658,7 @@ class RAGEngine:
                     self.chunks.append(chunk)
                     existing_ids.add(bid)
 
-            # 3b. Index positive-feedback verified Q&A pairs so chatbot improves from student/admin feedback
+            # 3b. Index positive-feedback verified Q&A pairs (batched to avoid N+1 queries)
             from backend.app.models.models import AIChatMessage, AIChatThread
             fb_res = await db.execute(
                 select(AIChatMessage, AIChatThread.course_id)
@@ -670,20 +670,29 @@ class RAGEngine:
                 .order_by(AIChatMessage.created_at.desc())
                 .limit(100)
             )
-            for a_msg, thread_course_id in fb_res.all():
+            fb_rows = fb_res.all()
+            thread_ids = list({a_msg.thread_id for a_msg, _ in fb_rows})
+            user_msgs_by_thread: Dict[str, List[Any]] = {}
+            if thread_ids:
+                u_batch_res = await db.execute(
+                    select(AIChatMessage)
+                    .where(
+                        AIChatMessage.thread_id.in_(thread_ids),
+                        AIChatMessage.role == "user",
+                    )
+                    .order_by(AIChatMessage.created_at.desc())
+                )
+                for um in u_batch_res.scalars().all():
+                    user_msgs_by_thread.setdefault(um.thread_id, []).append(um)
+
+            for a_msg, thread_course_id in fb_rows:
                 qid = f"qa-fb-{a_msg.id}"
                 if qid not in existing_ids:
-                    u_res = await db.execute(
-                        select(AIChatMessage.content)
-                        .where(
-                            AIChatMessage.thread_id == a_msg.thread_id,
-                            AIChatMessage.role == "user",
-                            AIChatMessage.created_at <= a_msg.created_at,
-                        )
-                        .order_by(AIChatMessage.created_at.desc())
-                        .limit(1)
-                    )
-                    q_text = u_res.scalar_one_or_none() or ""
+                    q_text = ""
+                    for um in user_msgs_by_thread.get(a_msg.thread_id, []):
+                        if um.created_at <= a_msg.created_at:
+                            q_text = um.content or ""
+                            break
                     chunk = {
                         "id": qid,
                         "course_id": thread_course_id,
@@ -868,11 +877,10 @@ class RAGEngine:
                 chunk_id_str = chunk.get("id") or ""
                 matched_allowed = False
                 for acid in allowed_set:
-                    slug_part = acid.replace("course-", "").split("-")[0]
                     if (
                         chunk_cid == acid
-                        or acid in chunk_id_str
-                        or (slug_part and len(slug_part) >= 4 and (slug_part in chunk_id_str or slug_part in str(chunk.get("source", ""))))
+                        or chunk_id_str == f"db-course-{acid}"
+                        or chunk_id_str.startswith(f"{acid}-")
                     ):
                         matched_allowed = True
                         break
