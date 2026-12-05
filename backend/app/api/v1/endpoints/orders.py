@@ -57,7 +57,8 @@ async def get_order(
         raise HTTPException(status_code=404, detail="سفارش مورد نظر یافت نشد.")
 
     order_uid = order.get("user_id") if isinstance(order, dict) else getattr(order, "user_id", None)
-    if order_uid and current_user.get("role") != "admin" and order_uid != current_user.get("id"):
+    is_admin = current_user.get("role") == "admin"
+    if not is_admin and (not order_uid or order_uid != current_user.get("id")):
         raise HTTPException(status_code=403, detail="دسترسی غیرمجاز: شما مالک این سفارش نیستید.")
 
     return order

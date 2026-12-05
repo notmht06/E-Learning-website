@@ -188,6 +188,12 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
   };
 
   const logout = () => {
+    const token = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
+    if (token) {
+      apiClient.auth.logout().catch((err) => {
+        console.warn('Server logout revocation failed:', err);
+      });
+    }
     setUser(null);
     if (typeof window !== 'undefined') {
       localStorage.removeItem('zanjirzan_token');

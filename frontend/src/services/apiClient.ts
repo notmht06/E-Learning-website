@@ -119,6 +119,11 @@ class ApiClient {
 
     getMe: () => this.request<User>('/auth/me'),
 
+    logout: () =>
+      this.request<{ success: boolean }>('/auth/logout', {
+        method: 'POST',
+      }),
+
     updateProfile: (data: {
       full_name?: string;
       email?: string;

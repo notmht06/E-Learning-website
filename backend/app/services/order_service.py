@@ -313,7 +313,9 @@ class OrderService:
         for order in self.orders.values():
             if order.get("tracking_number") == code or order.get("postal_barcode_24digit") == code:
                 return order
-        # If not found, return demo tracking status for user confidence
+        if settings.ENVIRONMENT == "production":
+            raise EntityNotFoundException(entity="TrackingCode", identifier=code)
+        # Non-production fallback for local testing
         return {
             "tracking_code": code,
             "status": "in_transit_iran_post",

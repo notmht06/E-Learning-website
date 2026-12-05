@@ -40,12 +40,12 @@ class AdminService:
                 pass
 
         return {
-            "total_students": 1420,
-            "total_revenue_tomans": "84,500,000",
-            "total_courses_sold": 412,
-            "total_books_shipped": 189,
-            "active_streams_today": 96,
-            "monthly_sales_growth": "+18.4%"
+            "total_students": 0,
+            "total_revenue_tomans": "۰",
+            "total_courses_sold": 0,
+            "total_books_shipped": 0,
+            "active_streams_today": 0,
+            "monthly_sales_growth": "0%"
         }
 
     async def create_course(self, data: Dict[str, Any], db: Optional[AsyncSession] = None) -> Dict[str, Any]:
