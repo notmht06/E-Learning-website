@@ -476,7 +476,6 @@ async def verify_payment(
             card_mask=card_mask,
         )
     )
-    await db.commit()
 
     await _process_order_paid_and_enroll(db, tx_order_id, db_tx.user_id if db_tx else current_user["id"])
 

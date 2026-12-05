@@ -7,8 +7,10 @@ Official Platform: حجت الاسلام دکتر زنجیرزن حسینی
 import os
 import shutil
 import logging
+import tempfile
 from pathlib import Path
-from typing import Optional, Union, BinaryIO
+from typing import Optional, Union, BinaryIO, Tuple
+from urllib.parse import urlparse
 
 from backend.app.core.config import settings
 
@@ -205,6 +207,66 @@ class StorageService:
                 logger.warning("Failed to generate presigned S3 URL for '%s': %s", clean_key, exc)
 
         return f"/static/uploads/{clean_key}"
+
+    def extract_object_key(self, file_url_or_key: str) -> str:
+        """Extracts S3/MinIO object key from a full URL, /static/uploads/ path, or bare key."""
+        clean = (file_url_or_key or "").split("?")[0].strip()
+        if not clean:
+            return ""
+        if self.public_url and clean.startswith(self.public_url.rstrip("/") + "/"):
+            return clean[len(self.public_url.rstrip("/") + "/"):]
+        if "/static/uploads/" in clean:
+            return clean.split("/static/uploads/")[-1].lstrip("/")
+        if clean.startswith("http://") or clean.startswith("https://"):
+            path_part = urlparse(clean).path.lstrip("/")
+            bucket_prefix = f"{self.bucket_name}/"
+            if path_part.startswith(bucket_prefix):
+                return path_part[len(bucket_prefix):]
+            return path_part
+        return clean.lstrip("/")
+
+    def resolve_to_local_path(self, file_url_or_key: str) -> Tuple[Optional[Path], bool]:
+        """
+        Resolves a local static upload path OR an S3/MinIO URL/object_key to a local file path.
+        Returns (local_path, is_temp_file). Caller MUST unlink temp_file when is_temp_file is True.
+        """
+        if not file_url_or_key:
+            return None, False
+
+        clean = file_url_or_key.split("?")[0].strip()
+        if "/static/uploads/" in clean:
+            fname = clean.split("/static/uploads/")[-1].lstrip("/")
+            candidate = self.local_upload_dir / fname
+            if candidate.exists():
+                return candidate, False
+
+        object_key = self.extract_object_key(clean)
+        if not object_key:
+            return None, False
+
+        # Check local disk by object_key as well
+        local_candidate = self.local_upload_dir / object_key
+        if local_candidate.exists():
+            return local_candidate, False
+
+        client = self._get_client()
+        if client:
+            suffix = Path(object_key).suffix or ".bin"
+            fd, tmp_name = tempfile.mkstemp(prefix="hayat_worker_", suffix=suffix)
+            os.close(fd)
+            tmp_path = Path(tmp_name)
+            try:
+                client.download_file(self.bucket_name, object_key, str(tmp_path))
+                return tmp_path, True
+            except Exception as exc:
+                logger.warning("Failed to download S3 object '%s' from bucket '%s': %s", object_key, self.bucket_name, exc)
+                try:
+                    tmp_path.unlink(missing_ok=True)
+                except OSError:
+                    pass
+                return None, False
+
+        return None, False
 
 
 storage_service = StorageService()

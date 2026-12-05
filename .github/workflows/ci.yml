@@ -17,7 +17,7 @@ jobs:
       - name: Install backend dependencies
         run: |
           python -m pip install --upgrade pip
-          pip install -r backend/requirements.txt
+          pip install -r backend/requirements-dev.txt
       - name: Run pytest
         env:
           TESTING: "1"
@@ -37,4 +37,54 @@ jobs:
       - name: Install frontend dependencies
         run: npm ci --prefix frontend
       - name: Run TypeScript typecheck
-        run: npx tsc --noEmit -p frontend
+        run: ./frontend/node_modules/.bin/tsc --noEmit -p frontend/tsconfig.json
+
+  integration-queue-minio:
+    runs-on: ubuntu-latest
+    services:
+      rabbitmq:
+        image: rabbitmq:3.13-alpine
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q ping"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+      minio:
+        image: minio/minio:RELEASE.2024-05-10T01-41-38Z
+        env:
+          MINIO_ROOT_USER: minioadmin
+          MINIO_ROOT_PASSWORD: minioadmin_secret_123
+        ports:
+          - 9000:9000
+        options: >-
+          --health-cmd "curl -f http://localhost:9000/minio/health/live || exit 1"
+          --health-interval 10s
+          --health-timeout 5s
+          --health-retries 5
+        command: server /data
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install backend dev dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install -r backend/requirements-dev.txt
+      - name: Run RabbitMQ & MinIO integration tests
+        env:
+          TESTING: "0"
+          ENVIRONMENT: staging
+          QUEUE_BACKEND: rabbitmq
+          RABBITMQ_URL: amqp://guest:guest@localhost:5672//
+          S3_ENDPOINT_URL: http://localhost:9000
+          S3_ACCESS_KEY: minioadmin
+          S3_SECRET_KEY: minioadmin_secret_123
+          S3_BUCKET_NAME: zanjirzan-media
+          S3_PUBLIC_URL: http://localhost:9000/zanjirzan-media
+          FORCE_S3_TEST: "1"
+          SECRET_KEY: ci-ephemeral-test-secret-key-not-used-in-production-64chars
+          JWT_SECRET: ci-ephemeral-jwt-secret-key-not-used-in-production-64chars
+        run: python -m pytest backend/tests/test_queue_and_outbox.py -q

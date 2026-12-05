@@ -897,6 +897,32 @@ class BackgroundJob(Base):
         }
 
 
+class SessionSummary(Base):
+    __tablename__ = "session_summaries"
+
+    id = Column(String(120), primary_key=True, index=True)  # "{course_id}:{chapter_id}"
+    course_id = Column(String(50), nullable=False, index=True)
+    chapter_id = Column(Integer, nullable=False, index=True)
+    chapter_title = Column(String(255), nullable=False)
+    summary_fa = Column(Text, nullable=False)
+    subtitles_json = Column(JSON, nullable=False, default=list)
+    transcript_length = Column(Integer, nullable=False, default=0)
+    auto_indexed = Column(Boolean, nullable=False, default=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+
+    def to_dict(self) -> Dict[str, Any]:
+        return {
+            "course_id": self.course_id,
+            "chapter_id": self.chapter_id,
+            "chapter_title": self.chapter_title,
+            "summary_fa": self.summary_fa,
+            "subtitles": self.subtitles_json or [],
+            "transcript_length": self.transcript_length,
+            "auto_indexed": self.auto_indexed,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+        }
+
+
 class OutboxEvent(Base):
     __tablename__ = "outbox_events"
     __table_args__ = (

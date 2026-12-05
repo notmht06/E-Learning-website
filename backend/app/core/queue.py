@@ -18,6 +18,7 @@ In test/dev environments where RabbitMQ is not running or TESTING=1, degrades gr
 to an in-process async fallback while still persisting BackgroundJob & OutboxEvent records.
 """
 import asyncio
+import contextvars
 import logging
 import os
 import socket
@@ -26,7 +27,7 @@ from datetime import datetime, timedelta
 from typing import Any, Awaitable, Callable, Dict, Optional, Tuple
 from urllib.parse import urlparse
 
-from sqlalchemy import event, select
+from sqlalchemy import event, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -86,13 +87,18 @@ def get_queue_arguments(queue_name: str) -> Dict[str, Any]:
 
 
 # ---------------------------------------------------------------------------
-# Broker Initialization & Graceful Degradation
+# Broker Initialization & Fail-Fast Production Policy
 # ---------------------------------------------------------------------------
+class QueueUnavailableError(RuntimeError):
+    """Raised when RabbitMQ broker is required (production / QUEUE_BACKEND=rabbitmq) but unavailable."""
+
+
 _broker = None
 _active_mode: Optional[str] = None
 _task_handlers: Dict[str, Callable[..., Awaitable[Any]]] = {}
 _dramatiq_actors: Dict[str, Any] = {}
 _background_async_tasks: set = set()
+current_job_id: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("current_job_id", default=None)
 
 
 def _is_testing_env() -> bool:
@@ -101,6 +107,13 @@ def _is_testing_env() -> bool:
         or os.getenv("TESTING", "0") in ("1", "true", "True")
         or settings.ENVIRONMENT == "test"
     )
+
+
+def _is_rabbitmq_required() -> bool:
+    backend_pref = (getattr(settings, "QUEUE_BACKEND", "auto") or "auto").lower()
+    if _is_testing_env() or backend_pref == "in_process":
+        return False
+    return settings.ENVIRONMENT == "production" or backend_pref == "rabbitmq"
 
 
 def _is_rabbitmq_reachable(amqp_url: str, timeout: float = 0.5) -> bool:
@@ -114,10 +127,34 @@ def _is_rabbitmq_reachable(amqp_url: str, timeout: float = 0.5) -> bool:
         return False
 
 
+def _declare_rabbitmq_queues_with_dlq(amqp_url: str) -> None:
+    """Declares each canonical queue and its <queue>.dlq with x-dead-letter-routing-key via pika."""
+    try:
+        import pika
+
+        conn = pika.BlockingConnection(pika.URLParameters(amqp_url))
+        try:
+            channel = conn.channel()
+            for q_name in ALL_QUEUES:
+                dlq_name = get_dlq_name(q_name)
+                channel.queue_declare(queue=dlq_name, durable=True)
+                channel.queue_declare(
+                    queue=q_name,
+                    durable=True,
+                    arguments=get_queue_arguments(q_name),
+                )
+        finally:
+            conn.close()
+    except Exception as exc:
+        logger.warning("Could not pre-declare RabbitMQ DLQ topology: %s", exc)
+
+
 def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
     """
     Initializes Dramatiq broker with AsyncIO and Retries middleware.
     Returns (broker, mode) where mode is 'rabbitmq' or 'in_process'.
+    In production or QUEUE_BACKEND=rabbitmq, fails fast with QueueUnavailableError
+    instead of falling back to in-process execution.
     """
     global _broker, _active_mode
     if _active_mode is not None and not force_reinit:
@@ -129,21 +166,36 @@ def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
         _active_mode = "in_process"
         return _broker, _active_mode
 
+    require_rabbitmq = _is_rabbitmq_required()
+    amqp_url = getattr(settings, "RABBITMQ_URL", "amqp://guest:guest@localhost:5672//")
+
     try:
         import dramatiq
         from dramatiq.brokers.rabbitmq import RabbitmqBroker
         from dramatiq.middleware import AsyncIO, Retries
 
-        amqp_url = getattr(settings, "RABBITMQ_URL", "amqp://guest:guest@localhost:5672//")
-        if backend_pref == "auto" and settings.ENVIRONMENT != "production":
-            if not _is_rabbitmq_reachable(amqp_url, timeout=0.5):
-                logger.info("RabbitMQ not reachable in %s mode; using in_process queue fallback.", settings.ENVIRONMENT)
-                _broker = None
-                _active_mode = "in_process"
-                return _broker, _active_mode
+        if not _is_rabbitmq_reachable(amqp_url, timeout=1.0 if require_rabbitmq else 0.5):
+            if require_rabbitmq:
+                raise QueueUnavailableError(
+                    f"RabbitMQ is unreachable in {settings.ENVIRONMENT} mode (QUEUE_BACKEND={backend_pref})."
+                )
+            logger.info("RabbitMQ not reachable in %s mode; using in_process queue fallback.", settings.ENVIRONMENT)
+            _broker = None
+            _active_mode = "in_process"
+            return _broker, _active_mode
 
-        broker = RabbitmqBroker(
+        class _DLQRabbitmqBroker(RabbitmqBroker):
+            def _build_queue_arguments(self, queue_name: str) -> Dict[str, Any]:
+                base_fn = getattr(super(), "_build_queue_arguments", None)
+                args = dict(base_fn(queue_name)) if callable(base_fn) else {}
+                if queue_name in ALL_QUEUES:
+                    args.update(get_queue_arguments(queue_name))
+                return args
+
+        _declare_rabbitmq_queues_with_dlq(amqp_url)
+        broker = _DLQRabbitmqBroker(
             url=amqp_url,
+            confirm_delivery=True,
             middleware=[
                 AsyncIO(),
                 Retries(
@@ -158,11 +210,17 @@ def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
         _active_mode = "rabbitmq"
         logger.info("Initialized Dramatiq RabbitmqBroker (%s).", amqp_url.split("@")[-1])
         return _broker, _active_mode
+    except QueueUnavailableError:
+        _broker = None
+        _active_mode = None
+        raise
     except Exception as exc:
-        if settings.ENVIRONMENT == "production" and backend_pref == "rabbitmq":
-            logger.error("Failed to initialize RabbitMQ broker in production: %s", exc)
-        else:
-            logger.info("Dramatiq/RabbitMQ unavailable (%s); using in_process queue fallback.", exc)
+        if require_rabbitmq:
+            _broker = None
+            _active_mode = None
+            logger.error("Failed to initialize RabbitMQ broker in %s mode: %s", settings.ENVIRONMENT, exc)
+            raise QueueUnavailableError(f"Failed to initialize RabbitMQ broker: {exc}") from exc
+        logger.info("Dramatiq/RabbitMQ unavailable (%s); using in_process queue fallback.", exc)
         _broker = None
         _active_mode = "in_process"
         return _broker, _active_mode
@@ -237,6 +295,7 @@ async def execute_job_with_tracking(
         except Exception as track_err:
             logger.warning("Failed to mark job %s running: %s", job_id, track_err)
 
+    token = current_job_id.set(job_id)
     try:
         result = await handler(**payload)
         if job_id:
@@ -275,6 +334,8 @@ async def execute_job_with_tracking(
             except Exception as track_err:
                 logger.warning("Failed to mark job %s failed: %s", job_id, track_err)
         raise
+    finally:
+        current_job_id.reset(token)
 
 
 def _schedule_in_process(job_id: Optional[str], task_name: str, payload: Dict[str, Any]) -> None:
@@ -300,12 +361,27 @@ def _dispatch_now(
     task_name: str,
     payload: Dict[str, Any],
 ) -> None:
-    if mode == "rabbitmq" and task_name in _dramatiq_actors:
+    if mode == "rabbitmq":
+        if task_name not in _dramatiq_actors:
+            raise QueueUnavailableError(f"Dramatiq actor is not bound for task '{task_name}' in rabbitmq mode")
         actor = _dramatiq_actors[task_name]
         actor.send_with_options(kwargs={**payload, "job_id": job_id})
     else:
         track_id = None if _is_testing_env() else job_id
         _schedule_in_process(job_id=track_id, task_name=task_name, payload=payload)
+
+
+async def _mark_job_dispatch_failed(job_id: str, error_msg: str) -> None:
+    try:
+        async with async_session() as db:
+            await db.execute(
+                update(BackgroundJob)
+                .where(BackgroundJob.id == job_id)
+                .values(status="dispatch_failed", last_error=error_msg[:2000])
+            )
+            await db.commit()
+    except Exception as exc:
+        logger.error("Failed to mark job %s as dispatch_failed: %s", job_id, exc)
 
 
 def _on_after_commit(sync_session: Any) -> None:
@@ -319,7 +395,16 @@ def _on_after_commit(sync_session: Any) -> None:
                 payload=item["payload"],
             )
         except Exception as exc:
-            logger.error("Post-commit queue dispatch failed for %s (%s): %s", item.get("job_id"), item.get("task_name"), exc)
+            job_id = item.get("job_id")
+            logger.error("Post-commit queue dispatch failed for %s (%s): %s", job_id, item.get("task_name"), exc)
+            if job_id:
+                try:
+                    loop = asyncio.get_running_loop()
+                    task = loop.create_task(_mark_job_dispatch_failed(job_id, str(exc)))
+                    _background_async_tasks.add(task)
+                    task.add_done_callback(_background_async_tasks.discard)
+                except RuntimeError:
+                    pass
 
 
 def _on_after_rollback(sync_session: Any) -> None:
@@ -480,45 +565,159 @@ class OutboxPublisher:
         return event
 
     @classmethod
+    async def _ensure_outbox_job(
+        cls,
+        db: AsyncSession,
+        ev: OutboxEvent,
+        queue_name: str,
+        task_name: str,
+    ) -> str:
+        idem_key = f"outbox:{ev.idempotency_key}"
+        existing_res = await db.execute(
+            select(BackgroundJob).where(BackgroundJob.idempotency_key == idem_key)
+        )
+        existing = existing_res.scalar_one_or_none()
+        if existing:
+            return existing.id
+
+        job_id = f"job-{uuid.uuid4().hex[:12]}"
+        job_row = BackgroundJob(
+            id=job_id,
+            queue_name=queue_name,
+            task_name=task_name,
+            idempotency_key=idem_key,
+            payload_json=ev.payload_json or {},
+            status="pending",
+            attempts=0,
+            max_retries=DEFAULT_MAX_RETRIES,
+            correlation_id=ev.id,
+            created_at=datetime.utcnow(),
+        )
+        try:
+            async with db.begin_nested():
+                db.add(job_row)
+                await db.flush()
+            return job_id
+        except IntegrityError:
+            existing_res = await db.execute(
+                select(BackgroundJob).where(BackgroundJob.idempotency_key == idem_key)
+            )
+            existing = existing_res.scalar_one_or_none()
+            if existing:
+                return existing.id
+            raise
+
+    @classmethod
     async def publish_pending(cls, db: AsyncSession, limit: int = 50) -> Dict[str, Any]:
+        # 1. Select and atomically claim pending OutboxEvent rows (row-locked on Postgres)
         res = await db.execute(
             select(OutboxEvent)
             .where(OutboxEvent.status == "pending")
             .order_by(OutboxEvent.created_at.asc())
             .limit(limit)
+            .with_for_update(skip_locked=True)
         )
-        events = res.scalars().all()
+        candidates = res.scalars().all()
+        claimed_ids: list[str] = []
+        for ev in candidates:
+            upd = await db.execute(
+                update(OutboxEvent)
+                .where(OutboxEvent.id == ev.id, OutboxEvent.status == "pending")
+                .values(status="publishing")
+            )
+            if (upd.rowcount or 0) == 1:
+                claimed_ids.append(ev.id)
+
+        if claimed_ids:
+            await db.commit()
+
         published_count = 0
         failed_count = 0
 
-        for ev in events:
-            route = cls.EVENT_ROUTE_MAP.get(ev.event_type)
-            if not route:
-                ev.status = "dlq"
-                ev.last_error = f"No route configured for event_type '{ev.event_type}'"
-                failed_count += 1
-                continue
+        try:
+            for ev_id in claimed_ids:
+                ev_res = await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev_id))
+                ev = ev_res.scalar_one_or_none()
+                if not ev:
+                    continue
 
-            queue_name, task_name = route
+                route = cls.EVENT_ROUTE_MAP.get(ev.event_type)
+                if not route:
+                    ev.status = "dlq"
+                    ev.last_error = f"No route configured for event_type '{ev.event_type}'"
+                    await db.commit()
+                    failed_count += 1
+                    continue
+
+                queue_name, task_name = route
+                try:
+                    mode = get_active_queue_mode()
+                    job_id = await cls._ensure_outbox_job(db, ev, queue_name, task_name)
+                    await db.commit()
+
+                    # Dispatch directly to broker and only mark 'published' after broker accepts
+                    _dispatch_now(
+                        mode=mode,
+                        job_id=job_id,
+                        task_name=task_name,
+                        payload=ev.payload_json or {},
+                    )
+
+                    ev.status = "published"
+                    ev.published_at = datetime.utcnow()
+                    ev.last_error = None
+                    await db.commit()
+                    published_count += 1
+                except Exception as exc:
+                    await db.rollback()
+                    ev_res2 = await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev_id))
+                    ev2 = ev_res2.scalar_one_or_none()
+                    if ev2:
+                        ev2.attempts = (ev2.attempts or 0) + 1
+                        ev2.last_error = str(exc)[:2000]
+                        ev2.status = "dlq" if ev2.attempts >= DEFAULT_MAX_RETRIES else "pending"
+                        await db.commit()
+                    failed_count += 1
+        except BaseException:
+            if claimed_ids:
+                try:
+                    await db.rollback()
+                    await db.execute(
+                        update(OutboxEvent)
+                        .where(OutboxEvent.id.in_(claimed_ids), OutboxEvent.status == "publishing")
+                        .values(status="pending")
+                    )
+                    await db.commit()
+                except Exception:
+                    pass
+            raise
+
+        # 2. Recover any BackgroundJob rows whose post-commit dispatch failed
+        df_res = await db.execute(
+            select(BackgroundJob)
+            .where(BackgroundJob.status == "dispatch_failed")
+            .order_by(BackgroundJob.created_at.asc())
+            .limit(limit)
+        )
+        for job in df_res.scalars().all():
             try:
-                await enqueue_job(
-                    db=db,
-                    queue_name=queue_name,
-                    task_name=task_name,
-                    payload=ev.payload_json or {},
-                    idempotency_key=f"outbox:{ev.idempotency_key}",
-                    correlation_id=ev.id,
+                mode = get_active_queue_mode()
+                _dispatch_now(
+                    mode=mode,
+                    job_id=job.id,
+                    task_name=job.task_name,
+                    payload=job.payload_json or {},
                 )
-                ev.status = "published"
-                ev.published_at = datetime.utcnow()
-                ev.last_error = None
+                job.status = "pending"
+                job.last_error = None
+                await db.commit()
                 published_count += 1
             except Exception as exc:
-                ev.attempts = (ev.attempts or 0) + 1
-                ev.last_error = str(exc)[:2000]
-                if ev.attempts >= DEFAULT_MAX_RETRIES:
-                    ev.status = "dlq"
+                job.attempts = (job.attempts or 0) + 1
+                job.last_error = str(exc)[:2000]
+                if job.attempts >= (job.max_retries or DEFAULT_MAX_RETRIES):
+                    job.status = "dlq"
+                await db.commit()
                 failed_count += 1
 
-        await db.commit()
-        return {"published": published_count, "failed": failed_count, "scanned": len(events)}
+        return {"published": published_count, "failed": failed_count, "scanned": len(claimed_ids)}

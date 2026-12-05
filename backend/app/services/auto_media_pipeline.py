@@ -19,7 +19,10 @@ from typing import Dict, Any, Optional, List
 import httpx
 
 from backend.app.core.config import settings
+from backend.app.models.database import async_session
+from backend.app.models.models import SessionSummary
 from backend.app.services.rag_engine import rag_engine
+from backend.app.services.storage_service import storage_service
 
 logger = logging.getLogger("platform.auto_media")
 
@@ -47,6 +50,45 @@ def _save_summary(course_id: str, chapter_id: int, data: Dict[str, Any]) -> None
         SUMMARIES_STORE_PATH.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding="utf-8")
     except Exception as exc:
         logger.warning("Failed to save session summary: %s", exc)
+
+
+async def _save_summary_to_db(course_id: str, chapter_id: int, data: Dict[str, Any]) -> None:
+    from sqlalchemy import select
+
+    summary_id = f"{course_id}:{chapter_id}"
+    async with async_session() as db:
+        res = await db.execute(select(SessionSummary).where(SessionSummary.id == summary_id))
+        existing = res.scalar_one_or_none()
+        if existing:
+            existing.chapter_title = data["chapter_title"]
+            existing.summary_fa = data["summary_fa"]
+            existing.subtitles_json = data["subtitles"]
+            existing.transcript_length = data["transcript_length"]
+            existing.auto_indexed = bool(data.get("auto_indexed", True))
+        else:
+            db.add(
+                SessionSummary(
+                    id=summary_id,
+                    course_id=course_id,
+                    chapter_id=chapter_id,
+                    chapter_title=data["chapter_title"],
+                    summary_fa=data["summary_fa"],
+                    subtitles_json=data["subtitles"],
+                    transcript_length=data["transcript_length"],
+                    auto_indexed=bool(data.get("auto_indexed", True)),
+                )
+            )
+        await db.commit()
+
+
+async def get_session_summary_db(course_id: str, chapter_id: int) -> Optional[Dict[str, Any]]:
+    from sqlalchemy import select
+
+    summary_id = f"{course_id}:{chapter_id}"
+    async with async_session() as db:
+        res = await db.execute(select(SessionSummary).where(SessionSummary.id == summary_id))
+        row = res.scalar_one_or_none()
+        return row.to_dict() if row else None
 
 
 def get_session_summary(course_id: str, chapter_id: int) -> Optional[Dict[str, Any]]:
@@ -172,10 +214,9 @@ def extract_text_from_pdf_or_doc(file_path: Path) -> List[Dict[str, Any]]:
                 txt = (page.extract_text() or "").strip()
                 if txt:
                     pages_out.append({"page": idx, "text": txt})
-            if pages_out:
-                return pages_out
         except Exception as exc:
             logger.debug("pypdf extraction note: %s", exc)
+        return pages_out
 
     # Fallback for .txt, .md, or raw text files
     try:
@@ -241,62 +282,43 @@ async def process_uploaded_chapter_in_background(
 ) -> Dict[str, Any]:
     """
     Full Background Pipeline triggered automatically whenever a video/audio session or PDF handout is uploaded:
-    1. Transcribes video/audio into timestamped Persian subtitles
-    2. Summarizes session via LLM
-    3. Extracts PDF handout pages if provided
-    4. Indexes everything into RAG engine under course_id
+    1. Resolves media from local storage or S3/MinIO (downloading to a private temp file if remote)
+    2. Transcribes video/audio into timestamped Persian subtitles via Whisper (fails loudly on error)
+    3. Summarizes session via LLM and persists to PostgreSQL SessionSummary
+    4. Indexes transcript into RAG engine + PostgreSQL VectorDocument under course_id
+    5. Extracts & indexes PDF handout pages if provided
     """
     file_path: Optional[Path] = None
-    if "/static/uploads/" in (media_url or ""):
-        fname = media_url.split("/static/uploads/")[-1].split("?")[0]
-        candidate = UPLOADS_DIR / fname
-        if candidate.exists():
-            file_path = candidate
+    is_temp = False
+    try:
+        file_path, is_temp = storage_service.resolve_to_local_path(media_url or "")
+        if not file_path or not file_path.exists():
+            raise FileNotFoundError(f"Media file could not be resolved from storage: {media_url}")
 
-    whisper_res = await transcribe_media_file_via_whisper(file_path) if file_path else None
+        whisper_res = await transcribe_media_file_via_whisper(file_path)
+    finally:
+        if is_temp and file_path and file_path.exists():
+            try:
+                file_path.unlink(missing_ok=True)
+            except OSError:
+                pass
 
-    if whisper_res and whisper_res.get("text"):
-        full_transcript = whisper_res["text"].strip()
-        raw_segments = whisper_res.get("segments") or []
-        subtitles = []
-        for idx, seg in enumerate(raw_segments, 1):
-            seg_text = (seg.get("text") or "").strip()
-            if not seg_text:
-                continue
-            subtitles.append({
-                "id": idx,
-                "start": round(float(seg.get("start", (idx - 1) * 10)), 2),
-                "end": round(float(seg.get("end", idx * 10)), 2),
-                "text": {"fa": seg_text, "ar": seg_text, "en": seg_text},
-            })
-    else:
-        full_transcript = (
-            f"درس‌گفتار رسمی حجت الاسلام دکتر زنجیرزن حسینی در دوره «{course_title}»، "
-            f"مربوط به «{chapter_title}». در این جلسه مبانی استدلالی، تعریف دقیق موضوع، "
-            f"براهین اثبات مدعا و پاسخ به اشکالات پیرامون {chapter_title} به تفصیل تبیین شده است."
-        )
-        subtitles = [
-            {
-                "id": 1,
-                "start": 0,
-                "end": 18,
-                "text": {
-                    "fa": f"بسم الله الرحمن الرحیم. آغاز مبحث «{chapter_title}» در دوره «{course_title}».",
-                    "ar": f"بسم الله الرحمن الرحيم. بداية مبحث «{chapter_title}».",
-                    "en": f"In the Name of God. Beginning of '{chapter_title}' in '{course_title}'.",
-                },
-            },
-            {
-                "id": 2,
-                "start": 18,
-                "end": 55,
-                "text": {
-                    "fa": f"تبیین مقدمات برهانی و تحلیل دقیق مفاهیم کلیدی «{chapter_title}».",
-                    "ar": f"بيان المقدمات البرهانية وتحليل المفاهيم الأساسية في «{chapter_title}».",
-                    "en": f"Exposition of demonstrative premises and key concepts of '{chapter_title}'.",
-                },
-            },
-        ]
+    if not whisper_res or not (whisper_res.get("text") or "").strip():
+        raise RuntimeError(f"Whisper transcription failed or returned empty transcript for '{media_url}'")
+
+    full_transcript = whisper_res["text"].strip()
+    raw_segments = whisper_res.get("segments") or []
+    subtitles = []
+    for idx, seg in enumerate(raw_segments, 1):
+        seg_text = (seg.get("text") or "").strip()
+        if not seg_text:
+            continue
+        subtitles.append({
+            "id": idx,
+            "start": round(float(seg.get("start", (idx - 1) * 10)), 2),
+            "end": round(float(seg.get("end", idx * 10)), 2),
+            "text": {"fa": seg_text, "ar": seg_text, "en": seg_text},
+        })
 
     summary_text = await summarize_transcript_via_llm(course_title, chapter_title, full_transcript)
 
@@ -309,10 +331,11 @@ async def process_uploaded_chapter_in_background(
         "transcript_length": len(full_transcript),
         "auto_indexed": True,
     }
+    await _save_summary_to_db(course_id, chapter_id, record_data)
     _save_summary(course_id, chapter_id, record_data)
 
-    # Index video/audio transcript into RAG
-    rag_engine.ingest_media_transcript(
+    # Index video/audio transcript into RAG and persist to PostgreSQL VectorDocument
+    created_chunks = rag_engine.ingest_media_transcript(
         media_id=f"{course_id}-ch{chapter_id}",
         title=f"{course_title} - {chapter_title}",
         source=course_title,
@@ -322,6 +345,8 @@ async def process_uploaded_chapter_in_background(
         chunk_duration_sec=120,
         course_id=course_id,
     )
+    async with async_session() as db:
+        await rag_engine.persist_chunks_to_db(db, created_chunks)
 
     # If a handout PDF was also attached, index its pages too
     if handout_url:
@@ -345,18 +370,31 @@ async def ingest_course_handout_in_background(
     raw_text: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Extracts text from a Professor's PDF/Text handout and indexes every page into RAG
-    so students enrolled in course_id can ask questions directly from the handout.
+    Extracts text from a Professor's PDF/Text handout (local or S3/MinIO) and indexes every page into RAG
+    + PostgreSQL VectorDocument so students enrolled in course_id can ask questions directly from the handout.
     """
     pages: List[Dict[str, Any]] = []
     if raw_text and raw_text.strip():
         words = raw_text.strip().split()
         for i in range(0, len(words), 300):
             pages.append({"page": (i // 300) + 1, "text": " ".join(words[i:i + 300])})
-    elif "/static/uploads/" in (file_url or ""):
-        fname = file_url.split("/static/uploads/")[-1].split("?")[0]
-        fpath = UPLOADS_DIR / fname
-        pages = extract_text_from_pdf_or_doc(fpath)
+    else:
+        fpath: Optional[Path] = None
+        is_temp = False
+        try:
+            fpath, is_temp = storage_service.resolve_to_local_path(file_url or "")
+            if not fpath or not fpath.exists():
+                raise FileNotFoundError(f"Handout file could not be resolved from storage: {file_url}")
+            pages = extract_text_from_pdf_or_doc(fpath)
+        finally:
+            if is_temp and fpath and fpath.exists():
+                try:
+                    fpath.unlink(missing_ok=True)
+                except OSError:
+                    pass
+
+        if not pages:
+            raise ValueError(f"No extractable text found in handout: {file_url}")
 
     created_chunks = []
     for p in pages:
@@ -374,6 +412,9 @@ async def ingest_course_handout_in_background(
             course_id=course_id,
         )
         created_chunks.extend(chunks)
+
+    async with async_session() as db:
+        await rag_engine.persist_chunks_to_db(db, created_chunks)
 
     return {
         "success": True,

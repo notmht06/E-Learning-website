@@ -370,3 +370,333 @@ def test_rabbitmq_dispatch_does_not_allow_payload_to_overwrite_job_id(monkeypatc
     )
     assert captured["job_id"] == "job-real-123"
     assert captured["foo"] == "bar"
+
+
+def test_production_mode_fails_fast_without_rabbitmq(monkeypatch):
+    import backend.app.core.queue as queue_mod
+    from backend.app.core.config import settings
+
+    monkeypatch.setattr(settings, "TESTING", False)
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "QUEUE_BACKEND", "rabbitmq")
+    monkeypatch.setenv("TESTING", "0")
+    monkeypatch.setattr(queue_mod, "_is_rabbitmq_reachable", lambda url, timeout=1.0: False)
+    monkeypatch.setattr(queue_mod, "_active_mode", None)
+    monkeypatch.setattr(queue_mod, "_broker", None)
+
+    with pytest.raises(queue_mod.QueueUnavailableError):
+        queue_mod.init_broker(force_reinit=True)
+
+    # Restore clean test state
+    monkeypatch.undo()
+    queue_mod.init_broker(force_reinit=True)
+
+
+def test_outbox_publish_does_not_mark_published_when_broker_fails(monkeypatch):
+    import backend.app.core.queue as queue_mod
+
+    order_id = f"ORD-FAIL-{uuid.uuid4().hex[:8]}"
+    idem = f"order.paid:{order_id}"
+
+    def _boom_dispatch(mode, job_id, task_name, payload):
+        raise RuntimeError("RabbitMQ connection lost")
+
+    monkeypatch.setattr(queue_mod, "_dispatch_now", _boom_dispatch)
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            ev = await OutboxPublisher.record_event(
+                db=db,
+                event_type="order.paid",
+                aggregate_type="order",
+                aggregate_id=order_id,
+                payload={"order_id": order_id, "user_id": None, "amount": 10000},
+                idempotency_key=idem,
+            )
+            await db.commit()
+
+            pub_res = await OutboxPublisher.publish_pending(db, limit=50)
+            assert pub_res["failed"] >= 1
+
+            res = await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev.id))
+            refreshed = res.scalar_one()
+            assert refreshed.status == "pending"
+            assert refreshed.published_at is None
+            assert refreshed.attempts >= 1
+            assert "RabbitMQ connection lost" in (refreshed.last_error or "")
+
+    asyncio.run(_run())
+
+
+def test_order_paid_side_effects_idempotent_and_valid_analytics_log():
+    from backend.app.core.worker import process_order_paid_side_effects
+    from backend.app.models.models import AnalyticsLog
+
+    order_id = f"ORD-ALOG-{uuid.uuid4().hex[:8]}"
+
+    async def _run():
+        await ensure_db_initialized()
+        r1 = await process_order_paid_side_effects(order_id=order_id, user_id=None, amount=25000, reference_id="REF-1")
+        r2 = await process_order_paid_side_effects(order_id=order_id, user_id=None, amount=25000, reference_id="REF-1")
+        assert r1["status"] == "processed"
+        assert r2["status"] == "processed"
+
+        async with async_session() as db:
+            res = await db.execute(
+                select(AnalyticsLog).where(
+                    AnalyticsLog.event_type == "order.paid",
+                    AnalyticsLog.resource_id == order_id,
+                )
+            )
+            rows = res.scalars().all()
+            assert len(rows) == 1
+
+    asyncio.run(_run())
+
+
+def test_cleanup_expired_sessions_executes_cleanly():
+    from backend.app.core.worker import cleanup_expired_sessions
+
+    async def _run():
+        await ensure_db_initialized()
+        res = await cleanup_expired_sessions()
+        assert res["status"] == "cleaned"
+        assert isinstance(res["deleted_count"], int)
+
+    asyncio.run(_run())
+
+
+def test_media_pipeline_fails_on_missing_file_instead_of_fake_transcript():
+    from backend.app.services.auto_media_pipeline import (
+        ingest_course_handout_in_background,
+        process_uploaded_chapter_in_background,
+    )
+
+    async def _run():
+        await ensure_db_initialized()
+        with pytest.raises(FileNotFoundError):
+            await process_uploaded_chapter_in_background(
+                course_id="course-test",
+                course_title="دوره تست",
+                chapter_id=99,
+                chapter_title="جلسه ناموجود",
+                media_url="http://minio:9000/zanjirzan-media/does_not_exist.mp4",
+            )
+        with pytest.raises(FileNotFoundError):
+            await ingest_course_handout_in_background(
+                course_id="course-test",
+                course_title="دوره تست",
+                handout_title="جزوه ناموجود",
+                file_url="http://minio:9000/zanjirzan-media/missing_handout.pdf",
+            )
+
+    asyncio.run(_run())
+
+
+def test_storage_service_minio_key_extraction_and_temp_download(monkeypatch):
+    from backend.app.services.storage_service import StorageService
+
+    svc = StorageService()
+    svc.bucket_name = "zanjirzan-media"
+    svc.public_url = "http://minio:9000/zanjirzan-media"
+
+    assert svc.extract_object_key("http://minio:9000/zanjirzan-media/lectures/ep1.mp4") == "lectures/ep1.mp4"
+    assert svc.extract_object_key("/static/uploads/local.mp3") == "local.mp3"
+
+    class _FakeS3:
+        def download_file(self, bucket, key, filename):
+            assert bucket == "zanjirzan-media"
+            assert key == "lectures/ep1.mp4"
+            with open(filename, "wb") as f:
+                f.write(b"fake-video-bytes")
+
+    monkeypatch.setattr(svc, "_get_client", lambda: _FakeS3())
+    local_path, is_temp = svc.resolve_to_local_path("http://minio:9000/zanjirzan-media/lectures/ep1.mp4")
+    assert is_temp is True
+    assert local_path is not None and local_path.exists()
+    local_path.unlink(missing_ok=True)
+
+
+def test_sms_and_email_workers_fail_fast_in_production(monkeypatch):
+    from backend.app.core.config import settings
+    from backend.app.core.worker import dispatch_bulk_sms, dispatch_email_notification
+
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+    monkeypatch.setenv("TESTING", "0")
+    monkeypatch.delenv("KAVENEGAR_API_KEY", raising=False)
+    monkeypatch.delenv("SMTP_HOST", raising=False)
+    monkeypatch.setattr(settings, "KAVENEGAR_API_KEY", "", raising=False)
+
+    async def _run():
+        with pytest.raises(RuntimeError, match="KAVENEGAR_API_KEY"):
+            await dispatch_bulk_sms(phone_numbers=["09120000001"], message_text="test")
+        with pytest.raises(RuntimeError, match="SMTP_HOST"):
+            await dispatch_email_notification(recipients=["a@b.com"], subject="hi", body="test")
+
+    asyncio.run(_run())
+
+
+def test_course_summary_and_subtitles_read_from_db_across_containers():
+    from backend.app.services.auto_media_pipeline import _save_summary_to_db
+
+    course_id = "course-ishraq"
+    chapter_id = 777
+    record = {
+        "course_id": course_id,
+        "chapter_id": chapter_id,
+        "chapter_title": "جلسه تست بین‌کانتینری",
+        "summary_fa": "این خلاصه از دیتابیس مشترک خوانده شده است.",
+        "subtitles": [
+            {"id": 1, "start": 0.0, "end": 5.0, "text": {"fa": "زیرنویس دیتابیس", "ar": "زیرنویس دیتابیس", "en": "DB subtitle"}}
+        ],
+        "transcript_length": 42,
+        "auto_indexed": True,
+    }
+
+    async def _seed():
+        await ensure_db_initialized()
+        await _save_summary_to_db(course_id, chapter_id, record)
+
+    asyncio.run(_seed())
+
+    res_sum = client.get(f"/api/v1/courses/{course_id}/chapters/{chapter_id}/summary")
+    assert res_sum.status_code == 200, res_sum.text
+    assert res_sum.json()["summary_fa"] == "این خلاصه از دیتابیس مشترک خوانده شده است."
+
+    res_sub = client.get(f"/api/v1/courses/{course_id}/chapters/{chapter_id}/subtitles")
+    assert res_sub.status_code == 200, res_sub.text
+    assert res_sub.json()["cues"][0]["text"]["fa"] == "زیرنویس دیتابیس"
+
+
+def test_pdf_zero_pages_does_not_fallback_to_raw_binary_text(tmp_path):
+    from backend.app.services.auto_media_pipeline import extract_text_from_pdf_or_doc, ingest_course_handout_in_background
+
+    bad_pdf = tmp_path / "scanned_empty.pdf"
+    bad_pdf.write_bytes(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n")
+
+    pages = extract_text_from_pdf_or_doc(bad_pdf)
+    assert pages == []
+
+    async def _run():
+        await ensure_db_initialized()
+        with pytest.raises(ValueError, match="No extractable text"):
+            await ingest_course_handout_in_background(
+                course_id="course-ishraq",
+                course_title="حکمت اشراق",
+                handout_title="جزوه اسکن‌شده",
+                file_url=str(bad_pdf),
+            )
+
+    asyncio.run(_run())
+
+
+def test_sms_retry_preserves_per_recipient_delivery_and_skips_already_sent(monkeypatch):
+    import httpx
+    import backend.app.core.queue as queue_mod
+    from backend.app.core.config import settings
+    from backend.app.core.worker import dispatch_bulk_sms
+
+    monkeypatch.setenv("TESTING", "0")
+    monkeypatch.setattr(settings, "TESTING", False)
+    monkeypatch.setattr(settings, "ENVIRONMENT", "staging")
+    monkeypatch.setenv("KAVENEGAR_API_KEY", "test-kavenegar-key")
+    monkeypatch.setattr(queue_mod, "_dispatch_now", lambda *args, **kwargs: None)
+
+    sent_calls = []
+    fail_second_phone = {"active": True}
+
+    class _FakeResp:
+        def __init__(self, status_code: int):
+            self.status_code = status_code
+
+    class _FakeAsyncClient:
+        def __init__(self, *args, **kwargs):
+            pass
+
+        async def __aenter__(self):
+            return self
+
+        async def __aexit__(self, *args):
+            return False
+
+        async def post(self, url, data):
+            mobile = data["receptor"]
+            sent_calls.append(mobile)
+            if mobile == "09120000002" and fail_second_phone["active"]:
+                return _FakeResp(502)
+            return _FakeResp(200)
+
+    monkeypatch.setattr(httpx, "AsyncClient", _FakeAsyncClient)
+
+    task_name = f"test_sms_retry_{uuid.uuid4().hex[:6]}"
+    register_task_handler(task_name, QUEUE_NOTIFICATIONS_SMS, dispatch_bulk_sms, max_retries=3)
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            j = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_NOTIFICATIONS_SMS,
+                task_name=task_name,
+                payload={"phone_numbers": ["09120000001", "09120000002"], "message_text": "اطلاعیه کلاس"},
+                idempotency_key=f"sms-retry-{uuid.uuid4().hex[:8]}",
+                max_retries=3,
+            )
+            await db.commit()
+            job_id = j["job_id"]
+
+        # Attempt 1: 09120000001 succeeds, 09120000002 fails -> raises RuntimeError
+        with pytest.raises(RuntimeError, match="1/2 recipients"):
+            await execute_job_with_tracking(
+                job_id,
+                task_name,
+                {"phone_numbers": ["09120000001", "09120000002"], "message_text": "اطلاعیه کلاس"},
+            )
+        assert sent_calls == ["09120000001", "09120000002"]
+
+        # Attempt 2: 09120000002 now succeeds; 09120000001 MUST NOT be resent
+        fail_second_phone["active"] = False
+        sent_calls.clear()
+        res = await execute_job_with_tracking(
+            job_id,
+            task_name,
+            {"phone_numbers": ["09120000001", "09120000002"], "message_text": "اطلاعیه کلاس"},
+        )
+        assert sent_calls == ["09120000002"]
+        assert res["sent_count"] == 2
+
+    asyncio.run(_run())
+
+
+@pytest.mark.skipif(os.getenv("FORCE_S3_TEST") != "1", reason="Requires live RabbitMQ and MinIO services (CI integration job)")
+def test_live_rabbitmq_and_minio_integration():
+    import pika
+    from backend.app.core.config import settings
+    from backend.app.core.queue import get_active_queue_mode, init_broker
+    from backend.app.services.storage_service import StorageService
+
+    _, mode = init_broker(force_reinit=True)
+    assert mode == "rabbitmq"
+    assert get_active_queue_mode() == "rabbitmq"
+
+    # Verify DLQ and canonical queues exist in RabbitMQ
+    conn = pika.BlockingConnection(pika.URLParameters(settings.RABBITMQ_URL))
+    try:
+        ch = conn.channel()
+        q_ok = ch.queue_declare(queue=QUEUE_MAINTENANCE, passive=True)
+        dlq_ok = ch.queue_declare(queue=get_dlq_name(QUEUE_MAINTENANCE), passive=True)
+        assert q_ok is not None
+        assert dlq_ok is not None
+    finally:
+        conn.close()
+
+    # Verify MinIO upload + resolve_to_local_path download + cleanup
+    svc = StorageService()
+    assert svc.is_s3_enabled() is True
+    url = svc.upload_file(b"integration-test-payload", f"ci_probe_{uuid.uuid4().hex[:8]}.txt", "text/plain")
+    local_path, is_temp = svc.resolve_to_local_path(url)
+    assert is_temp is True
+    assert local_path is not None and local_path.exists()
+    assert local_path.read_bytes() == b"integration-test-payload"
+    local_path.unlink(missing_ok=True)

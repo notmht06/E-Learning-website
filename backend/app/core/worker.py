@@ -16,10 +16,10 @@ import os
 import shutil
 import subprocess
 import uuid
-from datetime import datetime
+from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
-from sqlalchemy import delete
+from sqlalchemy import delete, or_, select
 
 from backend.app.core.config import settings
 from backend.app.core.queue import (
@@ -32,13 +32,14 @@ from backend.app.core.queue import (
     QUEUE_NOTIFICATIONS_EMAIL,
     QUEUE_NOTIFICATIONS_SMS,
     OutboxPublisher,
+    current_job_id,
     enqueue_job,
     get_active_queue_mode,
     init_broker,
     register_task_handler,
 )
 from backend.app.models.database import async_session
-from backend.app.models.models import AnalyticsLog, StudentNotification, UserSession
+from backend.app.models.models import AnalyticsLog, BackgroundJob, StudentNotification, UserSession
 
 logger = logging.getLogger("platform.worker")
 
@@ -58,46 +59,70 @@ async def transcode_video_to_hls(
 ) -> Dict[str, Any]:
     """
     Transcodes lecture video/audio into HLS segments using FFmpeg when available.
-    Falls back cleanly in dev/test when FFmpeg or source file is absent.
+    Resolves local or S3/MinIO paths and cleans up temporary downloads.
+    In production, fails fast if source file or ffmpeg is missing.
     """
+    from pathlib import Path
+    from backend.app.services.storage_service import storage_service
+
     logger.info("Starting HLS transcoding for course=%s session=%s", course_id, session_number)
     if output_dir:
         os.makedirs(output_dir, exist_ok=True)
     manifest_path = os.path.join(output_dir, "master.m3u8") if output_dir else "master.m3u8"
 
+    is_test = os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"
     ffmpeg_bin = shutil.which("ffmpeg")
-    if ffmpeg_bin and input_path and os.path.exists(input_path):
-        cmd = [
-            ffmpeg_bin,
-            "-y",
-            "-i",
-            input_path,
-            "-codec:",
-            "copy",
-            "-start_number",
-            "0",
-            "-hls_time",
-            "10",
-            "-hls_list_size",
-            "0",
-            "-f",
-            "hls",
-            manifest_path,
-        ]
-        proc = await asyncio.to_thread(
-            subprocess.run,
-            cmd,
-            stdout=subprocess.DEVNULL,
-            stderr=subprocess.PIPE,
-            timeout=3600,
-        )
-        if proc.returncode != 0:
-            err_msg = proc.stderr.decode("utf-8", errors="replace")[:500]
-            raise RuntimeError(f"FFmpeg HLS transcode failed: {err_msg}")
-        mode = "ffmpeg_hls"
-    else:
-        await asyncio.sleep(0.05)
-        mode = "skipped_no_ffmpeg_or_source"
+
+    local_path: Optional[Path] = None
+    is_temp = False
+    try:
+        if input_path:
+            local_path, is_temp = storage_service.resolve_to_local_path(input_path)
+
+        if settings.ENVIRONMENT == "production" and not is_test:
+            if not local_path or not local_path.exists():
+                raise FileNotFoundError(f"Transcode source file not found in storage: {input_path}")
+            if not ffmpeg_bin:
+                raise RuntimeError("ffmpeg binary is not installed in production media worker")
+
+        if ffmpeg_bin and local_path and local_path.exists():
+            cmd = [
+                ffmpeg_bin,
+                "-y",
+                "-i",
+                str(local_path),
+                "-codec:",
+                "copy",
+                "-start_number",
+                "0",
+                "-hls_time",
+                "10",
+                "-hls_list_size",
+                "0",
+                "-f",
+                "hls",
+                manifest_path,
+            ]
+            proc = await asyncio.to_thread(
+                subprocess.run,
+                cmd,
+                stdout=subprocess.DEVNULL,
+                stderr=subprocess.PIPE,
+                timeout=3600,
+            )
+            if proc.returncode != 0:
+                err_msg = proc.stderr.decode("utf-8", errors="replace")[:500]
+                raise RuntimeError(f"FFmpeg HLS transcode failed: {err_msg}")
+            mode = "ffmpeg_hls"
+        else:
+            await asyncio.sleep(0.05)
+            mode = "skipped_no_ffmpeg_or_source"
+    finally:
+        if is_temp and local_path and local_path.exists():
+            try:
+                local_path.unlink(missing_ok=True)
+            except OSError:
+                pass
 
     return {
         "status": "completed",
@@ -186,45 +211,85 @@ async def dispatch_bulk_sms(
     course_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Notification SMS Worker: dispatches bulk SMS via Kavenegar in production
-    or clean sandbox logging when KAVENEGAR_API_KEY is not configured.
+    Notification SMS Worker: dispatches bulk SMS via Kavenegar in production.
+    In production, fails fast if KAVENEGAR_API_KEY is missing.
+    Tracks per-recipient outcomes and raises on partial/full failure so retries work accurately.
     """
     phones = [p for p in (phone_numbers or []) if p]
     api_key = (os.getenv("KAVENEGAR_API_KEY") or getattr(settings, "KAVENEGAR_API_KEY", "") or "").strip()
-    sent_count = 0
-    failed_count = 0
+    is_test = os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"
+
+    if settings.ENVIRONMENT == "production" and not is_test and not api_key:
+        raise RuntimeError("KAVENEGAR_API_KEY is not configured in production")
+
+    job_id = current_job_id.get()
+    sent_recipients: List[str] = []
+    if job_id:
+        try:
+            async with async_session() as db:
+                res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
+                job_row = res.scalar_one_or_none()
+                if job_row and isinstance(job_row.result_json, dict):
+                    prior_sent = job_row.result_json.get("sent_recipients") or []
+                    sent_recipients = [p for p in prior_sent if p in phones]
+        except Exception as exc:
+            logger.warning("Could not load prior SMS delivery state for job %s: %s", job_id, exc)
+
+    already_sent_set = set(sent_recipients)
+    pending_phones = [p for p in phones if p not in already_sent_set]
+    failed_recipients: Dict[str, str] = {}
     mode = "sandbox"
 
-    if api_key and phones and os.getenv("TESTING") != "1":
+    if api_key and pending_phones and not is_test:
         import httpx
 
         mode = "live"
         async with httpx.AsyncClient(timeout=10.0) as client_http:
-            for mobile in phones:
+            for mobile in pending_phones:
                 try:
                     resp = await client_http.post(
                         f"https://api.kavenegar.com/v1/{api_key}/sms/send.json",
                         data={"receptor": mobile, "message": message_text},
                     )
                     if resp.status_code < 400:
-                        sent_count += 1
+                        sent_recipients.append(mobile)
                     else:
-                        failed_count += 1
+                        failed_recipients[mobile] = f"HTTP {resp.status_code}"
                 except Exception as exc:
                     logger.warning("Kavenegar SMS failed for %s: %s", mobile, exc)
-                    failed_count += 1
+                    failed_recipients[mobile] = str(exc)[:200]
     else:
-        for mobile in phones:
+        for mobile in pending_phones:
             logger.info("[SMS_SANDBOX] To=%s | Course=%s | Message=%s", mobile, course_id, message_text[:80])
-            sent_count += 1
+            sent_recipients.append(mobile)
+
+    if job_id and (sent_recipients or failed_recipients):
+        try:
+            async with async_session() as db:
+                res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
+                job_row = res.scalar_one_or_none()
+                if job_row:
+                    job_row.result_json = {
+                        "sent_recipients": sent_recipients,
+                        "failed_recipients": failed_recipients,
+                    }
+                    await db.commit()
+        except Exception as exc:
+            logger.warning("Could not persist per-recipient SMS state for job %s: %s", job_id, exc)
+
+    if failed_recipients:
+        raise RuntimeError(
+            f"SMS dispatch failed for {len(failed_recipients)}/{len(phones)} recipients: {list(failed_recipients.keys())}"
+        )
 
     return {
         "status": "dispatched",
         "mode": mode,
         "course_id": course_id,
         "recipients_count": len(phones),
-        "sent_count": sent_count,
-        "failed_count": failed_count,
+        "sent_count": len(sent_recipients),
+        "failed_count": 0,
+        "sent_recipients": sent_recipients,
         "dispatched_at": datetime.utcnow().isoformat(),
     }
 
@@ -234,11 +299,43 @@ async def dispatch_email_notification(
     subject: str = "",
     body: str = "",
 ) -> Dict[str, Any]:
-    """Notification Email Worker."""
-    recips = recipients or []
-    logger.info("[EMAIL_WORKER] Dispatching '%s' to %d recipients", subject, len(recips))
+    """Notification Email Worker: sends via SMTP when configured; fails fast in production if unconfigured."""
+    recips = [r for r in (recipients or []) if r]
+    smtp_host = (os.getenv("SMTP_HOST") or getattr(settings, "SMTP_HOST", "") or "").strip()
+    smtp_port = int(os.getenv("SMTP_PORT") or getattr(settings, "SMTP_PORT", 587) or 587)
+    smtp_user = (os.getenv("SMTP_USER") or getattr(settings, "SMTP_USER", "") or "").strip()
+    smtp_pass = (os.getenv("SMTP_PASSWORD") or getattr(settings, "SMTP_PASSWORD", "") or "").strip()
+    smtp_from = (os.getenv("SMTP_FROM") or smtp_user or "noreply@zanjirzan.ir").strip()
+    is_test = os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"
+
+    if settings.ENVIRONMENT == "production" and not is_test and not smtp_host:
+        raise RuntimeError("SMTP_HOST is not configured in production for email notifications")
+
+    if smtp_host and recips and not is_test:
+        import smtplib
+        from email.message import EmailMessage
+
+        def _send_smtp() -> None:
+            msg = EmailMessage()
+            msg["Subject"] = subject
+            msg["From"] = smtp_from
+            msg["To"] = ", ".join(recips)
+            msg.set_content(body)
+            with smtplib.SMTP(smtp_host, smtp_port, timeout=15) as server:
+                server.starttls()
+                if smtp_user and smtp_pass:
+                    server.login(smtp_user, smtp_pass)
+                server.send_message(msg)
+
+        await asyncio.to_thread(_send_smtp)
+        mode = "smtp"
+    else:
+        logger.info("[EMAIL_SANDBOX] Dispatching '%s' to %d recipients", subject, len(recips))
+        mode = "sandbox"
+
     return {
         "status": "dispatched",
+        "mode": mode,
         "recipients_count": len(recips),
         "subject": subject,
         "dispatched_at": datetime.utcnow().isoformat(),
@@ -255,38 +352,42 @@ async def process_order_paid_side_effects(
     reference_id: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Consumes 'order.paid' Outbox events asynchronously.
-    NOTE: Order status='paid' and Enrollment are ALREADY committed synchronously inside
-    the payment verify transaction. This worker only handles non-blocking side effects
-    (analytics log, receipt notification).
+    Consumes 'order.paid' Outbox events asynchronously (idempotently).
     """
     async with async_session() as db:
-        db.add(
-            AnalyticsLog(
-                id=f"alog-{uuid.uuid4().hex[:12]}",
-                event_type="order.paid",
-                user_id=user_id,
-                meta_json={
-                    "order_id": order_id,
-                    "amount": amount,
-                    "reference_id": reference_id,
-                },
-                created_at=datetime.utcnow(),
+        existing_log = await db.execute(
+            select(AnalyticsLog).where(
+                AnalyticsLog.event_type == "order.paid",
+                AnalyticsLog.resource_id == order_id,
             )
         )
-        if user_id:
+        if not existing_log.scalar_one_or_none():
             db.add(
-                StudentNotification(
-                    id=f"notif-{uuid.uuid4().hex[:10]}",
+                AnalyticsLog(
+                    event_type="order.paid",
+                    resource_id=order_id,
                     user_id=user_id,
-                    course_id=None,
-                    title="تأیید پرداخت سفارش",
-                    message=f"پرداخت سفارش {order_id} با موفقیت ثبت شد. کد پیگیری: {reference_id or '—'}",
-                    channel="in_app",
-                    is_read=False,
-                    created_at=datetime.utcnow(),
+                    timestamp=datetime.utcnow(),
                 )
             )
+        if user_id:
+            notif_id = f"notif-paid-{order_id}"[:50]
+            existing_notif = await db.execute(
+                select(StudentNotification).where(StudentNotification.id == notif_id)
+            )
+            if not existing_notif.scalar_one_or_none():
+                db.add(
+                    StudentNotification(
+                        id=notif_id,
+                        user_id=user_id,
+                        course_id=None,
+                        title="تأیید پرداخت سفارش",
+                        message=f"پرداخت سفارش {order_id} با موفقیت ثبت شد. کد پیگیری: {reference_id or '—'}",
+                        channel="in_app",
+                        is_read=False,
+                        created_at=datetime.utcnow(),
+                    )
+                )
         await db.commit()
 
     return {
@@ -298,16 +399,22 @@ async def process_order_paid_side_effects(
 
 
 async def cleanup_expired_sessions(ctx: Optional[Dict[str, Any]] = None) -> Dict[str, Any]:
-    """Maintenance Worker: cleans up inactive/expired UserSession rows."""
+    """Maintenance Worker: cleans up inactive or stale UserSession rows."""
     now = datetime.utcnow()
+    stale_cutoff = now - timedelta(days=30)
     deleted_count = 0
     async with async_session() as db:
         res = await db.execute(
-            delete(UserSession).where(UserSession.expires_at < now)
+            delete(UserSession).where(
+                or_(
+                    UserSession.is_active == False,  # noqa: E712
+                    UserSession.last_active_at < stale_cutoff,
+                )
+            )
         )
         deleted_count = res.rowcount or 0
         await db.commit()
-    logger.info("Cleaned up %d expired user sessions.", deleted_count)
+    logger.info("Cleaned up %d inactive/stale user sessions.", deleted_count)
     return {"status": "cleaned", "deleted_count": deleted_count, "timestamp": now.isoformat()}
 
 

@@ -8,6 +8,7 @@ import os
 import json
 import re
 import math
+import time
 import hashlib
 import logging
 from pathlib import Path
@@ -125,6 +126,7 @@ def _tokenize(text: str) -> List[str]:
         "در", "به", "از", "که", "این", "آن", "با", "برای", "را", "یک", "تا",
         "بر", "هم", "نیز", "چون", "چه", "اگر", "یا", "اما", "ولی", "پس", "هر",
         "خود", "شده", "شد", "شدند", "است", "هستند", "بود", "بودند", "شدن",
+        "چیست", "چگونه", "کدام", "چرا", "آیا",
         "what", "are", "the", "for", "in", "of", "and", "is", "to", "how", "does"
     }
     tokens = [w for w in words if w not in stopwords]
@@ -182,6 +184,7 @@ class RAGEngine:
         self._doc_frequencies: Dict[str, int] = {}
         self._embedding_matrix: Optional[np.ndarray] = None
         self._db_synced: bool = False
+        self._last_db_sync_at: float = 0.0
         self._persistence_file = self._resolve_persistence_file()
         self._load_base_corpus()
         self._load_course_seed_chunks()
@@ -554,8 +557,30 @@ class RAGEngine:
         """
         Synchronizes Course, Lesson, ArticleModel, BookModel, and VectorDocument rows from SQLAlchemy DB
         into the hybrid vector index and persists dense embeddings in VectorDocument.
+        Refreshes periodically (every 15s) so chunks ingested by separate Worker containers
+        become visible in the API process without restarting.
         """
+        now_mono = time.monotonic()
         if self._db_synced and not force:
+            if (now_mono - self._last_db_sync_at) < 15.0:
+                return len(self.chunks)
+            try:
+                from sqlalchemy import select
+                from backend.app.models.models import VectorDocument
+
+                existing_ids = {c["id"] for c in self.chunks}
+                res = await db.execute(select(VectorDocument))
+                added = 0
+                for vdoc in res.scalars().all():
+                    if vdoc.id not in existing_ids:
+                        self.chunks.append(vdoc.to_chunk_dict())
+                        existing_ids.add(vdoc.id)
+                        added += 1
+                if added > 0:
+                    self._build_index()
+                self._last_db_sync_at = now_mono
+            except Exception as exc:
+                logger.warning("Incremental VectorDocument refresh failed: %s", exc)
             return len(self.chunks)
         try:
             from sqlalchemy import select
@@ -739,6 +764,7 @@ class RAGEngine:
                 await db.commit()
 
             self._db_synced = True
+            self._last_db_sync_at = time.monotonic()
         except Exception as exc:
             logger.warning("Vector DB sync skipped/failed: %s", exc)
             try:
@@ -832,6 +858,49 @@ class RAGEngine:
         self._build_index()
         self._save_persisted_transcripts(new_chunks)
         return new_chunks
+
+    async def persist_chunks_to_db(self, db: Any, chunks: List[Dict[str, Any]]) -> int:
+        """Persists newly ingested chunks to PostgreSQL VectorDocument table for cross-container visibility."""
+        if not chunks:
+            return 0
+        from sqlalchemy import select
+        from backend.app.models.models import VectorDocument
+
+        chunk_ids = [c["id"] for c in chunks if c.get("id")]
+        if not chunk_ids:
+            return 0
+
+        res = await db.execute(select(VectorDocument.id).where(VectorDocument.id.in_(chunk_ids)))
+        existing_ids = set(res.scalars().all())
+
+        added = 0
+        for c in chunks:
+            cid = c.get("id")
+            if not cid or cid in existing_ids:
+                continue
+            existing_ids.add(cid)
+            vdoc = VectorDocument(
+                id=cid,
+                course_id=c.get("course_id"),
+                title=str(c.get("title", ""))[:250],
+                source=str(c.get("source", ""))[:250],
+                page_or_session=str(c.get("page_or_session", ""))[:250],
+                media_type=str(c.get("media_type", "text"))[:20],
+                start_sec=c.get("start_sec"),
+                end_sec=c.get("end_sec"),
+                timestamp_label=c.get("timestamp_label"),
+                subject=str(c.get("subject", ""))[:95],
+                keywords_json=list(c.get("keywords", [])),
+                snippet=str(c.get("snippet", "")),
+                followups_json=list(c.get("followups", [])),
+                embedding_json=c.get("embedding"),
+            )
+            db.add(vdoc)
+            added += 1
+
+        if added > 0:
+            await db.commit()
+        return added
 
     def search(
         self,
