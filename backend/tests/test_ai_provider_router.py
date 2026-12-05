@@ -25,6 +25,7 @@ def test_build_llm_candidates_includes_multi_keys_and_fallback_chain():
         patch.object(settings, "AI_FALLBACK_CHAIN", "gemini,nvidia,openrouter"),
         patch.object(settings, "GEMINI_API_KEYS", "gem_k1"),
         patch.object(settings, "NVIDIA_API_KEYS", "nv_k1"),
+        patch.object(settings, "ONEAI_API_KEYS", ""),
         patch.object(settings, "OPENROUTER_API_KEYS", "or_k1"),
     ):
         cands = build_llm_candidates()

@@ -49,7 +49,7 @@ class Settings(BaseModel):
     AI_API_KEYS: str = os.getenv("AI_API_KEYS", "")  # Comma-separated pool of keys for primary provider
     AI_BASE_URL: str = os.getenv("AI_BASE_URL", "https://api.deepseek.com/v1")
     AI_MODEL: str = os.getenv("AI_MODEL", "deepseek-chat")
-    AI_FALLBACK_FREE_MODEL: str = os.getenv("AI_FALLBACK_FREE_MODEL", "deepseek/deepseek-chat:free")
+    AI_FALLBACK_FREE_MODEL: str = os.getenv("AI_FALLBACK_FREE_MODEL", "baidu/ernie-5.5-flash-preview:free")
     AI_FALLBACK_CHAIN: str = os.getenv("AI_FALLBACK_CHAIN", "gemini,groq,nvidia,oneai,openrouter,avalai")
     GEMINI_API_KEYS: str = os.getenv("GEMINI_API_KEYS") or os.getenv("GEMINI_API_KEY", "")
     GROQ_API_KEYS: str = os.getenv("GROQ_API_KEYS") or os.getenv("GROQ_API_KEY", "")

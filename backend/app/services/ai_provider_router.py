@@ -37,11 +37,11 @@ PROVIDER_DEFAULTS: Dict[str, Dict[str, str]] = {
     },
     "oneai": {
         "base_url": "https://api.oneaiapikey.com/v1",
-        "model": "deepseek/deepseek-chat:free",
+        "model": "deepseek-v4-flash-0731-1:free",
     },
     "openrouter": {
         "base_url": "https://openrouter.ai/api/v1",
-        "model": "deepseek/deepseek-chat:free",
+        "model": "baidu/ernie-5.5-flash-preview:free",
     },
     "avalai": {
         "base_url": "https://api.avalai.ir/v1",
