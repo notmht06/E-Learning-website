@@ -56,3 +56,41 @@ def test_stt_cascade_falls_back_from_deepgram_429_to_gemini():
         text = transcribe_with_stt_cascade(b"fake-audio-bytes", mime_type="audio/webm")
         assert text == "تبیین اصالت وجود در حکمت متعالیه"
         assert mock_client.post.call_count == 2
+
+
+def test_admin_ai_observability_auth_and_feedback_promotion(client, admin_token):
+    from backend.app.services.rag_engine import rag_engine
+    from backend.tests.test_adversarial_m2_challenger2 import create_fresh_student
+
+    # 1. Anonymous rejected with 401
+    r_anon = client.get("/api/v1/ai/admin/observability")
+    assert r_anon.status_code == 401
+
+    # 2. Student rejected with 403
+    _, _, student_token = create_fresh_student("obs_student")
+    r_stu = client.get(
+        "/api/v1/ai/admin/observability",
+        headers={"Authorization": f"Bearer {student_token}"},
+    )
+    assert r_stu.status_code == 403
+
+    # 3. Admin succeeds with 200 and expected keys
+    r_adm = client.get(
+        "/api/v1/ai/admin/observability",
+        headers={"Authorization": f"Bearer {admin_token}"},
+    )
+    assert r_adm.status_code == 200
+    body = r_adm.json()
+    assert "total_threads" in body
+    assert "positive_feedback_count" in body
+    assert "active_llm_providers" in body
+    assert "stt_chain" in body
+
+    # 4. Feedback promotion indexes verified Q&A into rag_engine
+    rag_engine.promote_feedback_qa(
+        msg_id="msg-test-fb-01",
+        course_id="course-falsafe-asfar-1",
+        question="تفاوت وجود ذهنی و خارجی چیست؟",
+        answer="وجود خارجی منشأ آثار حقیقی است اما وجود ذهنی فاقد آثار خارجی است.",
+    )
+    assert any(c.get("id") == "qa-fb-msg-test-fb-01" for c in rag_engine.chunks)

@@ -658,6 +658,47 @@ class RAGEngine:
                     self.chunks.append(chunk)
                     existing_ids.add(bid)
 
+            # 3b. Index positive-feedback verified Q&A pairs so chatbot improves from student/admin feedback
+            from backend.app.models.models import AIChatMessage, AIChatThread
+            fb_res = await db.execute(
+                select(AIChatMessage, AIChatThread.course_id)
+                .join(AIChatThread, AIChatMessage.thread_id == AIChatThread.id)
+                .where(
+                    AIChatMessage.role == "assistant",
+                    AIChatMessage.feedback == "up",
+                )
+                .order_by(AIChatMessage.created_at.desc())
+                .limit(100)
+            )
+            for a_msg, thread_course_id in fb_res.all():
+                qid = f"qa-fb-{a_msg.id}"
+                if qid not in existing_ids:
+                    u_res = await db.execute(
+                        select(AIChatMessage.content)
+                        .where(
+                            AIChatMessage.thread_id == a_msg.thread_id,
+                            AIChatMessage.role == "user",
+                            AIChatMessage.created_at <= a_msg.created_at,
+                        )
+                        .order_by(AIChatMessage.created_at.desc())
+                        .limit(1)
+                    )
+                    q_text = u_res.scalar_one_or_none() or ""
+                    chunk = {
+                        "id": qid,
+                        "course_id": thread_course_id,
+                        "title": q_text[:120] or "پاسخ تاییدشده دانشجو",
+                        "source": "پاسخ تاییدشده (بازخورد مثبت)",
+                        "page_or_session": "حافظه پرسش و پاسخ",
+                        "media_type": "text",
+                        "subject": "حکمت و علوم عقلی",
+                        "keywords": _tokenize(f"{q_text} {a_msg.content}")[:10],
+                        "snippet": f"پرسش: {q_text[:180]}\nپاسخ تاییدشده: {a_msg.content[:360]}",
+                        "followups": [],
+                    }
+                    self.chunks.append(chunk)
+                    existing_ids.add(qid)
+
             self._build_index()
 
             # 4. Persist any chunks missing from VectorDocument table (deduplicated)
@@ -696,6 +737,32 @@ class RAGEngine:
             except Exception as rb_exc:
                 logger.warning("Vector DB rollback failed: %s", rb_exc)
         return len(self.chunks)
+
+    def promote_feedback_qa(
+        self,
+        msg_id: str,
+        course_id: Optional[str],
+        question: str,
+        answer: str,
+    ) -> None:
+        """Immediately promotes a positively rated Q&A into the live hybrid RAG index."""
+        qid = f"qa-fb-{msg_id}"
+        if any(c.get("id") == qid for c in self.chunks):
+            return
+        chunk = {
+            "id": qid,
+            "course_id": course_id,
+            "title": (question or "")[:120] or "پاسخ تاییدشده دانشجو",
+            "source": "پاسخ تاییدشده (بازخورد مثبت)",
+            "page_or_session": "حافظه پرسش و پاسخ",
+            "media_type": "text",
+            "subject": "حکمت و علوم عقلی",
+            "keywords": _tokenize(f"{question} {answer}")[:10],
+            "snippet": f"پرسش: {(question or '')[:180]}\nپاسخ تاییدشده: {(answer or '')[:360]}",
+            "followups": [],
+        }
+        self.chunks.append(chunk)
+        self._build_index()
 
     def ingest_media_transcript(
         self,
@@ -863,6 +930,32 @@ class RAGEngine:
         self._load_persisted_transcripts()
         self._build_index()
         return len(self.chunks)
+
+    def promote_feedback_qa(
+        self,
+        msg_id: str,
+        course_id: Optional[str],
+        question: str,
+        answer: str,
+    ) -> None:
+        """Immediately promotes a positively rated Q&A into the live hybrid RAG index."""
+        qid = f"qa-fb-{msg_id}"
+        if any(c.get("id") == qid for c in self.chunks):
+            return
+        chunk = {
+            "id": qid,
+            "course_id": course_id,
+            "title": (question or "")[:120] or "پاسخ تاییدشده دانشجو",
+            "source": "پاسخ تاییدشده (بازخورد مثبت)",
+            "page_or_session": "حافظه پرسش و پاسخ",
+            "media_type": "text",
+            "subject": "حکمت و علوم عقلی",
+            "keywords": _tokenize(f"{question} {answer}")[:10],
+            "snippet": f"پرسش: {(question or '')[:180]}\nپاسخ تاییدشده: {(answer or '')[:360]}",
+            "followups": [],
+        }
+        self.chunks.append(chunk)
+        self._build_index()
 
     def ensure_indexed(self) -> None:
         """Ensures that base corpus and dynamic transcripts are loaded."""

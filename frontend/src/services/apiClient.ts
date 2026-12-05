@@ -808,6 +808,29 @@ class ApiClient {
         }),
     },
 
+    getAdminObservability: () =>
+      this.request<{
+        total_threads: number;
+        total_messages: number;
+        positive_feedback_count: number;
+        negative_feedback_count: number;
+        langfuse_configured: boolean;
+        langsmith_configured: boolean;
+        active_llm_providers: string[];
+        stt_chain: string[];
+        recent_items: Array<{
+          id: string;
+          thread_id: string;
+          course_id?: string | null;
+          question: string;
+          reply: string;
+          feedback?: 'up' | 'down' | null;
+          mode: string;
+          agent_trace: Array<{ node?: string; status?: string; detail?: string }>;
+          created_at?: string | null;
+        }>;
+      }>('/ai/admin/observability'),
+
     ingestMediaTranscript: (data: {
       course_id?: string;
       media_id?: string;

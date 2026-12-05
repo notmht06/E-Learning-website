@@ -302,6 +302,24 @@ async def save_message_feedback(
         raise HTTPException(status_code=400, detail="مقدار بازخورد نامعتبر است.")
     msg.feedback = req.feedback
     await db.commit()
+    if req.feedback == "up":
+        u_res = await db.execute(
+            select(AIChatMessage.content)
+            .where(
+                AIChatMessage.thread_id == msg.thread_id,
+                AIChatMessage.role == "user",
+                AIChatMessage.created_at <= msg.created_at,
+            )
+            .order_by(AIChatMessage.created_at.desc())
+            .limit(1)
+        )
+        question_text = u_res.scalar_one_or_none() or ""
+        rag_engine.promote_feedback_qa(
+            msg_id=msg.id,
+            course_id=msg.thread.course_id if msg.thread else None,
+            question=question_text,
+            answer=msg.content,
+        )
     return {"success": True, "id": message_id, "feedback": msg.feedback}
 
 
@@ -563,5 +581,87 @@ async def reindex_corpus(
         "message": "فهرست برداری دروس، صوت‌ها و کتب استاد بازآرایی شد.",
         "total_chunks": total,
         "indexed_chunks_count": total,
+    }
+
+
+@router.get("/admin/observability", summary="Admin AI observability, LangGraph traces, and feedback summary")
+async def get_admin_ai_observability(
+    admin: Dict[str, Any] = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Returns built-in AI monitoring metrics for the Admin Panel:
+    active LLM/STT providers, Langfuse/LangSmith connection status, feedback counts,
+    and recent Q&A interactions with LangGraph execution traces.
+    """
+    from backend.app.services.ai_provider_router import build_llm_candidates
+
+    threads_count = (await db.execute(select(func.count(AIChatThread.id)))).scalar() or 0
+    messages_count = (await db.execute(select(func.count(AIChatMessage.id)))).scalar() or 0
+    pos_count = (
+        await db.execute(
+            select(func.count(AIChatMessage.id)).where(
+                AIChatMessage.role == "assistant",
+                AIChatMessage.feedback == "up",
+            )
+        )
+    ).scalar() or 0
+    neg_count = (
+        await db.execute(
+            select(func.count(AIChatMessage.id)).where(
+                AIChatMessage.role == "assistant",
+                AIChatMessage.feedback == "down",
+            )
+        )
+    ).scalar() or 0
+
+    recent_res = await db.execute(
+        select(AIChatMessage, AIChatThread.course_id)
+        .join(AIChatThread, AIChatMessage.thread_id == AIChatThread.id)
+        .where(AIChatMessage.role == "assistant")
+        .order_by(desc(AIChatMessage.created_at))
+        .limit(15)
+    )
+    recent_items = []
+    for a_msg, course_id in recent_res.all():
+        u_res = await db.execute(
+            select(AIChatMessage.content)
+            .where(
+                AIChatMessage.thread_id == a_msg.thread_id,
+                AIChatMessage.role == "user",
+                AIChatMessage.created_at <= a_msg.created_at,
+            )
+            .order_by(AIChatMessage.created_at.desc())
+            .limit(1)
+        )
+        q_text = u_res.scalar_one_or_none() or ""
+        recent_items.append({
+            "id": a_msg.id,
+            "thread_id": a_msg.thread_id,
+            "course_id": course_id,
+            "question": q_text[:200],
+            "reply": (a_msg.content or "")[:280],
+            "feedback": a_msg.feedback,
+            "mode": a_msg.mode or "standard",
+            "agent_trace": a_msg.agent_trace_json or [],
+            "created_at": a_msg.created_at.isoformat() if a_msg.created_at else None,
+        })
+
+    cands = build_llm_candidates()
+    active_providers = []
+    for c in cands:
+        if c["provider"] not in active_providers:
+            active_providers.append(c["provider"])
+
+    return {
+        "total_threads": threads_count,
+        "total_messages": messages_count,
+        "positive_feedback_count": pos_count,
+        "negative_feedback_count": neg_count,
+        "langfuse_configured": bool(settings.LANGFUSE_PUBLIC_KEY and settings.LANGFUSE_SECRET_KEY),
+        "langsmith_configured": bool(settings.LANGSMITH_API_KEY),
+        "active_llm_providers": active_providers,
+        "stt_chain": [p.strip() for p in (settings.STT_FALLBACK_CHAIN or "").split(",") if p.strip()],
+        "recent_items": recent_items,
     }
 
