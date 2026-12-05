@@ -30,15 +30,20 @@ export function useCourseEnrollment(courseId: string) {
     }
     setIsLoading(true);
     setError(null);
+    const isFreeCourse = !price || /رایگان|free|مجانی|وقف/i.test(price);
     try {
-      await enrollCourse(courseId);
-      addItem({
-        id: courseId,
-        title: `ثبت‌نام: ${title}`,
-        price,
-        type: 'course',
-        itemType: 'course',
-      });
+      if (isFreeCourse) {
+        await enrollCourse(courseId);
+      } else {
+        addItem({
+          id: courseId,
+          title: `ثبت‌نام: ${title}`,
+          price,
+          type: 'course',
+          itemType: 'course',
+        });
+        openCart();
+      }
     } catch (err: any) {
       setError(err?.message || 'خطا در ثبت‌نام دوره. لطفاً مجدداً تلاش کنید.');
     } finally {

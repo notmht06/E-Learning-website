@@ -440,27 +440,21 @@ def _resolve_local_video_path(src: str) -> Optional[Path]:
     clean_src = src.split("?")[0].strip()
     root_dir = Path(__file__).resolve().parents[5]
 
-    # 1. Check frontend public videos
+    # 1. Check frontend public videos (strictly confined inside allowed directory)
     if "/videos/" in clean_src:
-        fname = clean_src.split("/videos/")[-1]
-        cand = root_dir / "frontend" / "public" / "videos" / fname
-        if cand.exists():
+        fname = clean_src.split("/videos/")[-1].lstrip("/")
+        allowed_dir = (root_dir / "frontend" / "public" / "videos").resolve()
+        cand = (allowed_dir / fname).resolve()
+        if cand.is_relative_to(allowed_dir) and cand.is_file():
             return cand
 
-    # 2. Check uploads
+    # 2. Check uploads (strictly confined inside allowed directory)
     if "/static/uploads/" in clean_src:
-        fname = clean_src.split("/static/uploads/")[-1]
-        cand = root_dir / "backend" / "app" / "static" / "uploads" / fname
-        if cand.exists():
+        fname = clean_src.split("/static/uploads/")[-1].lstrip("/")
+        allowed_dir = (root_dir / "backend" / "app" / "static" / "uploads").resolve()
+        cand = (allowed_dir / fname).resolve()
+        if cand.is_relative_to(allowed_dir) and cand.is_file():
             return cand
-
-    # 3. Direct path
-    try:
-        direct = Path(clean_src)
-        if direct.exists() and direct.is_file():
-            return direct
-    except Exception:
-        pass
 
     return None
 
@@ -522,8 +516,6 @@ async def stream_video_with_quality(
     """
     local_path = _resolve_local_video_path(src)
     if not local_path or not local_path.exists():
-        if src.startswith("http://") or src.startswith("https://") or src.startswith("/"):
-            return RedirectResponse(url=src)
         raise HTTPException(status_code=404, detail="فایل ویدیو یافت نشد.")
 
     target_file = _get_or_transcode_video_rendition(local_path, quality.lower().strip())

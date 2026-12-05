@@ -7,6 +7,7 @@ from typing import Dict, Any, Optional
 from fastapi import Header, HTTPException, status, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from backend.app.core.config import settings
 from backend.app.models.database import get_db
 from backend.app.services.auth_service import auth_service
 from backend.app.core.security import decode_access_token
@@ -56,6 +57,11 @@ async def get_current_user(
         )
 
     jti = payload.get("jti")
+    if not jti and settings.ENVIRONMENT == "production":
+        raise HTTPException(
+            status_code=status.HTTP_401_UNAUTHORIZED,
+            detail="توکن نشست فاقد شناسه معتبر است. لطفاً مجدداً وارد شوید.",
+        )
     if jti:
         user["jti"] = jti
         from backend.app.services.session_service import session_service

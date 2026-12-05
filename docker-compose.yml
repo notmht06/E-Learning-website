@@ -14,8 +14,8 @@ services:
       - PROJECT_NAME=Hayat Platform
       - SCHOLAR_NAME=حجت الاسلام دکتر زنجیرزن حسینی
       - DATABASE_URL=sqlite+aiosqlite:///./zanjirzan_platform.db
-      - SECRET_KEY=production_secure_secret_key_zanjirzan_2024
-      - JWT_SECRET=production_secure_secret_key_zanjirzan_2024
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set}
+      - JWT_SECRET=${JWT_SECRET:?JWT_SECRET must be set}
       - ALLOWED_ORIGINS=http://localhost,http://localhost:3000,http://127.0.0.1
     volumes:
       - ./zanjirzan_platform.db:/workspace/zanjirzan_platform.db

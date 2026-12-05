@@ -112,7 +112,15 @@ class Settings(BaseModel):
             sec = self.SECRET_KEY or ""
             sec_lower = sec.lower()
             weak_exact = {"secret", "mysecret", "jwt_secret", "supersecret", "password", "admin", "12345678", "dev", "test"}
-            weak_substrings = ("illumination", "changeme", "default")
+            weak_substrings = (
+                "illumination",
+                "changeme",
+                "default",
+                "replace_with",
+                "production_secure_secret_key",
+                "zanjirzan_2024",
+                "placeholder",
+            )
             if (
                 not sec
                 or len(sec) < 32

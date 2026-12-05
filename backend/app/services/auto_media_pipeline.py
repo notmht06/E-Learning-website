@@ -24,7 +24,8 @@ from backend.app.services.rag_engine import rag_engine
 logger = logging.getLogger("platform.auto_media")
 
 UPLOADS_DIR = Path(__file__).resolve().parent.parent / "static" / "uploads"
-SUMMARIES_STORE_PATH = UPLOADS_DIR / "session_summaries.json"
+PRIVATE_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
+SUMMARIES_STORE_PATH = PRIVATE_DATA_DIR / "session_summaries.json"
 
 
 def _load_summaries() -> Dict[str, Any]:
@@ -40,7 +41,7 @@ def _save_summary(course_id: str, chapter_id: int, data: Dict[str, Any]) -> None
     if os.getenv("TESTING") == "1" or getattr(settings, "ENVIRONMENT", "") == "test":
         return
     try:
-        UPLOADS_DIR.mkdir(parents=True, exist_ok=True)
+        PRIVATE_DATA_DIR.mkdir(parents=True, exist_ok=True)
         store = _load_summaries()
         store[f"{course_id}:{chapter_id}"] = data
         SUMMARIES_STORE_PATH.write_text(json.dumps(store, ensure_ascii=False, indent=2), encoding="utf-8")

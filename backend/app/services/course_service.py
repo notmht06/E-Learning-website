@@ -475,13 +475,44 @@ class CourseService:
                 return True
         raise EntityNotFoundException(entity="Chapter", identifier=str(chapter_id))
 
-    async def enroll_student(self, db: AsyncSession, user_id: str, course_id: str) -> Dict[str, Any]:
+    async def enroll_student(
+        self,
+        db: AsyncSession,
+        user_id: str,
+        course_id: str,
+        bypass_payment_check: bool = False,
+    ) -> Dict[str, Any]:
         """
         Enrolls a student in a course with DB persistence and duplicate check.
+        Paid courses require a verified paid Order unless called by payment verification.
         """
         # ۱. واکشی اطلاعات دوره از کاتالوگ
         course = self.get_course_by_id(course_id)
         course_title = course.get("title", course_id)
+        from backend.app.services.order_service import order_service
+        server_price = order_service.resolve_server_price({"item_type": "course", "item_id": course_id})
+
+        if server_price > 0 and not bypass_payment_check:
+            from backend.app.models.models import Order
+            paid_orders_res = await db.execute(
+                select(Order).where(
+                    Order.user_id == user_id,
+                    Order.status.in_(["paid", "completed"]),
+                )
+            )
+            has_paid_course = any(
+                any(
+                    (it.get("id") == course_id or it.get("course_id") == course_id)
+                    for it in (o.items_json or [])
+                )
+                for o in paid_orders_res.scalars().all()
+            )
+            if not has_paid_course:
+                raise AppException(
+                    message="این دوره غیررایگان است؛ لطفاً ابتدا از طریق سبد خرید و درگاه پرداخت اقدام نمایید.",
+                    code="PAYMENT_REQUIRED",
+                    status_code=402,
+                )
 
         # ۲. تضمین وجود دوره در جدول دیتابیس برای ارضای کلید خارجی SQLite
         course_res = await db.execute(select(Course).where(Course.id == course_id))
