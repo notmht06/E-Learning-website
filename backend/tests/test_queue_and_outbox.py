@@ -670,8 +670,9 @@ def test_sms_retry_preserves_per_recipient_delivery_and_skips_already_sent(monke
 
 
 @pytest.mark.skipif(os.getenv("FORCE_S3_TEST") != "1", reason="Requires live RabbitMQ and MinIO services (CI integration job)")
-def test_live_rabbitmq_and_minio_integration():
+def test_live_rabbitmq_and_minio_integration(monkeypatch):
     import pika
+    import backend.app.core.queue as queue_mod
     from backend.app.core.config import settings
     from backend.app.core.queue import get_active_queue_mode, init_broker
     from backend.app.services.storage_service import StorageService
@@ -701,7 +702,7 @@ def test_live_rabbitmq_and_minio_integration():
     assert local_path.read_bytes() == b"integration-test-payload"
     local_path.unlink(missing_ok=True)
 
-    # End-to-end: DB OutboxEvent -> RabbitMQ -> real Dramatiq Worker -> DB BackgroundJob(status='completed')
+    # End-to-end: OutboxEvent (pending) -> OutboxPublisher.publish_pending() -> RabbitMQ -> Dramatiq Worker -> BackgroundJob(completed)
     import time
     import dramatiq
     import backend.app.core.worker  # noqa: F401 - register actors on broker
@@ -712,7 +713,7 @@ def test_live_rabbitmq_and_minio_integration():
     try:
         ev_idem = f"e2e-worker-{uuid.uuid4().hex[:8]}"
 
-        async def _enqueue_via_outbox():
+        async def _enqueue_without_fast_path():
             await ensure_db_initialized()
             async with async_session() as db:
                 j = await enqueue_job(
@@ -725,7 +726,27 @@ def test_live_rabbitmq_and_minio_integration():
                 await db.commit()
                 return j["job_id"]
 
-        job_id = asyncio.run(_enqueue_via_outbox())
+        # Disable after_commit fast-path so the message is ONLY relayed by OutboxPublisher.publish_pending()
+        with monkeypatch.context() as mp:
+            mp.setattr(queue_mod, "_ensure_session_dispatch_hooks", lambda db: None)
+            job_id = asyncio.run(_enqueue_without_fast_path())
+
+        async def _relay_via_outbox():
+            async with async_session() as db:
+                ev_before = (
+                    await db.execute(select(OutboxEvent).where(OutboxEvent.idempotency_key == f"job:{job_id}"))
+                ).scalar_one()
+                assert ev_before.status == "pending"
+
+                pub_res = await OutboxPublisher.publish_pending(db, limit=50)
+                assert pub_res["published"] >= 1
+
+                ev_after = (
+                    await db.execute(select(OutboxEvent).where(OutboxEvent.idempotency_key == f"job:{job_id}"))
+                ).scalar_one()
+                assert ev_after.status == "published"
+
+        asyncio.run(_relay_via_outbox())
 
         async def _wait_for_completion():
             deadline = time.monotonic() + 15.0
@@ -1006,3 +1027,132 @@ def test_send_class_reminder_sms_idempotency():
     assert d2["deduplicated"] is True
     assert d2["job_id"] == d1["job_id"]
     assert d2["notified_students_count"] == 0
+
+
+def test_background_job_atomic_claim_prevents_concurrent_and_duplicate_execution(monkeypatch):
+    from datetime import datetime, timedelta
+    import backend.app.core.queue as queue_mod
+
+    monkeypatch.setattr(queue_mod, "_dispatch_now", lambda *args, **kwargs: None)
+    exec_count = 0
+
+    async def _slow_handler(**kwargs):
+        nonlocal exec_count
+        exec_count += 1
+        await asyncio.sleep(0.15)
+        return {"ok": True, "count": exec_count}
+
+    task_name = f"test_atomic_claim_{uuid.uuid4().hex[:6]}"
+    register_task_handler(task_name, QUEUE_MAINTENANCE, _slow_handler, max_retries=2)
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            j = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name=task_name,
+                payload={"v": 1},
+                idempotency_key=f"claim-{uuid.uuid4().hex[:8]}",
+            )
+            await db.commit()
+            job_id = j["job_id"]
+
+        # Concurrent execution of the same job_id: only ONE worker must acquire the lease and run
+        res1, res2 = await asyncio.gather(
+            execute_job_with_tracking(job_id, task_name, {"v": 1}),
+            execute_job_with_tracking(job_id, task_name, {"v": 1}),
+        )
+        assert exec_count == 1
+        assert (res1 is None) ^ (res2 is None)
+
+        # Re-executing an already-completed job must NOT run the handler again
+        res3 = await execute_job_with_tracking(job_id, task_name, {"v": 1})
+        assert exec_count == 1
+        assert res3 == {"ok": True, "count": 1}
+
+        # Expired lease on a crashed 'running' job must be reclaimable
+        async with async_session() as db:
+            j_stale = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name=task_name,
+                payload={"v": 2},
+                idempotency_key=f"stale-{uuid.uuid4().hex[:8]}",
+            )
+            await db.commit()
+            stale_id = j_stale["job_id"]
+
+            row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == stale_id))).scalar_one()
+            row.status = "running"
+            row.locked_at = datetime.utcnow() - timedelta(seconds=600)
+            row.lease_expires_at = datetime.utcnow() - timedelta(seconds=300)
+            row.locked_by = "dead-worker"
+            await db.commit()
+
+        res_reclaimed = await execute_job_with_tracking(stale_id, task_name, {"v": 2})
+        assert exec_count == 2
+        assert res_reclaimed == {"ok": True, "count": 2}
+
+        # OutboxPublisher.publish_pending() must also recover an expired 'running' job
+        dispatched_ids = []
+        monkeypatch.setattr(
+            queue_mod,
+            "_dispatch_now",
+            lambda mode, job_id, task_name, payload: dispatched_ids.append(job_id),
+        )
+        async with async_session() as db:
+            j_stuck = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name=task_name,
+                payload={"v": 3},
+                idempotency_key=f"stuck-{uuid.uuid4().hex[:8]}",
+            )
+            await db.commit()
+            stuck_id = j_stuck["job_id"]
+
+            row_stuck = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == stuck_id))).scalar_one()
+            row_stuck.status = "running"
+            row_stuck.attempts = 1
+            row_stuck.locked_at = datetime.utcnow() - timedelta(seconds=600)
+            row_stuck.lease_expires_at = datetime.utcnow() - timedelta(seconds=60)
+            row_stuck.locked_by = "crashed-worker"
+            await db.commit()
+
+            pub_res = await OutboxPublisher.publish_pending(db, limit=20)
+            assert pub_res["published"] >= 1
+            assert stuck_id in dispatched_ids
+
+            await db.refresh(row_stuck)
+            assert row_stuck.status == "pending"
+            assert row_stuck.locked_by is None
+            assert row_stuck.lease_expires_at is None
+
+    asyncio.run(_run())
+
+
+def test_static_uploads_public_access_blocked(tmp_path):
+    from backend.app.services.storage_service import StorageService
+
+    for path in (
+        "/static/uploads/lecture.mp4",
+        "/static/uploads/audio.mp3",
+        "/static/uploads/handout.pdf",
+        "/static/uploads",
+        "/static//uploads/lecture.mp4",
+        "/static/./uploads/lecture.mp4",
+        "/static/uploads%2flecture.mp4",
+    ):
+        res = client.get(path)
+        assert res.status_code == 403, f"Expected 403 for {path}, got {res.status_code}"
+
+    svc = StorageService()
+    svc.local_upload_dir = tmp_path
+    svc.endpoint_url = None
+    svc.access_key = None
+    svc.secret_key = None
+    svc._initialized = True
+    svc._s3_client = None
+    key = svc.upload_file(b"private-bytes", "private_doc.pdf", "application/pdf", private=True)
+    assert key == "private_doc.pdf"

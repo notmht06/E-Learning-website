@@ -27,7 +27,11 @@ zanjirzan.ir, www.zanjirzan.ir {
         reverse_proxy backend:8000
     }
 
-    # Block direct public access to private transcript/index JSON files
+    # Block direct public access to private uploads and transcript/index JSON files
+    handle /static/uploads* {
+        respond 403
+    }
+
     handle /static/*.json {
         respond 403
     }

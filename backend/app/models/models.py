@@ -858,6 +858,7 @@ class BackgroundJob(Base):
     __tablename__ = "background_jobs"
     __table_args__ = (
         Index("ix_bg_jobs_queue_status", "queue_name", "status"),
+        Index("ix_bg_jobs_status_lease", "status", "lease_expires_at"),
     )
 
     id = Column(String(100), primary_key=True, index=True)
@@ -871,6 +872,9 @@ class BackgroundJob(Base):
     last_error = Column(Text, nullable=True)
     result_json = Column(JSON, nullable=True)
     correlation_id = Column(String(100), nullable=True, index=True)
+    locked_at = Column(DateTime, nullable=True, index=True)
+    lease_expires_at = Column(DateTime, nullable=True, index=True)
+    locked_by = Column(String(120), nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
     started_at = Column(DateTime, nullable=True)
     completed_at = Column(DateTime, nullable=True)
@@ -890,6 +894,9 @@ class BackgroundJob(Base):
             "last_error": self.last_error,
             "result": self.result_json,
             "correlation_id": self.correlation_id,
+            "locked_at": self.locked_at.isoformat() if self.locked_at else None,
+            "lease_expires_at": self.lease_expires_at.isoformat() if self.lease_expires_at else None,
+            "locked_by": self.locked_by,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "started_at": self.started_at.isoformat() if self.started_at else None,
             "completed_at": self.completed_at.isoformat() if self.completed_at else None,

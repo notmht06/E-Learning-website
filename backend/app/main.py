@@ -127,6 +127,10 @@ app.add_middleware(SecurityHeadersMiddleware)
 app.add_middleware(RateLimitMiddleware, default_limit=300, window_seconds=60)
 
 # Static Files Mount for Uploads & Media
+import posixpath
+import re
+from urllib.parse import unquote
+
 from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
@@ -135,9 +139,15 @@ static_dir = Path(__file__).resolve().parent / "static"
 
 @app.middleware("http")
 async def block_private_static_index_files(request: Request, call_next):
-    path = request.url.path.lower()
-    if path.startswith("/static/") and (path.endswith(".json") or "media_transcripts_index" in path):
-        from fastapi.responses import JSONResponse
+    raw_path = unquote(request.url.path)
+    collapsed = re.sub(r"/+", "/", raw_path)
+    norm_path = posixpath.normpath(collapsed).lower()
+    if norm_path == "/static/uploads" or norm_path.startswith("/static/uploads/"):
+        return JSONResponse(
+            status_code=403,
+            content={"detail": "دسترسی مستقیم عمومی به فایل‌های آپلودشده مجاز نیست."},
+        )
+    if norm_path.startswith("/static/") and (norm_path.endswith(".json") or "media_transcripts_index" in norm_path):
         return JSONResponse(status_code=403, content={"detail": "دسترسی مستقیم به فایل‌های ایندکس خصوصی مجاز نیست."})
     return await call_next(request)
 

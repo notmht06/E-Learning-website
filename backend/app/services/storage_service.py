@@ -132,10 +132,12 @@ class StorageService:
         file_bytes: Union[bytes, bytearray],
         filename: str,
         content_type: str = "application/octet-stream",
+        private: bool = False,
     ) -> str:
         """
         Uploads raw file bytes to S3 if configured, or saves to local disk fallback.
-        Returns the public URL (S3 / CDN URL) or local static path (/static/uploads/filename).
+        When private=True, returns the bare object key so callers must issue
+        authorization-checked presigned URLs instead of exposing direct public URLs.
         """
         client = self._get_client()
         if client:
@@ -148,6 +150,8 @@ class StorageService:
                     filename,
                     ExtraArgs={"ContentType": content_type},
                 )
+                if private:
+                    return filename
                 if self.public_url:
                     return f"{self.public_url.rstrip('/')}/{filename}"
                 return f"{self.endpoint_url.rstrip('/')}/{self.bucket_name}/{filename}"
@@ -165,7 +169,35 @@ class StorageService:
         with open(local_path, "wb") as f:
             f.write(file_bytes)
 
-        return f"/static/uploads/{filename}"
+        return filename if private else f"/static/uploads/{filename}"
+
+    def migrate_local_uploads_to_s3(self, delete_local: bool = False) -> dict:
+        """
+        Migrates legacy files from static/uploads/ to S3/RustFS object storage.
+        """
+        client = self._get_client()
+        if not client:
+            raise RuntimeError("S3 client is not available for legacy upload migration.")
+
+        migrated = []
+        failed = []
+        if not self.local_upload_dir.exists():
+            return {"migrated": 0, "failed": 0, "keys": []}
+
+        for path in self.local_upload_dir.rglob("*"):
+            if not path.is_file():
+                continue
+            rel_key = path.relative_to(self.local_upload_dir).as_posix()
+            try:
+                client.upload_file(str(path), self.bucket_name, rel_key)
+                migrated.append(rel_key)
+                if delete_local:
+                    path.unlink(missing_ok=True)
+            except Exception as exc:
+                logger.warning("Failed migrating legacy file '%s' to S3: %s", rel_key, exc)
+                failed.append({"key": rel_key, "error": str(exc)})
+
+        return {"migrated": len(migrated), "failed": len(failed), "keys": migrated, "errors": failed}
 
     def upload_file_obj(
         self,

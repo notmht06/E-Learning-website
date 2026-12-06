@@ -27,7 +27,7 @@ from datetime import datetime, timedelta
 from typing import Any, Awaitable, Callable, Dict, Optional, Tuple
 from urllib.parse import urlparse
 
-from sqlalchemy import event, or_, select, update
+from sqlalchemy import event, func, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -267,33 +267,71 @@ def get_registered_tasks() -> Dict[str, Callable[..., Awaitable[Any]]]:
 
 
 # ---------------------------------------------------------------------------
-# Job Execution & Tracking (Retry + Backoff + DLQ)
+# Job Execution & Tracking (Atomic Claim + Lease + Retry + Backoff + DLQ)
 # ---------------------------------------------------------------------------
+JOB_LEASE_SECONDS = 300
+
+
 async def execute_job_with_tracking(
     job_id: Optional[str],
     task_name: str,
     payload: Dict[str, Any],
+    lease_seconds: int = JOB_LEASE_SECONDS,
 ) -> Any:
     """
-    Executes a registered async task handler and updates BackgroundJob state
-    (running -> completed, or failed/dlq with exponential backoff metadata).
+    Atomically claims a BackgroundJob with an expiring lease before executing its
+    registered async task handler, preventing concurrent or duplicate execution
+    (e.g. duplicate SMS delivery) and allowing lease-expired recovery on worker crash.
     """
     handler = _task_handlers.get(task_name)
     if not handler:
         raise ValueError(f"No handler registered for task '{task_name}'")
 
+    claim_token: Optional[str] = None
     if job_id:
-        try:
-            async with async_session() as db:
+        now = datetime.utcnow()
+        lease_until = now + timedelta(seconds=lease_seconds)
+        stale_cutoff = now - timedelta(seconds=lease_seconds)
+        claim_token = f"worker-{uuid.uuid4().hex[:12]}"
+
+        claimable_filter = or_(
+            BackgroundJob.status.in_(["pending", "failed", "dispatch_failed"]),
+            (BackgroundJob.status == "running") & (BackgroundJob.lease_expires_at <= now),
+            (BackgroundJob.status == "running")
+            & BackgroundJob.lease_expires_at.is_(None)
+            & or_(BackgroundJob.started_at.is_(None), BackgroundJob.started_at <= stale_cutoff),
+        )
+
+        claimed = False
+        async with async_session() as db:
+            upd = await db.execute(
+                update(BackgroundJob)
+                .where(BackgroundJob.id == job_id, claimable_filter)
+                .values(
+                    status="running",
+                    started_at=now,
+                    locked_at=now,
+                    lease_expires_at=lease_until,
+                    locked_by=claim_token,
+                    attempts=func.coalesce(BackgroundJob.attempts, 0) + 1,
+                )
+            )
+            await db.commit()
+            claimed = (upd.rowcount or 0) == 1
+
+            if not claimed:
                 res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
-                job = res.scalar_one_or_none()
-                if job:
-                    job.status = "running"
-                    job.started_at = datetime.utcnow()
-                    job.attempts = (job.attempts or 0) + 1
-                    await db.commit()
-        except Exception as track_err:
-            logger.warning("Failed to mark job %s running: %s", job_id, track_err)
+                existing = res.scalar_one_or_none()
+                if existing and existing.status == "completed":
+                    logger.info("Skipping already-completed job %s (%s).", job_id, task_name)
+                    return existing.result_json
+                logger.info(
+                    "Skipping job %s (%s): could not acquire atomic claim (status=%s).",
+                    job_id,
+                    task_name,
+                    existing.status if existing else "missing",
+                )
+                return None
 
     token = current_job_id.set(job_id)
     try:
@@ -301,14 +339,20 @@ async def execute_job_with_tracking(
         if job_id:
             try:
                 async with async_session() as db:
-                    res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
-                    job = res.scalar_one_or_none()
-                    if job:
-                        job.status = "completed"
-                        job.completed_at = datetime.utcnow()
-                        job.last_error = None
-                        job.result_json = result if isinstance(result, (dict, list)) else {"result": str(result)}
-                        await db.commit()
+                    await db.execute(
+                        update(BackgroundJob)
+                        .where(BackgroundJob.id == job_id, BackgroundJob.locked_by == claim_token)
+                        .values(
+                            status="completed",
+                            completed_at=datetime.utcnow(),
+                            locked_at=None,
+                            lease_expires_at=None,
+                            locked_by=None,
+                            last_error=None,
+                            result_json=result if isinstance(result, (dict, list)) else {"result": str(result)},
+                        )
+                    )
+                    await db.commit()
             except Exception as track_err:
                 logger.warning("Failed to mark job %s completed: %s", job_id, track_err)
         return result
@@ -316,12 +360,20 @@ async def execute_job_with_tracking(
         if job_id:
             try:
                 async with async_session() as db:
-                    res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
+                    res = await db.execute(
+                        select(BackgroundJob).where(
+                            BackgroundJob.id == job_id,
+                            BackgroundJob.locked_by == claim_token,
+                        )
+                    )
                     job = res.scalar_one_or_none()
                     if job:
                         attempts = job.attempts or 1
                         max_retries = job.max_retries or DEFAULT_MAX_RETRIES
                         job.last_error = str(exc)[:2000]
+                        job.locked_at = None
+                        job.lease_expires_at = None
+                        job.locked_by = None
                         if attempts >= max_retries:
                             job.status = "dlq"
                             job.next_retry_at = None
@@ -852,6 +904,78 @@ class OutboxPublisher:
                 job.last_error = str(exc)[:2000]
                 if job.attempts >= (job.max_retries or DEFAULT_MAX_RETRIES):
                     job.status = "dlq"
+                await db.commit()
+                failed_count += 1
+
+        # 3. Recover any BackgroundJob rows stuck in 'running' with an expired lease (crashed worker)
+        stale_now = datetime.utcnow()
+        stale_jobs_res = await db.execute(
+            select(BackgroundJob)
+            .where(
+                BackgroundJob.status == "running",
+                BackgroundJob.lease_expires_at.is_not(None),
+                BackgroundJob.lease_expires_at <= stale_now,
+            )
+            .order_by(BackgroundJob.lease_expires_at.asc())
+            .limit(limit)
+        )
+        for job in stale_jobs_res.scalars().all():
+            if (job.attempts or 0) >= (job.max_retries or DEFAULT_MAX_RETRIES):
+                upd = await db.execute(
+                    update(BackgroundJob)
+                    .where(
+                        BackgroundJob.id == job.id,
+                        BackgroundJob.status == "running",
+                        BackgroundJob.lease_expires_at <= stale_now,
+                    )
+                    .values(
+                        status="dlq",
+                        locked_at=None,
+                        lease_expires_at=None,
+                        locked_by=None,
+                        last_error=job.last_error or "Worker lease expired after max retries",
+                    )
+                )
+                await db.commit()
+                if (upd.rowcount or 0) == 1:
+                    failed_count += 1
+                continue
+
+            upd = await db.execute(
+                update(BackgroundJob)
+                .where(
+                    BackgroundJob.id == job.id,
+                    BackgroundJob.status == "running",
+                    BackgroundJob.lease_expires_at <= stale_now,
+                )
+                .values(
+                    status="pending",
+                    locked_at=None,
+                    lease_expires_at=None,
+                    locked_by=None,
+                )
+            )
+            await db.commit()
+            if (upd.rowcount or 0) != 1:
+                continue
+            try:
+                mode = get_active_queue_mode()
+                _dispatch_now(
+                    mode=mode,
+                    job_id=job.id,
+                    task_name=job.task_name,
+                    payload=job.payload_json or {},
+                )
+                published_count += 1
+            except Exception as exc:
+                await db.execute(
+                    update(BackgroundJob)
+                    .where(BackgroundJob.id == job.id)
+                    .values(
+                        status="dispatch_failed",
+                        last_error=str(exc)[:2000],
+                    )
+                )
                 await db.commit()
                 failed_count += 1
 
