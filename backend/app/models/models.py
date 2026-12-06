@@ -927,6 +927,7 @@ class OutboxEvent(Base):
     __tablename__ = "outbox_events"
     __table_args__ = (
         Index("ix_outbox_status_created", "status", "created_at"),
+        Index("ix_outbox_status_lease", "status", "lease_expires_at"),
     )
 
     id = Column(String(100), primary_key=True, index=True)
@@ -935,9 +936,12 @@ class OutboxEvent(Base):
     aggregate_id = Column(String(100), nullable=False, index=True)
     idempotency_key = Column(String(200), unique=True, nullable=False, index=True)
     payload_json = Column(JSON, nullable=False, default=dict)
-    status = Column(String(30), nullable=False, default="pending", index=True)  # pending | published | failed | dlq
+    status = Column(String(30), nullable=False, default="pending", index=True)  # pending | publishing | published | failed | dlq
     attempts = Column(Integer, nullable=False, default=0)
     last_error = Column(Text, nullable=True)
+    locked_at = Column(DateTime, nullable=True, index=True)
+    lease_expires_at = Column(DateTime, nullable=True, index=True)
+    last_attempt_at = Column(DateTime, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow, index=True)
     published_at = Column(DateTime, nullable=True)
 
@@ -952,6 +956,9 @@ class OutboxEvent(Base):
             "status": self.status,
             "attempts": self.attempts,
             "last_error": self.last_error,
+            "locked_at": self.locked_at.isoformat() if self.locked_at else None,
+            "lease_expires_at": self.lease_expires_at.isoformat() if self.lease_expires_at else None,
+            "last_attempt_at": self.last_attempt_at.isoformat() if self.last_attempt_at else None,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "published_at": self.published_at.isoformat() if self.published_at else None,
         }

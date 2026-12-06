@@ -21,9 +21,9 @@ logger = logging.getLogger("platform.rag")
 EMBEDDING_DIM = 128
 
 ROOT_DIR = Path(__file__).resolve().parent.parent.parent.parent
+PRIVATE_DATA_DIR = Path(__file__).resolve().parent.parent / "data"
 PERSISTENCE_PATHS = [
-    ROOT_DIR / "backend" / "app" / "static" / "uploads" / "media_transcripts_index.json",
-    ROOT_DIR / "static" / "uploads" / "media_transcripts_index.json",
+    PRIVATE_DATA_DIR / "media_transcripts_index.json",
 ]
 
 

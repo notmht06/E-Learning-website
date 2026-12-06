@@ -691,7 +691,7 @@ def test_live_rabbitmq_and_minio_integration():
     finally:
         conn.close()
 
-    # Verify MinIO upload + resolve_to_local_path download + cleanup
+    # Verify MinIO/RustFS upload + resolve_to_local_path download + cleanup
     svc = StorageService()
     assert svc.is_s3_enabled() is True
     url = svc.upload_file(b"integration-test-payload", f"ci_probe_{uuid.uuid4().hex[:8]}.txt", "text/plain")
@@ -700,3 +700,309 @@ def test_live_rabbitmq_and_minio_integration():
     assert local_path is not None and local_path.exists()
     assert local_path.read_bytes() == b"integration-test-payload"
     local_path.unlink(missing_ok=True)
+
+    # End-to-end: DB OutboxEvent -> RabbitMQ -> real Dramatiq Worker -> DB BackgroundJob(status='completed')
+    import time
+    import dramatiq
+    import backend.app.core.worker  # noqa: F401 - register actors on broker
+
+    broker, _ = init_broker()
+    worker = dramatiq.Worker(broker, queues=[QUEUE_MAINTENANCE], worker_threads=1)
+    worker.start()
+    try:
+        ev_idem = f"e2e-worker-{uuid.uuid4().hex[:8]}"
+
+        async def _enqueue_via_outbox():
+            await ensure_db_initialized()
+            async with async_session() as db:
+                j = await enqueue_job(
+                    db=db,
+                    queue_name=QUEUE_MAINTENANCE,
+                    task_name="cleanup_expired_sessions",
+                    payload={},
+                    idempotency_key=ev_idem,
+                )
+                await db.commit()
+                return j["job_id"]
+
+        job_id = asyncio.run(_enqueue_via_outbox())
+
+        async def _wait_for_completion():
+            deadline = time.monotonic() + 15.0
+            while time.monotonic() < deadline:
+                async with async_session() as db:
+                    res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
+                    row = res.scalar_one_or_none()
+                    if row and row.status == "completed":
+                        return row.status
+                await asyncio.sleep(0.25)
+            return None
+
+        final_status = asyncio.run(_wait_for_completion())
+        assert final_status == "completed"
+    finally:
+        worker.stop()
+
+
+def test_outbox_crash_recovery_reclaims_expired_publishing_lease():
+    from datetime import datetime, timedelta
+
+    order_id_expired = f"ORD-EXP-{uuid.uuid4().hex[:8]}"
+    order_id_active = f"ORD-ACT-{uuid.uuid4().hex[:8]}"
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            ev_exp = await OutboxPublisher.record_event(
+                db=db,
+                event_type="order.paid",
+                aggregate_type="order",
+                aggregate_id=order_id_expired,
+                payload={"order_id": order_id_expired, "user_id": None, "amount": 10000},
+                idempotency_key=f"order.paid:{order_id_expired}",
+            )
+            ev_act = await OutboxPublisher.record_event(
+                db=db,
+                event_type="order.paid",
+                aggregate_type="order",
+                aggregate_id=order_id_active,
+                payload={"order_id": order_id_active, "user_id": None, "amount": 10000},
+                idempotency_key=f"order.paid:{order_id_active}",
+            )
+            now = datetime.utcnow()
+            # Simulate crashed relay holding an expired lease
+            ev_exp.status = "publishing"
+            ev_exp.locked_at = now - timedelta(seconds=120)
+            ev_exp.lease_expires_at = now - timedelta(seconds=60)
+            # Simulate another active relay holding a valid lease
+            ev_act.status = "publishing"
+            ev_act.locked_at = now
+            ev_act.lease_expires_at = now + timedelta(seconds=120)
+            await db.commit()
+
+            pub_res = await OutboxPublisher.publish_pending(db, limit=50)
+            assert pub_res["published"] >= 1
+
+            r_exp = (await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev_exp.id))).scalar_one()
+            assert r_exp.status == "published"
+            assert r_exp.published_at is not None
+            assert r_exp.last_attempt_at is not None
+            assert r_exp.locked_at is None
+            assert r_exp.lease_expires_at is None
+
+            r_act = (await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev_act.id))).scalar_one()
+            assert r_act.status == "publishing"
+
+    asyncio.run(_run())
+
+
+def test_enqueue_job_persists_outbox_event_and_recovers_after_crash(monkeypatch):
+    import backend.app.core.queue as queue_mod
+
+    idem = f"job-outbox-{uuid.uuid4().hex[:8]}"
+    dispatched = []
+
+    def _crash_dispatch(mode, job_id, task_name, payload):
+        raise RuntimeError("Simulated crash before broker ack")
+
+    monkeypatch.setattr(queue_mod, "_dispatch_now", _crash_dispatch)
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            j = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name="cleanup_expired_sessions",
+                payload={"reason": "crash_recovery_test"},
+                idempotency_key=idem,
+            )
+            await db.commit()
+            job_id = j["job_id"]
+
+        # Verify OutboxEvent was atomically recorded for this job
+        async with async_session() as db:
+            ev = (
+                await db.execute(
+                    select(OutboxEvent).where(OutboxEvent.idempotency_key == f"job:{job_id}")
+                )
+            ).scalar_one_or_none()
+            assert ev is not None
+            assert ev.event_type == "background_job.dispatch"
+            assert ev.status == "pending"
+
+        # Now broker comes back online; relay recovers the pending OutboxEvent
+        monkeypatch.setattr(
+            queue_mod,
+            "_dispatch_now",
+            lambda mode, job_id, task_name, payload: dispatched.append((job_id, task_name)),
+        )
+        async with async_session() as db:
+            res = await OutboxPublisher.publish_pending(db, limit=50)
+            assert res["published"] >= 1
+            ev2 = (
+                await db.execute(
+                    select(OutboxEvent).where(OutboxEvent.idempotency_key == f"job:{job_id}")
+                )
+            ).scalar_one()
+            assert ev2.status == "published"
+            assert any(jid == job_id for jid, _ in dispatched)
+
+    asyncio.run(_run())
+
+
+def test_admin_chapter_fails_fast_when_queue_unavailable(monkeypatch):
+    import backend.app.api.v1.endpoints.admin as admin_ep
+    from backend.app.core.queue import QueueUnavailableError
+
+    admin_tok = _login_admin()
+    headers = {"Authorization": f"Bearer {admin_tok}"}
+
+    def _boom_queue():
+        raise QueueUnavailableError("RabbitMQ is down")
+
+    monkeypatch.setattr(admin_ep, "get_active_queue_mode", _boom_queue)
+
+    res_create = client.post(
+        "/api/v1/admin/courses/course-ishraq/chapters",
+        json={"title": "جلسه تست Fail-Fast", "duration": "15:00"},
+        headers=headers,
+    )
+    assert res_create.status_code == 503
+
+    res_update = client.put(
+        "/api/v1/admin/courses/course-ishraq/chapters/1",
+        json={"title": "ویرایش Fail-Fast"},
+        headers=headers,
+    )
+    assert res_update.status_code == 503
+
+
+def test_admin_chapter_rollback_restores_in_memory_and_db_when_enqueue_fails(monkeypatch):
+    import backend.app.api.v1.endpoints.admin as admin_ep
+    from backend.app.core.queue import QueueUnavailableError
+    from backend.app.services.course_service import course_service
+
+    admin_tok = _login_admin()
+    headers = {"Authorization": f"Bearer {admin_tok}"}
+
+    before_len = len(course_service.get_course_by_id("course-ishraq").get("syllabus", []))
+
+    async def _fail_enqueue(*args, **kwargs):
+        raise QueueUnavailableError("RabbitMQ vanished during enqueue")
+
+    monkeypatch.setattr(admin_ep, "get_active_queue_mode", lambda: "rabbitmq")
+    monkeypatch.setattr(admin_ep, "enqueue_job", _fail_enqueue)
+
+    res = client.post(
+        "/api/v1/admin/courses/course-ishraq/chapters",
+        json={"title": "فصل شکست‌خورده", "duration": "10:00"},
+        headers=headers,
+    )
+    assert res.status_code == 503
+    after_len = len(course_service.get_course_by_id("course-ishraq").get("syllabus", []))
+    assert after_len == before_len
+
+
+def test_storage_fail_closed_in_production_and_private_rag_index(monkeypatch):
+    from backend.app.core.config import settings
+    from backend.app.services.rag_engine import PERSISTENCE_PATHS
+    from backend.app.services.storage_service import StorageService
+
+    for p in PERSISTENCE_PATHS:
+        assert "static" not in p.parts
+
+    res_static_json = client.get("/static/uploads/media_transcripts_index.json")
+    assert res_static_json.status_code == 403
+
+    monkeypatch.setenv("TESTING", "0")
+    monkeypatch.setenv("ENVIRONMENT", "production")
+    monkeypatch.setattr(settings, "TESTING", False)
+    monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+
+    svc = StorageService()
+    svc.endpoint_url = None
+    svc.access_key = None
+    svc.secret_key = None
+
+    with pytest.raises(RuntimeError, match="production"):
+        svc.upload_file(b"secret-lecture", "secret.mp3", "audio/mpeg")
+    with pytest.raises(RuntimeError, match="production"):
+        svc.generate_presigned_url("secret.mp3")
+
+
+def test_paid_course_summary_requires_auth_and_enrollment_and_no_fake_summary():
+    # 1. Paid course without auth -> 401
+    res_anon = client.get("/api/v1/courses/course-studio-test-2/chapters/2/summary")
+    assert res_anon.status_code == 401
+
+    # 2. Paid course with non-enrolled student -> 403
+    phone = f"0918{uuid.uuid4().int % 10000000:07d}"
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "دانشجوی غیرثبت‌نامی", "phone": phone, "password": "Password123!"},
+    )
+    assert reg.status_code == 200
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    res_forbidden = client.get("/api/v1/courses/course-studio-test-2/chapters/2/summary", headers=headers)
+    assert res_forbidden.status_code == 403
+
+    # 3. Missing summary must not return fake auto_indexed=True text
+    res_missing = client.get("/api/v1/courses/course-ishraq/chapters/999/summary")
+    assert res_missing.status_code == 200
+    body = res_missing.json()
+    assert body["auto_indexed"] is False
+    assert body["summary_fa"] is None
+    assert body["status"] in ("not_available", "processing")
+
+
+def test_send_class_reminder_sms_idempotency():
+    admin_tok = _login_admin()
+    headers = {"Authorization": f"Bearer {admin_tok}"}
+
+    # Ensure at least one student is enrolled with a mobile number in course-ishraq
+    phone = f"0919{uuid.uuid4().int % 10000000:07d}"
+    reg = client.post(
+        "/api/v1/auth/register",
+        json={"full_name": "دانشجوی پیامک", "phone": phone, "password": "Password123!"},
+    )
+    assert reg.status_code == 200
+    stu_headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+    ord_res = client.post(
+        "/api/v1/orders/create",
+        json={"items": [{"item_id": "course-ishraq", "item_type": "course", "title": "حکمت اشراق", "price": 0}]},
+        headers=stu_headers,
+    )
+    assert ord_res.status_code == 200
+    init_res = client.post(
+        "/api/v1/payment/init",
+        json={"order_id": ord_res.json()["order_id"], "gateway": "zarinpal", "return_url": "http://localhost:3000/cb"},
+        headers=stu_headers,
+    )
+    assert init_res.status_code == 200
+    ver_res = client.post(
+        "/api/v1/payment/verify",
+        json={"authority": init_res.json()["payment_token"], "status": "OK"},
+        headers=stu_headers,
+    )
+    assert ver_res.status_code == 200
+
+    idem = f"rem-{uuid.uuid4().hex[:8]}"
+    payload = {
+        "course_id": "course-ishraq",
+        "session_time_label": "سه‌شنبه ساعت ۱۸",
+        "send_sms": True,
+        "idempotency_key": idem,
+    }
+    r1 = client.post("/api/v1/notifications/send-class-reminder", json=payload, headers=headers)
+    assert r1.status_code == 200, r1.text
+    d1 = r1.json()
+    assert d1["queued"] is True
+    assert d1["deduplicated"] is False
+
+    r2 = client.post("/api/v1/notifications/send-class-reminder", json=payload, headers=headers)
+    assert r2.status_code == 200, r2.text
+    d2 = r2.json()
+    assert d2["deduplicated"] is True
+    assert d2["job_id"] == d1["job_id"]
+    assert d2["notified_students_count"] == 0

@@ -59,6 +59,22 @@ Architected adhering to core **backend-skill** engineering principles and 4 qual
 # Exception handlers
 app.add_exception_handler(AppException, app_exception_handler)
 
+from backend.app.core.queue import QueueUnavailableError
+
+
+@app.exception_handler(QueueUnavailableError)
+async def queue_unavailable_handler(request: Request, exc: QueueUnavailableError):
+    return JSONResponse(
+        status_code=503,
+        content={
+            "success": False,
+            "error_code": "QUEUE_UNAVAILABLE",
+            "message": "سرویس صف پردازش در دسترس نیست.",
+            "detail": str(exc) or "سرویس صف پردازش در دسترس نیست.",
+            "path": str(request.url.path),
+        },
+    )
+
 from starlette.exceptions import HTTPException as StarletteHTTPException
 @app.exception_handler(404)
 async def custom_404_handler(request: Request, exc: Exception):
@@ -115,6 +131,17 @@ from fastapi.staticfiles import StaticFiles
 from pathlib import Path
 
 static_dir = Path(__file__).resolve().parent / "static"
+
+
+@app.middleware("http")
+async def block_private_static_index_files(request: Request, call_next):
+    path = request.url.path.lower()
+    if path.startswith("/static/") and (path.endswith(".json") or "media_transcripts_index" in path):
+        from fastapi.responses import JSONResponse
+        return JSONResponse(status_code=403, content={"detail": "دسترسی مستقیم به فایل‌های ایندکس خصوصی مجاز نیست."})
+    return await call_next(request)
+
+
 if static_dir.exists():
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
 

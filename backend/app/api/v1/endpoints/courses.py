@@ -288,36 +288,73 @@ async def sync_progress(
 
 
 @router.get("/{course_id}/chapters/{chapter_id}/summary", summary="Get AI-generated session summary and auto-subtitles")
-async def get_chapter_ai_summary(course_id: str, chapter_id: int):
+async def get_chapter_ai_summary(
+    course_id: str,
+    chapter_id: int,
+    user: Optional[dict] = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
+):
+    from sqlalchemy import select
+    from backend.app.models.models import BackgroundJob
     from backend.app.services.auto_media_pipeline import get_session_summary, get_session_summary_db
     from backend.app.services.course_service import course_service
+    from backend.app.services.order_service import order_service
+
+    is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
+    if is_paid_course and chapter_id > 1:
+        if not user:
+            raise HTTPException(
+                status_code=401,
+                detail="برای دسترسی به خلاصه جلسات این دوره، ابتدا وارد حساب کاربری خود شوید.",
+            )
+        is_admin = str(user.get("role", "")).lower() == "admin"
+        enrolled_ids = list(user.get("enrolled_course_ids") or [])
+        if not is_admin and course_id not in enrolled_ids:
+            raise HTTPException(
+                status_code=403,
+                detail="دسترسی به خلاصه جلسات این دوره نیازمند ثبت‌نام در دوره است.",
+            )
+
     saved = await get_session_summary_db(course_id, chapter_id) or get_session_summary(course_id, chapter_id)
     if saved:
         return saved
+
     try:
         course = course_service.get_course_by_id(course_id)
-        c_title = course.get("title", course_id)
         ch_title = f"جلسه {chapter_id}"
         for ch in course.get("syllabus", []):
             if int(ch.get("id", 0)) == int(chapter_id):
                 ch_title = ch.get("title", ch_title)
                 break
     except Exception as exc:
-        logger.debug("Failed resolving chapter title for summary fallback: %s", exc)
-        c_title = course_id
+        logger.debug("Failed resolving chapter title for summary status: %s", exc)
         ch_title = f"جلسه {chapter_id}"
+
+    has_active_job = False
+    try:
+        res = await db.execute(
+            select(BackgroundJob)
+            .where(
+                BackgroundJob.task_name == "transcribe_and_summarize_chapter",
+                BackgroundJob.status.in_(["pending", "running"]),
+            )
+            .limit(50)
+        )
+        for j in res.scalars().all():
+            p = j.payload_json or {}
+            if p.get("course_id") == course_id and int(p.get("chapter_id", -1)) == int(chapter_id):
+                has_active_job = True
+                break
+    except Exception as exc:
+        logger.debug("Failed checking active summary job status: %s", exc)
 
     return {
         "course_id": course_id,
         "chapter_id": chapter_id,
         "chapter_title": ch_title,
-        "summary_fa": (
-            f"خلاصه تحلیلی «{ch_title}» از دوره «{c_title}»:\n"
-            f"• تبیین مبانی استدلالی و تعریف دقیق مفاهیم محوری جلسه.\n"
-            f"• بررسی براهین اثبات مدعا و تفکیک حیثیات مفهومی و مصداقی.\n"
-            f"• پاسخ به پرسش‌ها و شبهات مرتبط و جمع‌بندی نهایی مبحث."
-        ),
-        "auto_indexed": True,
+        "status": "processing" if has_active_job else "not_available",
+        "summary_fa": None,
+        "auto_indexed": False,
     }
 
 

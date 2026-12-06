@@ -52,18 +52,20 @@ jobs:
           --health-timeout 5s
           --health-retries 5
       minio:
-        image: minio/minio:RELEASE.2024-05-10T01-41-38Z
+        image: rustfs/rustfs:latest
         env:
-          MINIO_ROOT_USER: minioadmin
-          MINIO_ROOT_PASSWORD: minioadmin_secret_123
+          RUSTFS_ACCESS_KEY: minioadmin
+          RUSTFS_SECRET_KEY: minioadmin_secret_123
+          RUSTFS_VOLUMES: /data
         ports:
           - 9000:9000
+          - 9001:9001
         options: >-
-          --health-cmd "curl -f http://localhost:9000/minio/health/live || exit 1"
+          --health-cmd "curl -f http://localhost:9000/health || exit 1"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
-        command: server /data
+          --health-start-period 10s
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5

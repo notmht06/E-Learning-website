@@ -15,7 +15,9 @@ from backend.app.core.queue import (
     QUEUE_DOCUMENTS_INGEST,
     QUEUE_MEDIA_TRANSCRIBE,
     OutboxPublisher,
+    QueueUnavailableError,
     enqueue_job,
+    get_active_queue_mode,
 )
 import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
 from backend.app.schemas.admin import (
@@ -274,10 +276,26 @@ async def add_chapter(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    new_chapter = await admin_service.add_chapter(course_id=course_id, data=req.dict(), db=db)
-    job_info = None
     try:
-        from backend.app.services.course_service import course_service
+        get_active_queue_mode()
+    except QueueUnavailableError as exc:
+        raise AppException(
+            message="سرویس صف پردازش رسانه در دسترس نیست.",
+            code="QUEUE_UNAVAILABLE",
+            status_code=503,
+        ) from exc
+
+    import copy
+    from backend.app.services.course_service import course_service
+
+    mem_snapshot = None
+    for c in course_service.courses:
+        if c.get("id") == course_id:
+            mem_snapshot = (c, copy.deepcopy(c.get("syllabus", [])), c.get("sessions_count"))
+            break
+
+    new_chapter = await admin_service.add_chapter(course_id=course_id, data=req.dict(), db=db)
+    try:
         c_obj = course_service.get_course_by_id(course_id)
         chapter_id = new_chapter.get("id", 1)
         job_info = await enqueue_job(
@@ -294,13 +312,23 @@ async def add_chapter(
             },
             idempotency_key=f"transcribe:{course_id}:{chapter_id}:create",
         )
-    except Exception as exc:
-        logger.warning("Failed to enqueue media.transcribe job in add_chapter: %s", exc)
+    except QueueUnavailableError as exc:
+        await db.rollback()
+        if mem_snapshot is not None:
+            c_ref, old_syllabus, old_count = mem_snapshot
+            c_ref["syllabus"] = old_syllabus
+            if old_count is not None:
+                c_ref["sessions_count"] = old_count
+        raise AppException(
+            message="سرویس صف پردازش رسانه در دسترس نیست.",
+            code="QUEUE_UNAVAILABLE",
+            status_code=503,
+        ) from exc
     return {
         "success": True,
         "chapter": new_chapter,
-        "job_id": job_info.get("job_id") if job_info else None,
-        "queue": QUEUE_MEDIA_TRANSCRIBE if job_info else None,
+        "job_id": job_info.get("job_id"),
+        "queue": QUEUE_MEDIA_TRANSCRIBE,
     }
 
 
@@ -312,15 +340,31 @@ async def update_chapter(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    try:
+        get_active_queue_mode()
+    except QueueUnavailableError as exc:
+        raise AppException(
+            message="سرویس صف پردازش رسانه در دسترس نیست.",
+            code="QUEUE_UNAVAILABLE",
+            status_code=503,
+        ) from exc
+
+    import copy
+    from backend.app.services.course_service import course_service
+
+    mem_snapshot = None
+    for c in course_service.courses:
+        if c.get("id") == course_id:
+            mem_snapshot = (c, copy.deepcopy(c.get("syllabus", [])), c.get("sessions_count"))
+            break
+
     updated = await admin_service.update_chapter(
         course_id=course_id,
         chapter_id=chapter_id,
         data=req.dict(exclude_unset=True),
         db=db,
     )
-    job_info = None
     try:
-        from backend.app.services.course_service import course_service
         c_obj = course_service.get_course_by_id(course_id)
         job_info = await enqueue_job(
             db=db,
@@ -335,13 +379,23 @@ async def update_chapter(
                 "media_type": updated.get("media_type", "hybrid"),
             },
         )
-    except Exception as exc:
-        logger.warning("Failed to enqueue media.transcribe job in update_chapter: %s", exc)
+    except QueueUnavailableError as exc:
+        await db.rollback()
+        if mem_snapshot is not None:
+            c_ref, old_syllabus, old_count = mem_snapshot
+            c_ref["syllabus"] = old_syllabus
+            if old_count is not None:
+                c_ref["sessions_count"] = old_count
+        raise AppException(
+            message="سرویس صف پردازش رسانه در دسترس نیست.",
+            code="QUEUE_UNAVAILABLE",
+            status_code=503,
+        ) from exc
     return {
         "success": True,
         "chapter": updated,
-        "job_id": job_info.get("job_id") if job_info else None,
-        "queue": QUEUE_MEDIA_TRANSCRIBE if job_info else None,
+        "job_id": job_info.get("job_id"),
+        "queue": QUEUE_MEDIA_TRANSCRIBE,
     }
 
 

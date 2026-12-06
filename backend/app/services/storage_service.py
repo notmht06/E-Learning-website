@@ -56,6 +56,19 @@ class StorageService:
         self._s3_client = None
         self._initialized = False
 
+    def _is_production_storage_required(self) -> bool:
+        """In production (non-test), S3/object storage is mandatory and must fail closed."""
+        is_test = bool(
+            getattr(settings, "TESTING", False)
+            or os.getenv("TESTING", "0") in ("1", "true", "True")
+            or os.getenv("ENVIRONMENT") == "test"
+            or getattr(settings, "ENVIRONMENT", "") == "test"
+        )
+        if is_test:
+            return False
+        env = (os.getenv("ENVIRONMENT") or getattr(settings, "ENVIRONMENT", "") or "").lower()
+        return env == "production"
+
     def is_s3_enabled(self) -> bool:
         """
         Determines whether S3 credentials and endpoint are configured.
@@ -68,12 +81,16 @@ class StorageService:
     def _get_client(self):
         """
         Lazy-initializes the boto3 S3 client with resilient connection timeouts.
-        Returns None if S3 is disabled or boto3 fails to connect.
+        In production, fails closed with RuntimeError if S3 is unconfigured or unreachable.
         """
         if self._initialized:
+            if self._s3_client is None and self._is_production_storage_required():
+                raise RuntimeError("S3 object storage is required in production but unavailable.")
             return self._s3_client
 
         if not self.is_s3_enabled():
+            if self._is_production_storage_required():
+                raise RuntimeError("S3 object storage credentials/endpoint are not configured in production.")
             self._initialized = True
             return None
 
@@ -104,6 +121,8 @@ class StorageService:
             logger.info("S3 Object Storage initialized for endpoint: %s", self.endpoint_url)
             return self._s3_client
         except Exception as exc:
+            if self._is_production_storage_required():
+                raise RuntimeError(f"Failed to initialize S3 client in production: {exc}") from exc
             logger.warning("boto3 unavailable or failed to initialize S3 client; falling back to local disk: %s", exc)
             self._initialized = True
             return None
@@ -133,9 +152,14 @@ class StorageService:
                     return f"{self.public_url.rstrip('/')}/{filename}"
                 return f"{self.endpoint_url.rstrip('/')}/{self.bucket_name}/{filename}"
             except Exception as exc:
+                if self._is_production_storage_required():
+                    raise RuntimeError(f"S3 upload failed in production for '{filename}': {exc}") from exc
                 logger.error("S3 upload failed for '%s', falling back to local storage: %s", filename, exc)
 
-        # Local disk fallback
+        if self._is_production_storage_required():
+            raise RuntimeError(f"S3 client unavailable in production; refusing public static fallback for '{filename}'.")
+
+        # Local disk fallback (dev/test only)
         local_path = self.local_upload_dir / filename
         local_path.parent.mkdir(parents=True, exist_ok=True)
         with open(local_path, "wb") as f:
@@ -204,7 +228,12 @@ class StorageService:
                     ExpiresIn=expiration_seconds,
                 )
             except Exception as exc:
+                if self._is_production_storage_required():
+                    raise RuntimeError(f"Failed to generate presigned S3 URL in production for '{clean_key}': {exc}") from exc
                 logger.warning("Failed to generate presigned S3 URL for '%s': %s", clean_key, exc)
+
+        if self._is_production_storage_required():
+            raise RuntimeError(f"S3 client unavailable in production; refusing public static URL fallback for '{clean_key}'.")
 
         return f"/static/uploads/{clean_key}"
 

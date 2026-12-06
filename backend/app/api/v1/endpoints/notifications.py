@@ -2,6 +2,7 @@
 Student Notifications, Online Class Reminders & SMS Dispatch Endpoints.
 Complies with BACKEND_SYSTEM_DESIGN.md and Persian Writing Standards.
 """
+import hashlib
 import os
 import uuid
 from datetime import datetime
@@ -26,6 +27,7 @@ class ClassReminderRequest(BaseModel):
     session_time_label: str = Field(..., min_length=2, max_length=120, description="Persian date/time label")
     custom_message: Optional[str] = Field(default=None, max_length=500)
     send_sms: bool = Field(default=True)
+    idempotency_key: Optional[str] = Field(default=None, max_length=150)
 
 
 async def _dispatch_sms_sandbox_or_live(mobile: str, text: str) -> str:
@@ -162,31 +164,22 @@ async def send_class_reminder(
         f"یادآوری کلاس «{course_title}» در زمان {req.session_time_label} با حضور حجت الاسلام دکتر زنجیرزن حسینی."
     )
 
-    notified_count = 0
-    sms_recipients: List[str] = []
-
-    for _enr, student in rows:
-        db.add(
-            StudentNotification(
-                id=f"notif-{uuid.uuid4().hex[:10]}",
-                user_id=student.id,
-                course_id=req.course_id,
-                title=f"یادآوری جلسه: {course_title}",
-                message=reminder_body,
-                channel="both" if req.send_sms else "in_app",
-                scheduled_for=req.session_time_label,
-                is_read=False,
-                created_at=datetime.utcnow(),
-            )
-        )
-        notified_count += 1
-
-        if req.send_sms and student.mobile:
-            sms_recipients.append(student.mobile)
+    sms_recipients: List[str] = [
+        student.mobile for _enr, student in rows if req.send_sms and student.mobile
+    ]
 
     sms_job_id = None
     sms_mode = "disabled"
+    sms_deduplicated = False
+    sms_idem_key = None
     if req.send_sms and sms_recipients:
+        if req.idempotency_key and req.idempotency_key.strip():
+            sms_idem_key = f"sms_reminder:{req.course_id}:{req.idempotency_key.strip()}"
+        else:
+            raw_sig = f"{req.course_id}|{req.session_time_label}|{reminder_body}|{','.join(sorted(sms_recipients))}"
+            digest = hashlib.sha256(raw_sig.encode("utf-8")).hexdigest()[:24]
+            sms_idem_key = f"sms_reminder:{req.course_id}:{digest}"
+
         job = await enqueue_job(
             db=db,
             queue_name=QUEUE_NOTIFICATIONS_SMS,
@@ -196,9 +189,29 @@ async def send_class_reminder(
                 "message_text": reminder_body,
                 "course_id": req.course_id,
             },
+            idempotency_key=sms_idem_key,
         )
         sms_job_id = job.get("job_id")
+        sms_deduplicated = bool(job.get("deduplicated"))
         sms_mode = "queued"
+
+    notified_count = 0
+    if not sms_deduplicated:
+        for _enr, student in rows:
+            db.add(
+                StudentNotification(
+                    id=f"notif-{uuid.uuid4().hex[:10]}",
+                    user_id=student.id,
+                    course_id=req.course_id,
+                    title=f"یادآوری جلسه: {course_title}",
+                    message=reminder_body,
+                    channel="both" if req.send_sms else "in_app",
+                    scheduled_for=req.session_time_label,
+                    is_read=False,
+                    created_at=datetime.utcnow(),
+                )
+            )
+            notified_count += 1
 
     await db.commit()
 
@@ -210,6 +223,8 @@ async def send_class_reminder(
         "sms_dispatched_count": len(sms_recipients),
         "sms_mode": sms_mode,
         "queued": bool(sms_job_id),
+        "deduplicated": sms_deduplicated,
+        "idempotency_key": sms_idem_key,
         "job_id": sms_job_id,
         "queue": QUEUE_NOTIFICATIONS_SMS if sms_job_id else None,
         "message": f"یادآوری جلسه برای {notified_count} دانشجوی ثبت‌نام‌شده ثبت شد.",

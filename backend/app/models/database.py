@@ -303,6 +303,15 @@ async def init_db():
                 sync_conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_user_course_favorite ON user_favorites (user_id, course_id)"))
                 sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_user_favorites_user_course ON user_favorites (user_id, course_id)"))
 
+                # Ensure outbox_events lease/lock columns exist on pre-existing SQLite DBs
+                from backend.app.models.models import OutboxEvent
+                outbox_cols = {row[1] for row in sync_conn.execute(text("PRAGMA table_info(outbox_events)")).fetchall()}
+                if outbox_cols:
+                    for col in OutboxEvent.__table__.columns:
+                        if col.name not in outbox_cols:
+                            col_type = col.type.compile(dialect=engine.sync_engine.dialect)
+                            sync_conn.execute(text(f"ALTER TABLE outbox_events ADD COLUMN {col.name} {col_type}"))
+
             await conn.run_sync(check_and_migrate)
 
     await seed_default_courses()

@@ -27,7 +27,7 @@ from datetime import datetime, timedelta
 from typing import Any, Awaitable, Callable, Dict, Optional, Tuple
 from urllib.parse import urlparse
 
-from sqlalchemy import event, select, update
+from sqlalchemy import event, or_, select, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -384,6 +384,25 @@ async def _mark_job_dispatch_failed(job_id: str, error_msg: str) -> None:
         logger.error("Failed to mark job %s as dispatch_failed: %s", job_id, exc)
 
 
+async def _mark_outbox_published(outbox_id: str) -> None:
+    try:
+        async with async_session() as db:
+            await db.execute(
+                update(OutboxEvent)
+                .where(OutboxEvent.id == outbox_id, OutboxEvent.status.in_(["pending", "publishing"]))
+                .values(
+                    status="published",
+                    published_at=datetime.utcnow(),
+                    locked_at=None,
+                    lease_expires_at=None,
+                    last_error=None,
+                )
+            )
+            await db.commit()
+    except Exception as exc:
+        logger.warning("Failed to mark outbox %s as published after fast-path dispatch: %s", outbox_id, exc)
+
+
 def _on_after_commit(sync_session: Any) -> None:
     pending = sync_session.info.pop("_pending_queue_dispatches", [])
     for item in pending:
@@ -394,6 +413,15 @@ def _on_after_commit(sync_session: Any) -> None:
                 task_name=item["task_name"],
                 payload=item["payload"],
             )
+            outbox_id = item.get("outbox_id")
+            if outbox_id:
+                try:
+                    loop = asyncio.get_running_loop()
+                    task = loop.create_task(_mark_outbox_published(outbox_id))
+                    _background_async_tasks.add(task)
+                    task.add_done_callback(_background_async_tasks.discard)
+                except RuntimeError:
+                    pass
         except Exception as exc:
             job_id = item.get("job_id")
             logger.error("Post-commit queue dispatch failed for %s (%s): %s", job_id, item.get("task_name"), exc)
@@ -499,6 +527,23 @@ async def enqueue_job(
             raise
 
     mode = get_active_queue_mode()
+    outbox_id: Optional[str] = None
+    if db is not None and not execute_inline:
+        ev = await OutboxPublisher.record_event(
+            db=db,
+            event_type="background_job.dispatch",
+            aggregate_type="background_job",
+            aggregate_id=job_id,
+            payload={
+                "job_id": job_id,
+                "queue_name": queue_name,
+                "task_name": task_name,
+                "payload": payload,
+            },
+            idempotency_key=f"job:{job_id}",
+        )
+        outbox_id = ev.id
+
     if execute_inline:
         await execute_job_with_tracking(job_id=None if db is not None else job_id, task_name=task_name, payload=payload)
     elif db is not None and db.in_transaction():
@@ -509,10 +554,13 @@ async def enqueue_job(
                 "job_id": job_id,
                 "task_name": task_name,
                 "payload": payload,
+                "outbox_id": outbox_id,
             }
         )
     else:
         _dispatch_now(mode=mode, job_id=job_id, task_name=task_name, payload=payload)
+        if outbox_id:
+            await _mark_outbox_published(outbox_id)
 
     job_dict["deduplicated"] = deduplicated
     job_dict["mode"] = mode
@@ -532,6 +580,8 @@ class OutboxPublisher:
     EVENT_ROUTE_MAP: Dict[str, Tuple[str, str]] = {
         "order.paid": (QUEUE_ANALYTICS_REPORTS, "process_order_paid_side_effects"),
     }
+
+    OUTBOX_LEASE_SECONDS = 60
 
     @staticmethod
     async def record_event(
@@ -560,8 +610,9 @@ class OutboxPublisher:
             attempts=0,
             created_at=datetime.utcnow(),
         )
-        db.add(event)
-        await db.flush()
+        async with db.begin_nested():
+            db.add(event)
+            await db.flush()
         return event
 
     @classmethod
@@ -608,11 +659,28 @@ class OutboxPublisher:
             raise
 
     @classmethod
-    async def publish_pending(cls, db: AsyncSession, limit: int = 50) -> Dict[str, Any]:
-        # 1. Select and atomically claim pending OutboxEvent rows (row-locked on Postgres)
+    async def publish_pending(
+        cls,
+        db: AsyncSession,
+        limit: int = 50,
+        lease_seconds: int = OUTBOX_LEASE_SECONDS,
+    ) -> Dict[str, Any]:
+        now = datetime.utcnow()
+        lease_until = now + timedelta(seconds=lease_seconds)
+        legacy_stale_cutoff = now - timedelta(seconds=lease_seconds)
+
+        claimable_filter = or_(
+            OutboxEvent.status == "pending",
+            (OutboxEvent.status == "publishing") & (OutboxEvent.lease_expires_at <= now),
+            (OutboxEvent.status == "publishing")
+            & OutboxEvent.lease_expires_at.is_(None)
+            & or_(OutboxEvent.locked_at.is_(None), OutboxEvent.locked_at <= legacy_stale_cutoff),
+        )
+
+        # 1. Select and atomically claim pending or lease-expired OutboxEvent rows
         res = await db.execute(
             select(OutboxEvent)
-            .where(OutboxEvent.status == "pending")
+            .where(claimable_filter)
             .order_by(OutboxEvent.created_at.asc())
             .limit(limit)
             .with_for_update(skip_locked=True)
@@ -622,8 +690,13 @@ class OutboxPublisher:
         for ev in candidates:
             upd = await db.execute(
                 update(OutboxEvent)
-                .where(OutboxEvent.id == ev.id, OutboxEvent.status == "pending")
-                .values(status="publishing")
+                .where(OutboxEvent.id == ev.id, claimable_filter)
+                .values(
+                    status="publishing",
+                    locked_at=now,
+                    lease_expires_at=lease_until,
+                    last_attempt_at=now,
+                )
             )
             if (upd.rowcount or 0) == 1:
                 claimed_ids.append(ev.id)
@@ -641,9 +714,66 @@ class OutboxPublisher:
                 if not ev:
                     continue
 
+                if ev.event_type == "background_job.dispatch":
+                    try:
+                        p = ev.payload_json or {}
+                        job_id = p.get("job_id") or ev.aggregate_id
+                        task_name = p.get("task_name")
+                        job_payload = p.get("payload") or {}
+
+                        job_res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
+                        job_row = job_res.scalar_one_or_none()
+                        if job_row and job_row.status in ("completed", "running"):
+                            ev.status = "published"
+                            ev.published_at = datetime.utcnow()
+                            ev.locked_at = None
+                            ev.lease_expires_at = None
+                            ev.last_error = None
+                            await db.commit()
+                            published_count += 1
+                            continue
+
+                        if not task_name:
+                            raise ValueError(f"Missing task_name in background_job.dispatch outbox event {ev.id}")
+
+                        mode = get_active_queue_mode()
+                        _dispatch_now(
+                            mode=mode,
+                            job_id=job_id,
+                            task_name=task_name,
+                            payload=job_payload,
+                        )
+                        if job_row and job_row.status == "dispatch_failed":
+                            job_row.status = "pending"
+                            job_row.last_error = None
+
+                        ev.status = "published"
+                        ev.published_at = datetime.utcnow()
+                        ev.locked_at = None
+                        ev.lease_expires_at = None
+                        ev.last_error = None
+                        await db.commit()
+                        published_count += 1
+                    except Exception as exc:
+                        await db.rollback()
+                        ev_res2 = await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev_id))
+                        ev2 = ev_res2.scalar_one_or_none()
+                        if ev2:
+                            ev2.attempts = (ev2.attempts or 0) + 1
+                            ev2.last_attempt_at = datetime.utcnow()
+                            ev2.last_error = str(exc)[:2000]
+                            ev2.locked_at = None
+                            ev2.lease_expires_at = None
+                            ev2.status = "dlq" if ev2.attempts >= DEFAULT_MAX_RETRIES else "pending"
+                            await db.commit()
+                        failed_count += 1
+                    continue
+
                 route = cls.EVENT_ROUTE_MAP.get(ev.event_type)
                 if not route:
                     ev.status = "dlq"
+                    ev.locked_at = None
+                    ev.lease_expires_at = None
                     ev.last_error = f"No route configured for event_type '{ev.event_type}'"
                     await db.commit()
                     failed_count += 1
@@ -665,6 +795,8 @@ class OutboxPublisher:
 
                     ev.status = "published"
                     ev.published_at = datetime.utcnow()
+                    ev.locked_at = None
+                    ev.lease_expires_at = None
                     ev.last_error = None
                     await db.commit()
                     published_count += 1
@@ -674,7 +806,10 @@ class OutboxPublisher:
                     ev2 = ev_res2.scalar_one_or_none()
                     if ev2:
                         ev2.attempts = (ev2.attempts or 0) + 1
+                        ev2.last_attempt_at = datetime.utcnow()
                         ev2.last_error = str(exc)[:2000]
+                        ev2.locked_at = None
+                        ev2.lease_expires_at = None
                         ev2.status = "dlq" if ev2.attempts >= DEFAULT_MAX_RETRIES else "pending"
                         await db.commit()
                     failed_count += 1
@@ -685,7 +820,7 @@ class OutboxPublisher:
                     await db.execute(
                         update(OutboxEvent)
                         .where(OutboxEvent.id.in_(claimed_ids), OutboxEvent.status == "publishing")
-                        .values(status="pending")
+                        .values(status="pending", locked_at=None, lease_expires_at=None)
                     )
                     await db.commit()
                 except Exception:
