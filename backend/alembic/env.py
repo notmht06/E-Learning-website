@@ -3,8 +3,7 @@ import sys
 from logging.config import fileConfig
 from pathlib import Path
 
-from sqlalchemy import engine_from_config
-from sqlalchemy import pool
+from sqlalchemy import create_engine, pool
 
 from alembic import context
 
@@ -23,19 +22,40 @@ config = context.config
 
 # Interpret the config file for Python logging
 if config.config_file_name is not None:
-    fileConfig(config.config_file_name)
+    fileConfig(config.config_file_name, disable_existing_loggers=False)
 
-# Set database URL dynamically from app settings
-config.set_main_option("sqlalchemy.url", settings.SYNC_DATABASE_URL)
+
+def _normalize_sync_url(url: str) -> str:
+    return url.replace("+asyncpg", "").replace("+aiosqlite", "").strip()
+
+
+def _resolve_sync_database_url() -> str:
+    x_args = context.get_x_argument(as_dictionary=True)
+    if x_args.get("sqlalchemy_url"):
+        return _normalize_sync_url(str(x_args["sqlalchemy_url"]))
+    configured_url = (config.get_main_option("sqlalchemy.url") or "").strip()
+    default_ini_url = "sqlite:///./zanjirzan_platform.db"
+    if configured_url and configured_url != default_ini_url:
+        return _normalize_sync_url(configured_url)
+    explicit_sync = os.getenv("SYNC_DATABASE_URL", "").strip()
+    if explicit_sync:
+        return _normalize_sync_url(explicit_sync)
+    async_url = os.getenv("DATABASE_URL", "").strip()
+    if async_url:
+        return _normalize_sync_url(async_url)
+    return _normalize_sync_url(settings.SYNC_DATABASE_URL)
+
+
+SYNC_DB_URL = _resolve_sync_database_url()
+config.set_main_option("sqlalchemy.url", SYNC_DB_URL.replace("%", "%%"))
 
 target_metadata = Base.metadata
 
 
 def run_migrations_offline() -> None:
     """Run migrations in 'offline' mode."""
-    url = config.get_main_option("sqlalchemy.url")
     context.configure(
-        url=url,
+        url=SYNC_DB_URL,
         target_metadata=target_metadata,
         literal_binds=True,
         dialect_opts={"paramstyle": "named"},
@@ -47,9 +67,8 @@ def run_migrations_offline() -> None:
 
 def run_migrations_online() -> None:
     """Run migrations in 'online' mode."""
-    connectable = engine_from_config(
-        config.get_section(config.config_ini_section, {}),
-        prefix="sqlalchemy.",
+    connectable = create_engine(
+        SYNC_DB_URL,
         poolclass=pool.NullPool,
     )
 

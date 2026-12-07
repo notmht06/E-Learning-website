@@ -96,6 +96,8 @@ class QueueUnavailableError(RuntimeError):
 _broker = None
 _active_mode: Optional[str] = None
 _task_handlers: Dict[str, Callable[..., Awaitable[Any]]] = {}
+_task_queues: Dict[str, str] = {}
+_task_max_retries: Dict[str, int] = {}
 _dramatiq_actors: Dict[str, Any] = {}
 _background_async_tasks: set = set()
 current_job_id: contextvars.ContextVar[Optional[str]] = contextvars.ContextVar("current_job_id", default=None)
@@ -164,6 +166,7 @@ def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
     if _is_testing_env() or backend_pref == "in_process":
         _broker = None
         _active_mode = "in_process"
+        _dramatiq_actors.clear()
         return _broker, _active_mode
 
     require_rabbitmq = _is_rabbitmq_required()
@@ -182,6 +185,7 @@ def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
             logger.info("RabbitMQ not reachable in %s mode; using in_process queue fallback.", settings.ENVIRONMENT)
             _broker = None
             _active_mode = "in_process"
+            _dramatiq_actors.clear()
             return _broker, _active_mode
 
         class _DLQRabbitmqBroker(RabbitmqBroker):
@@ -208,6 +212,13 @@ def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
         dramatiq.set_broker(broker)
         _broker = broker
         _active_mode = "rabbitmq"
+        _dramatiq_actors.clear()
+        for t_name in list(_task_handlers.keys()):
+            _bind_dramatiq_actor(
+                t_name,
+                _task_queues[t_name],
+                _task_max_retries.get(t_name, DEFAULT_MAX_RETRIES),
+            )
         logger.info("Initialized Dramatiq RabbitmqBroker (%s).", amqp_url.split("@")[-1])
         return _broker, _active_mode
     except QueueUnavailableError:
@@ -223,12 +234,32 @@ def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
         logger.info("Dramatiq/RabbitMQ unavailable (%s); using in_process queue fallback.", exc)
         _broker = None
         _active_mode = "in_process"
+        _dramatiq_actors.clear()
         return _broker, _active_mode
 
 
 def get_active_queue_mode() -> str:
     _, mode = init_broker()
     return mode
+
+
+def _bind_dramatiq_actor(task_name: str, queue_name: str, max_retries: int) -> None:
+    try:
+        import dramatiq
+
+        @dramatiq.actor(
+            actor_name=task_name,
+            queue_name=queue_name,
+            max_retries=max_retries,
+            min_backoff=MIN_BACKOFF_MS,
+            max_backoff=MAX_BACKOFF_MS,
+        )
+        async def _dramatiq_actor(job_id: Optional[str] = None, **kwargs: Any) -> Any:
+            return await execute_job_with_tracking(job_id=job_id, task_name=task_name, payload=kwargs)
+
+        _dramatiq_actors[task_name] = _dramatiq_actor
+    except Exception as exc:
+        logger.warning("Could not bind Dramatiq actor for %s: %s", task_name, exc)
 
 
 def register_task_handler(
@@ -241,25 +272,12 @@ def register_task_handler(
     if queue_name not in ALL_QUEUES:
         raise ValueError(f"Unknown queue name: {queue_name}")
     _task_handlers[task_name] = fn
+    _task_queues[task_name] = queue_name
+    _task_max_retries[task_name] = max_retries
 
     broker, mode = init_broker()
     if mode == "rabbitmq" and broker is not None:
-        try:
-            import dramatiq
-
-            @dramatiq.actor(
-                actor_name=task_name,
-                queue_name=queue_name,
-                max_retries=max_retries,
-                min_backoff=MIN_BACKOFF_MS,
-                max_backoff=MAX_BACKOFF_MS,
-            )
-            async def _dramatiq_actor(job_id: Optional[str] = None, **kwargs: Any) -> Any:
-                return await execute_job_with_tracking(job_id=job_id, task_name=task_name, payload=kwargs)
-
-            _dramatiq_actors[task_name] = _dramatiq_actor
-        except Exception as exc:
-            logger.warning("Could not bind Dramatiq actor for %s: %s", task_name, exc)
+        _bind_dramatiq_actor(task_name, queue_name, max_retries)
 
 
 def get_registered_tasks() -> Dict[str, Callable[..., Awaitable[Any]]]:
@@ -267,21 +285,53 @@ def get_registered_tasks() -> Dict[str, Callable[..., Awaitable[Any]]]:
 
 
 # ---------------------------------------------------------------------------
-# Job Execution & Tracking (Atomic Claim + Lease + Retry + Backoff + DLQ)
+# Job Execution & Tracking (Atomic Claim + Lease Heartbeat + Retry + Backoff + DLQ)
 # ---------------------------------------------------------------------------
 JOB_LEASE_SECONDS = 300
+
+
+async def renew_job_lease(
+    job_id: str,
+    claim_token: str,
+    lease_seconds: float = JOB_LEASE_SECONDS,
+) -> bool:
+    """
+    Renews lease_expires_at for a running BackgroundJob ONLY when locked_by == claim_token.
+    Returns True if renewed, False if the lease was lost/reclaimed by another worker or job finished.
+    """
+    if not job_id or not claim_token:
+        return False
+    now = datetime.utcnow()
+    new_expiry = now + timedelta(seconds=lease_seconds)
+    async with async_session() as db:
+        upd = await db.execute(
+            update(BackgroundJob)
+            .where(
+                BackgroundJob.id == job_id,
+                BackgroundJob.status == "running",
+                BackgroundJob.locked_by == claim_token,
+            )
+            .values(
+                locked_at=now,
+                lease_expires_at=new_expiry,
+            )
+        )
+        await db.commit()
+        return (upd.rowcount or 0) == 1
 
 
 async def execute_job_with_tracking(
     job_id: Optional[str],
     task_name: str,
     payload: Dict[str, Any],
-    lease_seconds: int = JOB_LEASE_SECONDS,
+    lease_seconds: float = JOB_LEASE_SECONDS,
+    heartbeat_interval: Optional[float] = None,
 ) -> Any:
     """
     Atomically claims a BackgroundJob with an expiring lease before executing its
-    registered async task handler, preventing concurrent or duplicate execution
-    (e.g. duplicate SMS delivery) and allowing lease-expired recovery on worker crash.
+    registered async task handler, renews the lease via a locked_by-protected heartbeat
+    while running, respects next_retry_at on failed jobs, and transitions terminal
+    failures to DLQ with exponential backoff metadata.
     """
     handler = _task_handlers.get(task_name)
     if not handler:
@@ -294,12 +344,19 @@ async def execute_job_with_tracking(
         stale_cutoff = now - timedelta(seconds=lease_seconds)
         claim_token = f"worker-{uuid.uuid4().hex[:12]}"
 
+        retry_budget_remaining = func.coalesce(BackgroundJob.attempts, 0) < func.coalesce(
+            BackgroundJob.max_retries, DEFAULT_MAX_RETRIES
+        )
         claimable_filter = or_(
-            BackgroundJob.status.in_(["pending", "failed", "dispatch_failed"]),
-            (BackgroundJob.status == "running") & (BackgroundJob.lease_expires_at <= now),
+            BackgroundJob.status == "pending",
+            BackgroundJob.status.in_(["failed", "dispatch_failed"])
+            & or_(BackgroundJob.next_retry_at.is_(None), BackgroundJob.next_retry_at <= now)
+            & retry_budget_remaining,
+            (BackgroundJob.status == "running") & (BackgroundJob.lease_expires_at <= now) & retry_budget_remaining,
             (BackgroundJob.status == "running")
             & BackgroundJob.lease_expires_at.is_(None)
-            & or_(BackgroundJob.started_at.is_(None), BackgroundJob.started_at <= stale_cutoff),
+            & or_(BackgroundJob.started_at.is_(None), BackgroundJob.started_at <= stale_cutoff)
+            & retry_budget_remaining,
         )
 
         claimed = False
@@ -313,6 +370,7 @@ async def execute_job_with_tracking(
                     locked_at=now,
                     lease_expires_at=lease_until,
                     locked_by=claim_token,
+                    next_retry_at=None,
                     attempts=func.coalesce(BackgroundJob.attempts, 0) + 1,
                 )
             )
@@ -325,21 +383,108 @@ async def execute_job_with_tracking(
                 if existing and existing.status == "completed":
                     logger.info("Skipping already-completed job %s (%s).", job_id, task_name)
                     return existing.result_json
+                if existing:
+                    eff_attempts = existing.attempts or 0
+                    eff_max = existing.max_retries if existing.max_retries is not None else DEFAULT_MAX_RETRIES
+                    is_stale_running = existing.status == "running" and (
+                        (existing.lease_expires_at is not None and existing.lease_expires_at <= now)
+                        or (
+                            existing.lease_expires_at is None
+                            and (existing.started_at is None or existing.started_at <= stale_cutoff)
+                        )
+                    )
+                    if eff_attempts >= eff_max and (
+                        existing.status in ("failed", "dispatch_failed") or is_stale_running
+                    ):
+                        await db.execute(
+                            update(BackgroundJob)
+                            .where(
+                                BackgroundJob.id == job_id,
+                                BackgroundJob.status == existing.status,
+                                BackgroundJob.attempts == existing.attempts,
+                            )
+                            .values(
+                                status="dlq",
+                                locked_at=None,
+                                lease_expires_at=None,
+                                locked_by=None,
+                                next_retry_at=None,
+                                last_error=existing.last_error or "Job retry/lease budget exhausted",
+                            )
+                        )
+                        await db.commit()
                 logger.info(
-                    "Skipping job %s (%s): could not acquire atomic claim (status=%s).",
+                    "Skipping job %s (%s): could not acquire atomic claim (status=%s, next_retry_at=%s).",
                     job_id,
                     task_name,
                     existing.status if existing else "missing",
+                    existing.next_retry_at if existing else None,
                 )
                 return None
+
+    hb_interval = (
+        float(heartbeat_interval)
+        if heartbeat_interval is not None
+        else min(60.0, max(0.02, float(lease_seconds) / 3.0))
+    )
+    lease_lost = False
+    heartbeat_stop = asyncio.Event()
+    heartbeat_task: Optional[asyncio.Task] = None
+
+    async def _heartbeat_loop() -> None:
+        nonlocal lease_lost
+        while not heartbeat_stop.is_set():
+            try:
+                await asyncio.wait_for(heartbeat_stop.wait(), timeout=hb_interval)
+                break
+            except asyncio.TimeoutError:
+                pass
+            try:
+                renewed = await renew_job_lease(
+                    job_id=job_id,  # type: ignore[arg-type]
+                    claim_token=claim_token,  # type: ignore[arg-type]
+                    lease_seconds=lease_seconds,
+                )
+                if not renewed:
+                    lease_lost = True
+                    logger.warning(
+                        "Stopping lease heartbeat for job %s (%s): lease ownership lost (locked_by != %s).",
+                        job_id,
+                        task_name,
+                        claim_token,
+                    )
+                    break
+            except asyncio.CancelledError:
+                raise
+            except Exception as hb_err:
+                logger.warning("Lease heartbeat error for job %s: %s", job_id, hb_err)
+
+    async def _stop_heartbeat() -> None:
+        nonlocal heartbeat_task
+        heartbeat_stop.set()
+        if heartbeat_task:
+            try:
+                await asyncio.wait_for(heartbeat_task, timeout=2.0)
+            except asyncio.TimeoutError:
+                heartbeat_task.cancel()
+                await asyncio.gather(heartbeat_task, return_exceptions=True)
+            except BaseException:
+                pass
+            finally:
+                heartbeat_task = None
+
+    if job_id and claim_token:
+        heartbeat_task = asyncio.create_task(_heartbeat_loop())
 
     token = current_job_id.set(job_id)
     try:
         result = await handler(**payload)
+        await _stop_heartbeat()
+
         if job_id:
             try:
                 async with async_session() as db:
-                    await db.execute(
+                    upd_done = await db.execute(
                         update(BackgroundJob)
                         .where(BackgroundJob.id == job_id, BackgroundJob.locked_by == claim_token)
                         .values(
@@ -348,15 +493,25 @@ async def execute_job_with_tracking(
                             locked_at=None,
                             lease_expires_at=None,
                             locked_by=None,
+                            next_retry_at=None,
                             last_error=None,
                             result_json=result if isinstance(result, (dict, list)) else {"result": str(result)},
                         )
                     )
                     await db.commit()
+                    if (upd_done.rowcount or 0) == 0 or lease_lost:
+                        logger.warning(
+                            "Job %s (%s) finished handler, but lease was already lost (locked_by != %s); DB row not overwritten.",
+                            job_id,
+                            task_name,
+                            claim_token,
+                        )
             except Exception as track_err:
                 logger.warning("Failed to mark job %s completed: %s", job_id, track_err)
         return result
     except Exception as exc:
+        await _stop_heartbeat()
+
         if job_id:
             try:
                 async with async_session() as db:
@@ -368,8 +523,8 @@ async def execute_job_with_tracking(
                     )
                     job = res.scalar_one_or_none()
                     if job:
-                        attempts = job.attempts or 1
-                        max_retries = job.max_retries or DEFAULT_MAX_RETRIES
+                        attempts = job.attempts if job.attempts is not None else 1
+                        max_retries = job.max_retries if job.max_retries is not None else DEFAULT_MAX_RETRIES
                         job.last_error = str(exc)[:2000]
                         job.locked_at = None
                         job.lease_expires_at = None
@@ -387,6 +542,7 @@ async def execute_job_with_tracking(
                 logger.warning("Failed to mark job %s failed: %s", job_id, track_err)
         raise
     finally:
+        await _stop_heartbeat()
         current_job_id.reset(token)
 
 
@@ -429,7 +585,13 @@ async def _mark_job_dispatch_failed(job_id: str, error_msg: str) -> None:
             await db.execute(
                 update(BackgroundJob)
                 .where(BackgroundJob.id == job_id)
-                .values(status="dispatch_failed", last_error=error_msg[:2000])
+                .values(
+                    status="dispatch_failed",
+                    last_error=error_msg[:2000],
+                    locked_at=None,
+                    lease_expires_at=None,
+                    locked_by=None,
+                )
             )
             await db.commit()
     except Exception as exc:
@@ -520,6 +682,10 @@ async def enqueue_job(
         raise ValueError(f"Invalid queue '{queue_name}'. Must be one of {ALL_QUEUES}")
     if task_name not in _task_handlers:
         raise ValueError(f"Unknown task '{task_name}'")
+    if db is None:
+        raise ValueError(
+            "enqueue_job requires an active AsyncSession (db) so BackgroundJob and OutboxEvent are persisted atomically."
+        )
 
     job_id = f"job-{uuid.uuid4().hex[:12]}"
     deduplicated = False
@@ -767,6 +933,7 @@ class OutboxPublisher:
                     continue
 
                 if ev.event_type == "background_job.dispatch":
+                    job_id = None
                     try:
                         p = ev.payload_json or {}
                         job_id = p.get("job_id") or ev.aggregate_id
@@ -775,7 +942,7 @@ class OutboxPublisher:
 
                         job_res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
                         job_row = job_res.scalar_one_or_none()
-                        if job_row and job_row.status in ("completed", "running"):
+                        if job_row and job_row.status in ("completed", "running", "failed", "dlq"):
                             ev.status = "published"
                             ev.published_at = datetime.utcnow()
                             ev.locked_at = None
@@ -785,8 +952,51 @@ class OutboxPublisher:
                             published_count += 1
                             continue
 
+                        if job_row and job_row.status == "dispatch_failed":
+                            check_now = datetime.utcnow()
+                            if job_row.next_retry_at and job_row.next_retry_at > check_now:
+                                ev.status = "pending"
+                                ev.locked_at = None
+                                ev.lease_expires_at = None
+                                await db.commit()
+                                continue
+                            max_r = job_row.max_retries if job_row.max_retries is not None else DEFAULT_MAX_RETRIES
+                            if (job_row.attempts or 0) >= max_r and (job_row.attempts or 0) > 0:
+                                await db.execute(
+                                    update(BackgroundJob)
+                                    .where(BackgroundJob.id == job_id, BackgroundJob.status == "dispatch_failed")
+                                    .values(
+                                        status="dlq",
+                                        locked_at=None,
+                                        lease_expires_at=None,
+                                        locked_by=None,
+                                        next_retry_at=None,
+                                    )
+                                )
+                                ev.status = "dlq"
+                                ev.locked_at = None
+                                ev.lease_expires_at = None
+                                await db.commit()
+                                failed_count += 1
+                                continue
+
                         if not task_name:
                             raise ValueError(f"Missing task_name in background_job.dispatch outbox event {ev.id}")
+
+                        if job_row and job_row.status == "dispatch_failed":
+                            await db.execute(
+                                update(BackgroundJob)
+                                .where(BackgroundJob.id == job_id, BackgroundJob.status == "dispatch_failed")
+                                .values(
+                                    status="pending",
+                                    last_error=None,
+                                    next_retry_at=None,
+                                    locked_at=None,
+                                    lease_expires_at=None,
+                                    locked_by=None,
+                                )
+                            )
+                            await db.commit()
 
                         mode = get_active_queue_mode()
                         _dispatch_now(
@@ -795,9 +1005,6 @@ class OutboxPublisher:
                             task_name=task_name,
                             payload=job_payload,
                         )
-                        if job_row and job_row.status == "dispatch_failed":
-                            job_row.status = "pending"
-                            job_row.last_error = None
 
                         ev.status = "published"
                         ev.published_at = datetime.utcnow()
@@ -808,16 +1015,37 @@ class OutboxPublisher:
                         published_count += 1
                     except Exception as exc:
                         await db.rollback()
+                        err_now = datetime.utcnow()
+                        job_is_dlq = False
+                        if job_id:
+                            job_res2 = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
+                            job_row2 = job_res2.scalar_one_or_none()
+                            if job_row2 and job_row2.status == "pending":
+                                next_attempts = (job_row2.attempts or 0) + 1
+                                max_r = job_row2.max_retries if job_row2.max_retries is not None else DEFAULT_MAX_RETRIES
+                                job_is_dlq = next_attempts >= max_r
+                                await db.execute(
+                                    update(BackgroundJob)
+                                    .where(BackgroundJob.id == job_id, BackgroundJob.status == "pending")
+                                    .values(
+                                        attempts=next_attempts,
+                                        last_error=str(exc)[:2000],
+                                        status="dlq" if job_is_dlq else "dispatch_failed",
+                                        next_retry_at=None if job_is_dlq else err_now + timedelta(
+                                            seconds=compute_backoff_seconds(next_attempts)
+                                        ),
+                                    )
+                                )
                         ev_res2 = await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev_id))
                         ev2 = ev_res2.scalar_one_or_none()
                         if ev2:
                             ev2.attempts = (ev2.attempts or 0) + 1
-                            ev2.last_attempt_at = datetime.utcnow()
+                            ev2.last_attempt_at = err_now
                             ev2.last_error = str(exc)[:2000]
                             ev2.locked_at = None
                             ev2.lease_expires_at = None
-                            ev2.status = "dlq" if ev2.attempts >= DEFAULT_MAX_RETRIES else "pending"
-                            await db.commit()
+                            ev2.status = "dlq" if (job_is_dlq or ev2.attempts >= DEFAULT_MAX_RETRIES) else "pending"
+                        await db.commit()
                         failed_count += 1
                     continue
 
@@ -879,14 +1107,56 @@ class OutboxPublisher:
                     pass
             raise
 
-        # 2. Recover any BackgroundJob rows whose post-commit dispatch failed
+        # 2. Recover any BackgroundJob rows whose post-commit dispatch failed (respecting next_retry_at)
+        retry_now = datetime.utcnow()
         df_res = await db.execute(
             select(BackgroundJob)
-            .where(BackgroundJob.status == "dispatch_failed")
+            .where(
+                BackgroundJob.status == "dispatch_failed",
+                or_(BackgroundJob.next_retry_at.is_(None), BackgroundJob.next_retry_at <= retry_now),
+            )
             .order_by(BackgroundJob.created_at.asc())
             .limit(limit)
         )
         for job in df_res.scalars().all():
+            max_r = job.max_retries if job.max_retries is not None else DEFAULT_MAX_RETRIES
+            if (job.attempts or 0) >= max_r and (job.attempts or 0) > 0:
+                upd_dlq = await db.execute(
+                    update(BackgroundJob)
+                    .where(BackgroundJob.id == job.id, BackgroundJob.status == "dispatch_failed")
+                    .values(
+                        status="dlq",
+                        locked_at=None,
+                        lease_expires_at=None,
+                        locked_by=None,
+                        next_retry_at=None,
+                    )
+                )
+                await db.commit()
+                if (upd_dlq.rowcount or 0) == 1:
+                    failed_count += 1
+                continue
+
+            upd_claim = await db.execute(
+                update(BackgroundJob)
+                .where(
+                    BackgroundJob.id == job.id,
+                    BackgroundJob.status == "dispatch_failed",
+                    or_(BackgroundJob.next_retry_at.is_(None), BackgroundJob.next_retry_at <= retry_now),
+                )
+                .values(
+                    status="pending",
+                    last_error=None,
+                    next_retry_at=None,
+                    locked_at=None,
+                    lease_expires_at=None,
+                    locked_by=None,
+                )
+            )
+            await db.commit()
+            if (upd_claim.rowcount or 0) != 1:
+                continue
+
             try:
                 mode = get_active_queue_mode()
                 _dispatch_now(
@@ -895,44 +1165,54 @@ class OutboxPublisher:
                     task_name=job.task_name,
                     payload=job.payload_json or {},
                 )
-                job.status = "pending"
-                job.last_error = None
-                await db.commit()
                 published_count += 1
             except Exception as exc:
-                job.attempts = (job.attempts or 0) + 1
-                job.last_error = str(exc)[:2000]
-                if job.attempts >= (job.max_retries or DEFAULT_MAX_RETRIES):
-                    job.status = "dlq"
+                next_attempts = (job.attempts or 0) + 1
+                err_now = datetime.utcnow()
+                is_dlq = next_attempts >= max_r
+                await db.execute(
+                    update(BackgroundJob)
+                    .where(BackgroundJob.id == job.id, BackgroundJob.status == "pending")
+                    .values(
+                        attempts=next_attempts,
+                        last_error=str(exc)[:2000],
+                        status="dlq" if is_dlq else "dispatch_failed",
+                        next_retry_at=None if is_dlq else err_now + timedelta(seconds=compute_backoff_seconds(next_attempts)),
+                    )
+                )
                 await db.commit()
                 failed_count += 1
 
         # 3. Recover any BackgroundJob rows stuck in 'running' with an expired lease (crashed worker)
         stale_now = datetime.utcnow()
+        stale_started_cutoff = stale_now - timedelta(seconds=JOB_LEASE_SECONDS)
+        stale_filter = or_(
+            (BackgroundJob.lease_expires_at.is_not(None)) & (BackgroundJob.lease_expires_at <= stale_now),
+            BackgroundJob.lease_expires_at.is_(None)
+            & or_(BackgroundJob.started_at.is_(None), BackgroundJob.started_at <= stale_started_cutoff),
+        )
         stale_jobs_res = await db.execute(
             select(BackgroundJob)
-            .where(
-                BackgroundJob.status == "running",
-                BackgroundJob.lease_expires_at.is_not(None),
-                BackgroundJob.lease_expires_at <= stale_now,
-            )
+            .where(BackgroundJob.status == "running", stale_filter)
             .order_by(BackgroundJob.lease_expires_at.asc())
             .limit(limit)
         )
         for job in stale_jobs_res.scalars().all():
-            if (job.attempts or 0) >= (job.max_retries or DEFAULT_MAX_RETRIES):
+            max_r = job.max_retries if job.max_retries is not None else DEFAULT_MAX_RETRIES
+            if (job.attempts or 0) >= max_r:
                 upd = await db.execute(
                     update(BackgroundJob)
                     .where(
                         BackgroundJob.id == job.id,
                         BackgroundJob.status == "running",
-                        BackgroundJob.lease_expires_at <= stale_now,
+                        stale_filter,
                     )
                     .values(
                         status="dlq",
                         locked_at=None,
                         lease_expires_at=None,
                         locked_by=None,
+                        next_retry_at=None,
                         last_error=job.last_error or "Worker lease expired after max retries",
                     )
                 )
@@ -946,13 +1226,14 @@ class OutboxPublisher:
                 .where(
                     BackgroundJob.id == job.id,
                     BackgroundJob.status == "running",
-                    BackgroundJob.lease_expires_at <= stale_now,
+                    stale_filter,
                 )
                 .values(
                     status="pending",
                     locked_at=None,
                     lease_expires_at=None,
                     locked_by=None,
+                    next_retry_at=None,
                 )
             )
             await db.commit()
@@ -968,12 +1249,92 @@ class OutboxPublisher:
                 )
                 published_count += 1
             except Exception as exc:
+                next_attempts = (job.attempts or 0) + 1
+                err_now = datetime.utcnow()
+                is_dlq = next_attempts >= max_r
                 await db.execute(
                     update(BackgroundJob)
-                    .where(BackgroundJob.id == job.id)
+                    .where(BackgroundJob.id == job.id, BackgroundJob.status == "pending")
                     .values(
-                        status="dispatch_failed",
+                        attempts=next_attempts,
+                        status="dlq" if is_dlq else "dispatch_failed",
                         last_error=str(exc)[:2000],
+                        next_retry_at=None if is_dlq else err_now + timedelta(seconds=compute_backoff_seconds(next_attempts)),
+                    )
+                )
+                await db.commit()
+                failed_count += 1
+
+        # 4. Recover due 'failed' BackgroundJob rows whose next_retry_at <= now (or NULL)
+        failed_now = datetime.utcnow()
+        due_failed_filter = or_(BackgroundJob.next_retry_at.is_(None), BackgroundJob.next_retry_at <= failed_now)
+        due_failed_res = await db.execute(
+            select(BackgroundJob)
+            .where(BackgroundJob.status == "failed", due_failed_filter)
+            .order_by(BackgroundJob.next_retry_at.asc())
+            .limit(limit)
+        )
+        for job in due_failed_res.scalars().all():
+            max_r = job.max_retries if job.max_retries is not None else DEFAULT_MAX_RETRIES
+            if (job.attempts or 0) >= max_r:
+                upd = await db.execute(
+                    update(BackgroundJob)
+                    .where(
+                        BackgroundJob.id == job.id,
+                        BackgroundJob.status == "failed",
+                    )
+                    .values(
+                        status="dlq",
+                        locked_at=None,
+                        lease_expires_at=None,
+                        locked_by=None,
+                        next_retry_at=None,
+                    )
+                )
+                await db.commit()
+                if (upd.rowcount or 0) == 1:
+                    failed_count += 1
+                continue
+
+            upd = await db.execute(
+                update(BackgroundJob)
+                .where(
+                    BackgroundJob.id == job.id,
+                    BackgroundJob.status == "failed",
+                    due_failed_filter,
+                )
+                .values(
+                    status="pending",
+                    locked_at=None,
+                    lease_expires_at=None,
+                    locked_by=None,
+                    next_retry_at=None,
+                )
+            )
+            await db.commit()
+            if (upd.rowcount or 0) != 1:
+                continue
+            try:
+                mode = get_active_queue_mode()
+                _dispatch_now(
+                    mode=mode,
+                    job_id=job.id,
+                    task_name=job.task_name,
+                    payload=job.payload_json or {},
+                )
+                published_count += 1
+            except Exception as exc:
+                next_attempts = (job.attempts or 0) + 1
+                err_now = datetime.utcnow()
+                is_dlq = next_attempts >= max_r
+                await db.execute(
+                    update(BackgroundJob)
+                    .where(BackgroundJob.id == job.id, BackgroundJob.status == "pending")
+                    .values(
+                        attempts=next_attempts,
+                        status="dlq" if is_dlq else "dispatch_failed",
+                        last_error=str(exc)[:2000],
+                        next_retry_at=None if is_dlq else err_now + timedelta(seconds=compute_backoff_seconds(next_attempts)),
                     )
                 )
                 await db.commit()

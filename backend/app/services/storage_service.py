@@ -104,7 +104,12 @@ class StorageService:
                 aws_access_key_id=self.access_key,
                 aws_secret_access_key=self.secret_key,
                 region_name=self.region_name,
-                config=Config(signature_version="s3v4", connect_timeout=5, read_timeout=15),
+                config=Config(
+                    signature_version="s3v4",
+                    s3={"addressing_style": "path"},
+                    connect_timeout=5,
+                    read_timeout=15,
+                ),
             )
             # Verify bucket accessibility or auto-create if permitted
             try:
@@ -164,7 +169,9 @@ class StorageService:
             raise RuntimeError(f"S3 client unavailable in production; refusing public static fallback for '{filename}'.")
 
         # Local disk fallback (dev/test only)
-        local_path = self.local_upload_dir / filename
+        local_path = self._safe_local_path(filename)
+        if not local_path:
+            raise ValueError(f"Invalid local upload filename: {filename}")
         local_path.parent.mkdir(parents=True, exist_ok=True)
         with open(local_path, "wb") as f:
             f.write(file_bytes)
@@ -221,7 +228,10 @@ class StorageService:
         if not file_url_or_key:
             return False
 
-        filename = file_url_or_key.split("?")[0].split("/")[-1]
+        object_key = self.extract_object_key(file_url_or_key)
+        filename = object_key or file_url_or_key.split("?")[0].split("/")[-1]
+        if not filename or ".." in Path(filename.replace("\\", "/")).parts:
+            return False
         deleted_any = False
 
         # Attempt S3 deletion if client available
@@ -233,9 +243,9 @@ class StorageService:
             except Exception as exc:
                 logger.warning("Failed to delete S3 object '%s': %s", filename, exc)
 
-        # Also remove from local disk if present
-        local_path = self.local_upload_dir / filename
-        if local_path.exists():
+        # Also remove from local disk if present (strictly confined to local_upload_dir)
+        local_path = self._safe_local_path(filename)
+        if local_path and local_path.exists():
             try:
                 local_path.unlink()
                 deleted_any = True
@@ -286,6 +296,25 @@ class StorageService:
             return path_part
         return clean.lstrip("/")
 
+    def _safe_local_path(self, rel_key: str) -> Optional[Path]:
+        """Resolves rel_key strictly inside self.local_upload_dir, rejecting path traversal or absolute escapes."""
+        clean_key = (rel_key or "").replace("\\", "/").lstrip("/")
+        if not clean_key:
+            return None
+        if len(clean_key) >= 2 and clean_key[1] == ":" and clean_key[0].isalpha():
+            return None
+        if ".." in Path(clean_key).parts:
+            return None
+        base = self.local_upload_dir.resolve()
+        candidate = (base / clean_key).resolve()
+        try:
+            candidate.relative_to(base)
+        except ValueError:
+            return None
+        if candidate == base:
+            return None
+        return candidate
+
     def resolve_to_local_path(self, file_url_or_key: str) -> Tuple[Optional[Path], bool]:
         """
         Resolves a local static upload path OR an S3/MinIO URL/object_key to a local file path.
@@ -295,20 +324,30 @@ class StorageService:
             return None, False
 
         clean = file_url_or_key.split("?")[0].strip()
+        if clean.startswith("\\\\"):
+            return None, False
+        if "://" in clean and not (clean.startswith("http://") or clean.startswith("https://")):
+            return None, False
         if "/static/uploads/" in clean:
             fname = clean.split("/static/uploads/")[-1].lstrip("/")
-            candidate = self.local_upload_dir / fname
-            if candidate.exists():
+            candidate = self._safe_local_path(fname)
+            if candidate and candidate.exists():
                 return candidate, False
+            if candidate is None:
+                return None, False
+        elif clean.startswith("/"):
+            return None, False
 
         object_key = self.extract_object_key(clean)
         if not object_key:
             return None, False
 
-        # Check local disk by object_key as well
-        local_candidate = self.local_upload_dir / object_key
-        if local_candidate.exists():
+        # Check local disk by object_key as well (strictly confined to local_upload_dir)
+        local_candidate = self._safe_local_path(object_key)
+        if local_candidate and local_candidate.exists():
             return local_candidate, False
+        if not (clean.startswith("http://") or clean.startswith("https://")) and local_candidate is None:
+            return None, False
 
         client = self._get_client()
         if client:

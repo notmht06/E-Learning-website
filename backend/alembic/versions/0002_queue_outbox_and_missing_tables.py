@@ -5,8 +5,8 @@ Revises: 0001_initial_schema
 Create Date: 2026-12-06 03:52:00.000000
 
 """
-from typing import Sequence, Union
-from alembic import op
+from typing import Any, Optional, Sequence, Union
+from alembic import context, op
 import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
@@ -16,21 +16,50 @@ branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None
 
 
-def _has_table(inspector: sa.Inspector, table_name: str) -> bool:
+def _get_inspector(bind: Any) -> Optional[sa.Inspector]:
+    if context.is_offline_mode():
+        return None
+    try:
+        return sa.inspect(bind)
+    except Exception:
+        return None
+
+
+def _has_table(inspector: Optional[sa.Inspector], table_name: str, default: bool = False) -> bool:
+    if inspector is None:
+        return default
     return table_name in inspector.get_table_names()
 
 
-def _has_column(inspector: sa.Inspector, table_name: str, column_name: str) -> bool:
+def _has_column(inspector: Optional[sa.Inspector], table_name: str, column_name: str, default: bool = False) -> bool:
+    if inspector is None:
+        return default
     return any(col["name"] == column_name for col in inspector.get_columns(table_name))
 
 
-def _has_index(inspector: sa.Inspector, table_name: str, index_name: str) -> bool:
+def _has_index(inspector: Optional[sa.Inspector], table_name: str, index_name: str, default: bool = False) -> bool:
+    if inspector is None:
+        return default
     return any(idx["name"] == index_name for idx in inspector.get_indexes(table_name))
 
 
 def upgrade() -> None:
     bind = op.get_bind()
-    inspector = sa.inspect(bind)
+    inspector = _get_inspector(bind)
+
+    # Synchronize columns/indexes added to 0001 tables in models.py
+    if _has_table(inspector, "users", default=True) and not _has_column(inspector, "users", "is_comment_banned", default=False):
+        with op.batch_alter_table("users") as batch_op:
+            batch_op.add_column(sa.Column("is_comment_banned", sa.Boolean(), nullable=True, server_default=sa.false()))
+
+    if _has_table(inspector, "lessons", default=True) and not _has_index(inspector, "lessons", "ix_lessons_course_session", default=False):
+        op.create_index("ix_lessons_course_session", "lessons", ["course_id", "session_number"])
+
+    if _has_table(inspector, "enrollments", default=True) and not _has_index(inspector, "enrollments", "ix_enrollments_user_course", default=False):
+        op.create_index("ix_enrollments_user_course", "enrollments", ["user_id", "course_id"])
+
+    if _has_table(inspector, "user_favorites", default=True) and not _has_index(inspector, "user_favorites", "ix_user_favorites_user_course", default=False):
+        op.create_index("ix_user_favorites_user_course", "user_favorites", ["user_id", "course_id"])
 
     # Create any tables added after 0001_initial_schema if not yet present
     if not _has_table(inspector, "books"):
@@ -102,6 +131,7 @@ def upgrade() -> None:
             sa.Column("discount_percent", sa.Integer(), nullable=False),
             sa.Column("max_uses", sa.Integer(), nullable=True),
             sa.Column("used_count", sa.Integer(), nullable=True),
+            sa.Column("expires_at", sa.String(50), nullable=True),
             sa.Column("is_active", sa.Boolean(), nullable=True, index=True),
             sa.Column("created_at", sa.DateTime(), nullable=True),
         )
@@ -112,11 +142,9 @@ def upgrade() -> None:
             sa.Column("id", sa.String(50), primary_key=True, index=True),
             sa.Column("user_id", sa.String(50), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
             sa.Column("course_id", sa.String(50), nullable=False, index=True),
-            sa.Column("course_title", sa.String(255), nullable=False),
-            sa.Column("student_name", sa.String(150), nullable=False),
+            sa.Column("certificate_code", sa.String(60), unique=True, nullable=False, index=True),
             sa.Column("score", sa.String(50), nullable=True),
             sa.Column("issued_at", sa.DateTime(), nullable=True),
-            sa.UniqueConstraint("user_id", "course_id", name="uq_user_course_certificate"),
         )
 
     if not _has_table(inspector, "subscribers"):
@@ -124,8 +152,7 @@ def upgrade() -> None:
             "subscribers",
             sa.Column("id", sa.String(50), primary_key=True, index=True),
             sa.Column("contact", sa.String(120), unique=True, nullable=False, index=True),
-            sa.Column("contact_type", sa.String(20), nullable=True),
-            sa.Column("subscribed_at", sa.DateTime(), nullable=True),
+            sa.Column("created_at", sa.DateTime(), nullable=True),
         )
 
     if not _has_table(inspector, "payment_transactions"):
@@ -134,19 +161,22 @@ def upgrade() -> None:
             sa.Column("authority", sa.String(100), primary_key=True, index=True),
             sa.Column("order_id", sa.String(50), nullable=False, index=True),
             sa.Column("user_id", sa.String(50), nullable=True, index=True),
-            sa.Column("gateway", sa.String(30), nullable=True),
+            sa.Column("gateway", sa.String(50), nullable=True),
             sa.Column("amount", sa.Integer(), nullable=False, server_default="0"),
-            sa.Column("status", sa.String(30), nullable=True, index=True),
-            sa.Column("ref_id", sa.String(100), nullable=True),
+            sa.Column("return_url", sa.String(500), nullable=False),
+            sa.Column("status", sa.String(20), nullable=False, server_default="pending", index=True),
+            sa.Column("reference_id", sa.String(100), nullable=True, index=True),
+            sa.Column("tracking_code", sa.String(100), unique=True, nullable=True, index=True),
+            sa.Column("card_mask", sa.String(50), nullable=True),
             sa.Column("created_at", sa.DateTime(), nullable=True),
-            sa.Column("verified_at", sa.DateTime(), nullable=True),
+            sa.Column("paid_at", sa.DateTime(), nullable=True),
         )
 
     if not _has_table(inspector, "site_configs"):
         op.create_table(
             "site_configs",
-            sa.Column("key", sa.String(50), primary_key=True, index=True),
-            sa.Column("value_json", sa.JSON(), nullable=False),
+            sa.Column("key", sa.String(100), primary_key=True, index=True),
+            sa.Column("value_json", sa.Text(), nullable=False),
             sa.Column("updated_at", sa.DateTime(), nullable=True),
         )
 
@@ -154,50 +184,58 @@ def upgrade() -> None:
         op.create_table(
             "articles",
             sa.Column("id", sa.String(50), primary_key=True, index=True),
-            sa.Column("slug", sa.String(255), unique=True, nullable=False, index=True),
-            sa.Column("title", sa.String(255), nullable=False, index=True),
-            sa.Column("subtitle", sa.String(500), nullable=True),
-            sa.Column("category", sa.String(100), nullable=False, index=True),
-            sa.Column("author_name", sa.String(255), nullable=True),
-            sa.Column("author_title", sa.String(255), nullable=True),
-            sa.Column("published_date_fa", sa.String(50), nullable=True),
-            sa.Column("read_time_minutes", sa.Integer(), nullable=True),
-            sa.Column("cover_image", sa.String(500), nullable=True),
-            sa.Column("abstract", sa.Text(), nullable=True),
-            sa.Column("content_html", sa.Text(), nullable=True),
-            sa.Column("tags_json", sa.JSON(), nullable=True),
-            sa.Column("is_published", sa.Boolean(), nullable=True, index=True),
-            sa.Column("views_count", sa.Integer(), nullable=True),
-            sa.Column("created_at", sa.DateTime(), nullable=True, index=True),
-            sa.Column("updated_at", sa.DateTime(), nullable=True),
+            sa.Column("slug", sa.String(100), unique=True, nullable=False, index=True),
+            sa.Column("title_fa", sa.String(255), nullable=False),
+            sa.Column("title_ar", sa.String(255), nullable=True),
+            sa.Column("title_en", sa.String(255), nullable=True),
+            sa.Column("category_fa", sa.String(100), nullable=True),
+            sa.Column("category_ar", sa.String(100), nullable=True),
+            sa.Column("category_en", sa.String(100), nullable=True),
+            sa.Column("read_time_fa", sa.String(50), nullable=True),
+            sa.Column("read_time_ar", sa.String(50), nullable=True),
+            sa.Column("read_time_en", sa.String(50), nullable=True),
+            sa.Column("publish_date_fa", sa.String(50), nullable=True),
+            sa.Column("publish_date_ar", sa.String(50), nullable=True),
+            sa.Column("publish_date_en", sa.String(50), nullable=True),
+            sa.Column("abstract_fa", sa.Text(), nullable=True),
+            sa.Column("abstract_ar", sa.Text(), nullable=True),
+            sa.Column("abstract_en", sa.Text(), nullable=True),
+            sa.Column("content_fa", sa.Text(), nullable=True),
+            sa.Column("content_ar", sa.Text(), nullable=True),
+            sa.Column("content_en", sa.Text(), nullable=True),
+            sa.Column("pdf_url", sa.String(500), nullable=True),
+            sa.Column("author", sa.String(255), nullable=True),
+            sa.Column("created_at", sa.DateTime(), nullable=True),
         )
 
     if not _has_table(inspector, "course_reviews"):
         op.create_table(
             "course_reviews",
             sa.Column("id", sa.String(50), primary_key=True, index=True),
-            sa.Column("course_id", sa.String(50), nullable=False, index=True),
+            sa.Column("course_id", sa.String(50), sa.ForeignKey("courses.id", ondelete="CASCADE"), nullable=False, index=True),
             sa.Column("user_id", sa.String(50), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
-            sa.Column("user_name", sa.String(120), nullable=False),
             sa.Column("rating", sa.Integer(), nullable=False),
             sa.Column("comment", sa.Text(), nullable=False),
-            sa.Column("is_approved", sa.Boolean(), nullable=True, index=True),
-            sa.Column("created_at", sa.DateTime(), nullable=True, index=True),
+            sa.Column("created_at", sa.DateTime(), nullable=True),
+            sa.Column("updated_at", sa.DateTime(), nullable=True),
             sa.UniqueConstraint("user_id", "course_id", name="uq_user_course_review"),
         )
+        op.create_index("ix_reviews_course_created", "course_reviews", ["course_id", "created_at"])
 
     if not _has_table(inspector, "student_notifications"):
         op.create_table(
             "student_notifications",
             sa.Column("id", sa.String(50), primary_key=True, index=True),
-            sa.Column("user_id", sa.String(50), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
+            sa.Column("user_id", sa.String(50), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=True, index=True),
+            sa.Column("course_id", sa.String(50), nullable=True, index=True),
             sa.Column("title", sa.String(255), nullable=False),
-            sa.Column("body", sa.Text(), nullable=False),
-            sa.Column("category", sa.String(30), nullable=True),
-            sa.Column("link_url", sa.String(500), nullable=True),
-            sa.Column("is_read", sa.Boolean(), nullable=True, index=True),
-            sa.Column("created_at", sa.DateTime(), nullable=True, index=True),
+            sa.Column("message", sa.Text(), nullable=False),
+            sa.Column("channel", sa.String(30), nullable=True),
+            sa.Column("scheduled_for", sa.String(120), nullable=True),
+            sa.Column("is_read", sa.Boolean(), nullable=False, server_default=sa.false()),
+            sa.Column("created_at", sa.DateTime(), nullable=True),
         )
+        op.create_index("ix_notif_user_created", "student_notifications", ["user_id", "created_at"])
 
     if not _has_table(inspector, "quiz_submissions"):
         op.create_table(
@@ -205,12 +243,13 @@ def upgrade() -> None:
             sa.Column("id", sa.String(50), primary_key=True, index=True),
             sa.Column("user_id", sa.String(50), sa.ForeignKey("users.id", ondelete="CASCADE"), nullable=False, index=True),
             sa.Column("course_id", sa.String(50), nullable=False, index=True),
+            sa.Column("chapter_id", sa.Integer(), nullable=False),
             sa.Column("score_percent", sa.Integer(), nullable=False),
-            sa.Column("correct_count", sa.Integer(), nullable=False),
-            sa.Column("total_questions", sa.Integer(), nullable=False),
-            sa.Column("passed", sa.Boolean(), nullable=True),
+            sa.Column("passed", sa.Boolean(), nullable=False, server_default=sa.false()),
+            sa.Column("answers_json", sa.JSON(), nullable=False),
             sa.Column("created_at", sa.DateTime(), nullable=True),
         )
+        op.create_index("ix_quiz_user_course_chap", "quiz_submissions", ["user_id", "course_id", "chapter_id"])
 
     if not _has_table(inspector, "ai_chat_threads"):
         op.create_table(
@@ -223,6 +262,7 @@ def upgrade() -> None:
             sa.Column("created_at", sa.DateTime(), nullable=True),
             sa.Column("updated_at", sa.DateTime(), nullable=True),
         )
+        op.create_index("ix_ai_threads_user_updated", "ai_chat_threads", ["user_id", "updated_at"])
 
     if not _has_table(inspector, "ai_chat_messages"):
         op.create_table(
@@ -271,7 +311,7 @@ def upgrade() -> None:
             sa.Column("summary_fa", sa.Text(), nullable=False),
             sa.Column("subtitles_json", sa.JSON(), nullable=False),
             sa.Column("transcript_length", sa.Integer(), nullable=False, server_default="0"),
-            sa.Column("auto_indexed", sa.Boolean(), nullable=False, server_default="1"),
+            sa.Column("auto_indexed", sa.Boolean(), nullable=False, server_default=sa.true()),
             sa.Column("updated_at", sa.DateTime(), nullable=True),
         )
 
@@ -354,30 +394,40 @@ def upgrade() -> None:
 
 def downgrade() -> None:
     bind = op.get_bind()
-    inspector = sa.inspect(bind)
+    inspector = _get_inspector(bind)
 
-    if _has_table(inspector, "outbox_events"):
-        for idx_name in (
-            "ix_outbox_status_lease",
-            "ix_outbox_events_locked_at",
-            "ix_outbox_events_lease_expires_at",
-        ):
-            if _has_index(inspector, "outbox_events", idx_name):
-                op.drop_index(idx_name, table_name="outbox_events")
-        with op.batch_alter_table("outbox_events") as batch_op:
-            for col in ("last_attempt_at", "lease_expires_at", "locked_at"):
-                if _has_column(inspector, "outbox_events", col):
-                    batch_op.drop_column(col)
+    # Drop tables introduced in 0002 in reverse FK dependency order
+    tables_to_drop = (
+        "outbox_events",
+        "session_summaries",
+        "background_jobs",
+        "vector_documents",
+        "ai_chat_messages",
+        "ai_chat_threads",
+        "quiz_submissions",
+        "student_notifications",
+        "course_reviews",
+        "articles",
+        "site_configs",
+        "payment_transactions",
+        "subscribers",
+        "certificates",
+        "coupons",
+        "qa_discussions",
+        "study_notes",
+        "lesson_progress",
+        "books",
+    )
+    for tbl in tables_to_drop:
+        if _has_table(inspector, tbl, default=True):
+            op.drop_table(tbl)
 
-    if _has_table(inspector, "background_jobs"):
-        for idx_name in (
-            "ix_bg_jobs_status_lease",
-            "ix_background_jobs_locked_at",
-            "ix_background_jobs_lease_expires_at",
-        ):
-            if _has_index(inspector, "background_jobs", idx_name):
-                op.drop_index(idx_name, table_name="background_jobs")
-        with op.batch_alter_table("background_jobs") as batch_op:
-            for col in ("locked_by", "lease_expires_at", "locked_at"):
-                if _has_column(inspector, "background_jobs", col):
-                    batch_op.drop_column(col)
+    if _has_table(inspector, "user_favorites", default=True) and _has_index(inspector, "user_favorites", "ix_user_favorites_user_course", default=True):
+        op.drop_index("ix_user_favorites_user_course", table_name="user_favorites")
+    if _has_table(inspector, "enrollments", default=True) and _has_index(inspector, "enrollments", "ix_enrollments_user_course", default=True):
+        op.drop_index("ix_enrollments_user_course", table_name="enrollments")
+    if _has_table(inspector, "lessons", default=True) and _has_index(inspector, "lessons", "ix_lessons_course_session", default=True):
+        op.drop_index("ix_lessons_course_session", table_name="lessons")
+    if _has_table(inspector, "users", default=True) and _has_column(inspector, "users", "is_comment_banned", default=True):
+        with op.batch_alter_table("users") as batch_op:
+            batch_op.drop_column("is_comment_banned")

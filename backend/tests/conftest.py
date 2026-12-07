@@ -48,12 +48,20 @@ def _patched_sqlite3_connect(*args, **kwargs):
 sqlite3.connect = _patched_sqlite3_connect
 
 # 3. Environment configuration BEFORE importing backend.app.main or database
-os.environ["ENVIRONMENT"] = "test"
-os.environ["TESTING"] = "1"
-os.environ["STUDENT_INITIAL_PASSWORD"] = "pass"
-os.environ["ADMIN_INITIAL_PASSWORD"] = "admin_secret_2026"
-os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{TEMP_DB_POSIX}"
-os.environ["SYNC_DATABASE_URL"] = f"sqlite:///{TEMP_DB_POSIX}"
+if os.getenv("FORCE_LIVE_QUEUE_TEST") == "1":
+    os.environ.setdefault("ENVIRONMENT", "staging")
+    os.environ.setdefault("TESTING", "0")
+    os.environ.setdefault("STUDENT_INITIAL_PASSWORD", "pass")
+    os.environ.setdefault("ADMIN_INITIAL_PASSWORD", "admin_secret_2026")
+    os.environ.setdefault("DATABASE_URL", f"sqlite+aiosqlite:///{TEMP_DB_POSIX}")
+    os.environ.setdefault("SYNC_DATABASE_URL", f"sqlite:///{TEMP_DB_POSIX}")
+else:
+    os.environ["ENVIRONMENT"] = "test"
+    os.environ["TESTING"] = "1"
+    os.environ["STUDENT_INITIAL_PASSWORD"] = "pass"
+    os.environ["ADMIN_INITIAL_PASSWORD"] = "admin_secret_2026"
+    os.environ["DATABASE_URL"] = f"sqlite+aiosqlite:///{TEMP_DB_POSIX}"
+    os.environ["SYNC_DATABASE_URL"] = f"sqlite:///{TEMP_DB_POSIX}"
 
 # 4. Rate Limiter Tracking & Reset
 from backend.app.core.rate_limiter import InMemoryRateLimiter, ai_token_bucket_limiter

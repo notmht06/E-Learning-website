@@ -20,6 +20,7 @@ from datetime import datetime, timedelta
 from typing import Any, Dict, List, Optional
 
 from sqlalchemy import delete, or_, select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.core.config import settings
 from backend.app.core.queue import (
@@ -450,27 +451,49 @@ _TASK_QUEUE_MAP: Dict[str, str] = {
 }
 
 
-async def enqueue_task(task_name: str, **kwargs: Any) -> Dict[str, Any]:
+async def enqueue_task(
+    task_name: str,
+    db: Optional[AsyncSession] = None,
+    idempotency_key: Optional[str] = None,
+    correlation_id: Optional[str] = None,
+    **kwargs: Any,
+) -> Dict[str, Any]:
     """
     Backward-compatible unified task dispatcher.
-    Routes to the appropriate queue via enqueue_job (Dramatiq + RabbitMQ or in-process fallback).
+    Routes to the appropriate queue via enqueue_job with durable BackgroundJob + OutboxEvent persistence.
+    Uses caller's AsyncSession if provided; otherwise opens and commits an isolated session.
     """
     queue_name = _TASK_QUEUE_MAP.get(task_name)
     if not queue_name:
         raise ValueError(f"Unknown background task: {task_name}")
 
-    result = await enqueue_job(
-        db=None,
-        queue_name=queue_name,
-        task_name=task_name,
-        payload=kwargs,
-    )
+    if db is not None:
+        result = await enqueue_job(
+            db=db,
+            queue_name=queue_name,
+            task_name=task_name,
+            payload=kwargs,
+            idempotency_key=idempotency_key,
+            correlation_id=correlation_id,
+        )
+    else:
+        async with async_session() as own_db:
+            result = await enqueue_job(
+                db=own_db,
+                queue_name=queue_name,
+                task_name=task_name,
+                payload=kwargs,
+                idempotency_key=idempotency_key,
+                correlation_id=correlation_id,
+            )
+            await own_db.commit()
+
     return {
         "enqueued": True,
         "task": task_name,
         "queue": queue_name,
         "job_id": result["job_id"],
-        "mode": get_active_queue_mode(),
+        "mode": result.get("mode") or get_active_queue_mode(),
     }
 
 

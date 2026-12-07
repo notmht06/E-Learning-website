@@ -25,6 +25,7 @@ from backend.app.core.queue import (
     get_dlq_name,
     get_registered_tasks,
     register_task_handler,
+    renew_job_lease,
 )
 from backend.app.main import app
 from backend.app.models.database import async_session, ensure_db_initialized
@@ -89,6 +90,8 @@ def test_backoff_and_validation_errors():
 
 
 def test_background_job_idempotency_and_dlq_transition():
+    from datetime import datetime, timedelta
+
     async def _fail_handler(**kwargs):
         raise RuntimeError("simulated worker crash")
 
@@ -121,7 +124,7 @@ def test_background_job_idempotency_and_dlq_transition():
             assert j2["deduplicated"] is True
             assert j2["job_id"] == j1["job_id"]
 
-            # Attempt 1 -> status='failed' with next_retry_at
+            # Attempt 1 -> status='failed' with next_retry_at (~5s backoff)
             with pytest.raises(RuntimeError):
                 await execute_job_with_tracking(j1["job_id"], task_name, {"x": 1})
 
@@ -131,8 +134,18 @@ def test_background_job_idempotency_and_dlq_transition():
             assert row1.status == "failed"
             assert row1.attempts == 1
             assert row1.next_retry_at is not None
+            assert row1.next_retry_at > datetime.utcnow()
 
-            # Attempt 2 (max_retries=2) -> status='dlq'
+            # Immediate retry before next_retry_at MUST NOT reclaim the job
+            early_res = await execute_job_with_tracking(j1["job_id"], task_name, {"x": 1})
+            assert early_res is None
+            await db.refresh(row1)
+            assert row1.attempts == 1
+
+            # Simulate backoff window elapsed -> Attempt 2 (max_retries=2) -> status='dlq'
+            row1.next_retry_at = datetime.utcnow() - timedelta(seconds=1)
+            await db.commit()
+
             with pytest.raises(RuntimeError):
                 await execute_job_with_tracking(j1["job_id"], task_name, {"x": 1})
 
@@ -569,14 +582,25 @@ def test_course_summary_and_subtitles_read_from_db_across_containers():
     assert res_sub.json()["cues"][0]["text"]["fa"] == "زیرنویس دیتابیس"
 
 
-def test_pdf_zero_pages_does_not_fallback_to_raw_binary_text(tmp_path):
+def test_pdf_zero_pages_does_not_fallback_to_raw_binary_text(tmp_path, monkeypatch):
     from backend.app.services.auto_media_pipeline import extract_text_from_pdf_or_doc, ingest_course_handout_in_background
+    from backend.app.services.storage_service import storage_service
 
+    monkeypatch.setattr(storage_service, "local_upload_dir", tmp_path)
     bad_pdf = tmp_path / "scanned_empty.pdf"
     bad_pdf.write_bytes(b"%PDF-1.4\n1 0 obj\n<<>>\nendobj\ntrailer\n<<>>\n%%EOF\n")
 
     pages = extract_text_from_pdf_or_doc(bad_pdf)
     assert pages == []
+
+    # Production path containment must block traversal and arbitrary outside paths
+    assert storage_service.resolve_to_local_path("/static/uploads/../../etc/passwd") == (None, False)
+    outside_dir = tmp_path.parent / f"outside_{uuid.uuid4().hex[:6]}.pdf"
+    outside_dir.write_bytes(b"%PDF-1.4\n")
+    try:
+        assert storage_service.resolve_to_local_path(str(outside_dir)) == (None, False)
+    finally:
+        outside_dir.unlink(missing_ok=True)
 
     async def _run():
         await ensure_db_initialized()
@@ -585,7 +609,7 @@ def test_pdf_zero_pages_does_not_fallback_to_raw_binary_text(tmp_path):
                 course_id="course-ishraq",
                 course_title="حکمت اشراق",
                 handout_title="جزوه اسکن‌شده",
-                file_url=str(bad_pdf),
+                file_url=f"/static/uploads/{bad_pdf.name}",
             )
 
     asyncio.run(_run())
@@ -655,6 +679,16 @@ def test_sms_retry_preserves_per_recipient_delivery_and_skips_already_sent(monke
             )
         assert sent_calls == ["09120000001", "09120000002"]
 
+        # Backoff window must prevent immediate premature reclaim; advance next_retry_at to simulate elapsed backoff
+        from datetime import datetime, timedelta
+
+        async with async_session() as db:
+            job_row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))).scalar_one()
+            assert job_row.status == "failed"
+            assert job_row.next_retry_at is not None and job_row.next_retry_at > datetime.utcnow()
+            job_row.next_retry_at = datetime.utcnow() - timedelta(seconds=1)
+            await db.commit()
+
         # Attempt 2: 09120000002 now succeeds; 09120000001 MUST NOT be resent
         fail_second_phone["active"] = False
         sent_calls.clear()
@@ -685,14 +719,15 @@ def test_live_rabbitmq_and_minio_integration(monkeypatch):
     conn = pika.BlockingConnection(pika.URLParameters(settings.RABBITMQ_URL))
     try:
         ch = conn.channel()
-        q_ok = ch.queue_declare(queue=QUEUE_MAINTENANCE, passive=True)
-        dlq_ok = ch.queue_declare(queue=get_dlq_name(QUEUE_MAINTENANCE), passive=True)
-        assert q_ok is not None
-        assert dlq_ok is not None
+        for q_name in ALL_QUEUES:
+            q_ok = ch.queue_declare(queue=q_name, passive=True)
+            dlq_ok = ch.queue_declare(queue=get_dlq_name(q_name), passive=True)
+            assert q_ok is not None
+            assert dlq_ok is not None
     finally:
         conn.close()
 
-    # Verify MinIO/RustFS upload + resolve_to_local_path download + cleanup
+    # Verify MinIO/RustFS upload + resolve_to_local_path download + delete cleanup
     svc = StorageService()
     assert svc.is_s3_enabled() is True
     url = svc.upload_file(b"integration-test-payload", f"ci_probe_{uuid.uuid4().hex[:8]}.txt", "text/plain")
@@ -701,6 +736,7 @@ def test_live_rabbitmq_and_minio_integration(monkeypatch):
     assert local_path is not None and local_path.exists()
     assert local_path.read_bytes() == b"integration-test-payload"
     local_path.unlink(missing_ok=True)
+    assert svc.delete_file(url) is True
 
     # End-to-end: OutboxEvent (pending) -> OutboxPublisher.publish_pending() -> RabbitMQ -> Dramatiq Worker -> BackgroundJob(completed)
     import time
@@ -738,7 +774,7 @@ def test_live_rabbitmq_and_minio_integration(monkeypatch):
                 ).scalar_one()
                 assert ev_before.status == "pending"
 
-                pub_res = await OutboxPublisher.publish_pending(db, limit=50)
+                pub_res = await OutboxPublisher.publish_pending(db, limit=200)
                 assert pub_res["published"] >= 1
 
                 ev_after = (
@@ -755,12 +791,17 @@ def test_live_rabbitmq_and_minio_integration(monkeypatch):
                     res = await db.execute(select(BackgroundJob).where(BackgroundJob.id == job_id))
                     row = res.scalar_one_or_none()
                     if row and row.status == "completed":
-                        return row.status
+                        return row
                 await asyncio.sleep(0.25)
             return None
 
-        final_status = asyncio.run(_wait_for_completion())
-        assert final_status == "completed"
+        completed_row = asyncio.run(_wait_for_completion())
+        assert completed_row is not None
+        assert completed_row.status == "completed"
+        assert completed_row.completed_at is not None
+        assert completed_row.locked_by is None
+        assert completed_row.lease_expires_at is None
+        assert isinstance(completed_row.result_json, dict)
     finally:
         worker.stop()
 
@@ -1156,3 +1197,643 @@ def test_static_uploads_public_access_blocked(tmp_path):
     svc._s3_client = None
     key = svc.upload_file(b"private-bytes", "private_doc.pdf", "application/pdf", private=True)
     assert key == "private_doc.pdf"
+
+
+def test_job_lease_heartbeat_prevents_concurrent_claim_and_stops_on_owner_mismatch(monkeypatch):
+    from datetime import datetime, timedelta
+    import backend.app.core.queue as queue_mod
+
+    monkeypatch.setattr(queue_mod, "_dispatch_now", lambda *args, **kwargs: None)
+    exec_count = 0
+    observed_expiries = []
+
+    async def _long_handler(job_id_holder: dict[str, str], **kwargs):
+        nonlocal exec_count
+        exec_count += 1
+        jid = job_id_holder["id"]
+        # Sleep longer than lease_seconds=0.8 while heartbeat_interval=0.12 renews the lease
+        for _ in range(6):
+            await asyncio.sleep(0.18)
+            async with async_session() as db:
+                row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one()
+                observed_expiries.append((row.locked_by, row.lease_expires_at))
+                # Concurrent claim attempt mid-flight MUST be blocked because lease was renewed
+                dup = await execute_job_with_tracking(jid, task_name, {"job_id_holder": job_id_holder}, lease_seconds=0.8, heartbeat_interval=0.12)
+                assert dup is None
+                # OutboxPublisher recovery MUST NOT reclaim an actively heartbeating job
+                pub = await OutboxPublisher.publish_pending(db, limit=10)
+                assert pub is not None
+                await db.refresh(row)
+                assert row.status == "running"
+        return {"ok": True}
+
+    task_name = f"test_hb_{uuid.uuid4().hex[:6]}"
+    register_task_handler(task_name, QUEUE_MAINTENANCE, _long_handler, max_retries=2)
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            j = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name=task_name,
+                payload={"job_id_holder": {}},
+                idempotency_key=f"hb-{uuid.uuid4().hex[:8]}",
+            )
+            await db.commit()
+            jid = j["job_id"]
+
+        res = await execute_job_with_tracking(
+            jid,
+            task_name,
+            {"job_id_holder": {"id": jid}},
+            lease_seconds=0.8,
+            heartbeat_interval=0.12,
+        )
+        assert res == {"ok": True}
+        assert exec_count == 1
+        # Verify lease_expires_at actually advanced across heartbeats
+        exp_times = [exp for _, exp in observed_expiries if exp is not None]
+        assert len(exp_times) >= 2
+        assert exp_times[-1] > exp_times[0]
+
+        # Test owner-token protection: renew_job_lease & heartbeat MUST NOT touch lease owned by another worker
+        async with async_session() as db:
+            j2 = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name=task_name,
+                payload={"job_id_holder": {}},
+                idempotency_key=f"hb-steal-{uuid.uuid4().hex[:8]}",
+            )
+            await db.commit()
+            jid2 = j2["job_id"]
+
+        other_expiry = datetime.utcnow() + timedelta(seconds=120)
+
+        async def _steal_midflight(**kwargs):
+            # Simulate another worker taking ownership of jid2 mid-execution
+            async with async_session() as db:
+                row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid2))).scalar_one()
+                row.locked_by = "worker-other-owner"
+                row.lease_expires_at = other_expiry
+                await db.commit()
+            # Wrong token renewal MUST return False and MUST NOT touch other worker's lease
+            assert await renew_job_lease(jid2, "worker-wrong-token", lease_seconds=300) is False
+            await asyncio.sleep(0.22)
+            return {"stale_result": True}
+
+        steal_task = f"test_hb_steal_{uuid.uuid4().hex[:6]}"
+        register_task_handler(steal_task, QUEUE_MAINTENANCE, _steal_midflight, max_retries=2)
+        res2 = await execute_job_with_tracking(
+            jid2,
+            steal_task,
+            {},
+            lease_seconds=0.3,
+            heartbeat_interval=0.05,
+        )
+        assert res2 == {"stale_result": True}
+
+        async with async_session() as db:
+            row2 = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid2))).scalar_one()
+            # Other worker's lock & lease must remain completely intact and status must NOT be overwritten to completed
+            assert row2.status == "running"
+            assert row2.locked_by == "worker-other-owner"
+            assert row2.lease_expires_at == other_expiry
+
+    asyncio.run(_run())
+
+
+def test_failed_job_next_retry_at_exponential_backoff_and_outbox_recovery(monkeypatch):
+    from datetime import datetime, timedelta
+    import backend.app.core.queue as queue_mod
+
+    dispatched = []
+    monkeypatch.setattr(queue_mod, "_dispatch_now", lambda mode, job_id, task_name, payload: dispatched.append(job_id))
+
+    should_fail = {"active": True}
+
+    async def _flaky_handler(**kwargs):
+        if should_fail["active"]:
+            raise RuntimeError("transient downstream timeout")
+        return {"recovered": True}
+
+    task_name = f"test_backoff_rec_{uuid.uuid4().hex[:6]}"
+    register_task_handler(task_name, QUEUE_MAINTENANCE, _flaky_handler, max_retries=4)
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            j = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name=task_name,
+                payload={},
+                idempotency_key=f"bk-{uuid.uuid4().hex[:8]}",
+                max_retries=4,
+            )
+            await db.commit()
+            jid = j["job_id"]
+
+        dispatched.clear()
+
+        # Attempt 1 fails -> backoff 5s
+        t1 = datetime.utcnow()
+        with pytest.raises(RuntimeError):
+            await execute_job_with_tracking(jid, task_name, {})
+        async with async_session() as db:
+            row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one()
+            assert row.status == "failed"
+            assert row.attempts == 1
+            delta1 = (row.next_retry_at - t1).total_seconds()
+            assert 3.0 <= delta1 <= 7.0
+            # OutboxPublisher MUST NOT dispatch before next_retry_at
+            pub_early = await OutboxPublisher.publish_pending(db, limit=20)
+            assert jid not in dispatched
+            assert pub_early is not None
+
+            # Simulate 5s elapsed -> Attempt 2 fails -> backoff 10s
+            row.next_retry_at = datetime.utcnow() - timedelta(seconds=1)
+            await db.commit()
+
+        t2 = datetime.utcnow()
+        with pytest.raises(RuntimeError):
+            await execute_job_with_tracking(jid, task_name, {})
+        async with async_session() as db:
+            row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one()
+            assert row.status == "failed"
+            assert row.attempts == 2
+            delta2 = (row.next_retry_at - t2).total_seconds()
+            assert 8.0 <= delta2 <= 12.0
+
+            # Simulate 10s elapsed -> OutboxPublisher recovers due failed job and dispatches it
+            row.next_retry_at = datetime.utcnow() - timedelta(seconds=1)
+            await db.commit()
+            pub_due = await OutboxPublisher.publish_pending(db, limit=20)
+            assert pub_due["published"] >= 1
+            assert jid in dispatched
+            await db.refresh(row)
+            assert row.status == "pending"
+            assert row.next_retry_at is None
+
+        # Attempt 3 succeeds
+        should_fail["active"] = False
+        res = await execute_job_with_tracking(jid, task_name, {})
+        assert res == {"recovered": True}
+        async with async_session() as db:
+            row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one()
+            assert row.status == "completed"
+            assert row.next_retry_at is None
+
+    asyncio.run(_run())
+
+
+def test_enqueue_job_requires_db_and_enqueue_task_uses_outbox(monkeypatch):
+    import backend.app.core.queue as queue_mod
+    from backend.app.core.worker import enqueue_task
+
+    monkeypatch.setattr(queue_mod, "_dispatch_now", lambda *args, **kwargs: None)
+
+    async def _run():
+        await ensure_db_initialized()
+        with pytest.raises(ValueError, match="AsyncSession"):
+            await enqueue_job(None, QUEUE_MAINTENANCE, "cleanup_expired_sessions", {})
+
+        res = await enqueue_task("cleanup_expired_sessions")
+        assert res["enqueued"] is True
+        jid = res["job_id"]
+
+        async with async_session() as db:
+            job = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one_or_none()
+            ev = (await db.execute(select(OutboxEvent).where(OutboxEvent.idempotency_key == f"job:{jid}"))).scalar_one_or_none()
+            assert job is not None
+            assert ev is not None
+            assert ev.event_type == "background_job.dispatch"
+
+    asyncio.run(_run())
+
+
+def test_conftest_preserves_live_queue_env_when_forced(tmp_path):
+    import subprocess
+    import json
+
+    script = (
+        "import os, json, sys, shutil; "
+        "sys.path.insert(0, '.'); "
+        "import backend.tests.conftest as ct; "
+        "from backend.app.core.config import settings; "
+        "res = {'env': os.environ.get('ENVIRONMENT'), 'testing': os.environ.get('TESTING'), "
+        "'s_env': settings.ENVIRONMENT, 's_testing': settings.TESTING, 'q': settings.QUEUE_BACKEND}; "
+        "shutil.rmtree(ct.TEMP_DB_DIR, ignore_errors=True); "
+        "print(json.dumps(res))"
+    )
+    env = os.environ.copy()
+    env["FORCE_LIVE_QUEUE_TEST"] = "1"
+    env["TESTING"] = "0"
+    env["ENVIRONMENT"] = "staging"
+    env["QUEUE_BACKEND"] = "rabbitmq"
+    env["FORCE_S3_TEST"] = "1"
+    proc = subprocess.run(
+        [sys.executable, "-c", script],
+        env=env,
+        capture_output=True,
+        text=True,
+        check=True,
+    )
+    payload = json.loads(proc.stdout.strip().splitlines()[-1])
+    assert payload == {
+        "env": "staging",
+        "testing": "0",
+        "s_env": "staging",
+        "s_testing": False,
+        "q": "rabbitmq",
+    }
+
+
+def test_alembic_0002_upgrade_downgrade_upgrade_fresh_and_preexisting_0001(tmp_path):
+    from alembic import command
+    from alembic.config import Config
+    import sqlalchemy as sa
+    from backend.app.models.database import Base
+    import backend.app.models.models  # noqa: F401
+
+    ini_path = os.path.abspath("backend/alembic.ini")
+    expected_tables = set(Base.metadata.tables.keys())
+    initial_0001_tables = {
+        "categories",
+        "courses",
+        "lessons",
+        "users",
+        "user_sessions",
+        "enrollments",
+        "user_favorites",
+        "orders",
+        "order_items",
+        "analytics_logs",
+    }
+
+    def _inspect_schema(db_url: str):
+        eng = sa.create_engine(db_url)
+        try:
+            insp = sa.inspect(eng)
+            tables = set(insp.get_table_names()) - {"alembic_version"}
+            cols_by_table = {t: {c["name"] for c in insp.get_columns(t)} for t in tables}
+            return tables, cols_by_table
+        finally:
+            eng.dispose()
+
+    # 1. Fresh database: upgrade head -> downgrade 0001 -> upgrade head
+    fresh_db = tmp_path / "fresh_alembic.db"
+    fresh_url = f"sqlite:///{fresh_db.as_posix()}"
+    cfg_fresh = Config(ini_path)
+    cfg_fresh.set_main_option("sqlalchemy.url", fresh_url)
+
+    command.upgrade(cfg_fresh, "head")
+    t_up1, cols_up1 = _inspect_schema(fresh_url)
+    assert t_up1 == expected_tables
+    for tbl_name, tbl_obj in Base.metadata.tables.items():
+        expected_cols = {c.name for c in tbl_obj.columns}
+        assert cols_up1[tbl_name] == expected_cols, f"Column mismatch on {tbl_name}: {cols_up1[tbl_name]} vs {expected_cols}"
+
+    command.downgrade(cfg_fresh, "0001_initial_schema")
+    t_down, cols_down = _inspect_schema(fresh_url)
+    assert t_down == initial_0001_tables
+    assert "is_comment_banned" not in cols_down["users"]
+
+    command.upgrade(cfg_fresh, "head")
+    t_up2, cols_up2 = _inspect_schema(fresh_url)
+    assert t_up2 == expected_tables
+    for tbl_name, tbl_obj in Base.metadata.tables.items():
+        expected_cols = {c.name for c in tbl_obj.columns}
+        assert cols_up2[tbl_name] == expected_cols
+
+    # 2. Representative pre-existing 0001_initial_schema database with seeded baseline rows
+    pre_db = tmp_path / "preexisting_0001.db"
+    pre_url = f"sqlite:///{pre_db.as_posix()}"
+    cfg_pre = Config(ini_path)
+    cfg_pre.set_main_option("sqlalchemy.url", pre_url)
+
+    command.upgrade(cfg_pre, "0001_initial_schema")
+    t_base, _ = _inspect_schema(pre_url)
+    assert t_base == initial_0001_tables
+
+    eng_pre = sa.create_engine(pre_url)
+    try:
+        with eng_pre.begin() as conn:
+            conn.execute(
+                sa.text(
+                    "INSERT INTO users (id, mobile, full_name, hashed_password, role, is_active) "
+                    "VALUES ('u-pre-1', '09121112233', 'Pre Existing', 'hash', 'student', 1)"
+                )
+            )
+            conn.execute(
+                sa.text(
+                    "INSERT INTO courses (id, title_fa, slug, course_type, is_published) "
+                    "VALUES ('c-pre-1', 'دوره قدیمی', 'c-pre-1', 'offline', 1)"
+                )
+            )
+            conn.execute(
+                sa.text(
+                    "INSERT INTO enrollments (id, user_id, course_id, status) "
+                    "VALUES ('e-pre-1', 'u-pre-1', 'c-pre-1', 'active')"
+                )
+            )
+    finally:
+        eng_pre.dispose()
+
+    command.upgrade(cfg_pre, "head")
+    t_pre_up, cols_pre_up = _inspect_schema(pre_url)
+    assert t_pre_up == expected_tables
+    assert "is_comment_banned" in cols_pre_up["users"]
+
+    command.downgrade(cfg_pre, "0001_initial_schema")
+    t_pre_down, _ = _inspect_schema(pre_url)
+    assert t_pre_down == initial_0001_tables
+
+    command.upgrade(cfg_pre, "head")
+    t_pre_reup, _ = _inspect_schema(pre_url)
+    assert t_pre_reup == expected_tables
+
+    # Verify pre-existing rows survived upgrade -> downgrade -> upgrade intact
+    eng_check = sa.create_engine(pre_url)
+    try:
+        with eng_check.connect() as conn:
+            u_row = conn.execute(sa.text("SELECT mobile FROM users WHERE id='u-pre-1'")).fetchone()
+            e_row = conn.execute(sa.text("SELECT course_id FROM enrollments WHERE id='e-pre-1'")).fetchone()
+            assert u_row and u_row[0] == "09121112233"
+            assert e_row and e_row[0] == "c-pre-1"
+    finally:
+        eng_check.dispose()
+
+
+def test_init_broker_rebinds_actors_and_mocked_live_outbox_to_worker_e2e(monkeypatch):
+    """
+    Verifies locally (even without live RabbitMQ installed) that:
+    1. init_broker(force_reinit=True) in rabbitmq mode re-binds previously registered tasks onto the new broker.
+    2. OutboxPublisher.publish_pending() -> RabbitMQ actor dispatch -> actor execution -> DB BackgroundJob completion.
+    """
+    import types
+    import sys as _sys
+    import backend.app.core.queue as queue_mod
+    import backend.app.core.worker  # noqa: F401
+    from backend.app.core.config import settings
+
+    sent_messages = []
+
+    class _FakeBroker:
+        def __init__(self, *args, **kwargs):
+            self.actors = {}
+
+        def declare_actor(self, actor):
+            self.actors[actor.actor_name] = actor
+
+    class _FakeActor:
+        def __init__(self, fn, actor_name, queue_name, broker):
+            self.fn = fn
+            self.actor_name = actor_name
+            self.queue_name = queue_name
+            self.broker = broker
+            broker.declare_actor(self)
+
+        def send_with_options(self, kwargs):
+            sent_messages.append((self.actor_name, self.queue_name, kwargs, self.broker))
+
+    active_broker_holder = {"broker": None}
+
+    fake_dramatiq = types.ModuleType("dramatiq")
+
+    def _set_broker(b):
+        active_broker_holder["broker"] = b
+
+    def _actor(actor_name, queue_name, **kwargs):
+        def _dec(fn):
+            return _FakeActor(fn, actor_name, queue_name, active_broker_holder["broker"])
+        return _dec
+
+    fake_dramatiq.set_broker = _set_broker
+    fake_dramatiq.actor = _actor
+
+    fake_rmq_mod = types.ModuleType("dramatiq.brokers.rabbitmq")
+
+    class _FakeRabbitmqBroker(_FakeBroker):
+        pass
+
+    fake_rmq_mod.RabbitmqBroker = _FakeRabbitmqBroker
+
+    fake_mw_mod = types.ModuleType("dramatiq.middleware")
+    fake_mw_mod.AsyncIO = lambda: object()
+    fake_mw_mod.Retries = lambda **kw: object()
+
+    monkeypatch.setitem(_sys.modules, "dramatiq", fake_dramatiq)
+    monkeypatch.setitem(_sys.modules, "dramatiq.brokers", types.ModuleType("dramatiq.brokers"))
+    monkeypatch.setitem(_sys.modules, "dramatiq.brokers.rabbitmq", fake_rmq_mod)
+    monkeypatch.setitem(_sys.modules, "dramatiq.middleware", fake_mw_mod)
+
+    monkeypatch.setattr(settings, "TESTING", False)
+    monkeypatch.setattr(settings, "ENVIRONMENT", "staging")
+    monkeypatch.setattr(settings, "QUEUE_BACKEND", "rabbitmq")
+    monkeypatch.setenv("TESTING", "0")
+    monkeypatch.setattr(queue_mod, "_is_rabbitmq_reachable", lambda url, timeout=1.0: True)
+    monkeypatch.setattr(queue_mod, "_declare_rabbitmq_queues_with_dlq", lambda url: None)
+
+    broker1, mode1 = queue_mod.init_broker(force_reinit=True)
+    assert mode1 == "rabbitmq"
+    assert "cleanup_expired_sessions" in broker1.actors
+
+    # Re-initializing broker MUST rebind all tasks to the new broker instance
+    broker2, mode2 = queue_mod.init_broker(force_reinit=True)
+    assert mode2 == "rabbitmq"
+    assert broker2 is not broker1
+    assert "cleanup_expired_sessions" in broker2.actors
+    assert queue_mod._dramatiq_actors["cleanup_expired_sessions"].broker is broker2
+
+    async def _run():
+        await ensure_db_initialized()
+        with monkeypatch.context() as mp:
+            mp.setattr(queue_mod, "_ensure_session_dispatch_hooks", lambda db: None)
+            async with async_session() as db:
+                j = await enqueue_job(
+                    db=db,
+                    queue_name=QUEUE_MAINTENANCE,
+                    task_name="cleanup_expired_sessions",
+                    payload={},
+                    idempotency_key=f"mock-e2e-{uuid.uuid4().hex[:8]}",
+                )
+                await db.commit()
+                jid = j["job_id"]
+
+        async with async_session() as db:
+            pub_res = await OutboxPublisher.publish_pending(db, limit=50)
+            assert pub_res["published"] >= 1
+            ev = (await db.execute(select(OutboxEvent).where(OutboxEvent.idempotency_key == f"job:{jid}"))).scalar_one()
+            assert ev.status == "published"
+
+        matched = [m for m in sent_messages if m[0] == "cleanup_expired_sessions" and m[2].get("job_id") == jid]
+        assert len(matched) == 1
+        actor = broker2.actors["cleanup_expired_sessions"]
+        await actor.fn(**matched[0][2])
+
+        async with async_session() as db:
+            job_row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one()
+            assert job_row.status == "completed"
+            assert job_row.locked_by is None
+            assert job_row.lease_expires_at is None
+            assert isinstance(job_row.result_json, dict)
+
+    try:
+        asyncio.run(_run())
+    finally:
+        monkeypatch.undo()
+        queue_mod.init_broker(force_reinit=True)
+
+
+def test_dispatch_failed_backoff_respects_next_retry_at_and_reaches_dlq(monkeypatch):
+    from datetime import datetime, timedelta
+    import backend.app.core.queue as queue_mod
+
+    monkeypatch.setattr(queue_mod, "_dispatch_now", lambda *args, **kwargs: (_ for _ in ()).throw(RuntimeError("broker down")))
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            j = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name="cleanup_expired_sessions",
+                payload={},
+                idempotency_key=f"df-bk-{uuid.uuid4().hex[:8]}",
+                max_retries=2,
+            )
+            await db.commit()
+            jid = j["job_id"]
+
+        async with async_session() as db:
+            row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one()
+            row.status = "dispatch_failed"
+            row.attempts = 0
+            row.next_retry_at = None
+            await db.commit()
+
+            # Retry 1 fails -> attempts=1, status='dispatch_failed', next_retry_at ~ +5s
+            await OutboxPublisher.publish_pending(db, limit=50)
+            await db.refresh(row)
+            assert row.status == "dispatch_failed"
+            assert row.attempts == 1
+            assert row.next_retry_at is not None and row.next_retry_at > datetime.utcnow()
+
+            # Before next_retry_at elapses -> must NOT retry
+            await OutboxPublisher.publish_pending(db, limit=50)
+            await db.refresh(row)
+            assert row.attempts == 1
+
+            # Advance next_retry_at -> Retry 2 fails -> max_retries=2 reached -> status='dlq'
+            row.next_retry_at = datetime.utcnow() - timedelta(seconds=1)
+            await db.commit()
+            await OutboxPublisher.publish_pending(db, limit=50)
+            await db.refresh(row)
+            assert row.status == "dlq"
+            assert row.attempts == 2
+            assert row.next_retry_at is None
+
+    asyncio.run(_run())
+
+
+def test_exhausted_job_moves_to_dlq_instead_of_infinite_reclaim(monkeypatch):
+    from datetime import datetime, timedelta
+    import backend.app.core.queue as queue_mod
+
+    monkeypatch.setattr(queue_mod, "_dispatch_now", lambda *args, **kwargs: None)
+    ran = 0
+
+    async def _crash_oom(**kwargs):
+        nonlocal ran
+        ran += 1
+        return {"ran": ran}
+
+    t_name = f"test_oom_{uuid.uuid4().hex[:6]}"
+    register_task_handler(t_name, QUEUE_MAINTENANCE, _crash_oom, max_retries=2)
+
+    async def _run():
+        await ensure_db_initialized()
+        async with async_session() as db:
+            j = await enqueue_job(
+                db=db,
+                queue_name=QUEUE_MAINTENANCE,
+                task_name=t_name,
+                payload={},
+                idempotency_key=f"oom-{uuid.uuid4().hex[:8]}",
+                max_retries=2,
+            )
+            await db.commit()
+            jid = j["job_id"]
+
+            row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one()
+            row.status = "running"
+            row.attempts = 2
+            row.max_retries = 2
+            row.locked_by = "crashed-worker"
+            row.lease_expires_at = datetime.utcnow() - timedelta(seconds=60)
+            await db.commit()
+
+        res = await execute_job_with_tracking(jid, t_name, {})
+        assert res is None
+        assert ran == 0
+        async with async_session() as db:
+            row = (await db.execute(select(BackgroundJob).where(BackgroundJob.id == jid))).scalar_one()
+            assert row.status == "dlq"
+            assert row.locked_by is None
+            assert row.lease_expires_at is None
+
+    asyncio.run(_run())
+
+
+def test_storage_path_containment_blocks_upload_delete_and_uri_escapes(tmp_path):
+    from backend.app.services.storage_service import StorageService
+
+    svc = StorageService()
+    svc.local_upload_dir = tmp_path
+    svc.endpoint_url = None
+    svc.access_key = None
+    svc.secret_key = None
+    svc._initialized = True
+    svc._s3_client = None
+
+    with pytest.raises(ValueError, match="Invalid local upload filename"):
+        svc.upload_file(b"evil", "../../etc/passwd", "text/plain")
+    with pytest.raises(ValueError, match="Invalid local upload filename"):
+        svc.upload_file(b"evil", "C:/Windows/win.ini", "text/plain")
+
+    assert svc.delete_file("/static/uploads/../../etc/passwd") is False
+    assert svc.resolve_to_local_path("file:///etc/passwd") == (None, False)
+    assert svc.resolve_to_local_path("\\\\server\\share\\file.pdf") == (None, False)
+    # Even if <local_upload_dir>/etc/passwd existed, an absolute OS path must not resolve
+    (tmp_path / "etc").mkdir(parents=True, exist_ok=True)
+    (tmp_path / "etc" / "passwd").write_text("trap", encoding="utf-8")
+    assert svc.resolve_to_local_path("/etc/passwd") == (None, False)
+
+
+def test_alembic_0002_offline_postgresql_sql_generation():
+    import contextlib
+    import io
+    from alembic import command
+    from alembic.config import Config
+
+    ini_path = os.path.abspath("backend/alembic.ini")
+    cfg = Config(ini_path)
+    cfg.set_main_option("sqlalchemy.url", "postgresql://user:pass@localhost:5432/hayat_db")
+
+    up_buf = io.StringIO()
+    with contextlib.redirect_stdout(up_buf):
+        command.upgrade(cfg, "head", sql=True)
+    up_sql = up_buf.getvalue()
+    assert "CREATE TABLE background_jobs" in up_sql
+    assert "CREATE TABLE outbox_events" in up_sql
+    assert "is_comment_banned" in up_sql
+
+    down_buf = io.StringIO()
+    with contextlib.redirect_stdout(down_buf):
+        command.downgrade(cfg, "0002_queue_outbox_and_missing_tables:0001_initial_schema", sql=True)
+    down_sql = down_buf.getvalue()
+    assert "DROP TABLE outbox_events" in down_sql
+    assert "DROP TABLE background_jobs" in down_sql
+    assert "DROP COLUMN is_comment_banned" in down_sql

@@ -56,12 +56,15 @@ jobs:
         env:
           RUSTFS_ACCESS_KEY: minioadmin
           RUSTFS_SECRET_KEY: minioadmin_secret_123
+          RUSTFS_ADDRESS: "0.0.0.0:9000"
+          RUSTFS_CONSOLE_ADDRESS: "0.0.0.0:9001"
+          RUSTFS_CONSOLE_ENABLE: "true"
           RUSTFS_VOLUMES: /data
         ports:
           - 9000:9000
           - 9001:9001
         options: >-
-          --health-cmd "curl -f http://localhost:9000/health || exit 1"
+          --health-cmd "curl -f http://127.0.0.1:9000/health || exit 1"
           --health-interval 10s
           --health-timeout 5s
           --health-retries 5
@@ -87,6 +90,7 @@ jobs:
           S3_BUCKET_NAME: zanjirzan-media
           S3_PUBLIC_URL: http://localhost:9000/zanjirzan-media
           FORCE_S3_TEST: "1"
+          FORCE_LIVE_QUEUE_TEST: "1"
           SECRET_KEY: ci-ephemeral-test-secret-key-not-used-in-production-64chars
           JWT_SECRET: ci-ephemeral-jwt-secret-key-not-used-in-production-64chars
         run: python -m pytest backend/tests/test_queue_and_outbox.py -q
