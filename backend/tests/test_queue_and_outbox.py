@@ -1837,3 +1837,394 @@ def test_alembic_0002_offline_postgresql_sql_generation():
     assert "DROP TABLE outbox_events" in down_sql
     assert "DROP TABLE background_jobs" in down_sql
     assert "DROP COLUMN is_comment_banned" in down_sql
+
+
+def test_default_rabbitmq_url_uses_encoded_root_vhost(tmp_path):
+    import subprocess
+    from pathlib import Path
+    import yaml
+
+    repo_root = Path(__file__).resolve().parents[2]
+
+    # 1. Verify Settings default RABBITMQ_URL when RABBITMQ_URL env var is unset or empty and no local .env overrides it
+    for env_val in (None, ""):
+        env = os.environ.copy()
+        if env_val is None:
+            env.pop("RABBITMQ_URL", None)
+        else:
+            env["RABBITMQ_URL"] = env_val
+        env["PYTHONPATH"] = str(repo_root)
+        proc = subprocess.run(
+            [
+                sys.executable,
+                "-c",
+                (
+                    "from backend.app.core.config import Settings, settings; "
+                    "print(Settings.model_fields['RABBITMQ_URL'].default); "
+                    "print(settings.RABBITMQ_URL)"
+                ),
+            ],
+            cwd=str(tmp_path),
+            env=env,
+            capture_output=True,
+            text=True,
+            check=True,
+        )
+        lines = [ln.strip() for ln in proc.stdout.strip().splitlines() if ln.strip()]
+        assert lines == [
+            "amqp://guest:guest@localhost:5672/%2F",
+            "amqp://guest:guest@localhost:5672/%2F",
+        ]
+
+    # 2. Audit Python queue/config and CI/compose/env definitions for invalid :5672// URLs
+    queue_src = (repo_root / "backend" / "app" / "core" / "queue.py").read_text(encoding="utf-8")
+    config_src = (repo_root / "backend" / "app" / "core" / "config.py").read_text(encoding="utf-8")
+    assert ":5672//" not in queue_src
+    assert ":5672//" not in config_src
+    assert ":5672/%2F" in queue_src
+    assert ":5672/%2F" in config_src
+
+    ci_path = repo_root / ".github" / "workflows" / "ci.yml"
+    if ci_path.exists():
+        ci_text = ci_path.read_text(encoding="utf-8")
+        assert ":5672//" not in ci_text
+        ci_data = yaml.safe_load(ci_text)
+        integ_job = ci_data["jobs"]["integration-queue-minio"]
+        rmq_svc_env = integ_job["services"]["rabbitmq"]["env"]
+        assert rmq_svc_env["RABBITMQ_DEFAULT_VHOST"] == "/"
+        assert rmq_svc_env["RABBITMQ_DEFAULT_USER"] == "guest"
+        assert rmq_svc_env["RABBITMQ_DEFAULT_PASS"] == "guest"
+        rmq_steps = [s for s in integ_job["steps"] if isinstance(s.get("env"), dict) and "RABBITMQ_URL" in s["env"]]
+        assert len(rmq_steps) >= 1
+        assert rmq_steps[0]["env"]["RABBITMQ_URL"] == "amqp://guest:guest@localhost:5672/%2F"
+
+    prod_compose = repo_root / "docker-compose.prod.yml"
+    if prod_compose.exists():
+        prod_text = prod_compose.read_text(encoding="utf-8")
+        assert ":5672//" not in prod_text
+        prod_data = yaml.safe_load(prod_text)
+        assert prod_data["services"]["rabbitmq"]["environment"]["RABBITMQ_DEFAULT_VHOST"] == "/"
+        for svc_name in (
+            "backend",
+            "worker-media",
+            "worker-ai",
+            "worker-notifications",
+            "worker-maintenance",
+            "outbox-relay",
+        ):
+            rmq_url = prod_data["services"][svc_name]["environment"]["RABBITMQ_URL"]
+            assert rmq_url.endswith("@rabbitmq:5672/%2F"), f"{svc_name} has unexpected RABBITMQ_URL: {rmq_url}"
+
+    for rel_path in (".env.production.example", ".env.example", "backend/.env.example", "docker-compose.yml"):
+        target = repo_root / rel_path
+        if target.exists():
+            txt = target.read_text(encoding="utf-8")
+            assert "5672//" not in txt, f"Found invalid 5672// pattern in {rel_path}"
+            if rel_path == ".env.production.example":
+                assert "@rabbitmq:5672/%2F" in txt
+
+
+def test_declare_rabbitmq_queues_with_dlq_fail_fast_when_required(monkeypatch):
+    import socket
+    import types
+    import sys as _sys
+    import backend.app.core.queue as queue_mod
+    from backend.app.core.config import settings
+
+    calls = {"url_params": [], "declared": [], "closed": 0}
+    behavior = {"connect_error": None, "declare_error": None, "close_error": None}
+
+    class _FakeChannel:
+        def queue_declare(self, queue, durable=False, arguments=None):
+            if behavior["declare_error"] is not None:
+                raise behavior["declare_error"]
+            calls["declared"].append((queue, durable, arguments))
+
+    class _FakeConnection:
+        is_open = True
+
+        def channel(self):
+            return _FakeChannel()
+
+        def close(self):
+            calls["closed"] += 1
+            self.is_open = False
+            if behavior["close_error"] is not None:
+                raise behavior["close_error"]
+
+    fake_pika = types.ModuleType("pika")
+
+    def _url_parameters(url):
+        calls["url_params"].append(url)
+        return {"url": url}
+
+    def _blocking_connection(params):
+        if behavior["connect_error"] is not None:
+            raise behavior["connect_error"]
+        return _FakeConnection()
+
+    fake_pika.URLParameters = _url_parameters
+    fake_pika.BlockingConnection = _blocking_connection
+
+    try:
+        monkeypatch.setitem(_sys.modules, "pika", fake_pika)
+        monkeypatch.setattr(settings, "TESTING", False)
+        monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+        monkeypatch.setattr(settings, "QUEUE_BACKEND", "rabbitmq")
+        monkeypatch.setenv("TESTING", "0")
+
+        # 1. Broker connection failure (e.g. 530 NOT_ALLOWED - vhost not found) must fail fast when required
+        behavior["connect_error"] = RuntimeError("ConnectionClosedByBroker: (530) NOT_ALLOWED - vhost not found")
+        with pytest.raises(queue_mod.QueueUnavailableError, match="Failed to declare RabbitMQ DLQ topology"):
+            queue_mod._declare_rabbitmq_queues_with_dlq("amqp://guest:guest@localhost:5672//")
+
+        # 1b. Required policy must also hold for ENVIRONMENT=production with QUEUE_BACKEND=auto,
+        #     and for ENVIRONMENT=staging with QUEUE_BACKEND=rabbitmq (CI mode)
+        monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+        monkeypatch.setattr(settings, "QUEUE_BACKEND", "auto")
+        with pytest.raises(queue_mod.QueueUnavailableError, match="Failed to declare RabbitMQ DLQ topology"):
+            queue_mod._declare_rabbitmq_queues_with_dlq("amqp://guest:guest@localhost:5672/%2F")
+
+        monkeypatch.setattr(settings, "ENVIRONMENT", "staging")
+        monkeypatch.setattr(settings, "QUEUE_BACKEND", "rabbitmq")
+        with pytest.raises(queue_mod.QueueUnavailableError, match="Failed to declare RabbitMQ DLQ topology"):
+            queue_mod._declare_rabbitmq_queues_with_dlq("amqp://guest:guest@localhost:5672/%2F")
+
+        # 2. Queue declare failure must fail fast, close the connection, and NOT be masked by conn.close() errors
+        behavior["connect_error"] = None
+        behavior["declare_error"] = RuntimeError("PRECONDITION_FAILED")
+        behavior["close_error"] = RuntimeError("socket already reset during close")
+        calls["closed"] = 0
+        with pytest.raises(queue_mod.QueueUnavailableError, match="PRECONDITION_FAILED"):
+            queue_mod._declare_rabbitmq_queues_with_dlq("amqp://guest:guest@localhost:5672/%2F")
+        assert calls["closed"] == 1
+        behavior["close_error"] = None
+
+        # 3. init_broker must also fail fast and clear stale _dramatiq_actors when _declare_rabbitmq_queues_with_dlq fails
+        class _DummyRabbitmqBroker:
+            def __init__(self, url, **kwargs):
+                self.url = url
+                self.kwargs = kwargs
+
+        fake_dramatiq = types.ModuleType("dramatiq")
+        fake_dramatiq.set_broker = lambda b: None
+        fake_dramatiq.actor = lambda **kw: (lambda fn: fn)
+        fake_rmq_mod = types.ModuleType("dramatiq.brokers.rabbitmq")
+        fake_rmq_mod.RabbitmqBroker = _DummyRabbitmqBroker
+        fake_mw_mod = types.ModuleType("dramatiq.middleware")
+        fake_mw_mod.AsyncIO = lambda: object()
+        fake_mw_mod.Retries = lambda **kw: object()
+        monkeypatch.setitem(_sys.modules, "dramatiq", fake_dramatiq)
+        monkeypatch.setitem(_sys.modules, "dramatiq.brokers", types.ModuleType("dramatiq.brokers"))
+        monkeypatch.setitem(_sys.modules, "dramatiq.brokers.rabbitmq", fake_rmq_mod)
+        monkeypatch.setitem(_sys.modules, "dramatiq.middleware", fake_mw_mod)
+        monkeypatch.setattr(queue_mod, "_is_rabbitmq_reachable", lambda url, timeout=1.0: True)
+        monkeypatch.setattr(settings, "RABBITMQ_URL", "amqp://guest:guest@localhost:5672/%2F")
+        queue_mod._dramatiq_actors["__stale_test_actor__"] = object()
+
+        with pytest.raises(queue_mod.QueueUnavailableError, match="Failed to declare RabbitMQ DLQ topology"):
+            queue_mod.init_broker(force_reinit=True)
+        assert queue_mod._broker is None
+        assert queue_mod._active_mode is None
+        assert "__stale_test_actor__" not in queue_mod._dramatiq_actors
+
+        # 3b. Missing pika module when RabbitMQ is required must fail fast
+        monkeypatch.setitem(_sys.modules, "pika", None)
+        with pytest.raises(queue_mod.QueueUnavailableError, match="Failed to declare RabbitMQ DLQ topology"):
+            queue_mod._declare_rabbitmq_queues_with_dlq("amqp://guest:guest@localhost:5672/%2F")
+        monkeypatch.setitem(_sys.modules, "pika", fake_pika)
+
+        # 4. In non-required modes (dev/auto or explicit in_process), topology declaration failure warns without raising
+        monkeypatch.setattr(settings, "ENVIRONMENT", "development")
+        monkeypatch.setattr(settings, "QUEUE_BACKEND", "auto")
+        behavior["connect_error"] = RuntimeError("transient dev warning")
+        behavior["declare_error"] = None
+        queue_mod._declare_rabbitmq_queues_with_dlq("amqp://guest:guest@localhost:5672/%2F")
+
+        monkeypatch.setattr(settings, "ENVIRONMENT", "production")
+        monkeypatch.setattr(settings, "QUEUE_BACKEND", "in_process")
+        queue_mod._declare_rabbitmq_queues_with_dlq("amqp://guest:guest@localhost:5672/%2F")
+
+        # 5. Happy path with encoded %2F vhost URL declares every queue and its DLQ durably
+        behavior["connect_error"] = None
+        behavior["declare_error"] = None
+        calls["url_params"].clear()
+        calls["declared"].clear()
+        calls["closed"] = 0
+        queue_mod._declare_rabbitmq_queues_with_dlq("amqp://guest:guest@localhost:5672/%2F")
+        assert calls["url_params"] == ["amqp://guest:guest@localhost:5672/%2F"]
+        assert calls["closed"] == 1
+        declared_names = [q for q, _, _ in calls["declared"]]
+        for q_name in ALL_QUEUES:
+            assert get_dlq_name(q_name) in declared_names
+            assert q_name in declared_names
+        for q, durable, args in calls["declared"]:
+            assert durable is True
+            if q in ALL_QUEUES:
+                assert args == queue_mod.get_queue_arguments(q)
+
+        # 6. Full init_broker happy path passes encoded %2F vhost URL (even when settings.RABBITMQ_URL is empty)
+        monkeypatch.setattr(settings, "ENVIRONMENT", "staging")
+        monkeypatch.setattr(settings, "QUEUE_BACKEND", "rabbitmq")
+        monkeypatch.setattr(settings, "RABBITMQ_URL", "")
+        calls["url_params"].clear()
+        broker, mode = queue_mod.init_broker(force_reinit=True)
+        assert mode == "rabbitmq"
+        assert broker.url == "amqp://guest:guest@localhost:5672/%2F"
+        assert calls["url_params"] == ["amqp://guest:guest@localhost:5672/%2F"]
+    finally:
+        monkeypatch.undo()
+        queue_mod.init_broker(force_reinit=True)
+
+    # 7. _is_rabbitmq_reachable cleanly handles amqps default port 5671 and malformed ports/URLs
+    probed = []
+
+    class _FakeSock:
+        def __enter__(self):
+            return self
+
+        def __exit__(self, *args):
+            return False
+
+    def _fake_create_conn(addr, timeout=0.5):
+        probed.append(addr)
+        return _FakeSock()
+
+    monkeypatch.setattr(socket, "create_connection", _fake_create_conn)
+    assert queue_mod._is_rabbitmq_reachable("amqps://mq.example.com/%2F") is True
+    assert probed == [("mq.example.com", 5671)]
+    assert queue_mod._is_rabbitmq_reachable("amqp://localhost:badport/%2F") is False
+    assert queue_mod._is_rabbitmq_reachable("not-a-valid-url") is False
+
+
+def test_rabbitmq_outbox_order_paid_and_crash_recovery_mocked(monkeypatch):
+    """
+    Exercises the OutboxPublisher.publish_pending paths for order.paid and expired
+    publishing-lease recovery under QUEUE_BACKEND=rabbitmq with mocked Pika/Dramatiq.
+    """
+    import types
+    import sys as _sys
+    from datetime import datetime, timedelta
+    import backend.app.core.queue as queue_mod
+    import backend.app.core.worker  # noqa: F401
+    from backend.app.core.config import settings
+
+    sent_messages = []
+
+    class _FakeChannel:
+        def queue_declare(self, queue, durable=False, arguments=None):
+            return None
+
+    class _FakeConnection:
+        is_open = True
+
+        def channel(self):
+            return _FakeChannel()
+
+        def close(self):
+            self.is_open = False
+
+    fake_pika = types.ModuleType("pika")
+    fake_pika.URLParameters = lambda url: {"url": url}
+    fake_pika.BlockingConnection = lambda params: _FakeConnection()
+
+    class _FakeBroker:
+        def __init__(self, url, **kwargs):
+            self.url = url
+            self.actors = {}
+
+        def declare_actor(self, actor):
+            self.actors[actor.actor_name] = actor
+
+    class _FakeActor:
+        def __init__(self, fn, actor_name, queue_name, broker):
+            self.fn = fn
+            self.actor_name = actor_name
+            self.queue_name = queue_name
+            self.broker = broker
+            broker.declare_actor(self)
+
+        def send_with_options(self, kwargs):
+            sent_messages.append((self.actor_name, self.queue_name, kwargs, self.broker.url))
+
+    active_holder = {"broker": None}
+    fake_dramatiq = types.ModuleType("dramatiq")
+    fake_dramatiq.set_broker = lambda b: active_holder.__setitem__("broker", b)
+    fake_dramatiq.actor = lambda actor_name, queue_name, **kw: (
+        lambda fn: _FakeActor(fn, actor_name, queue_name, active_holder["broker"])
+    )
+    fake_rmq_mod = types.ModuleType("dramatiq.brokers.rabbitmq")
+    fake_rmq_mod.RabbitmqBroker = _FakeBroker
+    fake_mw_mod = types.ModuleType("dramatiq.middleware")
+    fake_mw_mod.AsyncIO = lambda: object()
+    fake_mw_mod.Retries = lambda **kw: object()
+
+    try:
+        monkeypatch.setitem(_sys.modules, "pika", fake_pika)
+        monkeypatch.setitem(_sys.modules, "dramatiq", fake_dramatiq)
+        monkeypatch.setitem(_sys.modules, "dramatiq.brokers", types.ModuleType("dramatiq.brokers"))
+        monkeypatch.setitem(_sys.modules, "dramatiq.brokers.rabbitmq", fake_rmq_mod)
+        monkeypatch.setitem(_sys.modules, "dramatiq.middleware", fake_mw_mod)
+        monkeypatch.setattr(settings, "TESTING", False)
+        monkeypatch.setattr(settings, "ENVIRONMENT", "staging")
+        monkeypatch.setattr(settings, "QUEUE_BACKEND", "rabbitmq")
+        monkeypatch.setattr(settings, "RABBITMQ_URL", "amqp://guest:guest@localhost:5672/%2F")
+        monkeypatch.setenv("TESTING", "0")
+        monkeypatch.setattr(queue_mod, "_is_rabbitmq_reachable", lambda url, timeout=1.0: True)
+
+        broker, mode = queue_mod.init_broker(force_reinit=True)
+        assert mode == "rabbitmq"
+        assert broker.url == "amqp://guest:guest@localhost:5672/%2F"
+
+        order_pending = f"ORD-RMQ-PUB-{uuid.uuid4().hex[:8]}"
+        order_expired = f"ORD-RMQ-EXP-{uuid.uuid4().hex[:8]}"
+
+        async def _run():
+            await ensure_db_initialized()
+            async with async_session() as db:
+                ev_pend = await OutboxPublisher.record_event(
+                    db=db,
+                    event_type="order.paid",
+                    aggregate_type="order",
+                    aggregate_id=order_pending,
+                    payload={"order_id": order_pending, "user_id": None, "amount": 50000},
+                    idempotency_key=f"order.paid:{order_pending}",
+                )
+                ev_exp = await OutboxPublisher.record_event(
+                    db=db,
+                    event_type="order.paid",
+                    aggregate_type="order",
+                    aggregate_id=order_expired,
+                    payload={"order_id": order_expired, "user_id": None, "amount": 75000},
+                    idempotency_key=f"order.paid:{order_expired}",
+                )
+                now = datetime.utcnow()
+                ev_exp.status = "publishing"
+                ev_exp.locked_at = now - timedelta(seconds=120)
+                ev_exp.lease_expires_at = now - timedelta(seconds=60)
+                await db.commit()
+
+                pub_res = await OutboxPublisher.publish_pending(db, limit=50)
+                assert pub_res["published"] >= 2
+
+                r_pend = (await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev_pend.id))).scalar_one()
+                r_exp = (await db.execute(select(OutboxEvent).where(OutboxEvent.id == ev_exp.id))).scalar_one()
+                assert r_pend.status == "published"
+                assert r_exp.status == "published"
+
+            dispatched_orders = {
+                msg[2].get("order_id"): msg
+                for msg in sent_messages
+                if msg[0] == "process_order_paid_side_effects"
+            }
+            assert order_pending in dispatched_orders
+            assert order_expired in dispatched_orders
+            assert dispatched_orders[order_pending][1] == QUEUE_ANALYTICS_REPORTS
+            assert dispatched_orders[order_pending][3] == "amqp://guest:guest@localhost:5672/%2F"
+
+        asyncio.run(_run())
+    finally:
+        monkeypatch.undo()
+        queue_mod.init_broker(force_reinit=True)
+
+

@@ -119,13 +119,17 @@ def _is_rabbitmq_required() -> bool:
 
 
 def _is_rabbitmq_reachable(amqp_url: str, timeout: float = 0.5) -> bool:
+    if not amqp_url:
+        return False
     try:
         parsed = urlparse(amqp_url)
-        host = parsed.hostname or "localhost"
-        port = parsed.port or 5672
+        host = parsed.hostname
+        if not host:
+            return False
+        port = parsed.port or (5671 if parsed.scheme == "amqps" else 5672)
         with socket.create_connection((host, port), timeout=timeout):
             return True
-    except OSError:
+    except (OSError, ValueError):
         return False
 
 
@@ -146,8 +150,15 @@ def _declare_rabbitmq_queues_with_dlq(amqp_url: str) -> None:
                     arguments=get_queue_arguments(q_name),
                 )
         finally:
-            conn.close()
+            if getattr(conn, "is_open", True):
+                try:
+                    conn.close()
+                except Exception:
+                    pass
     except Exception as exc:
+        if _is_rabbitmq_required():
+            logger.error("Failed to pre-declare RabbitMQ DLQ topology: %s", exc)
+            raise QueueUnavailableError(f"Failed to declare RabbitMQ DLQ topology: {exc}") from exc
         logger.warning("Could not pre-declare RabbitMQ DLQ topology: %s", exc)
 
 
@@ -170,7 +181,7 @@ def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
         return _broker, _active_mode
 
     require_rabbitmq = _is_rabbitmq_required()
-    amqp_url = getattr(settings, "RABBITMQ_URL", "amqp://guest:guest@localhost:5672//")
+    amqp_url = getattr(settings, "RABBITMQ_URL", None) or "amqp://guest:guest@localhost:5672/%2F"
 
     try:
         import dramatiq
@@ -224,11 +235,13 @@ def init_broker(force_reinit: bool = False) -> Tuple[Optional[Any], str]:
     except QueueUnavailableError:
         _broker = None
         _active_mode = None
+        _dramatiq_actors.clear()
         raise
     except Exception as exc:
         if require_rabbitmq:
             _broker = None
             _active_mode = None
+            _dramatiq_actors.clear()
             logger.error("Failed to initialize RabbitMQ broker in %s mode: %s", settings.ENVIRONMENT, exc)
             raise QueueUnavailableError(f"Failed to initialize RabbitMQ broker: {exc}") from exc
         logger.info("Dramatiq/RabbitMQ unavailable (%s); using in_process queue fallback.", exc)
