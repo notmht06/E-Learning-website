@@ -27,6 +27,15 @@ class SMSProviderService:
         if settings.SMS_PROVIDER == "kavenegar" and settings.KAVENEGAR_API_KEY:
             return await asyncio.to_thread(self._send_kavenegar_lookup, phone, code)
 
+        if settings.ENVIRONMENT == "production" or settings.OTP_MODE == "production":
+            logger.error("OTP SMS provider is not configured in production; refusing console fallback for %s.", phone)
+            return {
+                "dispatched": False,
+                "provider": "unconfigured",
+                "phone": phone,
+                "error": "SMS provider is not configured in production.",
+            }
+
         logger.info("[SMS-DEV] OTP code for %s is %s", phone, code)
         return {
             "dispatched": True,

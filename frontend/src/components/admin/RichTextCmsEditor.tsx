@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Bold,
@@ -757,7 +758,7 @@ export default function RichTextCmsEditor({
                 [&_li]:my-1
                 [&_blockquote]:border-s-4 [&_blockquote]:border-[#B85D36] dark:[&_blockquote]:border-[#E08A63] [&_blockquote]:bg-[#B85D36]/5 dark:[&_blockquote]:bg-[#E08A63]/10 [&_blockquote]:ps-4 [&_blockquote]:py-2 [&_blockquote]:my-3 [&_blockquote]:rounded-e-xl [&_blockquote]:font-semibold
                 [&_a]:text-[#B85D36] dark:[&_a]:text-[#E08A63] [&_a]:underline`}
-              dangerouslySetInnerHTML={{ __html: value || '<p class="text-zinc-400">متنی وارد نشده است.</p>' }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(value || '<p class="text-zinc-400">متنی وارد نشده است.</p>') }}
             />
           )}
         </AnimatePresence>

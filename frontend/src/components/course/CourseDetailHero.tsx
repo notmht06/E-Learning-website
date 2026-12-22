@@ -1,6 +1,7 @@
 'use client';
 
 import React from 'react';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import Link from 'next/link';
 import {
   Play,
@@ -205,7 +206,7 @@ export function CourseDetailHero({
           {description && (
             <div
               className="text-xs sm:text-sm text-zinc-600 dark:text-zinc-300 leading-[1.75] text-start cms-rich-content prose dark:prose-invert max-w-none"
-              dangerouslySetInnerHTML={{ __html: description }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(description) }}
             />
           )}
 

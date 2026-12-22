@@ -56,7 +56,7 @@ services:
       - hikmat_net
 
   minio:
-    image: rustfs/rustfs:latest
+    image: rustfs/rustfs:1.1.0
     container_name: hayat-minio
     restart: unless-stopped
     environment:

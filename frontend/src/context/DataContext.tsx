@@ -225,8 +225,14 @@ const defaultSiteConfig = {
 
 const DataContext = createContext<DataContextType | undefined>(undefined);
 
+const visibleCoursesDatabase: Record<string, AudioCourse> = Object.fromEntries(
+  Object.entries(coursesDatabase).filter(
+    ([id, c]) => !id.startsWith('course-studio-test-') && !String(c.title_fa || '').includes('دوره آزمایشی')
+  )
+);
+
 export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children }) => {
-  const [courses, setCourses] = useState<Record<string, AudioCourse>>(coursesDatabase);
+  const [courses, setCourses] = useState<Record<string, AudioCourse>>(visibleCoursesDatabase);
   const [categories, setCategories] = useState<CourseCategory[]>(initialCategories);
   const [articles, setArticles] = useState<ScholarlyArticle[]>(scholarlyArticlesDatabase);
   const [siteConfig, setSiteConfig] = useState<Record<string, any>>(defaultSiteConfig);
@@ -261,13 +267,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         const deletedIds: string[] = deletedIdsRaw ? JSON.parse(deletedIdsRaw) : [];
         if (savedCourses) {
           const parsedSaved = JSON.parse(savedCourses);
-          const mergedInit = { ...coursesDatabase, ...parsedSaved };
+          const mergedInit = { ...visibleCoursesDatabase, ...parsedSaved };
           for (const delId of deletedIds) {
             delete mergedInit[delId];
           }
+          for (const k of Object.keys(mergedInit)) {
+            if (k.startsWith('course-studio-test-') || String(mergedInit[k]?.title_fa || '').includes('دوره آزمایشی')) {
+              delete mergedInit[k];
+            }
+          }
           setCourses(mergedInit);
         } else if (deletedIds.length > 0) {
-          const filteredInit = { ...coursesDatabase };
+          const filteredInit = { ...visibleCoursesDatabase };
           for (const delId of deletedIds) {
             delete filteredInit[delId];
           }
@@ -311,6 +322,9 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setCourses(prev => {
                   const merged = { ...prev };
                   for (const bc of backendCourses) {
+                    if (String(bc.id || '').startsWith('course-studio-test-') || String(bc.title || '').includes('دوره آزمایشی')) {
+                      continue;
+                    }
                     const canonicalId = COURSE_ID_ALIASES[bc.id] || bc.id;
                     const existingKey = merged[canonicalId] ? canonicalId : (merged[bc.id] ? bc.id : null);
                     if (existingKey) {
@@ -375,20 +389,30 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             })
             .catch((err) => { console.warn('Failed to fetch courses during hydration:', err); });
 
-          // دریافت همگام کوپن‌های فعال سامانه از API بک‌اند
-          apiClient.coupons.getAll()
-            .then((couponsList: any) => {
-              if (Array.isArray(couponsList) && couponsList.length > 0) {
-                setCoupons(couponsList.map((c: any) => ({
-                  code: c.code,
-                  discountPercent: c.discount_percent,
-                  maxUses: 100,
-                  usedCount: 0,
-                  expiresAt: c.expires_at ? c.expires_at.split('T')[0] : '۱۴۰۴/۱۲/۲۹',
-                  isActive: c.active !== false,
-                })));
-              }
-            })
+          // دریافت همگام کوپن‌ها فقط برای مدیر احرازهویت‌شده
+          try {
+            const rawToken = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
+            const rawUser = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_user') : null;
+            const parsedUser = rawUser ? JSON.parse(rawUser) : null;
+            if (rawToken && String(parsedUser?.role || '').toUpperCase() === 'ADMIN') {
+              apiClient.coupons.getAll()
+                .then((couponsList: any) => {
+                  if (Array.isArray(couponsList) && couponsList.length > 0) {
+                    setCoupons(couponsList.map((c: any) => ({
+                      code: c.code,
+                      discountPercent: c.discount_percent,
+                      maxUses: 100,
+                      usedCount: 0,
+                      expiresAt: c.expires_at ? c.expires_at.split('T')[0] : '۱۴۰۴/۱۲/۲۹',
+                      isActive: c.active !== false,
+                    })));
+                  }
+                })
+                .catch((err) => { console.warn('Failed to fetch admin coupons during hydration:', err); });
+            }
+          } catch (err) {
+            console.warn('Skipping coupon hydration check:', err);
+          }
           // دریافت همگام تنظیمات کلان سایت از API بک‌اند
           apiClient.admin.getConfig()
             .then((cfg: any) => {

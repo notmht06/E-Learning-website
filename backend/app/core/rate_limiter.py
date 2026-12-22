@@ -72,8 +72,11 @@ class InMemoryRateLimiter:
         # Sensitive endpoint overrides (endpoint prefix -> max requests per window)
         self.sensitive_limits = {
             "/api/v1/auth/login": 15,
+            "/api/v1/auth/register": 10,
             "/api/v1/auth/otp/request": 6,
             "/api/v1/auth/otp/send": 6,
+            "/api/v1/auth/otp/verify": 10,
+            "/api/v1/auth/subscribe": 10,
             "/api/v1/ai/chat": 30,
             "/api/v1/ai/analyze-document": 15,
         }
@@ -131,10 +134,13 @@ class RateLimitMiddleware(BaseHTTPMiddleware):
             response.headers["X-RateLimit-Reset"] = str(self.limiter.window_seconds)
             return response
 
-        # Extract client IP (handling X-Forwarded-For if behind reverse proxy/Nginx)
+        # Prefer proxy-overwritten X-Real-IP, or rightmost X-Forwarded-For hop to avoid client spoofing
+        real_ip = request.headers.get("X-Real-IP")
         forwarded = request.headers.get("X-Forwarded-For")
-        if forwarded:
-            client_ip = forwarded.split(",")[0].strip()
+        if real_ip and real_ip.strip():
+            client_ip = real_ip.strip()
+        elif forwarded:
+            client_ip = forwarded.split(",")[-1].strip()
         else:
             client_ip = request.client.host if request.client else "127.0.0.1"
 

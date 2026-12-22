@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo, useEffect, useRef } from 'react';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import Link from 'next/link';
 import {
   ArrowLeft,
@@ -314,7 +315,7 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
           {rawArticle.content_fa && rawArticle.content_fa.trim() ? (
             <div
               className="prose dark:prose-invert max-w-none text-xs sm:text-sm leading-[2.2] text-justify space-y-4 cms-rich-content"
-              dangerouslySetInnerHTML={{ __html: rawArticle.content_fa }}
+              dangerouslySetInnerHTML={{ __html: sanitizeHtml(rawArticle.content_fa) }}
             />
           ) : (
             <div className="space-y-6">

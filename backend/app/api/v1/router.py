@@ -42,9 +42,17 @@ api_router.include_router(notifications.router, prefix="/notifications", tags=["
 
 observability_router = APIRouter()
 
+from fastapi import Depends
+from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.api.deps import get_current_admin
+from backend.app.models.database import get_db
+
 @observability_router.get("/metrics")
-async def get_metrics():
+async def get_metrics(
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
     from backend.app.api.v1.endpoints.admin import get_observability_metrics
-    return await get_observability_metrics()
+    return await get_observability_metrics(db=db)
 
 api_router.include_router(observability_router, prefix="/observability", tags=["14. SRE & Observability"])

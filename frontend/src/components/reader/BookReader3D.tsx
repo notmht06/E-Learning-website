@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import {
   BookOpen,
   X,
@@ -609,7 +610,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                     <span className="font-num font-bold">{toLocaleDigits((pageData?.r_num || 1).toString(), currentLang)}</span>
                   </div>
                   <div
-                    dangerouslySetInnerHTML={{ __html: pageData?.r_body || '' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData?.r_body || '') }}
                     className="leading-relaxed"
                   />
                 </div>
@@ -626,7 +627,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
                     <span className="font-bold truncate max-w-[200px]">{pageData?.l_header || title}</span>
                   </div>
                   <div
-                    dangerouslySetInnerHTML={{ __html: pageData?.l_body || '' }}
+                    dangerouslySetInnerHTML={{ __html: sanitizeHtml(pageData?.l_body || '') }}
                     className="leading-relaxed"
                   />
                 </div>

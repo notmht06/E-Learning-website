@@ -4,6 +4,7 @@ Complies with Clean Architecture and BACKEND_SYSTEM_DESIGN.md.
 """
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
+from backend.app.api.deps import get_current_admin
 from backend.app.core.exceptions import AppException
 from backend.app.schemas.coupon import CouponValidateRequest, CouponValidateResponse
 from backend.app.services.coupon_service import coupon_service
@@ -25,9 +26,12 @@ async def validate_coupon(req: CouponValidateRequest, db: AsyncSession = Depends
         raise HTTPException(status_code=400, detail=str(e))
 
 
-@router.get("/list", summary="List active promotional coupons (public or marketing)")
-async def list_coupons(db: AsyncSession = Depends(get_db)):
+@router.get("/list", summary="List promotional coupons (admin only)")
+async def list_coupons(
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
     """
-    Retrieves available promotional coupons from database.
+    Retrieves promotional coupons from database for authenticated administrators.
     """
     return await coupon_service.list_coupons_async(db=db)

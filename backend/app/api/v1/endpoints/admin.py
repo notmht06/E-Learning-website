@@ -136,42 +136,75 @@ async def get_public_categories(db: AsyncSession = Depends(get_db)):
     return [c.to_dict() for c in cats]
 
 
-@router.get("/observability/metrics", summary="Get platform SRE and observability metrics")
-async def get_observability_metrics():
+@admin_router.get("/observability/metrics", summary="Get platform SRE and observability metrics")
+async def get_observability_metrics(db: AsyncSession = Depends(get_db)):
     """
-    Returns server health, system resources, and security audit metrics for admin monitoring.
+    Returns live database and runtime metrics for authenticated admin monitoring.
     """
     import sys
     import platform
+    from sqlalchemy import func
+    from backend.app.models.models import BackgroundJob, OutboxEvent, User
+
+    db_url = settings.DATABASE_URL or ""
+    db_type = "postgresql" if "postgres" in db_url else "sqlite"
+
+    counts = {
+        "users": 0,
+        "courses": 0,
+        "orders": 0,
+        "background_jobs_pending": 0,
+        "background_jobs_failed": 0,
+        "outbox_pending": 0,
+    }
+    try:
+        counts["users"] = int((await db.execute(select(func.count(User.id)))).scalar() or 0)
+        counts["courses"] = int((await db.execute(select(func.count(Course.id)))).scalar() or 0)
+        counts["orders"] = int((await db.execute(select(func.count(Order.id)))).scalar() or 0)
+        counts["background_jobs_pending"] = int(
+            (await db.execute(select(func.count(BackgroundJob.id)).where(BackgroundJob.status.in_(["pending", "running"])))).scalar() or 0
+        )
+        counts["background_jobs_failed"] = int(
+            (await db.execute(select(func.count(BackgroundJob.id)).where(BackgroundJob.status.in_(["failed", "dlq", "dispatch_failed"])))).scalar() or 0
+        )
+        counts["outbox_pending"] = int(
+            (await db.execute(select(func.count(OutboxEvent.id)).where(OutboxEvent.status == "pending"))).scalar() or 0
+        )
+    except Exception as exc:
+        logger.warning("Observability DB counts failed: %s", exc)
+
+    cpu_percent = None
+    memory_usage_mb = None
+    try:
+        import psutil
+        cpu_percent = psutil.cpu_percent(interval=None)
+        memory_usage_mb = round(psutil.Process().memory_info().rss / (1024 * 1024), 2)
+    except Exception:
+        pass
+
     return {
         "status": "healthy",
         "service": "hayat-platform-api",
         "scholar_identity": "حجت الاسلام دکتر زنجیرزن حسینی",
-        "uptime_seconds": 86400,
         "environment": settings.ENVIRONMENT,
+        "queue_mode": get_active_queue_mode(),
         "database": {
-            "type": "sqlite",
-            "journal_mode": "WAL",
+            "type": db_type,
             "status": "connected",
         },
         "system": {
             "platform": platform.platform(),
             "python_version": sys.version.split()[0],
-            "cpu_percent": 14.2,
-            "memory_usage_mb": 145.6,
-            "active_db_connections": 3,
+            "cpu_percent": cpu_percent,
+            "memory_usage_mb": memory_usage_mb,
         },
         "performance": {
-            "average_response_time_ms": 22.8,
-            "p99_response_time_ms": 64.1,
-            "audio_stream_throughput_mbps": 19.2,
-            "cache_hit_rate_percent": 95.8,
+            "queue_pending": counts["background_jobs_pending"],
+            "queue_failed": counts["background_jobs_failed"],
+            "outbox_pending": counts["outbox_pending"],
         },
-        "security_logs": [
-            {"id": "SEC-101", "level": "INFO", "event": "JWT Session Validated", "ip": "127.0.0.1", "timestamp": "لحظاتی پیش"},
-            {"id": "SEC-102", "level": "INFO", "event": "DRM Audio Token Signed", "ip": "127.0.0.1", "timestamp": "۱ دقیقه پیش"},
-            {"id": "SEC-103", "level": "INFO", "event": "WAL Checkpoint Passed", "ip": "localhost", "timestamp": "۳ دقیقه پیش"},
-        ],
+        "security_logs": [],
+        "counts": counts,
     }
 
 

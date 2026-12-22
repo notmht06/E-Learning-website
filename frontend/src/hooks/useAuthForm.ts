@@ -33,7 +33,14 @@ export function useAuthForm(options?: {
   const { localizeHref } = useLanguage();
 
   const redirectParam = searchParams.get('redirect');
-  const safeRedirect = redirectParam && redirectParam.startsWith('/') && !redirectParam.startsWith('//') ? redirectParam : null;
+  const safeRedirect =
+    redirectParam &&
+    redirectParam.startsWith('/') &&
+    !redirectParam.startsWith('//') &&
+    !redirectParam.includes('\\') &&
+    !/[\r\n]/.test(redirectParam)
+      ? redirectParam
+      : null;
   const targetRedirect = options?.redirectUrl || safeRedirect;
 
   const triggerSuccess = (user?: UserProfile) => {

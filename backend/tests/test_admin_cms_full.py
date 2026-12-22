@@ -232,8 +232,10 @@ def test_coupons_cms_crud(client, admin_token):
     assert del_res.status_code == 200
 
 
-def test_observability_metrics(client):
-    res = client.get("/api/v1/observability/metrics")
+def test_observability_metrics(client, admin_token):
+    res_unauth = client.get("/api/v1/observability/metrics")
+    assert res_unauth.status_code == 401
+    res = client.get("/api/v1/observability/metrics", headers={"Authorization": f"Bearer {admin_token}"})
     assert res.status_code == 200
     data = res.json()
     assert data["status"] == "healthy"
@@ -241,6 +243,7 @@ def test_observability_metrics(client):
     assert "system" in data
     assert "performance" in data
     assert "security_logs" in data
+    assert "counts" in data
 
 
 def test_courses_and_chapters_cms_update(client, admin_token):

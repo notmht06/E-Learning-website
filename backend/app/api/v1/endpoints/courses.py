@@ -49,6 +49,12 @@ async def list_courses(content_kind: Optional[str] = None, db: AsyncSession = De
     Directly backed by database SSOT with Redis caching.
     """
     all_items = await course_service.get_all_courses_async(db=db)
+    # Hide internal placeholder/test courses from public catalog listing
+    all_items = [
+        c for c in all_items
+        if not str(c.get("id", "")).startswith("course-studio-test-")
+        and "دوره آزمایشی" not in str(c.get("title", ""))
+    ]
     if content_kind:
         return [c for c in all_items if c.get("content_kind", "lecture_session") == content_kind]
     return all_items
@@ -373,8 +379,13 @@ async def get_chapter_subtitles(
 
     is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
     if is_paid_course and chapter_id > 1:
-        is_admin = bool(user and str(user.get("role", "")).lower() == "admin")
-        enrolled_ids = list((user or {}).get("enrolled_course_ids") or [])
+        if not user:
+            raise HTTPException(
+                status_code=401,
+                detail="برای دسترسی به زیرنویس جلسات این دوره، ابتدا وارد حساب کاربری خود شوید.",
+            )
+        is_admin = str(user.get("role", "")).lower() == "admin"
+        enrolled_ids = list(user.get("enrolled_course_ids") or [])
         if not is_admin and course_id not in enrolled_ids:
             raise HTTPException(status_code=403, detail="دسترسی به زیرنویس جلسات این دوره نیازمند ثبت‌نام است.")
 

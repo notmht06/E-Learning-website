@@ -1,6 +1,7 @@
 'use client';
 
 import React, { useState, useMemo } from 'react';
+import { sanitizeHtml } from '@/lib/sanitizeHtml';
 import Link from 'next/link';
 import {
   Clock,
@@ -530,7 +531,7 @@ export default function ArticlesPage() {
                   {/<[a-z][\s\S]*>/i.test(selectedArticle.content_fa) ? (
                     <div
                       className="prose dark:prose-invert max-w-none text-xs leading-[2.1] cms-rich-content max-h-60 overflow-y-auto pe-1"
-                      dangerouslySetInnerHTML={{ __html: selectedArticle.content_fa }}
+                      dangerouslySetInnerHTML={{ __html: sanitizeHtml(selectedArticle.content_fa) }}
                     />
                   ) : (
                     <p className="line-clamp-4">{selectedArticle.content_fa}</p>

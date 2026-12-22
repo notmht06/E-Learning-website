@@ -540,7 +540,7 @@ export function AudioVideoPlayerEngine({
 
         {/* Pure Untouched AudioPlayer & AudioSkin */}
         <I18nProvider locale="fa" translations={FA_TRANSLATIONS as any}>
-          <AudioPlayer {...({ dir: 'ltr' } as any)} title={chapterTitle} poster={poster}>
+          <AudioPlayer {...({ dir: 'ltr' } as any)} title={chapterTitle} poster={poster || undefined}>
             <AudioSkin {...({ dir: 'ltr' } as any)} className="w-full">
               <Audio
                 ref={audioRef}
@@ -587,7 +587,7 @@ export function AudioVideoPlayerEngine({
 
       {/* Official Video.js Video Player with I18nProvider */}
       <I18nProvider locale="fa" translations={FA_TRANSLATIONS as any}>
-        <VideoPlayer {...({ dir: 'ltr' } as any)} poster={poster}>
+        <VideoPlayer {...({ dir: 'ltr' } as any)} poster={poster || undefined}>
           <VideoSkin {...({ dir: 'ltr' } as any)} className="w-full aspect-video">
             {isHls ? (
               <HlsVideo
