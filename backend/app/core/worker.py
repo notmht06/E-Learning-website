@@ -244,16 +244,33 @@ async def dispatch_bulk_sms(
     if api_key and pending_phones and not is_test:
         import httpx
 
+        sender = (os.getenv("KAVENEGAR_SENDER") or getattr(settings, "KAVENEGAR_SENDER", "") or "").strip()
         mode = "live"
         async with httpx.AsyncClient(timeout=10.0) as client_http:
             for mobile in pending_phones:
                 try:
+                    form_data: Dict[str, str] = {"receptor": mobile, "message": message_text}
+                    if sender:
+                        form_data["sender"] = sender
                     resp = await client_http.post(
                         f"https://api.kavenegar.com/v1/{api_key}/sms/send.json",
-                        data={"receptor": mobile, "message": message_text},
+                        data=form_data,
                     )
                     if resp.status_code < 400:
-                        sent_recipients.append(mobile)
+                        kavenegar_status = 200
+                        kavenegar_msg = ""
+                        try:
+                            body = resp.json()
+                            ret = body.get("return") if isinstance(body, dict) else None
+                            if isinstance(ret, dict) and "status" in ret:
+                                kavenegar_status = int(ret["status"])
+                                kavenegar_msg = str(ret.get("message") or "")
+                        except Exception:
+                            pass
+                        if kavenegar_status == 200:
+                            sent_recipients.append(mobile)
+                        else:
+                            failed_recipients[mobile] = f"Kavenegar {kavenegar_status}: {kavenegar_msg}"[:200]
                     else:
                         failed_recipients[mobile] = f"HTTP {resp.status_code}"
                 except Exception as exc:

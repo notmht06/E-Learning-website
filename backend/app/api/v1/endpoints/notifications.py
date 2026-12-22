@@ -30,28 +30,6 @@ class ClassReminderRequest(BaseModel):
     idempotency_key: Optional[str] = Field(default=None, max_length=150)
 
 
-async def _dispatch_sms_sandbox_or_live(mobile: str, text: str) -> str:
-    """
-    Dispatches SMS via Kavenegar if KAVENEGAR_API_KEY is configured,
-    otherwise records a clean sandbox dispatch without failing.
-    """
-    api_key = os.getenv("KAVENEGAR_API_KEY", "").strip()
-    if api_key and mobile:
-        try:
-            import httpx
-            async with httpx.AsyncClient(timeout=5.0) as client_http:
-                await client_http.post(
-                    f"https://api.kavenegar.com/v1/{api_key}/sms/send.json",
-                    data={"receptor": mobile, "message": text},
-                )
-            return "live"
-        except Exception as sms_err:
-            print(f"[SMS_WARNING] Failed live dispatch to {mobile}: {sms_err}")
-            return "sandbox_fallback"
-    print(f"[SMS_SANDBOX] To={mobile} | Message={text}")
-    return "sandbox"
-
-
 @router.get("/my", summary="Get student notifications and upcoming class alerts")
 async def get_my_notifications(
     user: dict = Depends(get_current_user),
@@ -161,7 +139,8 @@ async def send_class_reminder(
     rows = res_enr.all()
 
     reminder_body = req.custom_message.strip() if req.custom_message else (
-        f"یادآوری کلاس «{course_title}» در زمان {req.session_time_label} با حضور حجت الاسلام دکتر زنجیرزن حسینی."
+        f"یادآوری کلاس «{course_title}» در زمان {req.session_time_label} با حضور حجت الاسلام دکتر زنجیرزن حسینی.\n"
+        f"ورود به جلسه: https://zanjirzan.ir/courses/{req.course_id}"
     )
 
     sms_recipients: List[str] = [

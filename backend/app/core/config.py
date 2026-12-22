@@ -37,6 +37,8 @@ class Settings(BaseModel):
     SMS_PROVIDER: str = os.getenv("SMS_PROVIDER", "console")  # console | kavenegar
     KAVENEGAR_API_KEY: str = os.getenv("KAVENEGAR_API_KEY", "")
     KAVENEGAR_TEMPLATE: str = os.getenv("KAVENEGAR_TEMPLATE", "daralhikmah-verify")
+    KAVENEGAR_SENDER: str = os.getenv("KAVENEGAR_SENDER", "")
+    KAVENEGAR_REMINDER_TEMPLATE: str = os.getenv("KAVENEGAR_REMINDER_TEMPLATE", "")
     # Payment Gateway & Shaparak Settings
     PAYMENT_MODE: str = os.getenv("PAYMENT_MODE", "sandbox")  # sandbox | production
     ZARINPAL_MERCHANT_ID: str = os.getenv("ZARINPAL_MERCHANT_ID", "zarinpal-sandbox-merchant-1403")
