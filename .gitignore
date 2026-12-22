@@ -34,3 +34,8 @@ frontend/tsconfig.tsbuildinfo
 # Audit runs & temporary logs
 _audit_run/
 *.log
+
+# Local AI agent tooling & workspace artifacts (keep local, do not push)
+.agents/
+.geminiignore
+/desktop.png
