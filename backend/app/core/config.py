@@ -34,11 +34,18 @@ class Settings(BaseModel):
     OTP_MODE: str = "production" if os.getenv("ENVIRONMENT", "development") == "production" else os.getenv("OTP_MODE", "development")  # development | production
     OTP_EXPIRE_SECONDS: int = int(os.getenv("OTP_EXPIRE_SECONDS", "120"))
     OTP_MAX_ATTEMPTS: int = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))
-    SMS_PROVIDER: str = os.getenv("SMS_PROVIDER", "console")  # console | kavenegar
+    SMS_PROVIDER: str = os.getenv("SMS_PROVIDER", "console")  # console | kavenegar | smsir
     KAVENEGAR_API_KEY: str = os.getenv("KAVENEGAR_API_KEY", "")
     KAVENEGAR_TEMPLATE: str = os.getenv("KAVENEGAR_TEMPLATE", "daralhikmah-verify")
     KAVENEGAR_SENDER: str = os.getenv("KAVENEGAR_SENDER", "")
     KAVENEGAR_REMINDER_TEMPLATE: str = os.getenv("KAVENEGAR_REMINDER_TEMPLATE", "")
+    SMSIR_API_KEY: str = os.getenv("SMSIR_API_KEY", "")
+    SMSIR_LINE_NUMBER: str = os.getenv("SMSIR_LINE_NUMBER", "")
+    SMSIR_OTP_TEMPLATE_ID: str = os.getenv("SMSIR_OTP_TEMPLATE_ID", "")
+    SMSIR_OTP_PARAM_NAME: str = os.getenv("SMSIR_OTP_PARAM_NAME", "CODE")
+    SMSIR_REMINDER_TEMPLATE_ID: str = os.getenv("SMSIR_REMINDER_TEMPLATE_ID", "")
+    SMSIR_REMINDER_PARAM_COURSE: str = os.getenv("SMSIR_REMINDER_PARAM_COURSE", "COURSE")
+    SMSIR_REMINDER_PARAM_TIME: str = os.getenv("SMSIR_REMINDER_PARAM_TIME", "TIME")
     # Payment Gateway & Shaparak Settings
     PAYMENT_MODE: str = os.getenv("PAYMENT_MODE", "sandbox")  # sandbox | production
     ZARINPAL_MERCHANT_ID: str = os.getenv("ZARINPAL_MERCHANT_ID", "zarinpal-sandbox-merchant-1403")

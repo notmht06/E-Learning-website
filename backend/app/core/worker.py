@@ -210,18 +210,32 @@ async def dispatch_bulk_sms(
     phone_numbers: Optional[List[str]] = None,
     message_text: str = "",
     course_id: Optional[str] = None,
+    course_title: Optional[str] = None,
+    session_time_label: Optional[str] = None,
 ) -> Dict[str, Any]:
     """
-    Notification SMS Worker: dispatches bulk SMS via Kavenegar in production.
-    In production, fails fast if KAVENEGAR_API_KEY is missing.
+    Notification SMS Worker: dispatches bulk/reminder SMS via SMS.ir or Kavenegar in production.
+    In production, fails fast if the active SMS provider credentials are missing.
     Tracks per-recipient outcomes and raises on partial/full failure so retries work accurately.
     """
     phones = [p for p in (phone_numbers or []) if p]
-    api_key = (os.getenv("KAVENEGAR_API_KEY") or getattr(settings, "KAVENEGAR_API_KEY", "") or "").strip()
+    provider = (os.getenv("SMS_PROVIDER") or getattr(settings, "SMS_PROVIDER", "console") or "console").strip().lower()
+    kavenegar_key = (os.getenv("KAVENEGAR_API_KEY") or getattr(settings, "KAVENEGAR_API_KEY", "") or "").strip()
+    smsir_key = (os.getenv("SMSIR_API_KEY") or getattr(settings, "SMSIR_API_KEY", "") or "").strip()
+    smsir_tpl_raw = (os.getenv("SMSIR_REMINDER_TEMPLATE_ID") or getattr(settings, "SMSIR_REMINDER_TEMPLATE_ID", "") or "").strip()
+    smsir_line_raw = (os.getenv("SMSIR_LINE_NUMBER") or getattr(settings, "SMSIR_LINE_NUMBER", "") or "").strip()
     is_test = os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"
 
-    if settings.ENVIRONMENT == "production" and not is_test and not api_key:
-        raise RuntimeError("KAVENEGAR_API_KEY is not configured in production")
+    use_smsir = provider == "smsir" or (bool(smsir_key) and not kavenegar_key and provider != "kavenegar")
+
+    if settings.ENVIRONMENT == "production" and not is_test:
+        if use_smsir:
+            if not smsir_key:
+                raise RuntimeError("SMSIR_API_KEY is not configured in production")
+            if not smsir_tpl_raw and not smsir_line_raw:
+                raise RuntimeError("SMSIR_REMINDER_TEMPLATE_ID or SMSIR_LINE_NUMBER must be configured in production")
+        elif not kavenegar_key:
+            raise RuntimeError("KAVENEGAR_API_KEY is not configured in production")
 
     job_id = current_job_id.get()
     sent_recipients: List[str] = []
@@ -241,7 +255,84 @@ async def dispatch_bulk_sms(
     failed_recipients: Dict[str, str] = {}
     mode = "sandbox"
 
-    if api_key and pending_phones and not is_test:
+    if use_smsir and smsir_key and pending_phones and not is_test:
+        import httpx
+
+        mode = "live_smsir"
+        headers = {
+            "Content-Type": "application/json",
+            "Accept": "application/json",
+            "x-api-key": smsir_key,
+        }
+        async with httpx.AsyncClient(timeout=10.0) as client_http:
+            if smsir_tpl_raw:
+                try:
+                    template_id = int(smsir_tpl_raw)
+                except ValueError as exc:
+                    raise RuntimeError(f"SMSIR_REMINDER_TEMPLATE_ID must be numeric: {smsir_tpl_raw!r}") from exc
+                p_course = (os.getenv("SMSIR_REMINDER_PARAM_COURSE") or getattr(settings, "SMSIR_REMINDER_PARAM_COURSE", "COURSE") or "COURSE").strip()
+                p_time = (os.getenv("SMSIR_REMINDER_PARAM_TIME") or getattr(settings, "SMSIR_REMINDER_PARAM_TIME", "TIME") or "TIME").strip()
+                course_val = str(course_title or course_id or "جلسه آنلاین").strip()[:25]
+                time_val = str(session_time_label or "هم‌اکنون").strip()[:25]
+                for mobile in pending_phones:
+                    try:
+                        resp = await client_http.post(
+                            "https://api.sms.ir/v1/send/verify",
+                            headers=headers,
+                            json={
+                                "mobile": mobile,
+                                "templateId": template_id,
+                                "parameters": [
+                                    {"name": p_course, "value": course_val},
+                                    {"name": p_time, "value": time_val},
+                                ],
+                            },
+                        )
+                        if resp.status_code < 400:
+                            body = resp.json() if resp.content else {}
+                            if isinstance(body, dict) and body.get("status") == 1:
+                                sent_recipients.append(mobile)
+                            else:
+                                failed_recipients[mobile] = f"SMS.ir {body.get('status')}: {body.get('message', '')}"[:200]
+                        else:
+                            failed_recipients[mobile] = f"HTTP {resp.status_code}"
+                    except Exception as exc:
+                        logger.warning("SMS.ir verify reminder failed for %s: %s", mobile, exc)
+                        failed_recipients[mobile] = str(exc)[:200]
+            elif smsir_line_raw:
+                try:
+                    line_number = int(smsir_line_raw)
+                except ValueError as exc:
+                    raise RuntimeError(f"SMSIR_LINE_NUMBER must be numeric: {smsir_line_raw!r}") from exc
+                try:
+                    resp = await client_http.post(
+                        "https://api.sms.ir/v1/send/bulk",
+                        headers=headers,
+                        json={
+                            "lineNumber": line_number,
+                            "messageText": message_text,
+                            "mobiles": pending_phones,
+                        },
+                    )
+                    if resp.status_code < 400:
+                        body = resp.json() if resp.content else {}
+                        if isinstance(body, dict) and body.get("status") == 1:
+                            sent_recipients.extend(pending_phones)
+                        else:
+                            err_msg = f"SMS.ir {body.get('status')}: {body.get('message', '')}"[:200]
+                            for mobile in pending_phones:
+                                failed_recipients[mobile] = err_msg
+                    else:
+                        for mobile in pending_phones:
+                            failed_recipients[mobile] = f"HTTP {resp.status_code}"
+                except Exception as exc:
+                    logger.warning("SMS.ir bulk SMS failed: %s", exc)
+                    for mobile in pending_phones:
+                        failed_recipients[mobile] = str(exc)[:200]
+            else:
+                for mobile in pending_phones:
+                    failed_recipients[mobile] = "SMS.ir missing template ID and line number"
+    elif kavenegar_key and pending_phones and not is_test:
         import httpx
 
         sender = (os.getenv("KAVENEGAR_SENDER") or getattr(settings, "KAVENEGAR_SENDER", "") or "").strip()
@@ -253,7 +344,7 @@ async def dispatch_bulk_sms(
                     if sender:
                         form_data["sender"] = sender
                     resp = await client_http.post(
-                        f"https://api.kavenegar.com/v1/{api_key}/sms/send.json",
+                        f"https://api.kavenegar.com/v1/{kavenegar_key}/sms/send.json",
                         data=form_data,
                     )
                     if resp.status_code < 400:

@@ -167,6 +167,8 @@ async def send_class_reminder(
                 "phone_numbers": sms_recipients,
                 "message_text": reminder_body,
                 "course_id": req.course_id,
+                "course_title": course_title,
+                "session_time_label": req.session_time_label,
             },
             idempotency_key=sms_idem_key,
         )
