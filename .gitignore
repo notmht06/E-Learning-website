@@ -46,3 +46,6 @@ _audit_run/
 /QA_PLAYBOOK.md
 /SEO_STANDARDS.md
 /frontend/XRAY_REPORT.md
+
+backend/app/static/uploads/
+!backend/app/static/uploads/.gitkeep
