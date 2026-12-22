@@ -11,14 +11,20 @@ import {
   UploadCloud,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { useAuth } from '@/context/AuthContext';
+import { useData } from '@/context/DataContext';
 import { apiClient } from '@/services/apiClient';
+import { DRMTokenData } from '@/types';
 import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/FileUploadProgress';
 import { ThemedSelect } from '@/components/ui/ThemedSelect';
 import { toast } from 'sonner';
 
 export function AdminMediaTab() {
   const { toLocale, dict } = useLanguage();
-  const [tokenResult, setTokenResult] = useState<string | null>(null);
+  const { user } = useAuth();
+  const { courses } = useData();
+  const [tokenResult, setTokenResult] = useState<DRMTokenData | null>(null);
+  const [isIssuingToken, setIsIssuingToken] = useState(false);
 
   // RAG Audio/Video Transcript Ingestion State
   const [ragStats, setRagStats] = useState<{
@@ -95,9 +101,24 @@ export function AdminMediaTab() {
       .catch((err) => { console.warn('Failed to load RAG index stats:', err); });
   }, []);
 
-  const handleTestToken = () => {
-    const dummy = `eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.drm_${Date.now()}_zan_48k`;
-    setTokenResult(dummy);
+  const handleIssueSignedToken = async () => {
+    const courseIds = Object.keys(courses);
+    const targetCourseId = courseIds[0];
+    if (!user?.id || !targetCourseId || isIssuingToken) {
+      if (!targetCourseId) {
+        toast.error(dict.admin_media_drm_no_course);
+      }
+      return;
+    }
+    setIsIssuingToken(true);
+    try {
+      const res = await apiClient.stream.getToken(user.id, targetCourseId, 1);
+      setTokenResult(res);
+    } catch (err: any) {
+      toast.error(err?.message || dict.admin_media_drm_error);
+    } finally {
+      setIsIssuingToken(false);
+    }
   };
 
   const handleIngestTranscript = async (e: React.FormEvent) => {
@@ -142,17 +163,31 @@ export function AdminMediaTab() {
 
         <button
           type="button"
-          onClick={handleTestToken}
-          className="px-3.5 py-2 rounded-xl surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] hover:border-[#B85D36]/40 text-xs font-mono text-[#1F1A17] dark:text-[#FAF7F2] transition cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
+          onClick={() => void handleIssueSignedToken()}
+          disabled={isIssuingToken || !user?.id || Object.keys(courses).length === 0}
+          className="px-3.5 py-2 rounded-xl surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] hover:border-[#B85D36]/40 disabled:opacity-60 text-xs font-mono text-[#1F1A17] dark:text-[#FAF7F2] transition cursor-pointer inline-flex items-center gap-2 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/50"
         >
-          {dict.admin_media_btn_dummy_token}
+          {isIssuingToken && <Loader2 className="w-3.5 h-3.5 animate-spin" />}
+          <span>{dict.admin_media_btn_issue_token}</span>
         </button>
       </div>
 
       {tokenResult && (
-        <div className="p-4 rounded-[16px] surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] space-y-1 text-xs">
-          <span className="font-mono text-[#6E655F] dark:text-[#A89F96] block text-[11px] uppercase tracking-wider">DRM SIGNED TOKEN</span>
-          <p className="font-mono text-[#B85D36] dark:text-[#E08A63] break-all">{tokenResult}</p>
+        <div className="p-4 rounded-[16px] surface-inset border border-[#E6DFD5]/80 dark:border-[#2A2622] space-y-2 text-xs">
+          <div className="flex flex-wrap items-center justify-between gap-2">
+            <span className="font-mono text-[#6E655F] dark:text-[#A89F96] text-[11px] uppercase tracking-wider">
+              {dict.admin_media_drm_token_label}
+            </span>
+            <span className="font-num text-[11px] text-[#6E655F] dark:text-[#A89F96]">
+              {dict.admin_media_drm_expires_label} {toLocale(tokenResult.expires_in_seconds)} {dict.admin_media_drm_seconds_unit}
+            </span>
+          </div>
+          <p className="font-mono text-[#B85D36] dark:text-[#E08A63] break-all">{tokenResult.token}</p>
+          {tokenResult.forensic_watermark && (
+            <p className="font-mono text-[11px] text-[#6E655F] dark:text-[#A89F96]">
+              {dict.admin_media_drm_watermark_label} {tokenResult.forensic_watermark}
+            </p>
+          )}
         </div>
       )}
 
