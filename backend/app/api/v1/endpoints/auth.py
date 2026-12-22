@@ -98,7 +98,12 @@ async def send_otp(req: OTPRequest):
     await redis_service.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
     await redis_service.delete(f"otp_attempts:{clean_phone}")
     from backend.app.core.sms_provider import sms_provider
-    await sms_provider.send_otp_sms(clean_phone, code)
+    sms_res = await sms_provider.send_otp_sms(clean_phone, code)
+    if not sms_res.get("dispatched"):
+        raise HTTPException(
+            status_code=503,
+            detail="ارسال پیامک کد تأیید با خطا مواجه شد. لطفاً لحظاتی دیگر تلاش فرمایید.",
+        )
     return res
 
 
@@ -131,6 +136,21 @@ async def get_me(user: dict = Depends(get_current_user)):
     Retrieves the currently authenticated user session.
     """
     return user
+
+
+@router.post("/logout", summary="Revoke current JWT device session")
+async def logout(
+    user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """
+    Revokes the active JWT session JTI in database and Redis.
+    """
+    jti = user.get("jti")
+    if jti:
+        from backend.app.services.session_service import session_service
+        await session_service.revoke_session_by_jti(db=db, user_id=user["id"], jti=jti)
+    return {"success": True}
 
 
 @router.put("/profile", response_model=UserResponse, summary="Update user profile")

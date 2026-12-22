@@ -124,7 +124,25 @@ class SessionService:
             return False
         sess.is_active = False
         sess.last_active_at = datetime.utcnow()
-        await redis_service.set(f"sess:{sess.token_jti}", "revoked", ex=86400)
+        ttl = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+        await redis_service.set(f"sess:{sess.token_jti}", "revoked", ex=ttl)
+        await db.flush()
+        return True
+
+    async def revoke_session_by_jti(self, db: AsyncSession, user_id: str, jti: str) -> bool:
+        """Revokes the active session matching the JWT jti and marks it revoked in Redis."""
+        ttl = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+        await redis_service.set(f"sess:{jti}", "revoked", ex=ttl)
+        stmt = select(UserSession).where(
+            UserSession.user_id == user_id,
+            UserSession.token_jti == jti,
+        )
+        res = await db.execute(stmt)
+        sess = res.scalar_one_or_none()
+        if not sess:
+            return False
+        sess.is_active = False
+        sess.last_active_at = datetime.utcnow()
         await db.flush()
         return True
 

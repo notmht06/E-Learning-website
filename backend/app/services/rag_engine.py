@@ -944,15 +944,18 @@ class RAGEngine:
             if allowed_set is not None:
                 chunk_cid = chunk.get("course_id") or ""
                 chunk_id_str = chunk.get("id") or ""
-                matched_allowed = False
-                for acid in allowed_set:
-                    if (
-                        chunk_cid == acid
-                        or chunk_id_str == f"db-course-{acid}"
-                        or chunk_id_str.startswith(f"{acid}-")
-                    ):
-                        matched_allowed = True
-                        break
+                if not chunk_cid and chunk_id_str.startswith(("db-article-", "db-book-", "roadmap-")):
+                    matched_allowed = True
+                else:
+                    matched_allowed = False
+                    for acid in allowed_set:
+                        if (
+                            chunk_cid == acid
+                            or chunk_id_str == f"db-course-{acid}"
+                            or chunk_id_str.startswith(f"{acid}-")
+                        ):
+                            matched_allowed = True
+                            break
                 if not matched_allowed:
                     continue
 
@@ -1007,32 +1010,6 @@ class RAGEngine:
         self._load_persisted_transcripts()
         self._build_index()
         return len(self.chunks)
-
-    def promote_feedback_qa(
-        self,
-        msg_id: str,
-        course_id: Optional[str],
-        question: str,
-        answer: str,
-    ) -> None:
-        """Immediately promotes a positively rated Q&A into the live hybrid RAG index."""
-        qid = f"qa-fb-{msg_id}"
-        if any(c.get("id") == qid for c in self.chunks):
-            return
-        chunk = {
-            "id": qid,
-            "course_id": course_id,
-            "title": (question or "")[:120] or "پاسخ تاییدشده دانشجو",
-            "source": "پاسخ تاییدشده (بازخورد مثبت)",
-            "page_or_session": "حافظه پرسش و پاسخ",
-            "media_type": "text",
-            "subject": "حکمت و علوم عقلی",
-            "keywords": _tokenize(f"{question} {answer}")[:10],
-            "snippet": f"پرسش: {(question or '')[:180]}\nپاسخ تاییدشده: {(answer or '')[:360]}",
-            "followups": [],
-        }
-        self.chunks.append(chunk)
-        self._build_index()
 
     def ensure_indexed(self) -> None:
         """Ensures that base corpus and dynamic transcripts are loaded."""

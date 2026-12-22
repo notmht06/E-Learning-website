@@ -1904,14 +1904,13 @@ def test_default_rabbitmq_url_uses_encoded_root_vhost(tmp_path):
         assert ":5672//" not in prod_text
         prod_data = yaml.safe_load(prod_text)
         assert prod_data["services"]["rabbitmq"]["environment"]["RABBITMQ_DEFAULT_VHOST"] == "/"
-        for svc_name in (
-            "backend",
-            "worker-media",
-            "worker-ai",
-            "worker-notifications",
-            "worker-maintenance",
-            "outbox-relay",
-        ):
+        rmq_services = [
+            name for name, cfg in prod_data["services"].items()
+            if isinstance(cfg.get("environment"), dict) and "RABBITMQ_URL" in cfg["environment"]
+        ]
+        assert "backend" in rmq_services and "outbox-relay" in rmq_services
+        assert any(s.startswith("worker") for s in rmq_services)
+        for svc_name in rmq_services:
             rmq_url = prod_data["services"][svc_name]["environment"]["RABBITMQ_URL"]
             assert rmq_url.endswith("@rabbitmq:5672/%2F"), f"{svc_name} has unexpected RABBITMQ_URL: {rmq_url}"
 

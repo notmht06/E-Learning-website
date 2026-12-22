@@ -48,12 +48,15 @@ class ResilientRedisService:
         self._redis = None
         self._fallback = InMemoryFallbackCache()
         self._is_connected = False
-        self._init_attempted = False
+        self._last_connect_attempt = 0.0
 
     async def _ensure_connection(self):
-        if self._init_attempted:
+        if self._is_connected and self._redis is not None:
             return
-        self._init_attempted = True
+        now = time.monotonic()
+        if (now - self._last_connect_attempt) < 10.0:
+            return
+        self._last_connect_attempt = now
         try:
             import redis.asyncio as aioredis
             self._redis = aioredis.from_url(

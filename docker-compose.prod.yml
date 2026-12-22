@@ -1,10 +1,19 @@
-version: '3.9'
-
 services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: hayat-postgres
     restart: unless-stopped
+    mem_limit: 1536m
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=200"
+      - "-c"
+      - "shared_buffers=512MB"
+      - "-c"
+      - "effective_cache_size=1536MB"
+      - "-c"
+      - "work_mem=8MB"
     environment:
       POSTGRES_USER: ${POSTGRES_USER:-hikmat_user}
       POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
@@ -23,6 +32,7 @@ services:
     image: redis:7-alpine
     container_name: hayat-redis
     restart: unless-stopped
+    mem_limit: 384m
     command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
       - redis_data:/data
@@ -35,9 +45,10 @@ services:
       - hikmat_net
 
   rabbitmq:
-    image: rabbitmq:3.13-management-alpine
+    image: rabbitmq:3.13-alpine
     container_name: hayat-rabbitmq
     restart: unless-stopped
+    mem_limit: 512m
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-hikmat_mq}
       RABBITMQ_DEFAULT_PASS: ${RABBITMQ_PASS:?RABBITMQ_PASS must be set}
@@ -46,7 +57,6 @@ services:
       - rabbitmq_data:/var/lib/rabbitmq
     expose:
       - "5672"
-      - "15672"
     healthcheck:
       test: ["CMD", "rabbitmq-diagnostics", "-q", "ping"]
       interval: 10s
@@ -59,6 +69,7 @@ services:
     image: rustfs/rustfs:1.1.0
     container_name: hayat-minio
     restart: unless-stopped
+    mem_limit: 512m
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set}
       RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY must be set}
@@ -86,11 +97,15 @@ services:
       dockerfile: backend/Dockerfile
     container_name: hayat-backend
     restart: unless-stopped
+    mem_limit: 1536m
     env_file:
       - path: .env
         required: false
     environment:
       ENVIRONMENT: production
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-2}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-10}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-10}
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
       SYNC_DATABASE_URL: postgresql://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
       REDIS_URL: redis://redis:6379/0
@@ -100,7 +115,7 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY must be set}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-zanjirzan-media}
-      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-http://minio:9000/zanjirzan-media}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:?Set S3_PUBLIC_URL to your public HTTPS S3/CDN URL}
     volumes:
       - uploads_data:/app/backend/app/static/uploads
     healthcheck:
@@ -108,7 +123,7 @@ services:
       interval: 10s
       timeout: 5s
       retries: 6
-      start_period: 15s
+      start_period: 20s
     depends_on:
       postgres:
         condition: service_healthy
@@ -119,13 +134,30 @@ services:
     networks:
       - hikmat_net
 
-  worker-media:
+  # Unified Dramatiq worker (replaces 4 separate Python containers to stay lean on 8GB RAM VPS)
+  worker:
     build:
       context: .
       dockerfile: backend/Dockerfile
-    container_name: hayat-worker-media
+    container_name: hayat-worker
     restart: unless-stopped
-    command: ["dramatiq", "backend.app.core.worker", "--queues", "media.transcode", "media.transcribe", "--processes", "1", "--threads", "4"]
+    mem_limit: 1024m
+    command:
+      - "dramatiq"
+      - "backend.app.core.worker"
+      - "--queues"
+      - "media.transcode"
+      - "media.transcribe"
+      - "documents.ingest"
+      - "ai.long_tasks"
+      - "notifications.sms"
+      - "notifications.email"
+      - "analytics.reports"
+      - "maintenance"
+      - "--processes"
+      - "1"
+      - "--threads"
+      - "4"
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('rabbitmq', 5672), 2); s.close()\""]
       interval: 30s
@@ -136,6 +168,8 @@ services:
         required: false
     environment:
       ENVIRONMENT: production
+      DB_POOL_SIZE: 5
+      DB_MAX_OVERFLOW: 5
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
       REDIS_URL: redis://redis:6379/0
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-hikmat_mq}:${RABBITMQ_PASS:?RABBITMQ_PASS must be set}@rabbitmq:5672/%2F
@@ -144,115 +178,9 @@ services:
       S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set}
       S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY must be set}
       S3_BUCKET_NAME: ${S3_BUCKET_NAME:-zanjirzan-media}
-      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-http://minio:9000/zanjirzan-media}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:?Set S3_PUBLIC_URL to your public HTTPS S3/CDN URL}
     volumes:
       - uploads_data:/app/backend/app/static/uploads
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-    networks:
-      - hikmat_net
-
-  worker-ai:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    container_name: hayat-worker-ai
-    restart: unless-stopped
-    command: ["dramatiq", "backend.app.core.worker", "--queues", "documents.ingest", "ai.long_tasks", "--processes", "1", "--threads", "4"]
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('rabbitmq', 5672), 2); s.close()\""]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      ENVIRONMENT: production
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
-      REDIS_URL: redis://redis:6379/0
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-hikmat_mq}:${RABBITMQ_PASS:?RABBITMQ_PASS must be set}@rabbitmq:5672/%2F
-      QUEUE_BACKEND: rabbitmq
-      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://minio:9000}
-      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set}
-      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY must be set}
-      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-zanjirzan-media}
-      S3_PUBLIC_URL: ${S3_PUBLIC_URL:-http://minio:9000/zanjirzan-media}
-    volumes:
-      - uploads_data:/app/backend/app/static/uploads
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-    networks:
-      - hikmat_net
-
-  worker-notifications:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    container_name: hayat-worker-notifications
-    restart: unless-stopped
-    command: ["dramatiq", "backend.app.core.worker", "--queues", "notifications.sms", "notifications.email", "--processes", "1", "--threads", "8"]
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('rabbitmq', 5672), 2); s.close()\""]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      ENVIRONMENT: production
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
-      REDIS_URL: redis://redis:6379/0
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-hikmat_mq}:${RABBITMQ_PASS:?RABBITMQ_PASS must be set}@rabbitmq:5672/%2F
-      QUEUE_BACKEND: rabbitmq
-    depends_on:
-      postgres:
-        condition: service_healthy
-      redis:
-        condition: service_healthy
-      rabbitmq:
-        condition: service_healthy
-      backend:
-        condition: service_healthy
-    networks:
-      - hikmat_net
-
-  worker-maintenance:
-    build:
-      context: .
-      dockerfile: backend/Dockerfile
-    container_name: hayat-worker-maintenance
-    restart: unless-stopped
-    command: ["dramatiq", "backend.app.core.worker", "--queues", "analytics.reports", "maintenance", "--processes", "1", "--threads", "4"]
-    healthcheck:
-      test: ["CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('rabbitmq', 5672), 2); s.close()\""]
-      interval: 30s
-      timeout: 5s
-      retries: 3
-    env_file:
-      - path: .env
-        required: false
-    environment:
-      ENVIRONMENT: production
-      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
-      REDIS_URL: redis://redis:6379/0
-      RABBITMQ_URL: amqp://${RABBITMQ_USER:-hikmat_mq}:${RABBITMQ_PASS:?RABBITMQ_PASS must be set}@rabbitmq:5672/%2F
-      QUEUE_BACKEND: rabbitmq
     depends_on:
       postgres:
         condition: service_healthy
@@ -271,6 +199,7 @@ services:
       dockerfile: backend/Dockerfile
     container_name: hayat-outbox-relay
     restart: unless-stopped
+    mem_limit: 256m
     command: ["python", "-m", "backend.app.core.worker", "--outbox-relay", "--interval", "2.0"]
     healthcheck:
       test: ["CMD-SHELL", "python -c \"import socket; s=socket.create_connection(('rabbitmq', 5672), 2); s.close()\""]
@@ -282,6 +211,8 @@ services:
         required: false
     environment:
       ENVIRONMENT: production
+      DB_POOL_SIZE: 3
+      DB_MAX_OVERFLOW: 3
       DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
       REDIS_URL: redis://redis:6379/0
       RABBITMQ_URL: amqp://${RABBITMQ_USER:-hikmat_mq}:${RABBITMQ_PASS:?RABBITMQ_PASS must be set}@rabbitmq:5672/%2F
@@ -305,12 +236,15 @@ services:
         NEXT_PUBLIC_DEMO_MODE: "false"
     container_name: hayat-frontend
     restart: unless-stopped
+    mem_limit: 768m
     environment:
       NODE_ENV: production
+      BACKEND_INTERNAL_URL: http://backend:8000
       NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://zanjirzan.ir/api/v1}
       NEXT_PUBLIC_DEMO_MODE: "false"
     depends_on:
-      - backend
+      backend:
+        condition: service_healthy
     networks:
       - hikmat_net
 
@@ -318,6 +252,7 @@ services:
     image: caddy:2-alpine
     container_name: hayat-caddy
     restart: unless-stopped
+    mem_limit: 256m
     ports:
       - "80:80"
       - "443:443"
@@ -325,7 +260,6 @@ services:
       - ./Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data
       - caddy_config:/config
-      - uploads_data:/srv/uploads:ro
     depends_on:
       - frontend
       - backend

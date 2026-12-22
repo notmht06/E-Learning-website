@@ -172,6 +172,7 @@ class User(Base):
             "enrolled_courses_count": count,
             "enrolled_course_ids": course_ids,
             "avatar_url": self.avatar_url,
+            "is_active": bool(self.is_active),
             "is_comment_banned": bool(getattr(self, "is_comment_banned", False)),
         }
         if access_token is not None:

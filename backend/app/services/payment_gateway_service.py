@@ -3,6 +3,7 @@ Iranian Payment Gateway Integration Service (Zarinpal / Zibal / Sandbox Fallback
 Complies with BACKEND_SYSTEM_DESIGN.md (Reliability Engine & Financial Security).
 """
 import logging
+import urllib.error
 import urllib.request
 import json
 import asyncio
@@ -123,6 +124,9 @@ class PaymentGatewayService:
                     "card_mask": "",
                     "message": f"تراکنش توسط بانک تایید نشد (کد: {code}).",
                 }
+            except (urllib.error.URLError, TimeoutError, OSError) as net_exc:
+                logger.error("Zarinpal verify network error (retryable): %s", net_exc)
+                raise
             except Exception as exc:
                 logger.error("Zarinpal verify error: %s", exc)
                 return {

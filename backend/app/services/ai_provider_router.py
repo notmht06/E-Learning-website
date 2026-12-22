@@ -29,7 +29,7 @@ PROVIDER_DEFAULTS: Dict[str, Dict[str, str]] = {
     },
     "groq": {
         "base_url": "https://api.groq.com/openai/v1",
-        "model": "llama-3.3-70b-versatile",
+        "model": "openai/gpt-oss-120b",
     },
     "nvidia": {
         "base_url": "https://integrate.api.nvidia.com/v1",
@@ -224,10 +224,7 @@ def transcribe_with_stt_cascade(audio_bytes: bytes, mime_type: str = "audio/webm
                 if not gemini_keys and (settings.AI_PROVIDER or "").lower() == "gemini":
                     gemini_keys = parse_api_keys(settings.AI_API_KEYS, settings.AI_API_KEY)
                 for g_key in _rotate_keys(gemini_keys):
-                    url = (
-                        "https://generativelanguage.googleapis.com/v1beta/models/"
-                        f"gemini-2.5-flash:generateContent?key={g_key}"
-                    )
+                    url = "https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent"
                     payload = {
                         "contents": [
                             {
@@ -250,7 +247,7 @@ def transcribe_with_stt_cascade(audio_bytes: bytes, mime_type: str = "audio/webm
                         "generationConfig": {"temperature": 0.0},
                     }
                     with httpx.Client(timeout=30.0) as client:
-                        resp = client.post(url, json=payload)
+                        resp = client.post(url, json=payload, headers={"x-goog-api-key": g_key})
                     if resp.status_code == 200:
                         cands = resp.json().get("candidates", [])
                         parts = cands[0].get("content", {}).get("parts", []) if cands else []

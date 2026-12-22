@@ -428,22 +428,23 @@ async def _seed_cms_data_tx(session: AsyncSession):
                 )
             )
 
-    # 4. Seed default Coupons
-    from backend.app.services.coupon_service import coupon_service
-    for code, cdata in coupon_service.coupons.items():
-        res = await session.execute(select(Coupon).where(Coupon.code == code))
-        if not res.scalar_one_or_none():
-            if isinstance(cdata, dict):
-                session.add(
-                    Coupon(
-                        code=code,
-                        discount_percent=cdata.get("discount_percent", 20),
-                        max_uses=100,
-                        used_count=0,
-                        expires_at=cdata.get("expires_at", "2027-12-30T23:59:59"),
-                        is_active=cdata.get("is_active", True),
+    # 4. Seed default Coupons (non-production only)
+    if settings.ENVIRONMENT != "production":
+        from backend.app.services.coupon_service import coupon_service
+        for code, cdata in coupon_service.coupons.items():
+            res = await session.execute(select(Coupon).where(Coupon.code == code))
+            if not res.scalar_one_or_none():
+                if isinstance(cdata, dict):
+                    session.add(
+                        Coupon(
+                            code=code,
+                            discount_percent=cdata.get("discount_percent", 20),
+                            max_uses=100,
+                            used_count=0,
+                            expires_at=cdata.get("expires_at", "2027-12-30T23:59:59"),
+                            is_active=cdata.get("is_active", True),
+                        )
                     )
-                )
 
     # 5. Seed default Articles
     default_articles = [
@@ -513,29 +514,30 @@ async def _seed_cms_data_tx(session: AsyncSession):
         if not res.scalar_one_or_none():
             session.add(ArticleModel(**a))
 
-    # 6. Seed initial genuine scholarly reviews if empty
-    from backend.app.models.models import CourseReview
-    res_rev = await session.execute(select(CourseReview))
-    if not res_rev.scalars().first():
-        default_reviews = [
-            CourseReview(
-                id="rev-ishraq-01",
-                course_id="course-ishraq",
-                user_id="usr-140301",
-                rating=5,
-                comment="شرح بسیار دقیق و عمیقی است. تفکیک مراتب نور مجرد و انوار اسپهبدیه با بیانی استدلالی و استوار توسط استاد تبیین شده است.",
-                created_at=datetime.utcnow(),
-            ),
-            CourseReview(
-                id="rev-mantiq-01",
-                course_id="course-mabadi-mantiq",
-                user_id="usr-140301",
-                rating=5,
-                comment="تسلط استاد بر مبانی منطق صوری و تصدیقات کم‌نظیر است. سرفصل‌ها گام‌به‌گام و برای فهم کتب سطح بالاتر فوق‌العاده کاربردی هستند.",
-                created_at=datetime.utcnow(),
-            ),
-        ]
-        session.add_all(default_reviews)
+    # 6. Seed initial scholarly reviews only in non-production (depends on usr-140301)
+    if settings.ENVIRONMENT != "production":
+        from backend.app.models.models import CourseReview
+        res_rev = await session.execute(select(CourseReview))
+        if not res_rev.scalars().first():
+            default_reviews = [
+                CourseReview(
+                    id="rev-ishraq-01",
+                    course_id="course-ishraq",
+                    user_id="usr-140301",
+                    rating=5,
+                    comment="شرح بسیار دقیق و عمیقی است. تفکیک مراتب نور مجرد و انوار اسپهبدیه با بیانی استدلالی و استوار توسط استاد تبیین شده است.",
+                    created_at=datetime.utcnow(),
+                ),
+                CourseReview(
+                    id="rev-mantiq-01",
+                    course_id="course-mabadi-mantiq",
+                    user_id="usr-140301",
+                    rating=5,
+                    comment="تسلط استاد بر مبانی منطق صوری و تصدیقات کم‌نظیر است. سرفصل‌ها گام‌به‌گام و برای فهم کتب سطح بالاتر فوق‌العاده کاربردی هستند.",
+                    created_at=datetime.utcnow(),
+                ),
+            ]
+            session.add_all(default_reviews)
 
 
 

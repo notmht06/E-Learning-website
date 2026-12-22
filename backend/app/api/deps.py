@@ -56,6 +56,12 @@ async def get_current_user(
             detail="نشست نامعتبر است یا کاربر در سامانه یافت نشد.",
         )
 
+    if user.get("is_active") is False:
+        raise HTTPException(
+            status_code=status.HTTP_403_FORBIDDEN,
+            detail="حساب کاربری شما غیرفعال شده است.",
+        )
+
     jti = payload.get("jti")
     if not jti and settings.ENVIRONMENT == "production":
         raise HTTPException(

@@ -42,6 +42,14 @@ interface RichTextCmsEditorProps {
   placeholder?: string;
 }
 
+const escapeHtml = (str: string) =>
+  str
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;')
+    .replace(/'/g, '&#39;');
+
 export default function RichTextCmsEditor({
   value,
   onChange,
@@ -258,10 +266,12 @@ export default function RichTextCmsEditor({
     try {
       const res = await apiClient.admin.uploadMedia(file);
       const url = resolveMediaUrl(res.file_url);
+      const safeUrl = escapeHtml(url);
+      const safeCaption = escapeHtml(caption);
       const figureHtml = `
         <figure class="my-6 text-center">
-          <img src="${url}" alt="${caption}" class="max-w-full h-auto mx-auto rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-md" />
-          <figcaption class="mt-2 text-xs text-zinc-500 dark:text-zinc-400 font-sans">${caption}</figcaption>
+          <img src="${safeUrl}" alt="${safeCaption}" class="max-w-full h-auto mx-auto rounded-2xl border border-zinc-200 dark:border-zinc-800 shadow-md" />
+          <figcaption class="mt-2 text-xs text-zinc-500 dark:text-zinc-400 font-sans">${safeCaption}</figcaption>
         </figure>
         <p><br/></p>
       `;
@@ -288,16 +298,19 @@ export default function RichTextCmsEditor({
       const res = await apiClient.admin.uploadMedia(file);
       const url = resolveMediaUrl(res.file_url);
       const ext = file.name.split('.').pop()?.toUpperCase() || 'FILE';
+      const safeUrl = escapeHtml(url);
+      const safeTitle = escapeHtml(title);
+      const safeExt = escapeHtml(ext);
       const fileCardHtml = `
         <div contenteditable="false" class="my-5 p-4 rounded-2xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700 flex items-center justify-between gap-4 select-none">
           <div class="flex items-center gap-3">
-            <span class="w-10 h-10 rounded-xl bg-[#B85D36] text-white flex items-center justify-center font-bold text-xs font-mono">${ext}</span>
+            <span class="w-10 h-10 rounded-xl bg-[#B85D36] text-white flex items-center justify-center font-bold text-xs font-mono">${safeExt}</span>
             <div>
-              <strong class="block text-sm text-zinc-900 dark:text-white">${title}</strong>
+              <strong class="block text-sm text-zinc-900 dark:text-white">${safeTitle}</strong>
               <span class="text-xs text-zinc-500 dark:text-zinc-400">فایل پیوست مقاله • آماده دریافت</span>
             </div>
           </div>
-          <a href="${url}" target="_blank" rel="noopener noreferrer" download class="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition">
+          <a href="${safeUrl}" target="_blank" rel="noopener noreferrer" download class="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition">
             دانلود فایل
           </a>
         </div>
@@ -325,9 +338,10 @@ export default function RichTextCmsEditor({
     try {
       const res = await apiClient.admin.uploadMedia(file);
       const url = resolveMediaUrl(res.file_url);
+      const safeMediaUrl = escapeHtml(url);
       const mediaHtml = isVideo
-        ? `<div contenteditable="false" class="my-6"><video controls src="${url}" class="w-full rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-md"></video></div><p><br/></p>`
-        : `<div contenteditable="false" class="my-5 p-4 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"><p class="text-xs font-bold mb-2 text-zinc-700 dark:text-zinc-300">فایل صوتی ضمیمه در متن:</p><audio controls src="${url}" class="w-full"></audio></div><p><br/></p>`;
+        ? `<div contenteditable="false" class="my-6"><video controls src="${safeMediaUrl}" class="w-full rounded-2xl border border-zinc-200 dark:border-zinc-700 shadow-md"></video></div><p><br/></p>`
+        : `<div contenteditable="false" class="my-5 p-4 rounded-2xl bg-zinc-100 dark:bg-zinc-800 border border-zinc-200 dark:border-zinc-700"><p class="text-xs font-bold mb-2 text-zinc-700 dark:text-zinc-300">فایل صوتی ضمیمه در متن:</p><audio controls src="${safeMediaUrl}" class="w-full"></audio></div><p><br/></p>`;
       insertHtmlAtCursor(mediaHtml);
       toast.success('رسانه با موفقیت در متن درج شد.');
     } catch (err: unknown) {
@@ -402,7 +416,7 @@ export default function RichTextCmsEditor({
         const res = await apiClient.admin.uploadMedia(file);
         const url = resolveMediaUrl(res.file_url);
         insertHtmlAtCursor(
-          `<figure class="my-6 text-center"><img src="${url}" alt="${file.name}" class="max-w-full h-auto mx-auto rounded-2xl shadow-md border border-zinc-200 dark:border-zinc-700" /></figure><p><br/></p>`
+          `<figure class="my-6 text-center"><img src="${escapeHtml(url)}" alt="${escapeHtml(file.name)}" class="max-w-full h-auto mx-auto rounded-2xl shadow-md border border-zinc-200 dark:border-zinc-700" /></figure><p><br/></p>`
         );
         toast.success('تصویر رهاشده در متن درج شد.');
       } catch (err: unknown) {

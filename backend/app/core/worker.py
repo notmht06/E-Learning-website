@@ -194,8 +194,8 @@ async def run_ai_long_task(
     if task_subtype == "reindex_corpus":
         from backend.app.services.rag_engine import rag_engine
 
-        if hasattr(rag_engine, "rebuild_index"):
-            res = rag_engine.rebuild_index()
+        if hasattr(rag_engine, "reindex"):
+            res = rag_engine.reindex()
             return {"status": "completed", "subtype": task_subtype, "result": res}
         return {"status": "completed", "subtype": task_subtype, "chunks": len(getattr(rag_engine, "chunks", []))}
 

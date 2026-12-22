@@ -30,7 +30,9 @@ def verify_password(plain_password: str, hashed_password: str) -> bool:
     try:
         if hashed_password.startswith("$2b$") or hashed_password.startswith("$2a$"):
             return bcrypt.checkpw(plain_password.encode("utf-8"), hashed_password.encode("utf-8"))
-        # Fallback for plain demo passwords during transition
+        if settings.ENVIRONMENT == "production":
+            return False
+        # Fallback for plain demo passwords during non-production transition only
         return hmac.compare_digest(plain_password, hashed_password)
     except Exception:
         return False

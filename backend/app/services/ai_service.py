@@ -559,9 +559,10 @@ class AIScholarlyService:
             )
 
         provider_info = self._resolve_provider_endpoint()
+        is_test_env = (os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test") and not os.getenv("ALLOW_REMOTE_LLM_IN_TESTS")
 
-        # If local or no API key, use local deterministic synthesis
-        if provider_info["is_local"]:
+        # If test mode or no configured router candidates exist, use local deterministic synthesis
+        if is_test_env or (not build_llm_candidates() and provider_info["is_local"]):
             return self._build_local_grounded_response(
                 user_msg=user_msg,
                 matched_chunks=matched_chunks,
@@ -765,8 +766,9 @@ class AIScholarlyService:
 
         provider_info = self._resolve_provider_endpoint()
 
-        # If strict closed-book and not grounded, or is_local, synthesize locally and stream tokens
-        if (settings.AI_STRICT_CORPUS_ONLY and not matched_chunks) or provider_info["is_local"]:
+        is_test_env = (os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test") and not os.getenv("ALLOW_REMOTE_LLM_IN_TESTS")
+        # If strict closed-book and not grounded, test mode, or no router candidates exist, synthesize locally
+        if is_test_env or (settings.AI_STRICT_CORPUS_ONLY and not matched_chunks) or (not build_llm_candidates() and provider_info["is_local"]):
             local_res = self._build_local_grounded_response(
                 user_msg=user_msg,
                 matched_chunks=matched_chunks,
@@ -955,6 +957,10 @@ class AIScholarlyService:
                     return AITranscribeResponse(text=transcribed_text, confidence=0.99)
             except Exception as exc:
                 logger.warning("STT cascade voice transcription error: %s", exc)
+
+        if not is_test_env and settings.ENVIRONMENT == "production":
+            from fastapi import HTTPException
+            raise HTTPException(status_code=503, detail="سرویس تبدیل گفتار به متن در حال حاضر در دسترس نیست.")
 
         return AITranscribeResponse(
             text="پرسش صوتی دریافت شد: لطفاً براهین اصالت وجود و تفاوت آن با اعتباریت ماهیت را تبیین فرمایید.",

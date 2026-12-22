@@ -178,11 +178,8 @@ class OrderService:
         subtotal = sum(item["price"] * max(1, int(item.get("quantity", 1))) for item in items)
         discount = 0
         if coupon_code:
-            try:
-                res = self.validate_coupon(coupon_code, subtotal)
-                discount = res["discount_amount"]
-            except Exception as exc:
-                logger.warning("Could not apply coupon '%s': %s", coupon_code, exc)
+            res = await coupon_service.validate_coupon_async(code=coupon_code, cart_total=subtotal, db=db)
+            discount = res["discount_amount"]
 
         total_amount = max(0, subtotal - discount)
         has_physical_book = any(

@@ -427,12 +427,16 @@ export function AudioVideoPlayerEngine({
     const handleMenuClick = (e: MouseEvent) => {
       const target = e.target as HTMLElement | null;
       if (!target) return;
-      const btn = target.closest('button, [role="menuitem"], [role="menuitemradio"], [data-part="menu-item"], .media-menu-radio-item');
+      const inPlayerOrMenu =
+        Boolean(containerRef.current?.contains(target)) ||
+        Boolean(target.closest('[role="menu"], [data-media-menu], .media-menu'));
+      if (!inPlayerOrMenu) return;
+      const btn = target.closest('[role="menuitem"], [role="menuitemradio"], [data-part="menu-item"], .media-menu-radio-item');
       if (btn) {
         const text = btn.textContent?.trim() || '';
-        if (text === 'صوتی' || text.endsWith('صوتی') || text.includes('صوتی')) {
+        if (text === 'صوتی' || text.endsWith('صوتی')) {
           handleSwitchToAudio();
-        } else if (text === 'ویدیو و صوت' || text.includes('ویدیو و صوت') || text.includes('ویدیویی')) {
+        } else if (text === 'ویدیو و صوت' || text === 'ویدیویی') {
           handleSwitchToVideo();
         }
       }

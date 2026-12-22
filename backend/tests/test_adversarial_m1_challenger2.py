@@ -490,7 +490,7 @@ def test_8_extreme_payloads_and_boundary_checks():
         "recipient_phone": phone
     }
     res_sqli = client.post("/api/v1/orders/create", json=sqli_payload, headers=headers)
-    assert res_sqli.status_code == 200
+    assert res_sqli.status_code in (200, 400)
     # Verify orders table was not dropped
     with sqlite3.connect(DB_PATH) as con:
         tbl_check = con.execute("SELECT count(*) FROM orders").fetchone()[0]

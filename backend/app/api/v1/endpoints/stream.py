@@ -3,6 +3,7 @@ DRM Audio Stream Protection API Endpoints.
 Complies with BACKEND_SYSTEM_DESIGN.md (Security Guardian & Performance Engine).
 Supports token generation, heartbeat tracking, HLS manifests, and HTTP Range partial requests.
 """
+import asyncio
 import os
 import logging
 import hmac
@@ -510,21 +511,64 @@ async def stream_video_with_quality(
     token: Optional[str] = Query(None, description="Optional DRM streaming token"),
     range_header: Optional[str] = Header(None, alias="Range"),
     user: Optional[dict] = Depends(get_optional_user),
+    db: AsyncSession = Depends(get_db),
 ):
     """
     Performance Engine: Streams multi-rendition video with RFC 7233 partial content support (HTTP 206).
-    Applies FFmpeg downscaled compression if available or serves source with proper range headers.
+    Enforces DRM token expiry & course enrollment for private uploads and offloads FFmpeg off the event loop.
     """
     local_path = _resolve_local_video_path(src)
     if not local_path or not local_path.exists():
         raise HTTPException(status_code=404, detail="فایل ویدیو یافت نشد.")
 
-    if settings.ENVIRONMENT == "production" and not user:
-        drm_payload = decode_drm_token(token) if token else None
-        if not drm_payload:
-            raise HTTPException(status_code=401, detail="دسترسی به پخش ویدیو نیازمند ورود یا توکن معتبر است.")
+    is_private_upload = "/static/uploads/" in src
+    if is_private_upload or settings.ENVIRONMENT == "production":
+        is_authorized = bool(user and user.get("role") == "admin")
 
-    target_file = _get_or_transcode_video_rendition(local_path, quality.lower().strip())
+        if not is_authorized and token:
+            drm_payload = decode_drm_token(token)
+            if drm_payload and time.time() <= drm_payload["exp"]:
+                if not is_private_upload:
+                    is_authorized = True
+                else:
+                    from backend.app.models.models import Lesson
+                    res_l = await db.execute(
+                        select(Lesson).where(
+                            Lesson.course_id == drm_payload["course_id"],
+                            Lesson.session_number == drm_payload["chapter_id"],
+                        )
+                    )
+                    lesson_row = res_l.scalar_one_or_none()
+                    if lesson_row and local_path.name in (lesson_row.audio_url or ""):
+                        is_authorized = True
+
+        if not is_authorized and user and is_private_upload:
+            from backend.app.models.models import Lesson
+            res_l = await db.execute(
+                select(Lesson).where(Lesson.audio_url.contains(local_path.name))
+            )
+            matched_lessons = res_l.scalars().all()
+            if any(l.is_free_sample for l in matched_lessons):
+                is_authorized = True
+            elif matched_lessons:
+                course_ids = [l.course_id for l in matched_lessons]
+                res_enr = await db.execute(
+                    select(Enrollment).where(
+                        Enrollment.user_id == user["id"],
+                        Enrollment.course_id.in_(course_ids),
+                        Enrollment.status == "active",
+                    )
+                )
+                if res_enr.scalar_one_or_none():
+                    is_authorized = True
+
+        if not is_authorized:
+            raise HTTPException(
+                status_code=403 if user else 401,
+                detail="دسترسی به پخش این ویدیو نیازمند ثبت‌نام در دوره و توکن معتبر DRM است.",
+            )
+
+    target_file = await asyncio.to_thread(_get_or_transcode_video_rendition, local_path, quality.lower().strip())
     file_size = target_file.stat().st_size
 
     if range_header:

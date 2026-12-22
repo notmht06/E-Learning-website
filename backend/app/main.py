@@ -50,9 +50,9 @@ Architected adhering to core **backend-skill** engineering principles and 4 qual
 * **Performance Engine:** Pure async runtime, HTTP Range requests for seamless audio seeking, and low-latency caching.
 * **Reliability Engine:** Centralized AppException handling, structured observability, and system health telemetry.
     """,
-    openapi_url=f"{settings.API_V1_STR}/openapi.json",
-    docs_url="/docs",
-    redoc_url="/redoc",
+    openapi_url=None if settings.ENVIRONMENT == "production" else f"{settings.API_V1_STR}/openapi.json",
+    docs_url=None if settings.ENVIRONMENT == "production" else "/docs",
+    redoc_url=None if settings.ENVIRONMENT == "production" else "/redoc",
     lifespan=lifespan,
 )
 

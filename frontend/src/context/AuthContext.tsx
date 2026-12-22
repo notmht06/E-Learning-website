@@ -68,7 +68,7 @@ function mapUserResponseToProfile(userRes: any, fallbackName?: string): UserProf
     avatar_url: userRes.avatar_url,
     wallet_balance: normalizeWalletBalance(userRes.wallet_balance),
     enrolledCourseIds: finalEnrolledIds,
-    purchasedBookIds: role === 'ADMIN' ? ['book1', 'book2', 'book3', 'book4'] : (userRes.purchasedBookIds || ['book1']),
+    purchasedBookIds: role === 'ADMIN' ? ['book1', 'book2', 'book3', 'book4'] : (userRes.purchasedBookIds || []),
     enrolled_courses_count: typeof userRes.enrolled_courses_count === 'number'
       ? userRes.enrolled_courses_count
       : finalEnrolledIds.length,

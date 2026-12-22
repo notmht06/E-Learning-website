@@ -10,21 +10,11 @@ zanjirzan.ir, www.zanjirzan.ir {
         -Server
     }
 
-    # Route API & Swagger Docs to FastAPI Backend
+    # Route API to FastAPI Backend with trusted client IP header
     handle /api/* {
-        reverse_proxy backend:8000
-    }
-
-    handle /docs* {
-        reverse_proxy backend:8000
-    }
-
-    handle /redoc* {
-        reverse_proxy backend:8000
-    }
-
-    handle /openapi.json {
-        reverse_proxy backend:8000
+        reverse_proxy backend:8000 {
+            header_up X-Real-IP {remote_host}
+        }
     }
 
     # Block direct public access to private uploads and transcript/index JSON files

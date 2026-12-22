@@ -494,17 +494,25 @@ class CourseService:
 
         if server_price > 0 and not bypass_payment_check:
             from backend.app.models.models import Order
+
+            candidate_ids = {course_id}
+            alias_target = self.COURSE_ID_ALIASES.get(course_id)
+            if alias_target:
+                candidate_ids.add(alias_target)
+            for k, v in self.COURSE_ID_ALIASES.items():
+                if v == course_id:
+                    candidate_ids.add(k)
+
             paid_orders_res = await db.execute(
-                select(Order).where(
+                select(Order)
+                .options(selectinload(Order.items))
+                .where(
                     Order.user_id == user_id,
                     Order.status.in_(["paid", "completed"]),
                 )
             )
             has_paid_course = any(
-                any(
-                    (it.get("id") == course_id or it.get("course_id") == course_id)
-                    for it in (o.items_json or [])
-                )
+                any(it.item_id in candidate_ids for it in (o.items or []))
                 for o in paid_orders_res.scalars().all()
             )
             if not has_paid_course:

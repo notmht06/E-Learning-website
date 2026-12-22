@@ -140,13 +140,7 @@ export default function CheckoutPage() {
         setCouponError(res?.message || dict.checkout_coupon_err);
       }
     } catch (err: any) {
-      const found = coupons.find(c => c.code.toUpperCase() === code.toUpperCase() && c.isActive);
-      if (found) {
-        setAppliedCoupon({ code: found.code, percent: found.discountPercent });
-        setCouponCode('');
-      } else {
-        setCouponError(err?.message || dict.checkout_coupon_err);
-      }
+      setCouponError(err?.message || dict.checkout_coupon_err);
     }
   };
 

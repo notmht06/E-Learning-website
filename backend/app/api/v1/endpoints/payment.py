@@ -24,10 +24,26 @@ from backend.app.models.database import get_db
 from backend.app.core.exceptions import AppException
 from backend.app.core.queue import OutboxPublisher
 import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
+from urllib.parse import urlparse
+from backend.app.core.config import settings
 from backend.app.api.deps import get_current_user
 
 logger = logging.getLogger("platform.payment")
 router = APIRouter()
+
+
+def _validate_return_url(return_url: str) -> str:
+    raw = (return_url or "").strip()
+    parsed = urlparse(raw)
+    if parsed.scheme.lower() in ("javascript", "data", "vbscript"):
+        raise AppException(message="نشانی بازگشت پرداخت نامعتبر است.", code="INVALID_RETURN_URL", status_code=400)
+    if settings.ENVIRONMENT == "production":
+        if parsed.scheme not in ("http", "https") or not parsed.netloc:
+            raise AppException(message="نشانی بازگشت پرداخت نامعتبر است.", code="INVALID_RETURN_URL", status_code=400)
+        allowed_hosts = {urlparse(o).netloc.lower() for o in settings.ALLOWED_ORIGINS if o}
+        if parsed.netloc.lower() not in allowed_hosts:
+            raise AppException(message="دامنه نشانی بازگشت مجاز نیست.", code="FORBIDDEN_RETURN_URL", status_code=400)
+    return raw
 
 
 async def _process_order_paid_and_enroll(db: AsyncSession, order_id: str, tx_user_id: str):
@@ -126,6 +142,7 @@ async def initiate_payment(
     Maintains thread-safe atomic transaction state tracking.
     Requires existing order owned by current user (or admin).
     """
+    req.return_url = _validate_return_url(req.return_url)
     order = await order_service.get_order_by_id_tx(db, req.order_id)
     if not order:
         try:
@@ -153,10 +170,13 @@ async def initiate_payment(
                 code="ORDER_FORBIDDEN",
                 status_code=403,
             )
-        if hasattr(order, "user_id"):
-            order.user_id = current_user["id"]
-            await db.commit()
-        elif isinstance(order, dict):
+        await db.execute(
+            update(Order)
+            .where(Order.id == req.order_id, Order.user_id.is_(None))
+            .values(user_id=current_user["id"])
+        )
+        await db.commit()
+        if isinstance(order, dict):
             order["user_id"] = current_user["id"]
         order_uid = current_user["id"]
 
@@ -178,7 +198,7 @@ async def initiate_payment(
     verified_res = await db.execute(
         select(PaymentTransaction).where(
             PaymentTransaction.order_id == req.order_id,
-            PaymentTransaction.status == "verified",
+            PaymentTransaction.status.in_(["paid", "verified"]),
         )
     )
     if verified_res.scalar_one_or_none():
@@ -234,13 +254,16 @@ async def initiate_payment(
     existing_pending = pending_res.scalar_one_or_none()
     if existing_pending:
         sep = "&" if "?" in req.return_url else "?"
-        redirect_url = (
-            f"{req.return_url}{sep}Authority={existing_pending.authority}&Status=OK"
-            if amount <= 0
-            else f"https://sandbox.zarinpal.com/pg/StartPay/{existing_pending.authority}"
-            if settings.ZARINPAL_SANDBOX
-            else f"https://www.zarinpal.com/pg/StartPay/{existing_pending.authority}"
-        )
+        if amount <= 0:
+            redirect_url = f"{req.return_url}{sep}Authority={existing_pending.authority}&Status=OK"
+        elif payment_gateway.is_sandbox:
+            redirect_url = (
+                f"https://gateway.shaparak.ir/payment/process"
+                f"?token={existing_pending.authority}&redirect={req.return_url}"
+                f"&Authority={existing_pending.authority}&Status=OK"
+            )
+        else:
+            redirect_url = f"https://www.zarinpal.com/pg/StartPay/{existing_pending.authority}"
         return {
             "payment_token": existing_pending.authority,
             "gateway_redirect_url": redirect_url,

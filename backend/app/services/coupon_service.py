@@ -154,40 +154,40 @@ class CouponService:
         return self.list_coupons()
 
     async def validate_coupon_async(self, code: str, cart_total: int, db: Optional[Any] = None) -> Dict[str, Any]:
-        """Validates coupon in database or memory."""
+        """Validates coupon strictly against database in production (including max_uses)."""
+        from backend.app.core.config import settings
         code_upper = code.strip().upper()
         if db is not None:
             from sqlalchemy import select
             from backend.app.models.models import Coupon
-            try:
-                res = await db.execute(select(Coupon).where(Coupon.code == code_upper))
-                db_coupon = res.scalar_one_or_none()
-                if db_coupon:
-                    if not db_coupon.is_active:
-                        raise InvalidCouponException(message=f"کد تخفیف «{code}» غیرفعال شده است.")
-                    if db_coupon.expires_at:
-                        try:
-                            exp_date = datetime.fromisoformat(db_coupon.expires_at)
-                            if exp_date < datetime.utcnow():
-                                raise InvalidCouponException(message=f"مهلت استفاده از کد تخفیف «{code}» به پایان رسیده و منقضی شده است.")
-                        except InvalidCouponException:
-                            raise
-                        except Exception:
-                            pass
-                    discount_amount = int((cart_total * db_coupon.discount_percent) / 100)
-                    final_total = max(0, cart_total - discount_amount)
-                    return {
-                        "code": code_upper,
-                        "valid": True,
-                        "discount_percent": db_coupon.discount_percent,
-                        "discount_amount": discount_amount,
-                        "final_total": final_total,
-                        "message": f"کد تخفیف اعمال شد: {db_coupon.discount_percent} درصد تخفیف ویژه منظور شد."
-                    }
-            except InvalidCouponException:
-                raise
-            except Exception:
-                pass
+            res = await db.execute(select(Coupon).where(Coupon.code == code_upper))
+            db_coupon = res.scalar_one_or_none()
+            if db_coupon:
+                if not db_coupon.is_active:
+                    raise InvalidCouponException(message=f"کد تخفیف «{code}» غیرفعال شده است.")
+                if db_coupon.max_uses is not None and (db_coupon.used_count or 0) >= db_coupon.max_uses:
+                    raise InvalidCouponException(message=f"سقف مجاز استفاده از کد تخفیف «{code}» به پایان رسیده است.")
+                if db_coupon.expires_at:
+                    try:
+                        exp_date = datetime.fromisoformat(db_coupon.expires_at)
+                        if exp_date < datetime.utcnow():
+                            raise InvalidCouponException(message=f"مهلت استفاده از کد تخفیف «{code}» به پایان رسیده و منقضی شده است.")
+                    except InvalidCouponException:
+                        raise
+                    except Exception as exc:
+                        logger.warning("Invalid coupon expires_at format: %s", exc)
+                discount_amount = int((cart_total * db_coupon.discount_percent) / 100)
+                final_total = max(0, cart_total - discount_amount)
+                return {
+                    "code": code_upper,
+                    "valid": True,
+                    "discount_percent": db_coupon.discount_percent,
+                    "discount_amount": discount_amount,
+                    "final_total": final_total,
+                    "message": f"کد تخفیف اعمال شد: {db_coupon.discount_percent} درصد تخفیف ویژه منظور شد."
+                }
+            if settings.ENVIRONMENT == "production":
+                raise InvalidCouponException(message=f"کد تخفیف «{code}» نامعتبر است.")
         return self.validate_coupon(code=code, cart_total=cart_total)
 
     def toggle_coupon(self, code: str) -> Dict[str, Any]:

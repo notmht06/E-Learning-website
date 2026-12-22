@@ -95,8 +95,14 @@ def _check_ai_rate_limit(request: Request, user: Optional[Dict[str, Any]]):
     if user and user.get("id"):
         key = f"user:{user['id']}"
     else:
+        real_ip = request.headers.get("X-Real-IP")
         forwarded = request.headers.get("X-Forwarded-For")
-        client_ip = forwarded.split(",")[0].strip() if forwarded else (request.client.host if request.client else "127.0.0.1")
+        if real_ip and real_ip.strip():
+            client_ip = real_ip.strip()
+        elif forwarded:
+            client_ip = forwarded.split(",")[-1].strip()
+        else:
+            client_ip = request.client.host if request.client else "127.0.0.1"
         key = f"ip:{client_ip}"
 
     allowed, remaining, retry_after = ai_token_bucket_limiter.consume(key)
@@ -147,7 +153,7 @@ async def _check_daily_ai_quota(db: AsyncSession, user: Optional[Dict[str, Any]]
             status_code=429,
             detail=f"سقف مجاز پرسش روزانه شما ({limit} پیام در روز) به پایان رسیده است. لطفاً فردا دوباره تلاش کنید.",
         )
-    return remaining
+    return max(0, limit - used_today)
 
 
 def _derive_thread_title(raw_msg: str) -> str:
@@ -313,7 +319,7 @@ async def save_message_feedback(
         raise HTTPException(status_code=400, detail="مقدار بازخورد نامعتبر است.")
     msg.feedback = req.feedback
     await db.commit()
-    if req.feedback == "up":
+    if req.feedback == "up" and str(user.get("role", "")).lower() == "admin":
         u_res = await db.execute(
             select(AIChatMessage.content)
             .where(

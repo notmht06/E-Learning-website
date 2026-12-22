@@ -170,6 +170,9 @@ def node_1_course_scope_guard(state: ScholarTutorGraphState) -> ScholarTutorGrap
         boost_flag=bool(state.get("boost")),
         browser_flag=bool(state.get("browser")),
     )
+    if settings.AI_STRICT_CORPUS_ONLY and state.get("allowed_course_ids") is not None:
+        has_browser = False
+        mode = "boost" if has_boost else "standard"
     state["boost"] = has_boost
     state["browser"] = has_browser
     state["mode"] = mode
@@ -398,6 +401,66 @@ def node_5_sadrian_response_synthesizer(state: ScholarTutorGraphState) -> Schola
         state["citations"] = []
         _append_trace(state, "sadrian_response_synthesizer", "عدم احراز سند مرجع")
         return state
+
+    from backend.app.services.ai_provider_router import build_llm_candidates
+    candidates = build_llm_candidates()
+    if candidates and not (os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"):
+        context_blocks = [
+            f"[{i}] منبع: {c.get('source', '')} | {c.get('page_or_session', '')} {c.get('timestamp_label') or ''}\n{c.get('snippet', '')}"
+            for i, c in enumerate(chunks[: (6 if boost else 4)], 1)
+        ]
+        if browser and web_results:
+            context_blocks.extend(f"[وب] {w.get('title', '')}: {w.get('snippet', '')}" for w in web_results)
+        sys_msg = (
+            f"شما «حکمت‌یار»، دستیار علمی پایگاه رسمی {scholar} هستید. "
+            "منحصراً بر پایه مستندات زیر پاسخ دقیق، برهانی و مستند (با ذکر منبع و جلسه/تایم‌کد) بنویسید "
+            "و از افعال «می‌باشد» و «می‌گردد» استفاده نکنید."
+        )
+        msgs = [{"role": "system", "content": sys_msg}]
+        for h in (state.get("history") or [])[-4:]:
+            if h.get("role") in ("user", "assistant") and h.get("content"):
+                msgs.append({"role": h["role"], "content": str(h["content"])[:800]})
+        msgs.append({
+            "role": "user",
+            "content": "مستندات بازیابی‌شده:\n" + "\n\n".join(context_blocks) + f"\n\nپرسش دانشجو:\n{state.get('raw_query', '')}",
+        })
+        for cand in candidates:
+            try:
+                with httpx.Client(timeout=15.0) as client_http:
+                    resp = client_http.post(
+                        cand["endpoint"],
+                        json={
+                            "model": cand["model"],
+                            "messages": msgs,
+                            "temperature": cand["temperature"],
+                            "max_tokens": 1024,
+                        },
+                        headers=cand["headers"],
+                    )
+                if resp.status_code == 200:
+                    llm_reply = resp.json()["choices"][0]["message"]["content"].strip()
+                    if llm_reply:
+                        state["final_reply"] = llm_reply
+                        state["citations"] = [
+                            {
+                                "source": c.get("source", ""),
+                                "page_or_session": c.get("page_or_session", ""),
+                                "snippet": c.get("snippet", "")[:240] + ("..." if len(c.get("snippet", "")) > 240 else ""),
+                                "media_type": c.get("media_type", "text"),
+                                "timestamp_label": c.get("timestamp_label"),
+                                "start_sec": c.get("start_sec"),
+                                "end_sec": c.get("end_sec"),
+                            }
+                            for c in chunks[: (6 if boost else 4)]
+                        ]
+                        state["suggested_followups"] = (chunks[0].get("followups") if chunks else None) or [
+                            "براهین تفصیلی این مسئله چیست؟",
+                            "سیر مطالعاتی مرتبط با این مبحث کدام است؟",
+                        ]
+                        _append_trace(state, "sadrian_response_synthesizer", f"تولید پاسخ با LLM ({cand['provider']})")
+                        return state
+            except Exception as llm_exc:
+                logger.warning("LangGraph LLM candidate '%s' failed: %s", cand["provider"], llm_exc)
 
     parts: List[str] = []
 

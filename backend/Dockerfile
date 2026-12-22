@@ -3,7 +3,8 @@ FROM python:3.11-slim AS base
 
 ENV PYTHONDONTWRITEBYTECODE=1 \
     PYTHONUNBUFFERED=1 \
-    PYTHONPATH=/app
+    PYTHONPATH=/app \
+    UVICORN_WORKERS=2
 
 WORKDIR /app
 
@@ -33,7 +34,8 @@ USER appuser
 
 EXPOSE 8000
 
-HEALTHCHECK --interval=30s --timeout=5s --start-period=15s --retries=3 \
+HEALTHCHECK --interval=30s --timeout=5s --start-period=20s --retries=3 \
     CMD curl -f http://localhost:8000/ || exit 1
 
-CMD ["sh", "-c", "alembic -c backend/alembic.ini upgrade head && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers 4 --proxy-headers"]
+# Run migrations and idempotent DB seeding ONCE before forking Uvicorn workers
+CMD ["sh", "-c", "alembic -c backend/alembic.ini upgrade head && python -c 'import asyncio; from backend.app.models.database import init_db; asyncio.run(init_db())' && exec uvicorn backend.app.main:app --host 0.0.0.0 --port 8000 --workers ${UVICORN_WORKERS:-2} --proxy-headers --forwarded-allow-ips='*'"]
