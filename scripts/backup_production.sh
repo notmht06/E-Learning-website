@@ -39,7 +39,7 @@ fi
 
 if [ -n "${TARGET_CONTAINER}" ]; then
     DB_DUMP_FILE="${BACKUP_ROOT}/db_backup_${TIMESTAMP}.sql.gz"
-    docker exec -e PGPASSWORD="${POSTGRES_PASSWORD:-hikmat_strong_pass_2026}" "${TARGET_CONTAINER}" pg_dump -U "${POSTGRES_USER:-hikmat_user}" "${POSTGRES_DB:-hayat_db}" | gzip > "${DB_DUMP_FILE}"
+    docker exec -e PGPASSWORD="${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}" "${TARGET_CONTAINER}" pg_dump -U "${POSTGRES_USER:-hikmat_user}" "${POSTGRES_DB:-hayat_db}" | gzip > "${DB_DUMP_FILE}"
     echo "[$(date)] PostgreSQL dump saved to ${DB_DUMP_FILE}"
 elif [ -f "./zanjirzan_platform.db" ]; then
     # Fallback SQLite backup

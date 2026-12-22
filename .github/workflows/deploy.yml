@@ -1,0 +1,100 @@
+name: Deploy Production
+
+on:
+  workflow_run:
+    workflows: ["CI Verification"]
+    types: [completed]
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: deploy-production
+  cancel-in-progress: false
+
+jobs:
+  deploy:
+    if: >-
+      github.event_name == 'workflow_dispatch' ||
+      (github.event.workflow_run.conclusion == 'success' &&
+       github.event.workflow_run.event == 'push')
+    runs-on: ubuntu-latest
+    steps:
+      - name: Check deployment secrets
+        id: check
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+        run: |
+          if [ -z "$SSH_HOST" ] || [ -z "$SSH_USER" ] || [ -z "$SSH_KEY" ]; then
+            echo "configured=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::SSH deployment secrets (SSH_HOST, SSH_USER, SSH_KEY) are not configured yet. Skipping production deploy."
+          else
+            echo "configured=true" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Deploy to ParsPack VPS over SSH
+        if: steps.check.outputs.configured == 'true'
+        env:
+          SSH_HOST: ${{ secrets.SSH_HOST }}
+          SSH_USER: ${{ secrets.SSH_USER }}
+          SSH_PORT: ${{ secrets.SSH_PORT || '22' }}
+          SSH_KEY: ${{ secrets.SSH_KEY }}
+          SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
+          DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/hayat' }}
+        run: |
+          set -euo pipefail
+          install -m 700 -d ~/.ssh
+          printf '%s\n' "$SSH_KEY" > ~/.ssh/id_deploy
+          chmod 600 ~/.ssh/id_deploy
+
+          if [ -n "$SSH_KNOWN_HOSTS" ]; then
+            printf '%s\n' "$SSH_KNOWN_HOSTS" > ~/.ssh/known_hosts
+          else
+            ssh-keyscan -p "$SSH_PORT" -H "$SSH_HOST" >> ~/.ssh/known_hosts
+          fi
+          chmod 644 ~/.ssh/known_hosts
+
+          ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" \
+            "DEPLOY_PATH='${DEPLOY_PATH}' bash -s" <<'EOF'
+          set -euo pipefail
+          cd "$DEPLOY_PATH"
+          git fetch origin main
+          git pull --ff-only origin main
+
+          # Ensure .env permissions stay locked down
+          if [ -f .env ]; then
+            chmod 600 .env
+          fi
+
+          # Build and restart production services with zero stale orphans
+          docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+
+          # If monitoring stack is already enabled on this host, refresh it too
+          if docker ps --format '{{.Names}}' | grep -q '^hayat-grafana$'; then
+            docker compose -f docker-compose.prod.yml -f docker-compose.monitoring.yml up -d
+          fi
+
+          # Wait briefly and verify backend responds
+          for i in $(seq 1 12); do
+            if docker exec hayat-backend curl -sf http://localhost:8000/ >/dev/null 2>&1; then
+              echo "Backend health check passed."
+              break
+            fi
+            if [ "$i" -eq 12 ]; then
+              echo "Backend health check failed after deploy."
+              docker logs --tail 50 hayat-backend
+              exit 1
+            fi
+            sleep 5
+          done
+
+          docker image prune -f
+          EOF
+
+      - name: Clean up SSH key
+        if: always()
+        run: rm -f ~/.ssh/id_deploy
