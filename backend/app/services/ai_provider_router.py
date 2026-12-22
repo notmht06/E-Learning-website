@@ -8,6 +8,7 @@ plus modern Persian Speech-to-Text (Shenava/BuzzASR local, Deepgram Nova-3, Gemi
 import base64
 import itertools
 import logging
+import os
 from typing import Any, Dict, List, Optional
 
 import httpx
@@ -169,15 +170,53 @@ def build_llm_candidates() -> List[Dict[str, Any]]:
     return candidates
 
 
+def get_server_load_ratio() -> float:
+    """
+    Returns 1-minute load average divided by CPU count on POSIX hosts.
+    Returns 0.0 when unavailable (e.g., Windows dev machines).
+    """
+    try:
+        load_1m = os.getloadavg()[0]
+        cpu_count = os.cpu_count() or 1
+        return max(0.0, float(load_1m) / float(cpu_count))
+    except (AttributeError, OSError):
+        return 0.0
+
+
+def should_prefer_api_stt() -> bool:
+    """Returns True when server CPU load warrants offloading STT from local Shenava to Deepgram."""
+    threshold = float(getattr(settings, "STT_LOCAL_MAX_LOAD_RATIO", 0.75) or 0.75)
+    return get_server_load_ratio() >= threshold
+
+
+def resolve_stt_chain() -> List[str]:
+    """
+    Returns the ordered STT provider list based on config and live server load.
+    Default: local (Shenava) -> deepgram. Under high load, promotes deepgram first
+    while keeping local as fallback.
+    """
+    raw = [p.strip().lower() for p in (settings.STT_FALLBACK_CHAIN or "local,deepgram").split(",") if p.strip()]
+    if not raw:
+        raw = ["local", "deepgram"]
+    if "local" in raw and "deepgram" in raw and should_prefer_api_stt():
+        logger.info(
+            "Server load ratio >= %.2f; promoting Deepgram ahead of local Shenava STT.",
+            settings.STT_LOCAL_MAX_LOAD_RATIO,
+        )
+        ordered = ["deepgram"] + [p for p in raw if p != "deepgram"]
+        return ordered
+    return raw
+
+
 def transcribe_with_stt_cascade(audio_bytes: bytes, mime_type: str = "audio/webm") -> Optional[str]:
     """
-    Transcribes Persian speech using modern STT providers in configured priority order:
-    local (Shenava/BuzzASR) -> Deepgram Nova-3 -> Gemini Audio -> Groq Whisper -> ElevenLabs Scribe.
+    Transcribes Persian speech using configured STT providers in load-aware priority order
+    (default: local Shenava -> Deepgram Nova-3).
     """
     if not audio_bytes:
         return None
 
-    chain = [p.strip().lower() for p in (settings.STT_FALLBACK_CHAIN or "").split(",") if p.strip()]
+    chain = resolve_stt_chain()
     ext = "wav" if "wav" in mime_type else ("mp3" if "mpeg" in mime_type or "mp3" in mime_type else "webm")
 
     for provider in chain:

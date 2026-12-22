@@ -152,40 +152,162 @@ def _extract_compressed_audio_if_video(media_path: Path) -> Path:
     return media_path
 
 
+def _build_segments_from_text(text: str, duration_sec: float = 0.0) -> List[Dict[str, Any]]:
+    """Splits plain transcript text into readable subtitle segments when provider lacks timestamps."""
+    cleaned = (text or "").strip()
+    if not cleaned:
+        return []
+    parts = [p.strip() for p in cleaned.replace("؛", ".").split(".") if p.strip()]
+    if not parts:
+        parts = [cleaned]
+    total_dur = duration_sec if duration_sec > 0 else max(len(parts) * 8.0, 8.0)
+    step = total_dur / len(parts)
+    segments: List[Dict[str, Any]] = []
+    for idx, part in enumerate(parts):
+        segments.append({
+            "start": round(idx * step, 2),
+            "end": round((idx + 1) * step, 2),
+            "text": part,
+        })
+    return segments
+
+
+def _parse_deepgram_response(data: Dict[str, Any]) -> Optional[Dict[str, Any]]:
+    """Converts Deepgram Nova-3 JSON response into {text, segments} compatible with subtitle builder."""
+    results = data.get("results") or {}
+    channels = results.get("channels") or []
+    alts = channels[0].get("alternatives") if channels else []
+    first_alt = alts[0] if alts else {}
+    full_text = (first_alt.get("transcript") or "").strip()
+
+    segments: List[Dict[str, Any]] = []
+    utterances = results.get("utterances") or []
+    if utterances:
+        for utt in utterances:
+            utt_text = (utt.get("transcript") or "").strip()
+            if not utt_text:
+                continue
+            segments.append({
+                "start": round(float(utt.get("start", 0.0)), 2),
+                "end": round(float(utt.get("end", 0.0)), 2),
+                "text": utt_text,
+            })
+    elif first_alt.get("words"):
+        words = first_alt["words"]
+        chunk_words: List[Dict[str, Any]] = []
+        for w in words:
+            chunk_words.append(w)
+            w_text = (w.get("punctuated_word") or w.get("word") or "").strip()
+            if len(chunk_words) >= 12 or w_text.endswith((".", "؟", "!", "؛")):
+                seg_text = " ".join(
+                    (item.get("punctuated_word") or item.get("word") or "").strip()
+                    for item in chunk_words
+                ).strip()
+                if seg_text:
+                    segments.append({
+                        "start": round(float(chunk_words[0].get("start", 0.0)), 2),
+                        "end": round(float(chunk_words[-1].get("end", 0.0)), 2),
+                        "text": seg_text,
+                    })
+                chunk_words = []
+        if chunk_words:
+            seg_text = " ".join(
+                (item.get("punctuated_word") or item.get("word") or "").strip()
+                for item in chunk_words
+            ).strip()
+            if seg_text:
+                segments.append({
+                    "start": round(float(chunk_words[0].get("start", 0.0)), 2),
+                    "end": round(float(chunk_words[-1].get("end", 0.0)), 2),
+                    "text": seg_text,
+                })
+
+    if not full_text and segments:
+        full_text = " ".join(s["text"] for s in segments).strip()
+    if not full_text:
+        return None
+    if not segments:
+        duration = float((data.get("metadata") or {}).get("duration") or 0.0)
+        segments = _build_segments_from_text(full_text, duration_sec=duration)
+    return {"text": full_text, "segments": segments, "provider": "deepgram"}
+
+
 async def transcribe_media_file_via_whisper(file_path: Path) -> Optional[Dict[str, Any]]:
     """
-    Calls Groq Whisper API (whisper-large-v3-turbo / whisper-large-v3) or OpenAI Whisper
-    to obtain real Persian transcription + exact timestamped subtitle segments.
+    Transcribes uploaded lecture audio/video into Persian text + timestamped subtitle segments
+    using ONLY the configured local Shenava service and Deepgram Nova-3 API.
+    Priority defaults to local Shenava; automatically promotes Deepgram when server CPU load
+    exceeds STT_LOCAL_MAX_LOAD_RATIO or when local STT is unavailable/fails.
     """
-    api_key = (settings.AI_WHISPER_API_KEY or settings.AI_API_KEY or "").strip()
-    if not api_key or not file_path.exists():
+    if not file_path.exists():
         return None
+
+    from backend.app.services.ai_provider_router import resolve_stt_chain
 
     target_audio = _extract_compressed_audio_if_video(file_path)
-    if not target_audio.exists() or target_audio.stat().st_size > 25 * 1024 * 1024:
+    if not target_audio.exists():
         return None
 
-    is_groq = api_key.startswith("gsk_") or "groq" in (settings.AI_PROVIDER or "").lower()
-    url = "https://api.groq.com/openai/v1/audio/transcriptions" if is_groq else "https://api.openai.com/v1/audio/transcriptions"
-    model = "whisper-large-v3-turbo" if is_groq else "whisper-1"
+    ext = target_audio.suffix.lower()
+    mime_type = "audio/wav" if ext == ".wav" else ("audio/mpeg" if ext == ".mp3" else "audio/webm")
+    chain = [p for p in resolve_stt_chain() if p in ("local", "deepgram")]
 
     try:
-        async with httpx.AsyncClient(timeout=90.0) as client:
-            with open(target_audio, "rb") as f:
-                files = {"file": (target_audio.name, f, "audio/mpeg")}
-                data = {
-                    "model": model,
-                    "language": "fa",
-                    "response_format": "verbose_json",
-                }
-                headers = {"Authorization": f"Bearer {api_key}"}
-                resp = await client.post(url, data=data, files=files, headers=headers)
-                if resp.status_code == 200:
-                    return resp.json()
-                else:
-                    logger.warning("Whisper API returned %s: %s", resp.status_code, resp.text[:200])
-    except Exception as exc:
-        logger.warning("Whisper API request failed: %s", exc)
+        for provider in chain:
+            if provider == "local":
+                local_url = (settings.STT_LOCAL_URL or "").strip()
+                if not local_url:
+                    continue
+                try:
+                    async with httpx.AsyncClient(timeout=180.0) as client:
+                        with open(target_audio, "rb") as f:
+                            resp = await client.post(
+                                local_url,
+                                files={"file": (target_audio.name, f, mime_type)},
+                                data={"language": "fa"},
+                            )
+                    if resp.status_code == 200:
+                        data = resp.json()
+                        full_text = (data.get("text") or "").strip()
+                        if full_text:
+                            raw_segs = data.get("segments") or []
+                            if not raw_segs:
+                                duration = float(data.get("duration") or 0.0)
+                                raw_segs = _build_segments_from_text(full_text, duration_sec=duration)
+                            return {"text": full_text, "segments": raw_segs, "provider": "local"}
+                    else:
+                        logger.warning("Local STT returned %s: %s", resp.status_code, resp.text[:200])
+                except Exception as exc:
+                    logger.warning("Local STT request failed, falling back if available: %s", exc)
+
+            elif provider == "deepgram":
+                dg_key = (settings.DEEPGRAM_API_KEY or "").strip()
+                if not dg_key:
+                    continue
+                dg_model = (settings.DEEPGRAM_MODEL or "nova-3").strip()
+                url = (
+                    f"https://api.deepgram.com/v1/listen"
+                    f"?model={dg_model}&language=fa&smart_format=true&utterances=true"
+                )
+                try:
+                    audio_bytes = target_audio.read_bytes()
+                    async with httpx.AsyncClient(timeout=120.0) as client:
+                        resp = await client.post(
+                            url,
+                            headers={
+                                "Authorization": f"Token {dg_key}",
+                                "Content-Type": mime_type,
+                            },
+                            content=audio_bytes,
+                        )
+                    if resp.status_code == 200:
+                        parsed = _parse_deepgram_response(resp.json())
+                        if parsed:
+                            return parsed
+                    else:
+                        logger.warning("Deepgram STT returned %s: %s", resp.status_code, resp.text[:200])
+                except Exception as exc:
+                    logger.warning("Deepgram STT request failed: %s", exc)
     finally:
         if target_audio != file_path and target_audio.exists():
             try:

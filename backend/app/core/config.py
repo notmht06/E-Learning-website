@@ -69,7 +69,7 @@ class Settings(BaseModel):
     ONEAI_API_KEYS: str = os.getenv("ONEAI_API_KEYS") or os.getenv("ONEAI_API_KEY", "")
     AVALAI_API_KEYS: str = os.getenv("AVALAI_API_KEYS") or os.getenv("AVALAI_API_KEY", "")
 
-    # Speech-to-Text (STT) Multi-Provider Cascade (Shenava/BuzzASR local, Deepgram Nova-3, Gemini Audio, Groq Whisper, ElevenLabs Scribe)
+    # Speech-to-Text (STT) Cascade: Local Shenava first, Deepgram Nova-3 fallback / high-load offload
     AI_WHISPER_BASE_URL: str = os.getenv("AI_WHISPER_BASE_URL", "https://api.groq.com/openai/v1")
     AI_WHISPER_API_KEY: str = os.getenv("AI_WHISPER_API_KEY") or os.getenv("GROQ_API_KEY") or os.getenv("AI_API_KEY") or ""
     AI_WHISPER_MODEL: str = os.getenv("AI_WHISPER_MODEL", "whisper-large-v3-turbo")
@@ -77,7 +77,8 @@ class Settings(BaseModel):
     DEEPGRAM_MODEL: str = os.getenv("DEEPGRAM_MODEL", "nova-3")
     ELEVENLABS_API_KEY: str = os.getenv("ELEVENLABS_API_KEY", "")
     STT_LOCAL_URL: str = os.getenv("STT_LOCAL_URL", "")
-    STT_FALLBACK_CHAIN: str = os.getenv("STT_FALLBACK_CHAIN", "local,deepgram,gemini,groq,elevenlabs")
+    STT_LOCAL_MAX_LOAD_RATIO: float = float(os.getenv("STT_LOCAL_MAX_LOAD_RATIO", "0.75"))
+    STT_FALLBACK_CHAIN: str = os.getenv("STT_FALLBACK_CHAIN", "local,deepgram")
 
     # Per-User Daily AI Message Quotas (0 = unlimited)
     AI_FREE_USER_DAILY_LIMIT: int = int(os.getenv("AI_FREE_USER_DAILY_LIMIT", "10"))
