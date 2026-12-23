@@ -58,10 +58,15 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
   const reduceMotion = useReducedMotion() ?? false;
 
   const [isMobileOpen, setIsMobileOpen] = useState(false);
+  const [isMounted, setIsMounted] = useState(false);
   const [isMegaMenuOpen, setIsMegaMenuOpen] = useState(false);
   const [activeMegaTab, setActiveMegaTab] = useState<'offline' | 'online'>('offline');
-  const [hasUnreadNotif, setHasUnreadNotif] = useState(true);
+  const [hasUnreadNotif, setHasUnreadNotif] = useState(false);
   const [notifTab, setNotifTab] = useState<'upcoming' | 'updates'>('upcoming');
+
+  useEffect(() => {
+    setIsMounted(true);
+  }, []);
   const [liveNotifications, setLiveNotifications] = useState<
     Array<{
       id: string;
@@ -285,7 +290,17 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
 
           {/* Multi-language switcher temporarily hidden for launch - Persian default */}
 
-          {/* Notifications Bell Dropdown */}
+          {/* Notifications Bell Dropdown (client-mounted to avoid Radix useId SSR mismatch) */}
+          {!isMounted ? (
+            <button
+              type="button"
+              className="group relative p-2 rounded-full text-zinc-600 dark:text-zinc-400 hover:text-zinc-900 dark:hover:text-zinc-100 hover:bg-black/5 dark:hover:bg-white/5 transition-all duration-150 ease-out active:scale-90 cursor-pointer shrink-0"
+              aria-label="اعلانات و کلاس‌های پیش‌رو"
+              title="اعلانات و کلاس‌های پیش‌رو"
+            >
+              <Bell className="w-4 h-4 shrink-0" />
+            </button>
+          ) : (
           <DropdownMenu dir={isRtl ? 'rtl' : 'ltr'} onOpenChange={(open) => { if (open) setHasUnreadNotif(false); }}>
             <DropdownMenuTrigger asChild>
               <button
@@ -316,7 +331,9 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                       setHasUnreadNotif(false);
                       liveNotifications.forEach((n) => {
                         if (!n.is_read) {
-                          apiClient.notifications.markRead(n.id).catch(() => {});
+                          apiClient.notifications.markRead(n.id).catch((err) => {
+                            console.warn('Failed to mark notification read:', err);
+                          });
                         }
                       });
                       setLiveNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })));
@@ -386,7 +403,9 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                               asChild
                               onSelect={() => {
                                 if (!notif.is_read) {
-                                  apiClient.notifications.markRead(notif.id).catch(() => {});
+                                  apiClient.notifications.markRead(notif.id).catch((err) => {
+                                    console.warn('Failed to mark notification read:', err);
+                                  });
                                   setLiveNotifications((prev) =>
                                     prev.map((n) => (n.id === notif.id ? { ...n, is_read: true } : n))
                                   );
@@ -425,24 +444,17 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
 
                         if (notifTab === 'upcoming') {
                           return (
-                            <DropdownMenuItem
-                              asChild
-                              className="rounded-xl p-2.5 flex items-start gap-2.5 hover:bg-[#FBF0EB] focus:bg-[#FBF0EB] dark:hover:bg-[#E08A63]/15 dark:focus:bg-[#E08A63]/15 cursor-pointer"
-                            >
-                              <Link href={localizeHref('/courses/course-falsafe-asfar-1')} className="flex items-start gap-2.5 w-full min-w-0">
-                                <span className="w-8 h-8 rounded-lg bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center shrink-0 mt-0.5">
-                                  <CalendarClock className="w-4 h-4" />
-                                </span>
-                                <div className="space-y-1 text-start flex-1 min-w-0">
-                                  <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
-                                    جلسه آتی: شرح اسفار اربعه
-                                  </p>
-                                  <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
-                                    چهارشنبه ساعت ۱۸:۰۰ با حضور {getScholarName(currentLang)}
-                                  </p>
-                                </div>
-                              </Link>
-                            </DropdownMenuItem>
+                            <div className="rounded-xl p-3 text-center text-xs text-[#6E655F] dark:text-[#A89F96]">
+                              در حال حاضر کلاس آنلاین پیش‌رویی ثبت نشده است.
+                            </div>
+                          );
+                        }
+
+                        if (!siteConfig?.announcement_bar_text) {
+                          return (
+                            <div className="rounded-xl p-3 text-center text-xs text-[#6E655F] dark:text-[#A89F96]">
+                              اطلاعیه جدیدی وجود ندارد.
+                            </div>
                           );
                         }
 
@@ -457,10 +469,10 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
                               </span>
                               <div className="space-y-1 text-start flex-1 min-w-0">
                                 <p className="text-xs font-bold text-[#1F1A17] dark:text-[#FAF7F2] whitespace-normal break-words leading-snug">
-                                  اطلاعیه ترم جدید
+                                  اطلاعیه رسمی
                                 </p>
                                 <p className="text-xs text-[#6E655F] dark:text-[#A89F96] leading-relaxed whitespace-normal break-words">
-                                  {siteConfig?.announcement_bar_text || 'ثبت‌نام ترم جدید درس خارج اسفار اربعه و مبانی حکمت صدرایی آغاز شد.'}
+                                  {siteConfig.announcement_bar_text}
                                 </p>
                               </div>
                             </Link>
@@ -473,6 +485,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
               </div>
             </DropdownMenuContent>
           </DropdownMenu>
+          )}
 
           {/* Cart Drawer Trigger */}
           <button

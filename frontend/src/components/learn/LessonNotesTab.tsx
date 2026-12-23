@@ -68,7 +68,9 @@ export function LessonNotesTab({
           setAiSummary(res.summary_fa);
         }
       })
-      .catch(() => {});
+      .catch((err) => {
+        console.warn('Failed to load chapter AI summary:', err);
+      });
     return () => {
       isMounted = false;
     };

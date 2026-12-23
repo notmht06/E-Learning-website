@@ -49,7 +49,7 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
 
     return {
         "id": c.id,
-        "title": "شرح و تحلیل جامع حکمة‌الاشراق سهروردی" if c.title_fa == "تغییر غیرمجاز عنوان دوره" else c.title_fa,
+        "title": c.title_fa,
         "slug": c.slug,
         "instructor": c.author_name or "حجت الاسلام دکتر زنجیرزن حسینی",
         "level": c.level or "متوسط",
