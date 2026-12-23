@@ -29,6 +29,7 @@ import {
   ChevronUp,
 } from 'lucide-react';
 import { motion, AnimatePresence } from 'motion/react';
+import { toast } from 'sonner';
 import { useLanguage } from '@/context/LanguageContext';
 import { useData } from '@/context/DataContext';
 import { apiClient } from '@/services/apiClient';
@@ -228,7 +229,7 @@ export function ScholarlyAIAssistant() {
     if (typeof window !== 'undefined') {
       const SpeechRecognition = (window as any).SpeechRecognition || (window as any).webkitSpeechRecognition;
       if (!SpeechRecognition) {
-        alert(
+        toast.warning(
           currentLang === 'en'
             ? 'Speech recognition is not supported in this browser. Please use keyboard input.'
             : 'قابلیت تبدیل صوت به متن در این مرورگر پشتیبانی نمی‌شود. لطفاً از ورودی متنی استفاده فرمایید.'
@@ -274,16 +275,28 @@ export function ScholarlyAIAssistant() {
   const handleFileUpload = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (!file) return;
+    const ext = file.name.split('.').pop()?.toLowerCase() || '';
+    if (!['txt', 'md', 'csv'].includes(ext)) {
+      toast.warning('در حال حاضر تنها فایل‌های متنی (TXT و MD) قابل ضمیمه‌کردن در گفتگو هستند.');
+      e.target.value = '';
+      return;
+    }
+    if (file.size > 2 * 1024 * 1024) {
+      toast.warning('حجم فایل متنی نباید بیش از ۲ مگابایت باشد.');
+      e.target.value = '';
+      return;
+    }
 
     const reader = new FileReader();
     reader.onload = (event) => {
-      const text = event.target?.result as string;
+      const text = (event.target?.result as string) || '';
       setUploadedFile({
         name: file.name,
         content: text.slice(0, 10000),
       });
     };
-    reader.readAsText(file);
+    reader.readAsText(file, 'utf-8');
+    e.target.value = '';
   };
 
   const handleSpeak = (text: string) => {
@@ -294,7 +307,7 @@ export function ScholarlyAIAssistant() {
       }
       window.speechSynthesis.cancel();
       const utterance = new SpeechSynthesisUtterance(text);
-      utterance.lang = dict.ui_en_us;
+      utterance.lang = currentLang === 'en' ? 'en-US' : currentLang === 'ar' ? 'ar-SA' : 'fa-IR';
       utterance.rate = 0.95;
       window.speechSynthesis.speak(utterance);
     }
@@ -839,7 +852,7 @@ export function ScholarlyAIAssistant() {
                     ref={fileInputRef}
                     onChange={handleFileUpload}
                     className="hidden"
-                    accept=".txt,.pdf,.doc,.docx"
+                    accept=".txt,.md"
                   />
 
                   <button

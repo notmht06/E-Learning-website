@@ -1,0 +1,172 @@
+# ============================================================================
+# HAYAT (حیات) — Lightweight Production Stack for 4GB RAM / 2 vCPU VPS
+# Optimized for ParsPack irVPS4-Linux or ParsDev 4GB NVMe VPS (~2.3GB peak RAM)
+# Uses in-process async background tasks (no RabbitMQ container overhead).
+#
+# Launch:
+#   docker compose -f docker-compose.4gb.yml up -d --build
+# ============================================================================
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: hayat-postgres
+    restart: unless-stopped
+    mem_limit: 512m
+    command:
+      - "postgres"
+      - "-c"
+      - "max_connections=80"
+      - "-c"
+      - "shared_buffers=128MB"
+      - "-c"
+      - "effective_cache_size=384MB"
+      - "-c"
+      - "work_mem=4MB"
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:-hikmat_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}
+      POSTGRES_DB: ${POSTGRES_DB:-hayat_db}
+    volumes:
+      - postgres_data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-hikmat_user} -d ${POSTGRES_DB:-hayat_db}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - hikmat_net
+
+  redis:
+    image: redis:7-alpine
+    container_name: hayat-redis
+    restart: unless-stopped
+    mem_limit: 192m
+    command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
+    volumes:
+      - redis_data:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - hikmat_net
+
+  minio:
+    image: rustfs/rustfs:1.1.0
+    container_name: hayat-minio
+    restart: unless-stopped
+    mem_limit: 256m
+    environment:
+      RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set}
+      RUSTFS_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY must be set}
+      RUSTFS_ADDRESS: ":9000"
+      RUSTFS_CONSOLE_ADDRESS: ":9001"
+      RUSTFS_CONSOLE_ENABLE: "false"
+      RUSTFS_VOLUMES: "/data"
+    volumes:
+      - minio_data:/data
+    expose:
+      - "9000"
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:9000/health"]
+      interval: 15s
+      timeout: 5s
+      retries: 5
+      start_period: 10s
+    networks:
+      - hikmat_net
+
+  backend:
+    build:
+      context: .
+      dockerfile: backend/Dockerfile
+    container_name: hayat-backend
+    restart: unless-stopped
+    mem_limit: 768m
+    env_file:
+      - path: .env
+        required: false
+    environment:
+      ENVIRONMENT: production
+      UVICORN_WORKERS: ${UVICORN_WORKERS:-1}
+      DB_POOL_SIZE: ${DB_POOL_SIZE:-8}
+      DB_MAX_OVERFLOW: ${DB_MAX_OVERFLOW:-8}
+      DATABASE_URL: postgresql+asyncpg://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
+      SYNC_DATABASE_URL: postgresql://${POSTGRES_USER:-hikmat_user}:${POSTGRES_PASSWORD:?POSTGRES_PASSWORD must be set}@postgres:5432/${POSTGRES_DB:-hayat_db}
+      REDIS_URL: redis://redis:6379/0
+      QUEUE_BACKEND: in_process
+      STT_FALLBACK_CHAIN: ${STT_FALLBACK_CHAIN:-deepgram}
+      S3_ENDPOINT_URL: ${S3_ENDPOINT_URL:-http://minio:9000}
+      S3_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set}
+      S3_SECRET_KEY: ${S3_SECRET_KEY:?S3_SECRET_KEY must be set}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-zanjirzan-media}
+      S3_PUBLIC_URL: ${S3_PUBLIC_URL:?Set S3_PUBLIC_URL to your public HTTPS S3/CDN URL}
+    volumes:
+      - uploads_data:/app/backend/app/static/uploads
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8000/"]
+      interval: 15s
+      timeout: 5s
+      retries: 6
+      start_period: 25s
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+    networks:
+      - hikmat_net
+
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+      args:
+        NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://zanjirzan.ir/api/v1}
+        NEXT_PUBLIC_DEMO_MODE: "false"
+    container_name: hayat-frontend
+    restart: unless-stopped
+    mem_limit: 512m
+    environment:
+      NODE_ENV: production
+      NODE_OPTIONS: "--max-old-space-size=384"
+      BACKEND_INTERNAL_URL: http://backend:8000
+      NEXT_PUBLIC_API_URL: ${NEXT_PUBLIC_API_URL:-https://zanjirzan.ir/api/v1}
+      NEXT_PUBLIC_DEMO_MODE: "false"
+    depends_on:
+      backend:
+        condition: service_healthy
+    networks:
+      - hikmat_net
+
+  caddy:
+    image: caddy:2-alpine
+    container_name: hayat-caddy
+    restart: unless-stopped
+    mem_limit: 128m
+    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./Caddyfile:/etc/caddy/Caddyfile:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    depends_on:
+      - frontend
+      - backend
+    networks:
+      - hikmat_net
+
+volumes:
+  postgres_data:
+  redis_data:
+  minio_data:
+  uploads_data:
+  caddy_data:
+  caddy_config:
+
+networks:
+  hikmat_net:
+    driver: bridge

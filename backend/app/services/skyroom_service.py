@@ -105,8 +105,18 @@ class SkyroomService:
         clean_user_id = str(user_id).replace(" ", "_").replace("-", "")[:32]
         clean_nickname = (nickname or "دانشجوی حیات").strip()[:128]
 
-        # Convert room_id to integer if numeric
-        parsed_room_id: Union[int, str] = int(room_id) if str(room_id).isdigit() else str(room_id)
+        # Resolve numeric room_id directly, or look up room slug via Skyroom getRoom API
+        raw_room = str(room_id).strip()
+        if raw_room.isdigit():
+            parsed_room_id: Union[int, str] = int(raw_room)
+        else:
+            resolved_id: Optional[int] = None
+            room_lookup = await self.get_room(name=raw_room)
+            if room_lookup.get("ok") and isinstance(room_lookup.get("result"), dict):
+                cand_id = room_lookup["result"].get("id")
+                if cand_id is not None and str(cand_id).isdigit():
+                    resolved_id = int(cand_id)
+            parsed_room_id = resolved_id if resolved_id is not None else raw_room
 
         params: Dict[str, Any] = {
             "room_id": parsed_room_id,

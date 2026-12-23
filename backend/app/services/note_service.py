@@ -41,8 +41,9 @@ class NoteService:
             stmt = stmt.where(StudyNote.course_id == course_id)
         stmt = stmt.order_by(StudyNote.created_at.desc())
         res = await db.execute(stmt)
+        from backend.app.core.config import settings
         db_notes = [n.to_dict() for n in res.scalars().all()]
-        if db_notes:
+        if db_notes or settings.ENVIRONMENT == "production":
             return db_notes
         return self.get_study_notes(user_id=user_id, course_id=course_id)
 
@@ -80,9 +81,14 @@ class NoteService:
         timestamp_sec: int,
     ) -> Dict[str, Any]:
         """Persists a new study note in SQLite/PostgreSQL and syncs memory."""
-        note_dict = self.add_study_note(user_id, course_id, chapter_id, title, content, timestamp_sec)
+        from backend.app.core.config import settings
+        if settings.ENVIRONMENT == "production":
+            note_id = f"note-{uuid.uuid4().hex[:8]}"
+        else:
+            note_dict = self.add_study_note(user_id, course_id, chapter_id, title, content, timestamp_sec)
+            note_id = note_dict["id"]
         db_note = StudyNote(
-            id=note_dict["id"],
+            id=note_id,
             user_id=user_id,
             course_id=course_id,
             chapter_id=chapter_id,

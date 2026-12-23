@@ -41,8 +41,9 @@ class QAService:
             stmt = stmt.where(QADiscussion.course_id == course_id)
         stmt = stmt.order_by(QADiscussion.created_at.desc())
         res = await db.execute(stmt)
+        from backend.app.core.config import settings
         rows = [q.to_dict() for q in res.scalars().all()]
-        if rows:
+        if rows or settings.ENVIRONMENT == "production":
             return rows
         return self.get_qa_discussions(course_id=course_id)
 
@@ -80,9 +81,14 @@ class QAService:
         chapter_id: int = 1,
         user_id: Optional[str] = None,
     ) -> Dict[str, Any]:
-        qa_dict = self.add_qa_question(course_id, user_name, title, question_text, chapter_id, user_id)
+        from backend.app.core.config import settings
+        if settings.ENVIRONMENT == "production":
+            qa_id = f"qa-{uuid.uuid4().hex[:8]}"
+        else:
+            qa_dict = self.add_qa_question(course_id, user_name, title, question_text, chapter_id, user_id)
+            qa_id = qa_dict["id"]
         db_qa = QADiscussion(
-            id=qa_dict["id"],
+            id=qa_id,
             course_id=course_id,
             chapter_id=chapter_id,
             user_id=user_id,

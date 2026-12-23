@@ -7,6 +7,7 @@ Real Production Multimedia & Handout AI Pipeline:
 4. Generates concise session summary via LLM (Gemini 2.5 Flash / Groq Llama-3.3-70B / DeepSeek)
 5. Indexes both video transcripts and PDF handouts into RAGEngine scoped to course_id
 """
+import asyncio
 import os
 import io
 import json
@@ -244,12 +245,20 @@ async def transcribe_media_file_via_whisper(file_path: Path) -> Optional[Dict[st
 
     from backend.app.services.ai_provider_router import resolve_stt_chain
 
-    target_audio = _extract_compressed_audio_if_video(file_path)
+    target_audio = await asyncio.to_thread(_extract_compressed_audio_if_video, file_path)
     if not target_audio.exists():
         return None
 
     ext = target_audio.suffix.lower()
-    mime_type = "audio/wav" if ext == ".wav" else ("audio/mpeg" if ext == ".mp3" else "audio/webm")
+    mime_map = {
+        ".wav": "audio/wav",
+        ".mp3": "audio/mpeg",
+        ".m4a": "audio/mp4",
+        ".ogg": "audio/ogg",
+        ".mp4": "video/mp4",
+        ".webm": "audio/webm",
+    }
+    mime_type = mime_map.get(ext, "audio/webm")
     chain = [p for p in resolve_stt_chain() if p in ("local", "deepgram")]
 
     try:
@@ -358,33 +367,37 @@ def extract_text_from_pdf_or_doc(file_path: Path) -> List[Dict[str, Any]]:
 
 
 async def summarize_transcript_via_llm(course_title: str, chapter_title: str, transcript_text: str) -> str:
-    """Generates a structured Persian session summary using the active LLM provider."""
-    from backend.app.services.ai_service import ai_service
-    p_info = ai_service._resolve_provider_endpoint()
-    if not p_info["is_local"] and p_info["api_key"]:
-        try:
-            prompt = (
-                f"شما دستیار علمی پایگاه حجت الاسلام دکتر زنجیرزن حسینی هستید.\n"
-                f"دوره: {course_title}\n"
-                f"جلسه: {chapter_title}\n"
-                f"متن پیاده‌شده جلسه:\n{transcript_text[:5000]}\n\n"
-                "لطفاً یک خلاصهٔ علمی، دقیق و ساختاریافته از محورهای اصلی این جلسه در ۳ تا ۴ بند کوتاه بنویسید. "
-                "از افعال اداری مثل «می‌باشد» و «می‌گردد» استفاده نکنید."
-            )
-            payload = {
-                "model": p_info["model"],
-                "messages": [{"role": "user", "content": prompt}],
-                "temperature": 0.2,
-                "max_tokens": 600,
-            }
-            headers = {"Authorization": f"Bearer {p_info['api_key']}", "Content-Type": "application/json"}
-            async with httpx.AsyncClient(timeout=25.0) as client:
-                res = await client.post(p_info["endpoint"], json=payload, headers=headers)
-                if res.status_code == 200:
-                    return res.json()["choices"][0]["message"]["content"].strip()
-        except Exception as exc:
-            logger.debug("LLM summary fallback: %s", exc)
+    """Generates a structured Persian session summary via multi-provider AI router (AvalAI, Gemini, Groq, etc.)."""
+    from backend.app.services.ai_provider_router import build_llm_candidates
 
+    is_test_env = (os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test") and not os.getenv("ALLOW_REMOTE_LLM_IN_TESTS")
+    candidates = [] if is_test_env else build_llm_candidates()
+    if candidates:
+        prompt = (
+            f"شما دستیار علمی پایگاه حجت الاسلام دکتر زنجیرزن حسینی هستید.\n"
+            f"دوره: {course_title}\n"
+            f"جلسه: {chapter_title}\n"
+            f"متن پیاده‌شده جلسه:\n{transcript_text[:5000]}\n\n"
+            "لطفاً یک خلاصهٔ علمی، دقیق و ساختاریافته از محورهای اصلی این جلسه در ۳ تا ۴ بند کوتاه بنویسید. "
+            "از افعال اداری مثل «می‌باشد» و «می‌گردد» استفاده نکنید."
+        )
+        async with httpx.AsyncClient(timeout=25.0) as client:
+            for cand in candidates:
+                payload = {
+                    "model": cand["model"],
+                    "messages": [{"role": "user", "content": prompt}],
+                    "temperature": 0.2,
+                    "max_tokens": 600,
+                }
+                try:
+                    res = await client.post(cand["endpoint"], json=payload, headers=cand["headers"])
+                    if res.status_code == 200:
+                        content = res.json()["choices"][0]["message"]["content"].strip()
+                        if content:
+                            return content
+                    logger.warning("LLM summary candidate '%s' returned %s", cand["provider"], res.status_code)
+                except Exception as exc:
+                    logger.warning("LLM summary candidate '%s' failed: %s", cand["provider"], exc)
     return (
         f"خلاصه تحلیلی «{chapter_title}» از دوره «{course_title}»:\n"
         f"• تبیین مبانی و تعاریف کلیدی مبحث بر پایه روش برهانی حجت الاسلام دکتر زنجیرزن حسینی.\n"

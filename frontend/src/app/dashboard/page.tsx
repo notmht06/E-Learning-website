@@ -113,6 +113,26 @@ export default function UserDashboardPage() {
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const reduceMotion = useReducedMotion() ?? false;
 
+  React.useEffect(() => {
+    if (typeof window !== 'undefined') {
+      const params = new URLSearchParams(window.location.search);
+      const tabParam = params.get('tab') as DashboardTab | null;
+      const validTabs: DashboardTab[] = [
+        'overview',
+        'courses',
+        'ai',
+        'notes',
+        'orders',
+        'certificates',
+        'security',
+        'settings',
+      ];
+      if (tabParam && validTabs.includes(tabParam)) {
+        setActiveTab(tabParam);
+      }
+    }
+  }, []);
+
   const langKey = currentLang === 'ar' || currentLang === 'en' ? currentLang : 'fa';
   const titles = tabLocalization[langKey];
   const labels = navLabels[langKey];
@@ -157,7 +177,7 @@ export default function UserDashboardPage() {
   const portalTitle =
     dict.ui_student_scholarly_console;
 
-  const firstEnrolledCourse = user.enrolledCourseIds?.[0] || 'course-student-enrolled';
+  const firstEnrolledCourse = user.enrolledCourseIds?.[0] || '';
 
   return (
     <ShellLayout

@@ -1,29 +1,28 @@
 import { fa } from './fa';
-import { ar } from './ar';
-import { en } from './en';
-import type { SupportedLang, Dictionary, TranslationKey, LanguageContextType } from './types';
+import type { SupportedLang, Dictionary, TranslationKey } from './types';
 
 export * from './types';
-export { fa, ar, en };
+export { fa };
+export const ar: Dictionary = fa;
+export const en: Dictionary = fa;
 
 export const dictionaries: Record<SupportedLang, Dictionary> = {
   fa,
-  ar,
-  en,
+  ar: fa,
+  en: fa,
 };
 
 /** پل سازگاری معکوس برای ایمپورت‌های i18nDict */
 export const i18nDict: Record<SupportedLang, Dictionary> = dictionaries;
 
-/** دریافت مستقیم دیکشنری بر اساس زبان */
-export function getDictionary(lang: SupportedLang): Dictionary {
-  return dictionaries[lang] || dictionaries.fa;
+/** دریافت مستقیم دیکشنری فارسی */
+export function getDictionary(_lang?: SupportedLang): Dictionary {
+  return fa;
 }
 
 /** ساخت متد ترجمه مستقل برای استفاده خارج از کامپوننت‌های ری‌اکت */
-export function createTranslator(lang: SupportedLang) {
-  const dict = getDictionary(lang);
+export function createTranslator(_lang?: SupportedLang) {
   return function t(key: TranslationKey | string, fallback?: string): string {
-    return (dict as Record<string, string>)[key] || fallback || key;
+    return (fa as Record<string, string>)[key] || fallback || key;
   };
 }

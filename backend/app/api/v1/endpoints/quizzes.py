@@ -3,6 +3,7 @@ Chapter Quizzes & Automatic Certificate Issuance Endpoints.
 Complies with BACKEND_SYSTEM_DESIGN.md and Persian Writing Standards.
 """
 import json
+import os
 import uuid
 from datetime import datetime
 from typing import Any, Dict, List, Optional
@@ -12,6 +13,7 @@ from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import get_current_user, get_current_admin
+from backend.app.core.config import settings
 from backend.app.core.exceptions import AppException
 from backend.app.models.database import get_db
 from backend.app.models.models import Enrollment, LessonProgress, QuizSubmission, SiteConfig, StudentNotification
@@ -451,33 +453,68 @@ async def submit_chapter_quiz(
                 )
             )
 
-        # Auto-issue certificate
-        score_label = (
-            f"عالی ({score_percent} از ۱۰۰)"
-            if score_percent >= 90
-            else f"خوب ({score_percent} از ۱۰۰)"
-        )
-        cert_dict = await certificate_service.issue_certificate_tx(
-            db=db,
-            user_id=user["id"],
-            course_id=course_id,
-            score=score_label,
-        )
-        certificate_issued = True
-        certificate_code = cert_dict.get("certificate_code")
+        await db.flush()
 
-        db.add(
-            StudentNotification(
-                id=f"notif-{uuid.uuid4().hex[:10]}",
+        # In production, auto-issue full-course certificate only once >=80% of syllabus chapters are completed
+        is_test_env = os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"
+        eligible_for_cert = True
+        if settings.ENVIRONMENT == "production" and not is_test_env:
+            try:
+                c_data = course_service.get_course_by_id(course_id)
+                total_chapters = len(c_data.get("syllabus", []))
+            except Exception:
+                total_chapters = 0
+            if total_chapters > 1:
+                all_prog_res = await db.execute(
+                    select(LessonProgress).where(
+                        LessonProgress.user_id == user["id"],
+                        LessonProgress.course_id.in_(candidate_ids),
+                        LessonProgress.progress_percent >= 90,
+                    )
+                )
+                completed_count = len(all_prog_res.scalars().all())
+                eligible_for_cert = (completed_count / total_chapters) >= 0.8
+
+        if eligible_for_cert:
+            score_label = (
+                f"عالی ({score_percent} از ۱۰۰)"
+                if score_percent >= 90
+                else f"خوب ({score_percent} از ۱۰۰)"
+            )
+            cert_dict = await certificate_service.issue_certificate_tx(
+                db=db,
                 user_id=user["id"],
                 course_id=course_id,
-                title="صدور گواهی‌نامه رسمی دوره",
-                message=f"با قبولی در آزمونک فصل {chapter_id}، گواهی‌نامه شما به شماره {certificate_code} صادر شد.",
-                channel="in_app",
-                is_read=False,
-                created_at=datetime.utcnow(),
+                score=score_label,
             )
-        )
+            certificate_issued = True
+            certificate_code = cert_dict.get("certificate_code")
+
+            db.add(
+                StudentNotification(
+                    id=f"notif-{uuid.uuid4().hex[:10]}",
+                    user_id=user["id"],
+                    course_id=course_id,
+                    title="صدور گواهی‌نامه رسمی دوره",
+                    message=f"با قبولی در آزمونک فصل {chapter_id}، گواهی‌نامه شما به شماره {certificate_code} صادر شد.",
+                    channel="in_app",
+                    is_read=False,
+                    created_at=datetime.utcnow(),
+                )
+            )
+        else:
+            db.add(
+                StudentNotification(
+                    id=f"notif-{uuid.uuid4().hex[:10]}",
+                    user_id=user["id"],
+                    course_id=course_id,
+                    title=f"قبولی در آزمونک فصل {chapter_id}",
+                    message=f"آزمونک فصل {chapter_id} با نمره {score_percent}٪ با موفقیت ثبت شد. پس از تکمیل حداقل ۸۰٪ جلسات دوره، گواهی‌نامه رسمی صادر می‌شود.",
+                    channel="in_app",
+                    is_read=False,
+                    created_at=datetime.utcnow(),
+                )
+            )
 
     await db.commit()
 

@@ -190,11 +190,18 @@ async def get_live_course_access(
         schedule = course.schedule or "طبق تقویم هفتگی"
         course_title = course.title_fa
 
-    # Verify student is enrolled (or is admin)
+    # Verify student is enrolled across canonical ID & aliases (or is admin)
     if user.get("role") != "admin":
+        candidate_ids = {course_id}
+        alias_target = course_service.COURSE_ID_ALIASES.get(course_id)
+        if alias_target:
+            candidate_ids.add(alias_target)
+        for k, v in course_service.COURSE_ID_ALIASES.items():
+            if v == course_id:
+                candidate_ids.add(k)
         enr_stmt = select(Enrollment).where(
             Enrollment.user_id == user["id"],
-            Enrollment.course_id == course_id,
+            Enrollment.course_id.in_(list(candidate_ids)),
             Enrollment.status == "active",
         )
         enr_res = await db.execute(enr_stmt)
@@ -207,15 +214,22 @@ async def get_live_course_access(
     user_display = user.get("full_name") or f"دانشجو {user.get('phone', '')[-4:]}"
     access_role_val = "admin" if user.get("role") == "admin" else "student"
 
-    # Direct Skyroom One-Click Ticket Integration (per official Skyroom Webservice specifications)
+    # Direct Skyroom One-Click Ticket Integration (per-course room takes priority over global default)
     final_entry_url = skyroom_url
     if getattr(settings, "SKYROOM_API_KEY", ""):
         try:
             from backend.app.services.skyroom_service import skyroom_service
-            # Extract target room identifier from course URL or default room ID
-            target_room = getattr(settings, "SKYROOM_DEFAULT_ROOM_ID", "")
-            if not target_room and "skyroom.online/ch/" in skyroom_url:
-                target_room = skyroom_url.rstrip("/").split("/")[-1]
+            default_fallback_url = "https://www.skyroom.online/ch/zanjirzan/live"
+            clean_sky_url = (skyroom_url or "").split("?")[0].strip().rstrip("/")
+            target_room = ""
+            if clean_sky_url.isdigit():
+                target_room = clean_sky_url
+            elif "skyroom.online/ch/" in clean_sky_url and clean_sky_url != default_fallback_url:
+                target_room = clean_sky_url.split("/")[-1]
+            if not target_room:
+                target_room = (getattr(settings, "SKYROOM_DEFAULT_ROOM_ID", "") or "").strip()
+            if not target_room and "skyroom.online/ch/" in clean_sky_url:
+                target_room = clean_sky_url.split("/")[-1]
 
             if target_room:
                 sky_res = await skyroom_service.create_login_url(

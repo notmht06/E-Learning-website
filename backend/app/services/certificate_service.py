@@ -33,8 +33,9 @@ class CertificateService:
 
         cert_id = f"cert-{uuid.uuid4().hex[:8]}"
         import hashlib
-        digest = hashlib.sha256(f"{user_id}:{course_id}".encode("utf-8")).hexdigest()[:6].upper()
-        cert_code = f"ZAN-CERT-1403-{digest}"
+        jalali_year = datetime.utcnow().year - 621
+        digest = hashlib.sha256(f"{user_id}:{course_id}".encode("utf-8")).hexdigest()[:10].upper()
+        cert_code = f"ZAN-CERT-{jalali_year}-{digest}"
 
         new_cert = Certificate(
             id=cert_id,

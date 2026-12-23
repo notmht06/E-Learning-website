@@ -57,10 +57,17 @@ class ReviewService:
             if current_user.get("role") == "admin":
                 is_enrolled = True
             else:
+                from backend.app.services.course_service import course_service
+                c_ids = {course_id}
+                if course_id in course_service.COURSE_ID_ALIASES:
+                    c_ids.add(course_service.COURSE_ID_ALIASES[course_id])
+                for k, v in course_service.COURSE_ID_ALIASES.items():
+                    if v == course_id:
+                        c_ids.add(k)
                 enr_res = await db.execute(
                     select(Enrollment).where(
                         Enrollment.user_id == user_id,
-                        Enrollment.course_id == course_id,
+                        Enrollment.course_id.in_(list(c_ids)),
                         Enrollment.status == "active",
                     )
                 )
@@ -107,12 +114,19 @@ class ReviewService:
                 status_code=403,
             )
 
-        # Verify enrollment if not admin
+        # Verify enrollment if not admin (including course aliases)
         if user.role != "admin":
+            from backend.app.services.course_service import course_service
+            c_ids = {course_id}
+            if course_id in course_service.COURSE_ID_ALIASES:
+                c_ids.add(course_service.COURSE_ID_ALIASES[course_id])
+            for k, v in course_service.COURSE_ID_ALIASES.items():
+                if v == course_id:
+                    c_ids.add(k)
             enr_res = await db.execute(
                 select(Enrollment).where(
                     Enrollment.user_id == user_id,
-                    Enrollment.course_id == course_id,
+                    Enrollment.course_id.in_(list(c_ids)),
                     Enrollment.status == "active",
                 )
             )

@@ -26,6 +26,11 @@ async def ask_question(
     user: dict = Depends(get_current_user),
     db: AsyncSession = Depends(get_db),
 ):
+    if user.get("is_comment_banned"):
+        raise HTTPException(
+            status_code=403,
+            detail="حساب کاربری شما از ثبت پرسش و دیدگاه مسدود شده است.",
+        )
     return await qa_service.add_qa_question_tx(
         db=db,
         course_id=req.course_id,

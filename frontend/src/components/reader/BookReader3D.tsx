@@ -570,7 +570,7 @@ export const BookReader3D: React.FC<BookReader3DProps> = ({
 
                 <div className="space-y-2 z-10">
                   <span className={`text-[11px] font-mono block font-bold ${foilColor}`}>
-                    DAR AL-HIKMAH
+                    انتشارات حیات
                   </span>
                   <div className="w-12 h-0.5 bg-[#E08A63]/50 mx-auto" />
                 </div>

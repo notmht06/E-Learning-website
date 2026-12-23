@@ -29,6 +29,8 @@ interface LessonQuizTabProps {
 export function LessonQuizTab({ courseId, chapterId }: LessonQuizTabProps) {
   const { toLocale, localizeHref } = useLanguage();
   const [questions, setQuestions] = useState<QuizQuestion[]>([]);
+  const [quizTitle, setQuizTitle] = useState<string>('');
+  const [passThreshold, setPassThreshold] = useState<number>(70);
   const [selectedAnswers, setSelectedAnswers] = useState<Record<number, number>>({});
   const [isLoading, setIsLoading] = useState(true);
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -56,6 +58,8 @@ export function LessonQuizTab({ courseId, chapterId }: LessonQuizTabProps) {
       .then((res) => {
         if (!mounted) return;
         setQuestions(res.questions || []);
+        if (res.title) setQuizTitle(res.title);
+        if (typeof res.pass_threshold === 'number') setPassThreshold(res.pass_threshold);
         if (res.last_submission) {
           setLastScore({
             score_percent: res.last_submission.score_percent,
@@ -117,10 +121,10 @@ export function LessonQuizTab({ courseId, chapterId }: LessonQuizTabProps) {
           </span>
           <div>
             <h3 className="text-sm font-bold text-[#1F1A17] dark:text-[#FAF7F2]">
-              آزمونک ارزیابی فصل {toLocale(chapterId)}
+              {quizTitle || `آزمونک ارزیابی فصل ${toLocale(chapterId)}`}
             </h3>
             <p className="text-xs text-[#6E655F] dark:text-[#A89F96]">
-              با کسب حداقل ۷۰٪ نمره، گواهی‌نامه رسمی دوره به‌صورت خودکار صادر می‌شود.
+              با کسب حداقل {toLocale(passThreshold)}٪ نمره، قبولی این فصل ثبت می‌شود.
             </p>
           </div>
         </div>
@@ -238,7 +242,7 @@ export function LessonQuizTab({ courseId, chapterId }: LessonQuizTabProps) {
                 نتیجه: {toLocale(submitResult.correct_count)} از {toLocale(submitResult.total_questions)} پاسخ صحیح ({toLocale(submitResult.score_percent)}٪)
               </span>
             ) : (
-              <span className="text-xs text-[#8C827A]">پاسخ صحیح به حداقل ۷۰٪ پرسش‌ها برای قبولی کافی است.</span>
+              <span className="text-xs text-[#8C827A]">پاسخ صحیح به حداقل {toLocale(passThreshold)}٪ پرسش‌ها برای قبولی کافی است.</span>
             )}
 
             <button

@@ -5,7 +5,6 @@ import { Copy, Check, BookOpen, Edit3, Save, Printer, Sparkles, Bold, Italic, He
 import { apiClient } from '@/services/apiClient';
 import { useLanguage } from '@/context/LanguageContext';
 import { triggerTactileHaptic } from '@/lib/haptics';
-import { Callout, KeyTerms } from '@/components/ui/LessonNote';
 
 export interface LessonNotesTabProps {
   courseId: string;
@@ -27,6 +26,8 @@ export function LessonNotesTab({
   const [aiSummary, setAiSummary] = useState<string | null>(null);
   const [copiedSummary, setCopiedSummary] = useState(false);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
+  const serverNoteIdRef = useRef<string | null>(null);
+  const syncTimerRef = useRef<ReturnType<typeof setTimeout> | null>(null);
 
   const applyMarkdownFormat = (prefix: string, suffix: string = '') => {
     const el = textareaRef.current;
@@ -49,6 +50,7 @@ export function LessonNotesTab({
         console.debug('Failed to write notes:', err);
       }
     }
+    scheduleServerNoteSync(nextVal);
     requestAnimationFrame(() => {
       el.focus();
       if (selected) {
@@ -87,21 +89,67 @@ export function LessonNotesTab({
 
   const storageKey = `zanjirzan_notes_${courseId}_${chapterId}`;
 
-  // Hydrate personal notes from localStorage
+  // DB-synced personal notes helper (non-blocking debounce)
+  const scheduleServerNoteSync = (content: string) => {
+    if (typeof window === 'undefined' || !localStorage.getItem('zanjirzan_token')) return;
+    if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    syncTimerRef.current = setTimeout(async () => {
+      const trimmed = content.trim();
+      if (!trimmed && !serverNoteIdRef.current) return;
+      try {
+        if (serverNoteIdRef.current) {
+          await apiClient.notes.update(serverNoteIdRef.current, { content });
+        } else {
+          const created = await apiClient.notes.create(
+            courseId,
+            chapterId,
+            chapterTitle || `یادداشت جلسه ${chapterId}`,
+            content,
+            0
+          );
+          if (created?.id) serverNoteIdRef.current = created.id;
+        }
+      } catch (err) {
+        console.warn('Failed to sync personal note to server:', err);
+      }
+    }, 1000);
+  };
+
+  // Hydrate personal notes from localStorage + backend DB if authenticated
   useEffect(() => {
+    let active = true;
+    serverNoteIdRef.current = null;
     if (typeof window !== 'undefined') {
       try {
         const saved = localStorage.getItem(storageKey);
-        if (saved) {
-          setPersonalNotes(saved);
-        } else {
-          setPersonalNotes('');
-        }
+        setPersonalNotes(saved || '');
       } catch (err) {
         console.debug('Failed to read notes from localStorage:', err);
       }
+      if (localStorage.getItem('zanjirzan_token')) {
+        apiClient.notes
+          .getAll(courseId)
+          .then((list) => {
+            if (!active || !Array.isArray(list)) return;
+            const matched = list.find((n: any) => Number(n.chapter_id) === Number(chapterId));
+            if (matched) {
+              serverNoteIdRef.current = matched.id;
+              if (matched.content && !localStorage.getItem(storageKey)) {
+                setPersonalNotes(matched.content);
+                localStorage.setItem(storageKey, matched.content);
+              }
+            }
+          })
+          .catch((err) => {
+            console.debug('Failed to hydrate notes from backend:', err);
+          });
+      }
     }
-  }, [storageKey]);
+    return () => {
+      active = false;
+      if (syncTimerRef.current) clearTimeout(syncTimerRef.current);
+    };
+  }, [storageKey, courseId, chapterId]);
 
   const handleNotesChange = (e: React.ChangeEvent<HTMLTextAreaElement>) => {
     const val = e.target.value;
@@ -115,6 +163,7 @@ export function LessonNotesTab({
         console.debug('Failed to write notes to localStorage:', err);
       }
     }
+    scheduleServerNoteSync(val);
   };
 
   const handleCopyMonograph = () => {
@@ -196,30 +245,6 @@ export function LessonNotesTab({
         {/* Official Monograph Prose */}
         <div className="prose dark:prose-invert max-w-none text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed sm:leading-loose">
           <p>{monographContent}</p>
-        </div>
-
-        {/* Core Philosophical Terminology & Callouts from VibeFarsi LessonNote */}
-        <div className="space-y-4 pt-3 border-t border-[#E6DFD5]/60 dark:border-[#22242A]/60">
-          <Callout kind="quote" title="فراز برگزیده از تدریس استاد">
-            «حقیقت وجود، امری اصیل و مشکک است که ماهیات تنها به منزله حدود و تعیّنات عدمی آن در صقع عقل ادراک می‌شوند.»
-          </Callout>
-
-          <Callout kind="tip" title="مسئله محوری این جلسه">
-            تمایز میان مفهوم وجود (که امری بدیهی و عام‌ترین مفاهیم است) با حقیقت عینی وجود (که کنه آن جز به شهود برهانی یا عیان معصوم درک نمی‌شود).
-          </Callout>
-
-          <KeyTerms
-            terms={[
-              {
-                term: 'اصالت وجود (Fundamentality of Existence)',
-                definition: 'مبنای بنیادین حکمت متعالیه که هستی را متن واقعیت و عین تحقق خارج دانسته و ماهیت را امر اعتباری و ظلّی برمی‌شمارد.',
-              },
-              {
-                term: 'تشکیک در وجود (Gradation of Being)',
-                definition: 'وحدت در عین کثرت و کثرت در عین وحدت؛ حقیقت هستی دارای مراتب طولی از فیض اقدس تا هیولای اولی است.',
-              },
-            ]}
-          />
         </div>
 
         {/* Academic Source Citation Footnote */}

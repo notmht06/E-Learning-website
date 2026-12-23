@@ -47,7 +47,15 @@ async def get_my_notifications(
         .order_by(desc(StudentNotification.created_at))
         .limit(20)
     )
-    persisted = [n.to_dict() for n in res_notifs.scalars().all()]
+    from backend.app.core.redis_client import redis_service
+
+    persisted = []
+    for n in res_notifs.scalars().all():
+        n_dict = n.to_dict()
+        if n.user_id is None and not n_dict.get("is_read"):
+            if await redis_service.get(f"notif_read:{user['id']}:{n.id}") == "1":
+                n_dict["is_read"] = True
+        persisted.append(n_dict)
 
     # Derive live class alerts for active enrolled online courses
     res_enr = await db.execute(
@@ -65,15 +73,17 @@ async def get_my_notifications(
         )
         for c in res_courses.scalars().all():
             if c.course_type == "online" or c.schedule:
+                live_id = f"live-{c.id}"
+                is_live_read = (await redis_service.get(f"notif_read:{user['id']}:{live_id}")) == "1"
                 derived_alerts.append({
-                    "id": f"live-{c.id}",
+                    "id": live_id,
                     "user_id": user["id"],
                     "course_id": c.id,
                     "title": f"برنامه کلاس آنلاین: {c.title_fa}",
                     "message": f"زمان برگزاری: {c.schedule or 'طبق برنامه هفتگی'} — با حضور حجت الاسلام دکتر زنجیرزن حسینی",
                     "channel": "in_app",
                     "scheduled_for": c.schedule,
-                    "is_read": False,
+                    "is_read": is_live_read,
                     "created_at": datetime.utcnow().isoformat(),
                 })
 
@@ -93,13 +103,16 @@ async def mark_notification_read(
     db: AsyncSession = Depends(get_db),
 ) -> Dict[str, Any]:
     """Marks a persisted student notification as read."""
+    from backend.app.core.redis_client import redis_service
+
     if notif_id.startswith("live-"):
+        await redis_service.set(f"notif_read:{user['id']}:{notif_id}", "1", ex=86400 * 30)
         return {"success": True, "id": notif_id, "is_read": True}
 
     res = await db.execute(
         select(StudentNotification).where(
             StudentNotification.id == notif_id,
-            StudentNotification.user_id == user["id"],
+            (StudentNotification.user_id == user["id"]) | (StudentNotification.user_id.is_(None)),
         )
     )
     notif = res.scalar_one_or_none()
@@ -109,8 +122,11 @@ async def mark_notification_read(
             code="NOTIFICATION_NOT_FOUND",
             status_code=404,
         )
-    notif.is_read = True
-    await db.commit()
+    if notif.user_id is None:
+        await redis_service.set(f"notif_read:{user['id']}:{notif_id}", "1", ex=86400 * 30)
+    else:
+        notif.is_read = True
+        await db.commit()
     return {"success": True, "id": notif_id, "is_read": True}
 
 
@@ -128,11 +144,20 @@ async def send_class_reminder(
     course = res_course.scalar_one_or_none()
     course_title = course.title_fa if course else req.course_id
 
+    from backend.app.services.course_service import course_service
+    candidate_ids = {req.course_id}
+    alias_target = course_service.COURSE_ID_ALIASES.get(req.course_id)
+    if alias_target:
+        candidate_ids.add(alias_target)
+    for k, v in course_service.COURSE_ID_ALIASES.items():
+        if v == req.course_id:
+            candidate_ids.add(k)
+
     res_enr = await db.execute(
         select(Enrollment, User)
         .join(User, Enrollment.user_id == User.id)
         .where(
-            Enrollment.course_id == req.course_id,
+            Enrollment.course_id.in_(list(candidate_ids)),
             Enrollment.status == "active",
         )
     )
