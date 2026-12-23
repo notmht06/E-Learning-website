@@ -264,7 +264,7 @@ export function AdminSettingsTab() {
                             اطلاعیه رسمی
                           </span>
                           <span className="truncate text-zinc-800 dark:text-zinc-200 font-medium font-dana">
-                            {formData.announcement_bar_text || 'متن اطلاعیه آزمایشی در این بخش نمایش داده می‌شود...'}
+                            {formData.announcement_bar_text || 'متن اطلاعیه رسمی در این بخش نمایش داده می‌شود...'}
                           </span>
                         </div>
                         <span className="px-3 py-1 rounded-lg bg-[#B85D36] dark:bg-[#E08A63] text-white text-[11px] font-bold shrink-0">

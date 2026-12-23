@@ -28,7 +28,7 @@ interface AuthContextType {
   isLoading: boolean;
   login: (phone: string, password?: string) => Promise<UserProfile>;
   register: (fullName: string, phone: string, password: string) => Promise<UserProfile>;
-  sendOtp: (phone: string) => Promise<{ success: boolean; phone: string; expires_in_seconds: number; mock_code?: string }>;
+  sendOtp: (phone: string) => Promise<{ success: boolean; phone: string; expires_in_seconds: number }>;
   verifyOtp: (phone: string, code: string, fullName?: string, password?: string) => Promise<UserProfile>;
   logout: () => void;
   enrollCourse: (courseId: string) => Promise<boolean>;

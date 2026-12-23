@@ -4,6 +4,7 @@ Complies with BACKEND_SYSTEM_DESIGN.md (Security Guardian & Reliability Engine).
 """
 import asyncio
 import logging
+import os
 logger = logging.getLogger("platform.auth_service")
 import time
 import uuid
@@ -252,10 +253,8 @@ class AuthService:
 
         clean_phone = self.normalize_phone(phone)
 
-        if settings.ENVIRONMENT == "production" or settings.OTP_MODE == "production":
-            code = str(secrets.randbelow(900000) + 100000)
-        else:
-            code = "123456"
+        # Always generate a cryptographic 6-digit OTP (never hardcode "123456")
+        code = str(secrets.randbelow(900000) + 100000)
 
         self.pending_otps[clean_phone] = (code, time.time() + settings.OTP_EXPIRE_SECONDS)
         redis_service._fallback.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
@@ -278,7 +277,8 @@ class AuthService:
             "expires_in_seconds": settings.OTP_EXPIRE_SECONDS,
             "message": "کد تأیید با موفقیت ارسال شد.",
         }
-        if settings.OTP_MODE != "production" and settings.ENVIRONMENT != "production":
+        # Only expose OTP in response inside automated pytest runs (never in development or production)
+        if os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test":
             response["mock_code"] = code
         return response
 

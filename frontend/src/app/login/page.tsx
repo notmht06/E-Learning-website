@@ -28,7 +28,6 @@ function LoginContent() {
     setPassword,
     confirmPassword,
     setConfirmPassword,
-    mockCode,
     expiresIn,
     errors,
     isSubmitting,
@@ -100,7 +99,6 @@ function LoginContent() {
                 phone={phone}
                 fullName={activeTab === 'register' ? fullName : undefined}
                 initialExpiresIn={expiresIn}
-                mockCode={mockCode}
                 onVerify={handleVerifyOtpCode}
                 onResend={handleResendOtp}
                 onBack={() => setStep('form')}

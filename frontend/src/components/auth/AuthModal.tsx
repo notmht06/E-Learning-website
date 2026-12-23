@@ -53,7 +53,6 @@ export function AuthModal({
     setPassword,
     confirmPassword,
     setConfirmPassword,
-    mockCode,
     expiresIn,
     errors,
     isSubmitting,
@@ -141,7 +140,6 @@ export function AuthModal({
             phone={phone}
             fullName={activeTab === 'register' ? fullName : undefined}
             initialExpiresIn={expiresIn}
-            mockCode={mockCode}
             onVerify={handleVerifyOtpSuccess}
             onResend={handleResendOtp}
             onBack={() => setStep('form')}

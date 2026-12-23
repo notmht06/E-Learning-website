@@ -101,7 +101,7 @@ class ApiClient {
       }),
 
     sendOtp: (phone: string) =>
-      this.request<{ success: boolean; phone: string; expires_in_seconds: number; mock_code?: string }>('/auth/otp/send', {
+      this.request<{ success: boolean; phone: string; expires_in_seconds: number }>('/auth/otp/send', {
         method: 'POST',
         body: JSON.stringify({ phone }),
       }),

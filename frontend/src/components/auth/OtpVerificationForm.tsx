@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useRef } from 'react';
-import { KeyRound, ArrowRight, RotateCw, Loader2, AlertCircle, CheckCircle2 } from 'lucide-react';
+import { KeyRound, ArrowRight, RotateCw, Loader2, AlertCircle } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { normalizeIranianDigits } from '@/lib/iranValidation';
 
@@ -9,9 +9,8 @@ interface OtpVerificationFormProps {
   phone: string;
   fullName?: string;
   initialExpiresIn?: number;
-  mockCode?: string;
   onVerify: (code: string) => Promise<any>;
-  onResend: () => Promise<string | undefined>;
+  onResend: () => Promise<void>;
   onBack: () => void;
   isSubmitting: boolean;
   externalError?: string;
@@ -21,7 +20,6 @@ export function OtpVerificationForm({
   phone,
   fullName,
   initialExpiresIn = 120,
-  mockCode: initialMockCode,
   onVerify,
   onResend,
   onBack,
@@ -31,7 +29,6 @@ export function OtpVerificationForm({
   const { dict, toLocale } = useLanguage();
   const [digits, setDigits] = useState<string[]>(['', '', '', '', '', '']);
   const [countdown, setCountdown] = useState<number>(initialExpiresIn);
-  const [mockCode, setMockCode] = useState<string | undefined>(initialMockCode);
   const [isResending, setIsResending] = useState<boolean>(false);
   const [errorMessage, setErrorMessage] = useState<string | null>(externalError || null);
 
@@ -156,10 +153,7 @@ export function OtpVerificationForm({
     setIsResending(true);
     setErrorMessage(null);
     try {
-      const newMockCode = await onResend();
-      if (newMockCode) {
-        setMockCode(newMockCode);
-      }
+      await onResend();
       setCountdown(initialExpiresIn);
       setDigits(['', '', '', '', '', '']);
       inputRefs.current[0]?.focus();
@@ -168,13 +162,6 @@ export function OtpVerificationForm({
     } finally {
       setIsResending(false);
     }
-  };
-
-  const fillMockCode = () => {
-    if (!mockCode || mockCode.length !== 6) return;
-    const next = Array.from(mockCode);
-    setDigits(next);
-    inputRefs.current[5]?.focus();
   };
 
   return (
@@ -248,24 +235,6 @@ export function OtpVerificationForm({
           ))}
         </div>
       </div>
-
-      {/* Mock Dev Code Quick-Fill Hint */}
-      {mockCode && (
-        <div className="flex items-center justify-between p-2.5 rounded-xl bg-[#B85D36]/5 dark:bg-[#E08A63]/10 border border-[#B85D36]/20 dark:border-[#E08A63]/25 text-xs text-zinc-700 dark:text-zinc-300">
-          <div className="flex items-center gap-1.5">
-            <CheckCircle2 className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
-            <span>{dict.auth_otp_mock_server_label}</span>
-            <span className="font-num font-bold text-zinc-900 dark:text-zinc-50">{toLocale(mockCode)}</span>
-          </div>
-          <button
-            type="button"
-            onClick={fillMockCode}
-            className="text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline cursor-pointer"
-          >
-            {dict.auth_otp_fill_mock_btn}
-          </button>
-        </div>
-      )}
 
       {/* Timer & Resend Section */}
       <div className="flex items-center justify-between text-xs pt-1">

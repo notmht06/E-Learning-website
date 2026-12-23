@@ -60,7 +60,6 @@ export function useAuthForm(options?: {
   const [phone, setPhone] = useState('');
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
-  const [mockCode, setMockCode] = useState<string | undefined>(undefined);
   const [expiresIn, setExpiresIn] = useState<number>(120);
 
   const [errors, setErrors] = useState<AuthFieldErrors>({});
@@ -147,9 +146,6 @@ export function useAuthForm(options?: {
       if (res?.expires_in_seconds) {
         setExpiresIn(res.expires_in_seconds);
       }
-      if (res?.mock_code) {
-        setMockCode(res.mock_code);
-      }
       setStep('otp_verify');
     } catch (err: any) {
       const msg = err?.message || 'خطا در ارسال کد تأیید.';
@@ -196,9 +192,6 @@ export function useAuthForm(options?: {
       if (res?.expires_in_seconds) {
         setExpiresIn(res.expires_in_seconds);
       }
-      if (res?.mock_code) {
-        setMockCode(res.mock_code);
-      }
       setStep('otp_verify');
     } catch (err: any) {
       setErrors({ general: err?.message || 'خطا در ارسال کد تأیید.' });
@@ -225,9 +218,6 @@ export function useAuthForm(options?: {
       const res = await sendOtp(normalizeIranianMobile(phone));
       if (res?.expires_in_seconds) {
         setExpiresIn(res.expires_in_seconds);
-      }
-      if (res?.mock_code) {
-        setMockCode(res.mock_code);
       }
       setStep('otp_verify');
     } catch (err: any) {
@@ -259,15 +249,11 @@ export function useAuthForm(options?: {
     }
   };
 
-  const handleResendOtp = async (): Promise<string | undefined> => {
+  const handleResendOtp = async (): Promise<void> => {
     const res = await sendOtp(normalizeIranianMobile(phone));
     if (res?.expires_in_seconds) {
       setExpiresIn(res.expires_in_seconds);
     }
-    if (res?.mock_code) {
-      setMockCode(res.mock_code);
-    }
-    return res?.mock_code;
   };
 
   const switchTab = (tab: AuthTab) => {
@@ -291,7 +277,6 @@ export function useAuthForm(options?: {
     setPassword,
     confirmPassword,
     setConfirmPassword,
-    mockCode,
     expiresIn,
     errors,
     clearFieldError,

@@ -171,7 +171,10 @@ export function CourseEnrollmentCard({
             >
               <span className="flex items-center gap-2">
                 <Radio className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
-                <span>مشاهده در کانال تلگرام (@AlNajmosageb313)</span>
+                <span>
+                  مشاهده در کانال تلگرام{' '}
+                  <bdi dir="ltr" className="font-mono inline-block">(@AlNajmosageb313)</bdi>
+                </span>
               </span>
               <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
             </a>
