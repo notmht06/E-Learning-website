@@ -68,6 +68,9 @@ services:
   minio:
     image: rustfs/rustfs:1.1.0
     container_name: hayat-minio
+    # Disabled by default when using external Iranian S3 (ParsPack / ArvanCloud / Liara).
+    # Start local RustFS only with: docker compose -f docker-compose.prod.yml --profile local-s3 up -d
+    profiles: ["local-s3"]
     restart: unless-stopped
     mem_limit: 512m
     environment:
