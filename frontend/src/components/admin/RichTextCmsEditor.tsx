@@ -295,7 +295,7 @@ export default function RichTextCmsEditor({
     setIsUploading(true);
     setUploadLabel('در حال آپلود فایل ضمیمه...');
     try {
-      const res = await apiClient.admin.uploadMedia(file);
+      const res = await apiClient.admin.uploadMedia(file, undefined, true);
       const url = resolveMediaUrl(res.file_url);
       const ext = file.name.split('.').pop()?.toUpperCase() || 'FILE';
       const safeUrl = escapeHtml(url);
@@ -336,7 +336,7 @@ export default function RichTextCmsEditor({
     setIsUploading(true);
     setUploadLabel(isVideo ? 'در حال آپلود ویدیو در متن...' : 'در حال آپلود صوت در متن...');
     try {
-      const res = await apiClient.admin.uploadMedia(file);
+      const res = await apiClient.admin.uploadMedia(file, undefined, true);
       const url = resolveMediaUrl(res.file_url);
       const safeMediaUrl = escapeHtml(url);
       const mediaHtml = isVideo

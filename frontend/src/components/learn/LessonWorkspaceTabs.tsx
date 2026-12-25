@@ -13,6 +13,8 @@ export interface LessonWorkspaceTabsProps {
   chapterId: number;
   courseTitle: string;
   chapterTitle: string;
+  audioUrl?: string;
+  vttUrl?: string;
   onActiveTabChange?: (tab: WorkspaceTabKey) => void;
 }
 
@@ -23,6 +25,8 @@ export function LessonWorkspaceTabs({
   chapterId,
   courseTitle,
   chapterTitle,
+  audioUrl,
+  vttUrl,
   onActiveTabChange,
 }: LessonWorkspaceTabsProps) {
   const { dict } = useLanguage();
@@ -101,6 +105,8 @@ export function LessonWorkspaceTabs({
               chapterId={chapterId}
               courseTitle={courseTitle}
               chapterTitle={chapterTitle}
+              audioUrl={audioUrl}
+              vttUrl={vttUrl}
             />
           </div>
         )}

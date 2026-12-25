@@ -15,9 +15,22 @@ import { CoursePlaylistSidebar } from '@/components/course/CoursePlaylistSidebar
 import { LessonWorkspaceTabs, WorkspaceTabKey } from '@/components/learn/LessonWorkspaceTabs';
 import { CourseScopedAITutor } from '@/components/learn/CourseScopedAITutor';
 import { Skeleton, SkeletonRow } from '@/components/ui/Skeleton';
-import { apiClient } from '@/services/apiClient';
+import { apiClient, API_BASE_URL } from '@/services/apiClient';
+import { generateWebVTT, SubtitleCue } from '@/lib/subtitles';
 import { SCHOLAR_NAME, getScholarName } from '@/lib/constants';
 import { getLocalizedChapterTitle, getLocalizedSubject } from '@/lib/localization';
+
+function isPrivateMediaSource(src?: string): boolean {
+  if (!src) return false;
+  const trimmed = src.trim();
+  return (
+    trimmed.startsWith('private/') ||
+    trimmed.startsWith('/static/uploads/') ||
+    trimmed.startsWith('/media/private/') ||
+    trimmed.startsWith('http://minio:9000/') ||
+    trimmed.includes('/private/')
+  );
+}
 
 export default function CourseLearnTheaterPage({
   params,
@@ -45,6 +58,11 @@ export default function CourseLearnTheaterPage({
   const [chapterPositions, setChapterPositions] = useState<Record<number, number>>({});
   const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<WorkspaceTabKey>('notes');
+  const [drmToken, setDrmToken] = useState<string | null>(null);
+  const [isFetchingDrmToken, setIsFetchingDrmToken] = useState(false);
+  const [drmError, setDrmError] = useState<string | null>(null);
+  const [drmRetryCounter, setDrmRetryCounter] = useState(0);
+  const [chapterVttUrl, setChapterVttUrl] = useState<string | undefined>(undefined);
   const reduceMotion = useReducedMotion() ?? false;
 
   // Auth guard: Enforce login even for free preview sessions
@@ -123,6 +141,101 @@ export default function CourseLearnTheaterPage({
   const isChapterPreview = !!activeChapter.isFreePreview || activeChapterIndex === 0 || isFree;
   const isChapterLocked = !isEnrolled && !isChapterPreview;
   const isChapterCompleted = completedChapters.includes(activeChapter.id);
+
+  const rawAudioUrl = activeChapter.audioUrl || course.sampleAudioUrl;
+  const rawVideoUrl = activeChapter.videoUrl;
+  const audioIsPrivate = isPrivateMediaSource(rawAudioUrl);
+  const videoIsPrivate = isPrivateMediaSource(rawVideoUrl);
+  const needsDrmToken = audioIsPrivate || videoIsPrivate;
+
+  // Fetch signed DRM token when active chapter media is stored in private storage
+  useEffect(() => {
+    let mounted = true;
+    setDrmToken(null);
+    setDrmError(null);
+
+    if (!user || isChapterLocked || !needsDrmToken) {
+      setIsFetchingDrmToken(false);
+      return () => {
+        mounted = false;
+      };
+    }
+
+    setIsFetchingDrmToken(true);
+    apiClient.stream
+      .getToken(user.id, course.id, activeChapter.id)
+      .then((res) => {
+        if (!mounted) return;
+        if (res?.token) {
+          setDrmToken(res.token);
+        } else {
+          setDrmError('دریافت مجوز امن پخش با خطا مواجه شد.');
+        }
+      })
+      .catch((err: any) => {
+        if (!mounted) return;
+        console.warn('Failed to fetch DRM stream token:', err);
+        setDrmError(err?.message || 'دریافت مجوز امن پخش با خطا مواجه شد.');
+      })
+      .finally(() => {
+        if (mounted) {
+          setIsFetchingDrmToken(false);
+        }
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [user, course.id, activeChapter.id, isChapterLocked, needsDrmToken, drmRetryCounter]);
+
+  // Fetch real backend-generated subtitles for the active chapter
+  useEffect(() => {
+    let mounted = true;
+    setChapterVttUrl(undefined);
+
+    if (!user || isChapterLocked) {
+      return () => {
+        mounted = false;
+      };
+    }
+
+    apiClient.courses
+      .getChapterSubtitles(course.id, activeChapter.id, 'json')
+      .then((res) => {
+        if (!mounted || !Array.isArray(res?.cues) || res.cues.length === 0) return;
+        const normalized: SubtitleCue[] = res.cues.map((c, idx) => ({
+          id: Number(c.id ?? idx + 1),
+          start: Number(c.start ?? 0),
+          end: Number(c.end ?? 0),
+          text: {
+            fa: c.text?.fa || '',
+            ar: c.text?.ar || c.text?.fa || '',
+            en: c.text?.en || c.text?.fa || '',
+          },
+        }));
+        const vtt = generateWebVTT(normalized, currentLang);
+        setChapterVttUrl(`data:text/vtt;charset=utf-8,${encodeURIComponent(vtt)}`);
+      })
+      .catch((err) => {
+        console.warn('Failed to load chapter subtitles:', err);
+      });
+
+    return () => {
+      mounted = false;
+    };
+  }, [user, course.id, activeChapter.id, isChapterLocked, currentLang]);
+
+  const resolvedAudioUrl = audioIsPrivate
+    ? drmToken
+      ? `${API_BASE_URL}/stream/audio/${encodeURIComponent(course.id)}/${activeChapter.id}?token=${encodeURIComponent(drmToken)}`
+      : undefined
+    : rawAudioUrl;
+
+  const resolvedVideoUrl = videoIsPrivate
+    ? drmToken && rawVideoUrl
+      ? `${API_BASE_URL}/stream/video-quality?src=${encodeURIComponent(rawVideoUrl)}&quality=original&token=${encodeURIComponent(drmToken)}`
+      : undefined
+    : rawVideoUrl;
 
   const handleToggleChapterComplete = () => {
     const chId = activeChapter.id;
@@ -281,32 +394,48 @@ export default function CourseLearnTheaterPage({
               </div>
             )}
 
-            <AudioVideoPlayerEngine
-              courseId={course.id}
-              chapterId={activeChapter.id}
-              courseTitle={courseTitle}
-              chapterTitle={chapterTitle}
-              instructorName={dict.scholar_name || SCHOLAR_NAME}
-              audioUrl={activeChapter.audioUrl || course.sampleAudioUrl}
-              videoUrl={activeChapter.videoUrl}
-              initialPositionSec={chapterPositions[activeChapter.id] || 0}
-              isLocked={isChapterLocked}
-              isCompleted={isChapterCompleted}
-              price={locPrice}
-              isFree={isFree}
-              onToggleComplete={handleToggleChapterComplete}
-              onProgressSync={(chId, pct, sec) => {
-                setChapterPositions((prev) => ({ ...prev, [chId]: sec }));
-                if (pct >= 70 && !completedChapters.includes(chId)) {
-                  setCompletedChapters((prev) => [...prev, chId]);
-                }
-              }}
-              onChapterComplete={() => {
-                if (!completedChapters.includes(activeChapter.id)) {
-                  setCompletedChapters((prev) => [...prev, activeChapter.id]);
-                }
-              }}
-            />
+            {!isChapterLocked && needsDrmToken && isFetchingDrmToken ? (
+              <Skeleton className="w-full aspect-video rounded-2xl" />
+            ) : !isChapterLocked && needsDrmToken && drmError ? (
+              <div className="w-full aspect-video rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] flex flex-col items-center justify-center gap-3 p-6 text-center">
+                <p className="text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF]">{drmError}</p>
+                <button
+                  type="button"
+                  onClick={() => setDrmRetryCounter((n) => n + 1)}
+                  className="px-4 py-2 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-[#F7F4EF] text-xs font-bold transition cursor-pointer"
+                >
+                  تلاش مجدد
+                </button>
+              </div>
+            ) : (
+              <AudioVideoPlayerEngine
+                courseId={course.id}
+                chapterId={activeChapter.id}
+                courseTitle={courseTitle}
+                chapterTitle={chapterTitle}
+                instructorName={dict.scholar_name || SCHOLAR_NAME}
+                audioUrl={resolvedAudioUrl}
+                videoUrl={resolvedVideoUrl}
+                vttUrl={chapterVttUrl}
+                initialPositionSec={chapterPositions[activeChapter.id] || 0}
+                isLocked={isChapterLocked}
+                isCompleted={isChapterCompleted}
+                price={locPrice}
+                isFree={isFree}
+                onToggleComplete={handleToggleChapterComplete}
+                onProgressSync={(chId, pct, sec) => {
+                  setChapterPositions((prev) => ({ ...prev, [chId]: sec }));
+                  if (pct >= 70 && !completedChapters.includes(chId)) {
+                    setCompletedChapters((prev) => [...prev, chId]);
+                  }
+                }}
+                onChapterComplete={() => {
+                  if (!completedChapters.includes(activeChapter.id)) {
+                    setCompletedChapters((prev) => [...prev, activeChapter.id]);
+                  }
+                }}
+              />
+            )}
 
             {/* Lesson Navigation & Completion Action Bar */}
             <div className="p-3.5 sm:p-4 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] flex flex-wrap items-center justify-between gap-3 shadow-xs">
@@ -370,6 +499,8 @@ export default function CourseLearnTheaterPage({
               chapterId={activeChapter.id}
               courseTitle={courseTitle}
               chapterTitle={chapterTitle}
+              audioUrl={resolvedAudioUrl}
+              vttUrl={chapterVttUrl}
               onActiveTabChange={(tab) => {
                 setActiveWorkspaceTab(tab);
                 if (tab === 'quiz') {

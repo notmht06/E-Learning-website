@@ -9,7 +9,6 @@ import faLocale from '@videojs/core/i18n/locales/fa';
 import '@videojs/react/video/skin.css';
 import '@videojs/react/audio/skin.css';
 import { Video as VideoIcon, Headphones } from 'lucide-react';
-import { getCourseSubtitles, SubtitleCue } from '@/lib/subtitles';
 import { SCHOLAR_NAME } from '@/lib/constants';
 import { LearningAccessGuard } from './LearningAccessGuard';
 
@@ -34,15 +33,6 @@ export interface AudioVideoPlayerEngineProps {
   onProgressSync?: (chapterId: number, percent: number, currentSec: number) => void;
 }
 
-// Resolution map for real multi-quality files without CSS blur
-const REAL_QUALITY_SOURCES: Record<string, string> = {
-  auto: '/videos/sample_lecture.mp4',
-  '1080p': '/videos/sample_lecture_1080p.mp4',
-  '720p': '/videos/sample_lecture_720p.mp4',
-  '480p': '/videos/sample_lecture_480p.mp4',
-  '360p': '/videos/sample_lecture_360p.mp4',
-};
-
 // Official Video.js Persian Translations
 const FA_TRANSLATIONS = {
   ...faLocale,
@@ -56,38 +46,6 @@ const FA_TRANSLATIONS = {
     auto: 'خودکار',
   },
 };
-
-function formatVttTime(seconds: number): string {
-  const h = Math.floor(seconds / 3600);
-  const m = Math.floor((seconds % 3600) / 60);
-  const s = Math.floor(seconds % 60);
-  const ms = Math.floor((seconds % 1) * 1000);
-  return `${String(h).padStart(2, '0')}:${String(m).padStart(2, '0')}:${String(s).padStart(2, '0')}.${String(ms).padStart(3, '0')}`;
-}
-
-// Generate WebVTT with explicit RTL markers to prevent reversed punctuation in Chromium
-function generateWebVTT(cues: SubtitleCue[]): string {
-  let vtt = 'WEBVTT - درس‌گفتار استاد\n\n';
-  vtt += 'STYLE\n';
-  vtt += '::cue {\n';
-  vtt += '  direction: rtl;\n';
-  vtt += '  unicode-bidi: plaintext;\n';
-  vtt += '  font-family: Dana, Tahoma, sans-serif;\n';
-  vtt += '  background-color: rgba(15, 23, 42, 0.85);\n';
-  vtt += '  color: #ffffff;\n';
-  vtt += '  font-size: 1rem;\n';
-  vtt += '  line-height: 1.6;\n';
-  vtt += '  border-radius: 8px;\n';
-  vtt += '}\n\n';
-
-  cues.forEach((cue) => {
-    vtt += `${cue.id}\n`;
-    vtt += `${formatVttTime(cue.start)} --> ${formatVttTime(cue.end)}\n`;
-    // Wrap with RLE (\u202B) and PDF (\u202C) for flawless bidirectional punctuation
-    vtt += `\u202B${cue.text.fa}\u202C\n\n`;
-  });
-  return vtt;
-}
 
 export function AudioVideoPlayerEngine({
   courseId = 'course-falsafe-asfar-1',
@@ -114,14 +72,28 @@ export function AudioVideoPlayerEngine({
   const audioRef = useRef<HTMLAudioElement | null>(null);
   const noticeTimerRef = useRef<NodeJS.Timeout | null>(null);
 
+  const hasRealVideo = Boolean(
+    videoUrl &&
+      !videoUrl.includes('youtube.com') &&
+      !videoUrl.includes('youtu.be')
+  );
+
   // Playback state tracking across video & audio mode switching
-  const [playerMode, setPlayerMode] = useState<'video' | 'audio'>('video');
+  const [playerMode, setPlayerMode] = useState<'video' | 'audio'>(hasRealVideo ? 'video' : 'audio');
   const currentTimeRef = useRef<number>(initialPositionSec);
   const pendingSeekTimeRef = useRef<number | null>(initialPositionSec > 0 ? initialPositionSec : null);
   const isPlayingRef = useRef<boolean>(false);
 
   const [selectedQuality, setSelectedQuality] = useState<string>('auto');
   const [qualityNotice, setQualityNotice] = useState<string | null>(null);
+
+  // Reset playback state and match available media mode when chapter changes
+  useEffect(() => {
+    currentTimeRef.current = initialPositionSec;
+    pendingSeekTimeRef.current = initialPositionSec > 0 ? initialPositionSec : null;
+    isPlayingRef.current = false;
+    setPlayerMode(hasRealVideo ? 'video' : 'audio');
+  }, [hasRealVideo, courseId, chapterId, initialPositionSec]);
 
   // Check if source is an HLS multi-rendition stream (.m3u8)
   const isHls = useMemo(() => {
@@ -130,37 +102,25 @@ export function AudioVideoPlayerEngine({
 
   // Determine active video source based on real stream (never fall back to fake sample files for direct video)
   const isDirectVideo =
-    Boolean(videoUrl) &&
-    !videoUrl?.includes('youtube.com') &&
-    !videoUrl?.includes('youtu.be') &&
-    /\.(mp4|webm|m3u8|ogg|mov)(\?.*)?$/i.test(videoUrl || '');
+    hasRealVideo &&
+    (/\.(mp4|webm|m3u8|ogg|mov)(\?.*)?$/i.test(videoUrl || '') ||
+      (videoUrl || '').includes('/stream/video-quality') ||
+      (videoUrl || '').includes('/stream/audio'));
 
   const activeSrc = useMemo(() => {
     if (isHls) return videoUrl as string;
     if (isDirectVideo && videoUrl) return videoUrl;
-    if (videoUrl && !videoUrl.includes('youtube.com') && !videoUrl.includes('youtu.be')) return videoUrl;
-    return REAL_QUALITY_SOURCES.auto;
-  }, [isHls, isDirectVideo, videoUrl]);
+    if (hasRealVideo && videoUrl) return videoUrl;
+    return '';
+  }, [isHls, isDirectVideo, hasRealVideo, videoUrl]);
 
   const activeAudioSrc = useMemo(() => {
     if (audioUrl) return audioUrl;
     return activeSrc;
   }, [audioUrl, activeSrc]);
 
-  // Dynamic Captions VTT Data URI fallback if no external URL provided
-  const vttDataUri = useMemo(() => {
-    if (vttUrl) return vttUrl;
-    try {
-      const cues = getCourseSubtitles(courseId, chapterId);
-      if (cues && cues.length > 0) {
-        const vttText = generateWebVTT(cues);
-        return `data:text/vtt;charset=utf-8,${encodeURIComponent(vttText)}`;
-      }
-    } catch {
-      // Fallback silently to static file
-    }
-    return '/videos/captions-fa.vtt';
-  }, [courseId, chapterId, vttUrl]);
+  // Real backend-provided WebVTT captions only (never synthesize fake subtitles)
+  const vttDataUri = vttUrl || null;
 
   // Handle switching to Audio Mode preserving time & playing state
   const handleSwitchToAudio = useCallback(() => {
@@ -207,7 +167,9 @@ export function AudioVideoPlayerEngine({
       if (a) {
         a.currentTime = currentTimeRef.current;
         if (isPlayingRef.current) {
-          a.play().catch(() => {});
+          a.play().catch((err) => {
+            console.debug('Playback resume deferred by browser policy:', err);
+          });
         }
       }
     } else {
@@ -215,7 +177,9 @@ export function AudioVideoPlayerEngine({
       if (v) {
         v.currentTime = currentTimeRef.current;
         if (isPlayingRef.current) {
-          v.play().catch(() => {});
+          v.play().catch((err) => {
+            console.debug('Playback resume deferred by browser policy:', err);
+          });
         }
       }
     }
@@ -443,7 +407,9 @@ export function AudioVideoPlayerEngine({
       target.currentTime = targetTime;
       pendingSeekTimeRef.current = null;
       if (isPlayingRef.current) {
-        target.play().catch(() => {});
+        target.play().catch((err) => {
+          console.debug('Playback resume deferred by browser policy:', err);
+        });
       }
     }
   };
@@ -455,7 +421,9 @@ export function AudioVideoPlayerEngine({
       target.currentTime = targetTime;
       pendingSeekTimeRef.current = null;
       if (isPlayingRef.current) {
-        target.play().catch(() => {});
+        target.play().catch((err) => {
+          console.debug('Playback resume deferred by browser policy:', err);
+        });
       }
     }
   };
@@ -505,14 +473,16 @@ export function AudioVideoPlayerEngine({
             <div className="text-xs text-zinc-400 font-dana">{instructorName}</div>
           </div>
 
-          <button
-            type="button"
-            onClick={handleSwitchToVideo}
-            className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer"
-          >
-            <VideoIcon className="w-3.5 h-3.5 text-[#E08A63]" />
-            <span>حالت ویدیویی</span>
-          </button>
+          {hasRealVideo && (
+            <button
+              type="button"
+              onClick={handleSwitchToVideo}
+              className="px-3 py-1.5 rounded-xl bg-white/10 hover:bg-white/15 text-xs font-bold text-white flex items-center gap-1.5 transition cursor-pointer"
+            >
+              <VideoIcon className="w-3.5 h-3.5 text-[#E08A63]" />
+              <span>حالت ویدیویی</span>
+            </button>
+          )}
         </div>
 
         {/* Audio Mode Overlay Indicator for E2E Tests */}

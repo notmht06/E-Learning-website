@@ -398,17 +398,23 @@ async def update_chapter(
         db=db,
     )
     try:
-        c_obj = course_service.get_course_by_id(course_id)
+        try:
+            c_obj = await course_service.get_course_by_id_async(course_id=course_id, db=db)
+            course_title_for_job = c_obj.get("title", course_id)
+        except Exception as lookup_exc:
+            logger.debug("Falling back to DB Course title during chapter update: %s", lookup_exc)
+            db_c_res = await db.execute(select(Course.title_fa).where(Course.id == course_id))
+            course_title_for_job = db_c_res.scalar_one_or_none() or course_id
         job_info = await enqueue_job(
             db=db,
             queue_name=QUEUE_MEDIA_TRANSCRIBE,
             task_name="transcribe_and_summarize_chapter",
             payload={
                 "course_id": course_id,
-                "course_title": c_obj.get("title", course_id),
+                "course_title": course_title_for_job,
                 "chapter_id": chapter_id,
                 "chapter_title": updated.get("title", f"جلسه {chapter_id}"),
-                "media_url": updated.get("audio_stream_url") or "",
+                "media_url": updated.get("video_stream_url") or updated.get("audio_stream_url") or "",
                 "media_type": updated.get("media_type", "hybrid"),
             },
         )
@@ -808,7 +814,7 @@ async def upload_media(
 
     safe_name = f"{uuid.uuid4().hex[:12]}{ext}"
     image_exts = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-    is_public = (ext in image_exts) or (ext == ".pdf" and bool(public))
+    is_public = (ext in image_exts) or bool(public)
     object_key = f"{'public' if is_public else 'private'}/{safe_name}"
     max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
     chunk_size = 1024 * 1024

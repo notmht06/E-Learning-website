@@ -302,16 +302,16 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
         const savedRoadmapStages = localStorage.getItem('zan_roadmap_stages');
         if (savedRoadmapStages) {
-          try { setRoadmapStages(JSON.parse(savedRoadmapStages)); } catch(e) {}
+          try { setRoadmapStages(JSON.parse(savedRoadmapStages)); } catch (e) { console.debug('Failed to parse saved roadmap stages:', e); }
         }
         const savedRoadmapFaqs = localStorage.getItem('zan_roadmap_faqs');
         if (savedRoadmapFaqs) {
-          try { setRoadmapFaqs(JSON.parse(savedRoadmapFaqs)); } catch(e) {}
+          try { setRoadmapFaqs(JSON.parse(savedRoadmapFaqs)); } catch (e) { console.debug('Failed to parse saved roadmap FAQs:', e); }
         }
 
         const savedSiteConfig = localStorage.getItem('zan_site_config');
         if (savedSiteConfig) {
-          try { setSiteConfig(prev => ({ ...prev, ...JSON.parse(savedSiteConfig) })); } catch(e) {}
+          try { setSiteConfig(prev => ({ ...prev, ...JSON.parse(savedSiteConfig) })); } catch (e) { console.debug('Failed to parse saved site config:', e); }
         }
 
         // دریافت همگام فهرست دروس از API بک‌اند بدون خفه‌سازی خاموش
@@ -328,17 +328,42 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     const canonicalId = COURSE_ID_ALIASES[bc.id] || bc.id;
                     const existingKey = merged[canonicalId] ? canonicalId : (merged[bc.id] ? bc.id : null);
                     if (existingKey) {
+                      const prevCourse = merged[existingKey];
+                      const prevChapters = Array.isArray(prevCourse.chapters) ? prevCourse.chapters : [];
+                      const hydratedChapters = Array.isArray(bc.syllabus) && bc.syllabus.length > 0
+                        ? bc.syllabus.map((s: any, idx: number) => {
+                            const chId = s.id || idx + 1;
+                            const existingCh = prevChapters.find((pc) => Number(pc.id) === Number(chId));
+                            return {
+                              ...existingCh,
+                              id: chId,
+                              title_fa: s.title || existingCh?.title_fa || `جلسه ${idx + 1}`,
+                              title_ar: s.title_ar || existingCh?.title_ar,
+                              title_en: s.title_en || existingCh?.title_en,
+                              duration: s.duration || existingCh?.duration || '۴۵:۰۰',
+                              isFreePreview: Boolean(s.is_preview ?? existingCh?.isFreePreview),
+                              audioUrl: s.audio_stream_url || existingCh?.audioUrl || '/audio/sample_lecture.wav',
+                              videoUrl: s.video_stream_url ?? existingCh?.videoUrl,
+                            };
+                          })
+                        : prevChapters;
+
                       merged[existingKey] = {
-                        ...merged[existingKey],
-                        title_fa: bc.title || merged[existingKey].title_fa,
-                        episodes_count: bc.sessions_count || merged[existingKey].episodes_count,
-                        duration_fa: bc.hours || merged[existingKey].duration_fa,
-                        level_fa: bc.level || merged[existingKey].level_fa,
-                        price_fa: bc.price || merged[existingKey].price_fa,
-                        course_type: bc.course_type || merged[existingKey].course_type,
-                        content_kind: bc.content_kind || merged[existingKey].content_kind || 'lecture_session',
-                        media_type: bc.media_type || merged[existingKey].media_type,
-                        thumbnail: bc.thumbnail || merged[existingKey].thumbnail,
+                        ...prevCourse,
+                        title_fa: bc.title || prevCourse.title_fa,
+                        episodes_count: bc.sessions_count || prevCourse.episodes_count,
+                        duration_fa: bc.hours || prevCourse.duration_fa,
+                        level_fa: bc.level || prevCourse.level_fa,
+                        price_fa: bc.price || prevCourse.price_fa,
+                        course_type: bc.course_type || prevCourse.course_type,
+                        content_kind: bc.content_kind || prevCourse.content_kind || 'lecture_session',
+                        media_type: bc.media_type || prevCourse.media_type,
+                        thumbnail: bc.thumbnail || prevCourse.thumbnail,
+                        skyroomUrl: bc.skyroom_url || prevCourse.skyroomUrl,
+                        schedule: bc.schedule || prevCourse.schedule,
+                        capacity: bc.capacity ?? prevCourse.capacity,
+                        enrolledCount: bc.enrolled_count ?? prevCourse.enrolledCount,
+                        chapters: hydratedChapters,
                       };
 
                     } else if (bc.id && bc.title) {
@@ -368,6 +393,10 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         content_kind: bc.content_kind || 'lecture_session',
                         media_type: bc.media_type || 'video',
                         thumbnail: bc.thumbnail || '/images/ostad_zanjirzan.jpg',
+                        skyroomUrl: bc.skyroom_url || undefined,
+                        schedule: bc.schedule || undefined,
+                        capacity: bc.capacity || undefined,
+                        enrolledCount: bc.enrolled_count || 0,
                         subject: (bc.tags && bc.tags[0]) || 'فلسفه',
                         chapters: Array.isArray(bc.syllabus)
                           ? bc.syllabus.map((s: any, idx: number) => ({
@@ -378,6 +407,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                               duration: s.duration || '۴۵:۰۰',
                               isFreePreview: Boolean(s.is_preview),
                               audioUrl: s.audio_stream_url || '/audio/sample_lecture.wav',
+                              videoUrl: s.video_stream_url || undefined,
                             }))
                           : [],
                       };
@@ -401,8 +431,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                     setCoupons(couponsList.map((c: any) => ({
                       code: c.code,
                       discountPercent: c.discount_percent,
-                      maxUses: 100,
-                      usedCount: 0,
+                      maxUses: c.max_uses ?? 100,
+                      usedCount: c.used_count ?? 0,
                       expiresAt: c.expires_at ? c.expires_at.split('T')[0] : '۱۴۰۴/۱۲/۲۹',
                       isActive: c.active !== false,
                     })));

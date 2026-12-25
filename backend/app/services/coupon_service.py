@@ -144,6 +144,8 @@ class CouponService:
                         {
                             "code": m.code,
                             "discount_percent": m.discount_percent,
+                            "max_uses": m.max_uses,
+                            "used_count": m.used_count,
                             "active": m.is_active,
                             "expires_at": m.expires_at,
                         }

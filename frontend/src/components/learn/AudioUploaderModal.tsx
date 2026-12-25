@@ -25,7 +25,7 @@ interface AudioUploaderModalProps {
     title_fa: string;
     duration: string;
     isFreePreview: boolean;
-    audioUrl: string;
+    audioUrl?: string;
     videoUrl?: string;
     media_type?: 'audio' | 'video';
   }) => void;
@@ -93,7 +93,9 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
         URL.revokeObjectURL(objectUrl);
       };
       mediaEl.src = objectUrl;
-    } catch {}
+    } catch (metaErr) {
+      console.debug('Could not read local media duration metadata:', metaErr);
+    }
   };
 
   const handleUploadAndSave = async () => {
@@ -117,7 +119,8 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
       }
 
       if (!uploadedUrl) {
-        uploadedUrl = '/audio/sample_lecture.wav';
+        setErrorMsg('لطفاً فایل صوتی یا ویدیویی انتخاب کنید یا نشانی مستقیم رسانه را وارد فرمایید.');
+        return;
       }
 
       const isVideoUrl =
@@ -130,7 +133,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
         title_fa: title.trim(),
         duration: duration || '۴۵:۰۰',
         isFreePreview,
-        audioUrl: isVideoUrl ? '/audio/sample_lecture.wav' : uploadedUrl,
+        audioUrl: isVideoUrl ? undefined : uploadedUrl,
         videoUrl: isVideoUrl ? uploadedUrl : undefined,
         media_type: isVideoUrl ? 'video' : 'audio',
       });

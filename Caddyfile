@@ -1,4 +1,4 @@
-zanjirzan.ir, www.zanjirzan.ir {
+{$DOMAIN:zanjirzan.ir}, www.{$DOMAIN:zanjirzan.ir} {
     encode zstd gzip
 
     # Security Headers

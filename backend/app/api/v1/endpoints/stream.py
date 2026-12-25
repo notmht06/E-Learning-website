@@ -640,15 +640,36 @@ async def stream_video_with_quality(
                     is_authorized = True
                 else:
                     from backend.app.models.models import Lesson
+                    from backend.app.services.course_service import course_service
+                    candidate_ids = {drm_payload["course_id"]}
+                    alias_id = course_service.COURSE_ID_ALIASES.get(drm_payload["course_id"])
+                    if alias_id:
+                        candidate_ids.add(alias_id)
+                    for k, v in course_service.COURSE_ID_ALIASES.items():
+                        if v == drm_payload["course_id"]:
+                            candidate_ids.add(k)
                     res_l = await db.execute(
                         select(Lesson).where(
-                            Lesson.course_id == drm_payload["course_id"],
+                            Lesson.course_id.in_(list(candidate_ids)),
                             Lesson.session_number == drm_payload["chapter_id"],
                         )
                     )
-                    lesson_row = res_l.scalar_one_or_none()
-                    if lesson_row and target_match_name in (lesson_row.audio_url or ""):
+                    lesson_rows = res_l.scalars().all()
+                    if any(target_match_name in (l.audio_url or "") for l in lesson_rows):
                         is_authorized = True
+                    if not is_authorized:
+                        for cid in candidate_ids:
+                            try:
+                                c_dict = course_service.get_course_by_id(cid)
+                                for ch in c_dict.get("syllabus", []):
+                                    if int(ch.get("id", 0)) == int(drm_payload["chapter_id"]):
+                                        if target_match_name in (ch.get("video_stream_url") or "") or target_match_name in (ch.get("audio_stream_url") or ""):
+                                            is_authorized = True
+                                            break
+                            except Exception as lookup_exc:
+                                logger.debug("Course catalog lookup skipped during video DRM check: %s", lookup_exc)
+                            if is_authorized:
+                                break
 
         if not is_authorized and user and is_private_upload:
             from backend.app.models.models import Lesson

@@ -20,7 +20,7 @@ import {
   CourseReviewsSummary,
 } from '@/types';
 
-const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
+export const API_BASE_URL = process.env.NEXT_PUBLIC_API_URL || 'http://127.0.0.1:8000/api/v1';
 
 class ApiClient {
   private getAuthHeaders(): HeadersInit {
@@ -491,11 +491,15 @@ class ApiClient {
       }),
     uploadMedia: async (
       file: File,
-      onProgress?: (percent: number) => void
-    ): Promise<{ success: boolean; file_url: string; filename: string; original_filename: string }> => {
+      onProgress?: (percent: number) => void,
+      isPublic: boolean = false
+    ): Promise<{ success: boolean; file_url: string; object_key?: string; is_private?: boolean; filename: string; original_filename: string }> => {
       const token = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
       const formData = new FormData();
       formData.append('file', file);
+      if (isPublic) {
+        formData.append('public', 'true');
+      }
 
       if (onProgress && typeof XMLHttpRequest !== 'undefined') {
         return new Promise((resolve, reject) => {
@@ -515,7 +519,8 @@ class ApiClient {
               try {
                 onProgress(100);
                 resolve(JSON.parse(xhr.responseText));
-              } catch {
+              } catch (parseErr) {
+                console.debug('Failed to parse upload response:', parseErr);
                 reject(new Error('پاسخ نامعتبر از سرور'));
               }
             } else {
@@ -523,7 +528,9 @@ class ApiClient {
               try {
                 const err = JSON.parse(xhr.responseText);
                 msg = err.detail || err.message || msg;
-              } catch {}
+              } catch (parseErr) {
+                console.debug('Failed to parse upload error response:', parseErr);
+              }
               reject(new Error(msg));
             }
           };
@@ -538,7 +545,10 @@ class ApiClient {
         body: formData,
       });
       if (!res.ok) {
-        const err = await res.json().catch(() => ({}));
+        const err = await res.json().catch((jsonErr) => {
+          console.debug('Failed to parse upload error response JSON:', jsonErr);
+          return {};
+        });
         throw new Error(err.detail || err.message || 'خطا در بارگذاری فایل');
       }
       return await res.json();

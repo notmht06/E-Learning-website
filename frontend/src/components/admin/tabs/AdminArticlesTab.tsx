@@ -67,9 +67,13 @@ export function AdminArticlesTab() {
       mediaKind: 'document',
     });
     try {
-      const res = await apiClient.admin.uploadMedia(file, (pct) => {
-        setPdfUploadItem((prev) => (prev ? { ...prev, status: 'uploading', progress: pct } : prev));
-      });
+      const res = await apiClient.admin.uploadMedia(
+        file,
+        (pct) => {
+          setPdfUploadItem((prev) => (prev ? { ...prev, status: 'uploading', progress: pct } : prev));
+        },
+        true
+      );
       if (res && res.file_url) {
         setPdfUrl(res.file_url);
       }

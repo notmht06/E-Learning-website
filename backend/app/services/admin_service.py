@@ -235,7 +235,9 @@ class AdminService:
             if lesson:
                 if "title" in data and data["title"] is not None:
                     lesson.title_fa = str(data["title"]).strip()
-                if "audio_url" in data and data["audio_url"] is not None:
+                if "video_stream_url" in data and data["video_stream_url"]:
+                    lesson.audio_url = str(data["video_stream_url"]).strip()
+                elif "audio_url" in data and data["audio_url"] is not None:
                     lesson.audio_url = data["audio_url"]
                 elif "audio_stream_url" in data and data["audio_stream_url"] is not None:
                     lesson.audio_url = data["audio_stream_url"]
