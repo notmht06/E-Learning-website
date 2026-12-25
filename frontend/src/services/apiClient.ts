@@ -556,6 +556,28 @@ class ApiClient {
           body: JSON.stringify({ is_banned }),
         }
       ),
+    getJobs: (params?: { queue_name?: string; status?: string; limit?: number }) => {
+      const qs = new URLSearchParams();
+      if (params?.queue_name) qs.set('queue_name', params.queue_name);
+      if (params?.status) qs.set('status', params.status);
+      if (params?.limit) qs.set('limit', String(params.limit));
+      const suffix = qs.toString() ? `?${qs.toString()}` : '';
+      return this.request<{
+        jobs: Array<{
+          id: string;
+          job_id: string;
+          queue_name: string;
+          task_name: string;
+          status: string;
+          attempts: number;
+          max_retries: number;
+          last_error?: string | null;
+          created_at?: string | null;
+          completed_at?: string | null;
+        }>;
+        count: number;
+      }>(`/admin/jobs${suffix}`);
+    },
   };
 
   // --- AI Scholarly Assistant ---

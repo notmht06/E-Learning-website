@@ -4,7 +4,7 @@ import json
 import logging
 from datetime import datetime
 from typing import Optional, Dict, Any, List
-from fastapi import APIRouter, Depends, UploadFile, File, Query
+from fastapi import APIRouter, Depends, UploadFile, File, Form, Query
 from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -793,9 +793,10 @@ async def update_order_status(
 ALLOWED_MEDIA_EXTENSIONS = {".mp3", ".wav", ".m4a", ".ogg", ".mp4", ".webm", ".mkv", ".mov", ".jpg", ".jpeg", ".png", ".webp", ".pdf"}
 
 
-@admin_router.post("/upload", summary="Upload media file (audio/cover image/PDF)")
+@admin_router.post("/upload", summary="Upload media file (audio/video/cover image/PDF)")
 async def upload_media(
     file: UploadFile = File(...),
+    public: bool = Form(default=False),
     admin: dict = Depends(get_current_admin),
 ):
     ext = os.path.splitext(file.filename)[1].lower() if file.filename else ""
@@ -806,6 +807,9 @@ async def upload_media(
         )
 
     safe_name = f"{uuid.uuid4().hex[:12]}{ext}"
+    image_exts = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
+    is_public = (ext in image_exts) or (ext == ".pdf" and bool(public))
+    object_key = f"{'public' if is_public else 'private'}/{safe_name}"
     max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
     chunk_size = 1024 * 1024
     chunks = []
@@ -828,11 +832,12 @@ async def upload_media(
         file_bytes = b"".join(chunks)
         content_type = file.content_type or "application/octet-stream"
 
-        # Route through Dual Storage Engine (Hybrid Local + S3-Compatible Storage)
+        # Route through Dual Storage Engine (public/* for covers/avatars/article PDFs, private/* for course media)
         file_url = storage_service.upload_file(
             file_bytes=file_bytes,
-            filename=safe_name,
+            filename=object_key,
             content_type=content_type,
+            private=not is_public,
         )
     except AppException:
         raise
@@ -846,6 +851,8 @@ async def upload_media(
     return {
         "success": True,
         "file_url": file_url,
+        "object_key": object_key,
+        "is_private": not is_public,
         "filename": safe_name,
         "original_filename": file.filename,
     }

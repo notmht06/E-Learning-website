@@ -222,8 +222,9 @@ async def upload_avatar(
         from backend.app.services.storage_service import storage_service
         file_url = storage_service.upload_file(
             file_bytes=file_bytes,
-            filename=safe_name,
+            filename=f"public/{safe_name}",
             content_type=content_type,
+            private=False,
         )
 
         updated_user = await auth_service.update_profile(

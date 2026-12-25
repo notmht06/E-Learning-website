@@ -39,7 +39,32 @@ export function AdminMediaTab() {
   const [isIngesting, setIsIngesting] = useState(false);
   const [ingestSuccessMsg, setIngestSuccessMsg] = useState<string | null>(null);
   const [uploadQueue, setUploadQueue] = useState<UploadProgressItem[]>([]);
+  const [jobs, setJobs] = useState<
+    Array<{
+      id: string;
+      queue_name: string;
+      task_name: string;
+      status: string;
+      attempts: number;
+      max_retries: number;
+      last_error?: string | null;
+      created_at?: string | null;
+    }>
+  >([]);
+  const [isLoadingJobs, setIsLoadingJobs] = useState(false);
   const fileMapRef = React.useRef<Map<string, File>>(new Map());
+
+  const loadJobs = React.useCallback(async () => {
+    setIsLoadingJobs(true);
+    try {
+      const res = await apiClient.admin.getJobs({ limit: 30 });
+      setJobs(res.jobs || []);
+    } catch (err) {
+      console.warn('Failed to load background jobs:', err);
+    } finally {
+      setIsLoadingJobs(false);
+    }
+  }, []);
 
   const runFileUpload = async (id: string, file: File) => {
     setUploadQueue((prev) =>
@@ -88,18 +113,13 @@ export function AdminMediaTab() {
     e.target.value = '';
   };
 
-  const sampleQueue = [
-    { id: 'ENC-01', title: 'جلسه اول شرح اسفار اربعه', status: dict.admin_media_status_completed, rate: '48 kHz / FLAC', duration: '۵۵:۲۰' },
-    { id: 'ENC-02', title: 'جلسه دوم حکمت اشراق', status: dict.admin_media_status_completed, rate: '48 kHz / Opus', duration: '۵۲:۱۰' },
-    { id: 'ENC-03', title: 'جلسه سوم مبادی منطق', status: dict.admin_media_status_completed, rate: '48 kHz / PCM', duration: '۴۱:۲۰' },
-  ];
-
   useEffect(() => {
     apiClient.ai
       .getIndexStats()
       .then((res) => setRagStats(res))
       .catch((err) => { console.warn('Failed to load RAG index stats:', err); });
-  }, []);
+    void loadJobs();
+  }, [loadJobs]);
 
   const handleIssueSignedToken = async () => {
     const courseIds = Object.keys(courses);
@@ -335,36 +355,84 @@ export function AdminMediaTab() {
         </form>
       </div>
 
-      {/* Queue List */}
+      {/* Real Background Processing Queue */}
       <div className="surface-card rounded-[20px] overflow-hidden">
-        <div className="p-4 border-b border-[#E6DFD5]/80 dark:border-[#2A2622] flex justify-between items-center">
-          <h3 className="text-xs font-mono text-[#6E655F] dark:text-[#A89F96]">{dict.admin_media_queue_title}</h3>
-          <span className="text-xs text-[#6E655F] dark:text-[#A89F96]">پردازش خودکار صوت و تصویر</span>
+        <div className="p-4 border-b border-[#E6DFD5]/80 dark:border-[#2A2622] flex justify-between items-center gap-3">
+          <h3 className="text-xs font-bold text-[#6E655F] dark:text-[#A89F96]">{dict.admin_media_queue_title}</h3>
+          <div className="flex items-center gap-3">
+            <span className="text-xs text-[#6E655F] dark:text-[#A89F96]">پردازش خودکار صوت و تصویر</span>
+            <button
+              type="button"
+              onClick={() => void loadJobs()}
+              disabled={isLoadingJobs}
+              className="p-1.5 rounded-lg hover:bg-black/5 dark:hover:bg-white/5 text-[#6E655F] dark:text-[#A89F96] transition cursor-pointer disabled:opacity-50"
+              aria-label="به‌روزرسانی صف"
+              title="به‌روزرسانی صف"
+            >
+              <RefreshCw className={`w-3.5 h-3.5 ${isLoadingJobs ? 'animate-spin' : ''}`} />
+            </button>
+          </div>
         </div>
 
         <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">
-          {sampleQueue.map((item) => (
-            <div
-              key={item.id}
-              className="p-4 flex items-center justify-between text-xs hover:bg-zinc-50 dark:hover:bg-zinc-900/30 transition"
-            >
-              <div className="flex items-center gap-3">
-                <FileAudio className="w-5 h-5 text-[#B85D36]" />
-                <div>
-                  <h4 className="font-bold text-zinc-900 dark:text-zinc-100">{item.title}</h4>
-                  <span className="font-mono text-[11px] text-zinc-400">
-                    {item.id} • {item.rate}
-                  </span>
-                </div>
-              </div>
-              <div className="flex items-center gap-4">
-                <span className="font-num text-zinc-500">{item.duration}</span>
-                <span className="px-2 py-0.5 rounded text-[11px] font-mono bg-[#B85D36]/10 text-[#B85D36]">
-                  {item.status}
-                </span>
-              </div>
+          {isLoadingJobs && jobs.length === 0 ? (
+            <div className="p-6 text-center text-xs text-zinc-500 flex items-center justify-center gap-2">
+              <Loader2 className="w-4 h-4 animate-spin text-[#B85D36]" />
+              <span>در حال دریافت وضعیت صف پردازش...</span>
             </div>
-          ))}
+          ) : jobs.length === 0 ? (
+            <div className="p-6 text-center text-xs text-[#6E655F] dark:text-[#A89F96]">
+              در حال حاضر هیچ کاری در صف پردازش ثبت نشده است.
+            </div>
+          ) : (
+            jobs.map((job) => {
+              const statusLabel =
+                job.status === 'completed'
+                  ? dict.admin_media_status_completed
+                  : job.status === 'running'
+                  ? 'در حال پردازش'
+                  : job.status === 'pending'
+                  ? 'در انتظار'
+                  : job.status === 'failed' || job.status === 'dlq'
+                  ? 'ناموفق'
+                  : job.status;
+              return (
+                <div
+                  key={job.id}
+                  className="p-4 flex items-center justify-between gap-4 text-xs hover:bg-zinc-50 dark:hover:bg-zinc-900/30 transition"
+                >
+                  <div className="flex items-center gap-3 min-w-0">
+                    <FileAudio className="w-5 h-5 text-[#B85D36] shrink-0" />
+                    <div className="min-w-0">
+                      <h4 className="font-bold text-zinc-900 dark:text-zinc-100 truncate">{job.task_name}</h4>
+                      <span className="font-mono text-[11px] text-zinc-400 block truncate">
+                        {job.id} • {job.queue_name}
+                      </span>
+                      {job.last_error && (
+                        <span className="text-[11px] text-rose-600 dark:text-rose-400 block truncate">
+                          {job.last_error}
+                        </span>
+                      )}
+                    </div>
+                  </div>
+                  <div className="flex items-center gap-3 shrink-0">
+                    <span className="font-num text-[11px] text-zinc-500">
+                      تلاش {toLocale(job.attempts)}/{toLocale(job.max_retries)}
+                    </span>
+                    <span
+                      className={`px-2 py-0.5 rounded text-[11px] font-bold ${
+                        job.status === 'failed' || job.status === 'dlq'
+                          ? 'bg-rose-500/10 text-rose-600 dark:text-rose-400'
+                          : 'bg-[#B85D36]/10 text-[#B85D36] dark:text-[#E08A63]'
+                      }`}
+                    >
+                      {statusLabel}
+                    </span>
+                  </div>
+                </div>
+              );
+            })
+          )}
         </div>
       </div>
     </div>

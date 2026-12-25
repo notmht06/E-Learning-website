@@ -404,20 +404,9 @@ async def get_chapter_subtitles(
             raise HTTPException(status_code=403, detail="دسترسی به زیرنویس جلسات این دوره نیازمند ثبت‌نام است.")
 
     saved = await get_session_summary_db(course_id, chapter_id) or get_session_summary(course_id, chapter_id)
-    cues = (saved or {}).get("subtitles") or [
-        {
-            "id": 1,
-            "start": 0,
-            "end": 15,
-            "text": {
-                "fa": "بسم الله الرحمن الرحیم. آغاز درس‌گفتار رسمی حجت الاسلام دکتر زنجیرزن حسینی.",
-                "ar": "بسم الله الرحمن الرحيم. بداية الدرس الرسمي لسماحة الدكتور زنجير زن حسيني.",
-                "en": "In the Name of God. Official lecture by Hojjat al-Islam Dr. Zanjirzan Hosseini.",
-            },
-        }
-    ]
+    cues = (saved or {}).get("subtitles") or []
     if format.lower() == "vtt":
-        vtt_str = build_webvtt_from_cues(cues, lang=lang)
+        vtt_str = build_webvtt_from_cues(cues, lang=lang) if cues else "WEBVTT\n\n"
         return PlainTextResponse(content=vtt_str, media_type="text/vtt; charset=utf-8")
     return {"course_id": course_id, "chapter_id": chapter_id, "cues": cues}
 

@@ -198,7 +198,7 @@ def test_contract_admin_upload_size_limit_and_rbac(client, student_token, admin_
         assert ok_res.status_code == 200
         assert ok_res.json()["success"] is True
         assert "file_url" in ok_res.json()
-        uploaded_filename = ok_res.json().get("filename", "")
+        uploaded_filename = ok_res.json().get("object_key") or ok_res.json().get("filename", "")
 
         # Oversized file upload returns 413 and unlinks partial file
         settings.MAX_UPLOAD_SIZE_MB = 1  # 1 MB threshold for deterministic verification
@@ -208,10 +208,16 @@ def test_contract_admin_upload_size_limit_and_rbac(client, student_token, admin_
     finally:
         settings.MAX_UPLOAD_SIZE_MB = orig_max
         if uploaded_filename:
-            up_path = os.path.join(up_dir, uploaded_filename)
+            up_path = os.path.join(up_dir, uploaded_filename.replace("/", os.sep))
             if os.path.exists(up_path):
                 try:
                     os.remove(up_path)
+                except OSError:
+                    pass
+            parent_dir = os.path.dirname(up_path)
+            if parent_dir != up_dir and os.path.isdir(parent_dir) and not os.listdir(parent_dir):
+                try:
+                    os.rmdir(parent_dir)
                 except OSError:
                     pass
         # Assert no partial or stray files leaked

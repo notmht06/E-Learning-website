@@ -17,13 +17,27 @@ zanjirzan.ir, www.zanjirzan.ir {
         }
     }
 
-    # Block direct public access to private uploads and transcript/index JSON files
+    # Block direct public access to private media objects, legacy uploads, and transcript/index JSON files
+    handle /media/private* {
+        respond 403
+    }
+
+    handle /zanjirzan-media/private* {
+        respond 403
+    }
+
     handle /static/uploads* {
         respond 403
     }
 
     handle /static/*.json {
         respond 403
+    }
+
+    # Serve public RustFS/S3 assets (avatars, covers, public article PDFs) over HTTPS
+    handle_path /media/public/* {
+        rewrite * /zanjirzan-media/public{path}
+        reverse_proxy minio:9000
     }
 
     # Serve Public Static Assets (excluding private JSON indexes)

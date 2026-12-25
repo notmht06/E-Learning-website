@@ -45,6 +45,7 @@ jobs:
           SSH_KEY: ${{ secrets.SSH_KEY }}
           SSH_KNOWN_HOSTS: ${{ secrets.SSH_KNOWN_HOSTS }}
           DEPLOY_PATH: ${{ secrets.DEPLOY_PATH || '/opt/hayat' }}
+          COMPOSE_FILE: ${{ secrets.COMPOSE_FILE || 'docker-compose.4gb.yml' }}
         run: |
           set -euo pipefail
           install -m 700 -d ~/.ssh
@@ -59,7 +60,7 @@ jobs:
           chmod 644 ~/.ssh/known_hosts
 
           ssh -i ~/.ssh/id_deploy -p "$SSH_PORT" -o BatchMode=yes "${SSH_USER}@${SSH_HOST}" \
-            "DEPLOY_PATH='${DEPLOY_PATH}' bash -s" <<'EOF'
+            "DEPLOY_PATH='${DEPLOY_PATH}' COMPOSE_FILE='${COMPOSE_FILE}' bash -s" <<'EOF'
           set -euo pipefail
           cd "$DEPLOY_PATH"
           git fetch origin main
@@ -71,11 +72,11 @@ jobs:
           fi
 
           # Build and restart production services with zero stale orphans
-          docker compose -f docker-compose.prod.yml up -d --build --remove-orphans
+          docker compose -f "${COMPOSE_FILE:-docker-compose.4gb.yml}" up -d --build --remove-orphans
 
           # If monitoring stack is already enabled on this host, refresh it too
           if docker ps --format '{{.Names}}' | grep -q '^hayat-grafana$'; then
-            docker compose -f docker-compose.prod.yml -f docker-compose.monitoring.yml up -d
+            docker compose -f "${COMPOSE_FILE:-docker-compose.4gb.yml}" -f docker-compose.monitoring.yml up -d
           fi
 
           # Wait briefly and verify backend responds

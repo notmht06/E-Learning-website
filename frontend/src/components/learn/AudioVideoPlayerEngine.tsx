@@ -128,7 +128,7 @@ export function AudioVideoPlayerEngine({
     return Boolean(videoUrl && videoUrl.toLowerCase().includes('.m3u8'));
   }, [videoUrl]);
 
-  // Determine active video source based on quality or fallback
+  // Determine active video source based on real stream (never fall back to fake sample files for direct video)
   const isDirectVideo =
     Boolean(videoUrl) &&
     !videoUrl?.includes('youtube.com') &&
@@ -138,8 +138,9 @@ export function AudioVideoPlayerEngine({
   const activeSrc = useMemo(() => {
     if (isHls) return videoUrl as string;
     if (isDirectVideo && videoUrl) return videoUrl;
-    return REAL_QUALITY_SOURCES[selectedQuality.toLowerCase()] || REAL_QUALITY_SOURCES.auto;
-  }, [isHls, isDirectVideo, videoUrl, selectedQuality]);
+    if (videoUrl && !videoUrl.includes('youtube.com') && !videoUrl.includes('youtu.be')) return videoUrl;
+    return REAL_QUALITY_SOURCES.auto;
+  }, [isHls, isDirectVideo, videoUrl]);
 
   const activeAudioSrc = useMemo(() => {
     if (audioUrl) return audioUrl;
@@ -185,14 +186,9 @@ export function AudioVideoPlayerEngine({
     setPlayerMode('video');
   }, []);
 
-  // Real multi-quality switching without CSS blur
+  // Real multi-quality switching (HLS streams only; direct MP4 plays original file without fake renditions)
   const handleQualityChange = useCallback((qualityId: string) => {
-    const el = videoRef.current;
-    if (!el) return;
-
-    const savedTime = el.currentTime;
-    const wasPlaying = !el.paused;
-
+    if (!isHls) return;
     setSelectedQuality(qualityId);
     setQualityNotice(`کیفیت ${qualityId}`);
 
@@ -202,27 +198,7 @@ export function AudioVideoPlayerEngine({
     noticeTimerRef.current = setTimeout(() => {
       setQualityNotice(null);
     }, 2800);
-
-    const targetSrc = REAL_QUALITY_SOURCES[qualityId.toLowerCase()] || REAL_QUALITY_SOURCES.auto;
-    if (el.src !== targetSrc) {
-      currentTimeRef.current = savedTime;
-      const onCanPlay = () => {
-        el.removeEventListener('canplay', onCanPlay);
-        el.currentTime = savedTime;
-        if (wasPlaying) {
-          el.play().catch(() => {});
-        }
-      };
-      el.addEventListener('canplay', onCanPlay, { once: true });
-      el.src = targetSrc;
-      el.load();
-      // Immediate attempt as well
-      el.currentTime = savedTime;
-      if (wasPlaying) {
-        el.play().catch(() => {});
-      }
-    }
-  }, []);
+  }, [isHls]);
 
   // Restore playback state whenever player mode changes
   useEffect(() => {
@@ -251,8 +227,8 @@ export function AudioVideoPlayerEngine({
     const el = videoRef.current || containerRef.current?.querySelector('video');
     if (!el) return;
 
-    // 1. videoRenditions (Auto, 1080p, 720p, 480p, 360p)
-    if (!(el as any).videoRenditions) {
+    // 1. Inject quality renditions ONLY for real HLS (.m3u8) streams; never fake multi-quality for direct MP4
+    if (isHls && !(el as any).videoRenditions) {
       const renditions = [
         { id: '1080p', label: '1080p (Full HD)', width: 1920, height: 1080, bitrate: 4500000, selected: false },
         { id: '720p', label: '720p (HD)', width: 1280, height: 720, bitrate: 2500000, selected: false },
@@ -420,7 +396,7 @@ export function AudioVideoPlayerEngine({
         clearTimeout(noticeTimerRef.current);
       }
     };
-  }, [playerMode, handleQualityChange, handleSwitchToAudio]);
+  }, [playerMode, isHls, handleQualityChange, handleSwitchToAudio]);
 
   // Global click listener to catch menu clicks on 'صوتی' or 'ویدیو و صوت'
   useEffect(() => {

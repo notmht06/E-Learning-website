@@ -121,6 +121,10 @@ class StorageService:
                 except Exception as create_err:
                     logger.warning("Could not auto-create S3 bucket %s: %s", self.bucket_name, create_err)
 
+            # Ensure read-only public policy is scoped strictly to public/* prefix (private/* stays locked)
+            if os.getenv("S3_AUTO_PUBLIC_POLICY", "true").lower() == "true":
+                self._ensure_public_prefix_policy(client)
+
             self._s3_client = client
             self._initialized = True
             logger.info("S3 Object Storage initialized for endpoint: %s", self.endpoint_url)
@@ -254,13 +258,70 @@ class StorageService:
 
         return deleted_any
 
+    def _ensure_public_prefix_policy(self, client) -> None:
+        """Applies a read-only S3 bucket policy strictly to public/* so Caddy/CDN can serve public assets."""
+        import json
+
+        policy = {
+            "Version": "2012-10-17",
+            "Statement": [
+                {
+                    "Sid": "AllowPublicReadPrefix",
+                    "Effect": "Allow",
+                    "Principal": {"AWS": ["*"]},
+                    "Action": ["s3:GetObject"],
+                    "Resource": [f"arn:aws:s3:::{self.bucket_name}/public/*"],
+                }
+            ],
+        }
+        try:
+            client.put_bucket_policy(Bucket=self.bucket_name, Policy=json.dumps(policy))
+        except Exception as exc:
+            logger.debug("Skipping S3 public/* bucket policy setup for '%s': %s", self.bucket_name, exc)
+
+    def head_s3_object(self, file_url_or_key: str) -> Optional[dict]:
+        """Returns S3 head_object metadata (ContentLength, ContentType) for an object key or URL."""
+        object_key = self.extract_object_key(file_url_or_key)
+        if not object_key:
+            return None
+        client = self._get_client()
+        if not client:
+            return None
+        try:
+            meta = client.head_object(Bucket=self.bucket_name, Key=object_key)
+            return {
+                "key": object_key,
+                "size": int(meta.get("ContentLength") or 0),
+                "content_type": meta.get("ContentType") or "application/octet-stream",
+            }
+        except Exception as exc:
+            logger.warning("S3 head_object failed for '%s': %s", object_key, exc)
+            return None
+
+    def open_s3_object_stream(
+        self,
+        object_key: str,
+        start: Optional[int] = None,
+        end: Optional[int] = None,
+    ):
+        """Fetches a full or HTTP Range slice from S3/RustFS without buffering the entire file in memory."""
+        client = self._get_client()
+        if not client:
+            return None
+        params = {"Bucket": self.bucket_name, "Key": object_key}
+        if start is not None and end is not None:
+            params["Range"] = f"bytes={start}-{end}"
+        resp = client.get_object(**params)
+        return resp["Body"]
+
     def generate_presigned_url(self, file_key: str, expiration_seconds: int = 900) -> str:
         """
         Generates a temporary signed URL for private files (default: 15 minutes / 900 seconds).
-        Useful for DRM-protected audio/video streaming or restricted PDF downloads.
-        Falls back to local static URL if S3 is not available.
+        Preserves folder prefixes such as private/ or public/.
         """
-        clean_key = file_key.split("?")[0].split("/")[-1]
+        clean_key = self.extract_object_key(file_key)
+        if not clean_key:
+            clean_key = file_key.split("?")[0].lstrip("/")
         client = self._get_client()
         if client:
             try:
@@ -280,12 +341,16 @@ class StorageService:
         return f"/static/uploads/{clean_key}"
 
     def extract_object_key(self, file_url_or_key: str) -> str:
-        """Extracts S3/MinIO object key from a full URL, /static/uploads/ path, or bare key."""
+        """Extracts S3/MinIO object key from a full URL, /media/ path, /static/uploads/ path, or bare key."""
         clean = (file_url_or_key or "").split("?")[0].strip()
         if not clean:
             return ""
         if self.public_url and clean.startswith(self.public_url.rstrip("/") + "/"):
             return clean[len(self.public_url.rstrip("/") + "/"):]
+        if "/media/public/" in clean:
+            return "public/" + clean.split("/media/public/")[-1].lstrip("/")
+        if "/media/private/" in clean:
+            return "private/" + clean.split("/media/private/")[-1].lstrip("/")
         if "/static/uploads/" in clean:
             return clean.split("/static/uploads/")[-1].lstrip("/")
         if clean.startswith("http://") or clean.startswith("https://"):

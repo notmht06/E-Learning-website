@@ -331,6 +331,80 @@ async def stream_audio_range(
     except Exception:
         pass
 
+    def _infer_media_type(name_or_key: str) -> str:
+        ext = os.path.splitext(name_or_key.split("?")[0])[1].lower()
+        return (
+            "audio/mpeg" if ext == ".mp3"
+            else "audio/mp4" if ext == ".m4a"
+            else "audio/ogg" if ext == ".ogg"
+            else "video/mp4" if ext == ".mp4"
+            else "video/webm" if ext == ".webm"
+            else "audio/wav"
+        )
+
+    def _is_remote_or_prefixed_key(src: Optional[str]) -> bool:
+        if not src:
+            return False
+        s = str(src).strip()
+        if s.startswith(("private/", "public/")):
+            return True
+        if s.startswith(("http://", "https://")) and "youtube.com" not in s and "youtu.be" not in s:
+            return True
+        return False
+
+    def _stream_s3_range_response(object_key_or_url: str, range_hdr: Optional[str], extra_headers: Optional[dict] = None):
+        from backend.app.services.storage_service import storage_service
+
+        meta = storage_service.head_s3_object(object_key_or_url)
+        if not meta or meta["size"] <= 0:
+            return None
+        file_size = meta["size"]
+        object_key = meta["key"]
+        media_type = meta["content_type"] if meta["content_type"] != "application/octet-stream" else _infer_media_type(object_key)
+        base_headers = {
+            "Accept-Ranges": "bytes",
+            "Content-Type": media_type,
+            "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
+            "Pragma": "no-cache",
+        }
+        if extra_headers:
+            base_headers.update(extra_headers)
+
+        if range_hdr:
+            start, end, chunk_size = parse_rfc7233_range(range_hdr, file_size)
+            body = storage_service.open_s3_object_stream(object_key, start=start, end=end)
+            if body is None:
+                return None
+
+            def iter_s3_range():
+                try:
+                    for chunk in body.iter_chunks(chunk_size=64 * 1024):
+                        if chunk:
+                            yield chunk
+                finally:
+                    body.close()
+
+            base_headers.update({
+                "Content-Range": f"bytes {start}-{end}/{file_size}",
+                "Content-Length": str(chunk_size),
+            })
+            return StreamingResponse(iter_s3_range(), status_code=206, headers=base_headers)
+
+        body = storage_service.open_s3_object_stream(object_key)
+        if body is None:
+            return None
+
+        def iter_s3_full():
+            try:
+                for chunk in body.iter_chunks(chunk_size=64 * 1024):
+                    if chunk:
+                        yield chunk
+            finally:
+                body.close()
+
+        base_headers["Content-Length"] = str(file_size)
+        return StreamingResponse(iter_s3_full(), status_code=200, headers=base_headers)
+
     if media_url_candidate and "/static/uploads/" in str(media_url_candidate):
         fname = str(media_url_candidate).split("/static/uploads/")[-1].split("?")[0]
         uploads_dir = os.path.abspath(
@@ -339,18 +413,20 @@ async def stream_audio_range(
         cand_path = os.path.join(uploads_dir, fname)
         if os.path.exists(cand_path):
             file_path = cand_path
+    elif media_url_candidate and _is_remote_or_prefixed_key(media_url_candidate):
+        from backend.app.services.storage_service import storage_service
+
+        local_resolved = storage_service._safe_local_path(storage_service.extract_object_key(str(media_url_candidate)))
+        if local_resolved and local_resolved.exists():
+            file_path = str(local_resolved)
+        else:
+            s3_resp = await asyncio.to_thread(_stream_s3_range_response, str(media_url_candidate), range_header)
+            if s3_resp is not None:
+                return s3_resp
 
     if os.path.exists(file_path):
         file_size = os.path.getsize(file_path)
-        ext = os.path.splitext(file_path)[1].lower()
-        media_type = (
-            "audio/mpeg" if ext == ".mp3"
-            else "audio/mp4" if ext == ".m4a"
-            else "audio/ogg" if ext == ".ogg"
-            else "video/mp4" if ext == ".mp4"
-            else "video/webm" if ext == ".webm"
-            else "audio/wav"
-        )
+        media_type = _infer_media_type(file_path)
 
         # Handle Range Header
         if range_header:
@@ -518,10 +594,42 @@ async def stream_video_with_quality(
     Enforces DRM token expiry & course enrollment for private uploads and offloads FFmpeg off the event loop.
     """
     local_path = _resolve_local_video_path(src)
-    if not local_path or not local_path.exists():
-        raise HTTPException(status_code=404, detail="فایل ویدیو یافت نشد.")
+    from backend.app.services.storage_service import storage_service
 
-    is_private_upload = "/static/uploads/" in src
+    is_s3_video = False
+    s3_key = ""
+    def _is_trusted_s3_src(raw_src: str) -> bool:
+        s = (raw_src or "").strip()
+        if s.startswith(("private/", "public/")):
+            return True
+        if "/media/private/" in s or "/media/public/" in s:
+            return True
+        if storage_service.endpoint_url and s.startswith(storage_service.endpoint_url.rstrip("/") + "/"):
+            return True
+        if storage_service.public_url and s.startswith(storage_service.public_url.rstrip("/") + "/"):
+            return True
+        if s.startswith("http://minio:9000/"):
+            return True
+        return False
+
+    if not local_path or not local_path.exists():
+        cand_key = storage_service.extract_object_key(src)
+        local_prefixed = storage_service._safe_local_path(cand_key) if cand_key else None
+        if local_prefixed and local_prefixed.exists():
+            local_path = local_prefixed
+        elif cand_key and _is_trusted_s3_src(src):
+            is_s3_video = True
+            s3_key = cand_key
+        else:
+            raise HTTPException(status_code=404, detail="فایل ویدیو یافت نشد.")
+
+    is_private_upload = (
+        "/static/uploads/" in src
+        or "/private/" in src
+        or src.startswith("private/")
+        or is_s3_video
+    )
+    target_match_name = Path(s3_key).name if is_s3_video else local_path.name
     if is_private_upload or settings.ENVIRONMENT == "production":
         is_authorized = bool(user and user.get("role") == "admin")
 
@@ -539,13 +647,13 @@ async def stream_video_with_quality(
                         )
                     )
                     lesson_row = res_l.scalar_one_or_none()
-                    if lesson_row and local_path.name in (lesson_row.audio_url or ""):
+                    if lesson_row and target_match_name in (lesson_row.audio_url or ""):
                         is_authorized = True
 
         if not is_authorized and user and is_private_upload:
             from backend.app.models.models import Lesson
             res_l = await db.execute(
-                select(Lesson).where(Lesson.audio_url.contains(local_path.name))
+                select(Lesson).where(Lesson.audio_url.contains(target_match_name))
             )
             matched_lessons = res_l.scalars().all()
             if any(l.is_free_sample for l in matched_lessons):
@@ -568,7 +676,66 @@ async def stream_video_with_quality(
                 detail="دسترسی به پخش این ویدیو نیازمند ثبت‌نام در دوره و توکن معتبر DRM است.",
             )
 
-    target_file = await asyncio.to_thread(_get_or_transcode_video_rendition, local_path, quality.lower().strip())
+    if is_s3_video:
+        def _stream_s3_video():
+            meta = storage_service.head_s3_object(s3_key)
+            if not meta or meta["size"] <= 0:
+                return None
+            file_size_s3 = meta["size"]
+            m_type = meta["content_type"] if meta["content_type"] != "application/octet-stream" else "video/mp4"
+            headers_s3 = {
+                "Accept-Ranges": "bytes",
+                "Content-Type": m_type,
+                "X-Video-Quality": "original",
+                "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
+            }
+            if range_header:
+                start, end, chunk_size = parse_rfc7233_range(range_header, file_size_s3)
+                body = storage_service.open_s3_object_stream(meta["key"], start=start, end=end)
+                if body is None:
+                    return None
+
+                def iter_s3_vid_range():
+                    try:
+                        for chunk in body.iter_chunks(chunk_size=64 * 1024):
+                            if chunk:
+                                yield chunk
+                    finally:
+                        body.close()
+
+                headers_s3.update({
+                    "Content-Range": f"bytes {start}-{end}/{file_size_s3}",
+                    "Content-Length": str(chunk_size),
+                })
+                return StreamingResponse(iter_s3_vid_range(), status_code=206, headers=headers_s3)
+
+            body = storage_service.open_s3_object_stream(meta["key"])
+            if body is None:
+                return None
+
+            def iter_s3_vid_full():
+                try:
+                    for chunk in body.iter_chunks(chunk_size=64 * 1024):
+                        if chunk:
+                            yield chunk
+                finally:
+                    body.close()
+
+            headers_s3["Content-Length"] = str(file_size_s3)
+            return StreamingResponse(iter_s3_vid_full(), status_code=200, headers=headers_s3)
+
+        s3_vid_resp = await asyncio.to_thread(_stream_s3_video)
+        if s3_vid_resp is None:
+            raise HTTPException(status_code=404, detail="فایل ویدیو در فضای ذخیره‌سازی یافت نشد.")
+        return s3_vid_resp
+
+    # On 2-vCPU / 4GB VPS, on-the-fly FFmpeg transcoding is disabled by default to protect API responsiveness.
+    if getattr(settings, "ENABLE_ON_THE_FLY_TRANSCODE", False):
+        target_file = await asyncio.to_thread(_get_or_transcode_video_rendition, local_path, quality.lower().strip())
+        applied_quality = quality
+    else:
+        target_file = local_path
+        applied_quality = "original"
     file_size = target_file.stat().st_size
 
     if range_header:
@@ -591,7 +758,7 @@ async def stream_video_with_quality(
             "Accept-Ranges": "bytes",
             "Content-Length": str(chunk_size),
             "Content-Type": "video/mp4",
-            "X-Video-Quality": quality,
+            "X-Video-Quality": applied_quality,
             "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
         }
         return StreamingResponse(iter_file(), status_code=206, headers=headers)
@@ -605,7 +772,7 @@ async def stream_video_with_quality(
         "Accept-Ranges": "bytes",
         "Content-Length": str(file_size),
         "Content-Type": "video/mp4",
-        "X-Video-Quality": quality,
+        "X-Video-Quality": applied_quality,
         "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
     }
     return StreamingResponse(iter_full_file(), status_code=200, headers=headers)

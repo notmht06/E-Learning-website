@@ -95,8 +95,9 @@ class Settings(BaseModel):
     LANGSMITH_API_KEY: str = os.getenv("LANGSMITH_API_KEY") or os.getenv("LANGCHAIN_API_KEY") or ""
     LANGSMITH_PROJECT: str = os.getenv("LANGSMITH_PROJECT", "zanjirzan-scholar-ai")
 
-    # Media Upload Settings
+    # Media Upload & Streaming Settings
     MAX_UPLOAD_SIZE_MB: int = int(os.getenv("MAX_UPLOAD_SIZE_MB", "500"))
+    ENABLE_ON_THE_FLY_TRANSCODE: bool = os.getenv("ENABLE_ON_THE_FLY_TRANSCODE", "false").lower() == "true"
 
     # Cloud Object Storage (S3 / MinIO / ArvanCloud S3 / Liara S3)
     S3_ENDPOINT_URL: Optional[str] = os.getenv("S3_ENDPOINT_URL")
