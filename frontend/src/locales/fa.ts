@@ -1106,7 +1106,7 @@ export const fa = {
   cart_continue_shopping: 'مشاهده دوره‌های آموزشی',
   cart_security_guarantee: 'دسترسی همیشگی به ویدئوها، صوت و جزوات بلافاصله پس از پرداخت',
 
-  // Stage 11: Course-Scoped LangGraph AI Tutor
+  // Stage 11: Course-Scoped Scholarly AI Tutor
   dash_tab_ai: 'دستیار هوشمند دوره‌ها',
   ai_tutor_title: 'دستیار هوشمند درس',
   ai_tutor_reset: 'گفتگوی جدید',
@@ -1120,7 +1120,7 @@ export const fa = {
   ai_tutor_boost_label: 'تحلیل عمیق (/boost)',
   ai_tutor_browser_label: 'جستجوی وب (/browser)',
   ai_tutor_slash_hint: 'برای فعال‌سازی قابلیت‌ها /boost یا /browser تایپ کنید',
-  ai_tutor_trace_title: 'مسیر استنتاج LangGraph',
+  ai_tutor_trace_title: 'روند تحلیل و پاسخ',
   ai_tutor_delete_thread: 'حذف گفتگو',
   ai_tutor_login_for_history: 'برای ذخیره خودکار تاریخچه گفتگوها وارد حساب شوید.',
   ai_tutor_mode_standard: 'استاندارد',

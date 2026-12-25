@@ -291,7 +291,7 @@ def node_3_scoped_multimedia_retriever(state: ScholarTutorGraphState) -> Scholar
     _append_trace(
         state,
         "scoped_multimedia_retriever",
-        f"بازیابی {len(chunks)} سند از پایگاه برداری (Vector DB)",
+        f"بازیابی {len(chunks)} سند مرتبط از منابع دوره",
     )
     return state
 
@@ -457,7 +457,7 @@ def node_5_sadrian_response_synthesizer(state: ScholarTutorGraphState) -> Schola
                             "براهین تفصیلی این مسئله چیست؟",
                             "سیر مطالعاتی مرتبط با این مبحث کدام است؟",
                         ]
-                        _append_trace(state, "sadrian_response_synthesizer", f"تولید پاسخ با LLM ({cand['provider']})")
+                        _append_trace(state, "sadrian_response_synthesizer", "تدوین پاسخ علمی بر پایه منابع دوره")
                         return state
             except Exception as llm_exc:
                 logger.warning("LangGraph LLM candidate '%s' failed: %s", cand["provider"], llm_exc)

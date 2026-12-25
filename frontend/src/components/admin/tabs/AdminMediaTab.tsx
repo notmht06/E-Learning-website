@@ -339,7 +339,7 @@ export function AdminMediaTab() {
       <div className="surface-card rounded-[20px] overflow-hidden">
         <div className="p-4 border-b border-[#E6DFD5]/80 dark:border-[#2A2622] flex justify-between items-center">
           <h3 className="text-xs font-mono text-[#6E655F] dark:text-[#A89F96]">{dict.admin_media_queue_title}</h3>
-          <span className="text-xs font-mono text-[#6E655F] dark:text-[#A89F96]">ENGINE: FFMPEG / 48000Hz</span>
+          <span className="text-xs text-[#6E655F] dark:text-[#A89F96]">پردازش خودکار صوت و تصویر</span>
         </div>
 
         <div className="divide-y divide-zinc-100 dark:divide-zinc-800/60">

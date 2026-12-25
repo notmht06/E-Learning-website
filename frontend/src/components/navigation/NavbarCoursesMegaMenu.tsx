@@ -229,7 +229,7 @@ export const NavbarCoursesMegaMenu: React.FC<NavbarCoursesMegaMenuProps> = ({
                   return (
                     <Link
                       key={oc.id}
-                      href={toUrl('/courses')}
+                      href={toUrl(`/courses/${oc.id}`)}
                       onClick={onClose}
                       className="group p-3 rounded-[14px] bg-black/[0.03] dark:bg-white/[0.04] hover:bg-[#B85D36]/10 dark:hover:bg-[#E08A63]/15 border border-transparent hover:border-[#B85D36]/30 transition block"
                     >
@@ -287,7 +287,7 @@ export const NavbarCoursesMegaMenu: React.FC<NavbarCoursesMegaMenuProps> = ({
               </div>
 
               <Link
-                href={toUrl('/courses')}
+                href={toUrl('/lectures?type=online')}
                 onClick={onClose}
                 className="mt-4 w-full py-2 px-3 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold text-center transition shadow-xs flex items-center justify-center gap-2 cursor-pointer"
               >

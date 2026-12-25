@@ -3,7 +3,7 @@
 import React from 'react';
 import Link from 'next/link';
 import { useLanguage } from '@/context/LanguageContext';
-import { CheckCircle2, Play, ShoppingBag, ArrowUpRight, Disc, Radio, AlertCircle } from 'lucide-react';
+import { CheckCircle2, Play, ShoppingBag, ArrowUpRight, Radio, AlertCircle } from 'lucide-react';
 
 interface EnrollmentCardProps {
   courseId: string;
@@ -61,10 +61,6 @@ export function CourseEnrollmentCard({
       window.open(skyroomUrl, '_blank', 'noopener,noreferrer');
     }
   };
-
-  const driveHref = driveFolderId
-    ? `https://drive.google.com/drive/folders/${driveFolderId}`
-    : 'https://drive.google.com/drive/folders/1sUP_2GUpJsDLK1dRkXw4Vu065y9bza30?usp=sharing';
 
   return (
     <aside aria-label="ثبت‌نام دوره" className="lg:col-span-4 bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-xl p-6 space-y-6 shadow-xs sticky top-24">
@@ -144,41 +140,6 @@ export function CourseEnrollmentCard({
         <div className="flex items-center gap-2">
           <CheckCircle2 className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
           <span>{dict.course_direct_interaction}</span>
-        </div>
-      </div>
-
-      <div className="space-y-2 pt-4 border-t border-zinc-100 dark:border-zinc-800 text-start">
-        <span className="text-[11px] font-mono text-zinc-400 block font-bold">مخازن رسمی صوت‌های درس:</span>
-        <div className="flex flex-col gap-2">
-          <a
-            href={driveHref}
-            target="_blank"
-            rel="noopener noreferrer"
-            className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#B85D36] hover:text-[#B85D36] flex items-center justify-between transition"
-          >
-            <span className="flex items-center gap-2">
-              <Disc className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
-              <span>پوشه صوت‌های دوره در گوگل درایو</span>
-            </span>
-            <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-          </a>
-          {telegramUrl && (
-            <a
-              href={telegramUrl}
-              target="_blank"
-              rel="noopener noreferrer"
-              className="px-3 py-2 rounded-xl bg-zinc-50 dark:bg-zinc-800/80 border border-zinc-200 dark:border-zinc-700/60 text-xs font-bold text-zinc-700 dark:text-zinc-200 hover:border-[#B85D36] hover:text-[#B85D36] flex items-center justify-between transition"
-            >
-              <span className="flex items-center gap-2">
-                <Radio className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
-                <span>
-                  مشاهده در کانال تلگرام{' '}
-                  <bdi dir="ltr" className="font-mono inline-block">(@AlNajmosageb313)</bdi>
-                </span>
-              </span>
-              <ArrowUpRight className="w-3.5 h-3.5 text-zinc-400" />
-            </a>
-          )}
         </div>
       </div>
     </aside>

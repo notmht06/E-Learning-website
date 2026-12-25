@@ -227,7 +227,7 @@ const DataContext = createContext<DataContextType | undefined>(undefined);
 
 const visibleCoursesDatabase: Record<string, AudioCourse> = Object.fromEntries(
   Object.entries(coursesDatabase).filter(
-    ([id, c]) => !id.startsWith('course-studio-test-') && !String(c.title_fa || '').includes('دوره آزمایشی')
+    ([id, c]) => !id.startsWith('course-studio-test-') && !String(c.title_fa || '').includes('دوره آزمایشی') && String(c.title_fa || '').trim() !== 'تست'
   )
 );
 
@@ -272,7 +272,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             delete mergedInit[delId];
           }
           for (const k of Object.keys(mergedInit)) {
-            if (k.startsWith('course-studio-test-') || String(mergedInit[k]?.title_fa || '').includes('دوره آزمایشی')) {
+            if (k.startsWith('course-studio-test-') || String(mergedInit[k]?.title_fa || '').includes('دوره آزمایشی') || String(mergedInit[k]?.title_fa || '').trim() === 'تست') {
               delete mergedInit[k];
             }
           }
@@ -322,7 +322,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                 setCourses(prev => {
                   const merged = { ...prev };
                   for (const bc of backendCourses) {
-                    if (String(bc.id || '').startsWith('course-studio-test-') || String(bc.title || '').includes('دوره آزمایشی')) {
+                    if (String(bc.id || '').startsWith('course-studio-test-') || String(bc.title || '').includes('دوره آزمایشی') || String(bc.title || '').trim() === 'تست') {
                       continue;
                     }
                     const canonicalId = COURSE_ID_ALIASES[bc.id] || bc.id;

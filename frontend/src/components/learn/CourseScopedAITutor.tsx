@@ -479,9 +479,6 @@ export function CourseScopedAITutor({
                 <h3 className="text-xs sm:text-sm font-bold text-[#1F1A17] dark:text-[#F7F4EF] truncate">
                   {dict.ai_tutor_title}
                 </h3>
-                <span className="px-2 py-0.5 rounded-full text-[10px] font-bold bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] shrink-0">
-                  LangGraph
-                </span>
               </div>
               <p className="text-[11px] text-[#8C827A] truncate">
                 {courseTitle} • {dict.scholar_name || SCHOLAR_NAME}
@@ -545,7 +542,7 @@ export function CourseScopedAITutor({
                               {msg.content}
                             </p>
 
-                            {/* LangGraph Reasoning Trace (Collapsible) */}
+                            {/* Collapsible Reasoning Trace */}
                             {msg.agentTrace && msg.agentTrace.length > 0 && (
                               <div>
                                 <button
@@ -574,13 +571,27 @@ export function CourseScopedAITutor({
                                       exit={{ height: 0, opacity: 0 }}
                                       className="overflow-hidden mt-2 space-y-1 p-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#141210] border border-[#E6DFD5] dark:border-[#2A2622]"
                                     >
-                                      {msg.agentTrace.map((tStep, tIdx) => (
-                                        <div key={tIdx} className="text-[11px] text-zinc-600 dark:text-zinc-400 flex items-center gap-2">
-                                          <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
-                                          <span className="font-bold text-[#1F1A17] dark:text-zinc-200">{tStep.node}:</span>
-                                          <span>{tStep.detail}</span>
-                                        </div>
-                                      ))}
+                                      {msg.agentTrace.map((tStep, tIdx) => {
+                                        const friendlyLabels: Record<string, string> = {
+                                          course_scope_guard: 'بررسی محدوده دوره',
+                                          philosophical_query_rewriter: 'تحلیل پرسش',
+                                          scoped_multimedia_retriever: 'جست‌وجو در منابع درس',
+                                          web_browser_search: 'جست‌وجوی منابع تکمیلی',
+                                          grounding_hallucination_grader: 'اعتبارسنجی ارجاعات',
+                                          sadrian_response_synthesizer: 'تدوین پاسخ علمی',
+                                        };
+                                        const label = friendlyLabels[tStep.node] || 'مرحله بررسی';
+                                        const cleanDetail = (tStep.detail || '')
+                                          .replace(/\s*\(Vector DB\)/gi, '')
+                                          .replace(/\s*LLM\s*\([^)]*\)/gi, 'دستیار هوشمند');
+                                        return (
+                                          <div key={tIdx} className="text-[11px] text-zinc-600 dark:text-zinc-400 flex items-center gap-2">
+                                            <span className="w-1.5 h-1.5 rounded-full bg-emerald-500 shrink-0" />
+                                            <span className="font-bold text-[#1F1A17] dark:text-zinc-200">{label}:</span>
+                                            <span>{cleanDetail}</span>
+                                          </div>
+                                        );
+                                      })}
                                     </motion.div>
                                   )}
                                 </AnimatePresence>
