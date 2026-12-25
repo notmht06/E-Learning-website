@@ -82,7 +82,7 @@ export const NavbarCoursesMegaMenu: React.FC<NavbarCoursesMegaMenuProps> = ({
     <div
       onMouseEnter={onMouseEnter}
       onMouseLeave={onMouseLeave}
-      className="absolute top-full left-1/2 -translate-x-1/2 pt-3 w-[min(94vw,860px)] max-w-5xl z-50 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 animate-in fade-in zoom-in-95 pointer-events-auto"
+      className="absolute top-full inset-x-0 mx-auto pt-3 w-[min(94vw,860px)] max-w-5xl z-50 transition-[color,background-color,border-color,opacity,transform,box-shadow] duration-200 animate-in fade-in zoom-in-95 pointer-events-auto"
     >
       <div className="bg-[#F7F4EF] dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#27282D] rounded-[28px] p-5 sm:p-6 shadow-2xl shadow-black/15 dark:shadow-black/70 overflow-hidden text-start">
         {/* Top Segmented Tabs: Offline vs Online Skyroom */}
