@@ -26,8 +26,11 @@ class PaymentVerifyRequest(BaseModel):
 
 class PaymentVerifyResponse(BaseModel):
     success: bool
+    status: str = "paid"  # paid | failed | needs_reconciliation | verifying | pending
     reference_id: str
     amount: int
     order_id: str
     card_mask: str
     paid_at: str
+    message: Optional[str] = None
+    needs_refund: bool = False

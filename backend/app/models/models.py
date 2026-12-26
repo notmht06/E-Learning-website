@@ -542,8 +542,14 @@ class PaymentTransaction(Base):
             "uq_payment_active_order",
             "order_id",
             unique=True,
-            postgresql_where=text("status IN ('pending', 'verifying', 'paid')"),
-            sqlite_where=text("status IN ('pending', 'verifying', 'paid')"),
+            postgresql_where=text("status IN ('initiating', 'pending', 'verifying', 'needs_reconciliation', 'paid')"),
+            sqlite_where=text("status IN ('initiating', 'pending', 'verifying', 'needs_reconciliation', 'paid')"),
+        ),
+        Index(
+            "ix_payment_tx_reconcile",
+            "status",
+            "next_reconcile_at",
+            "lease_expires_at",
         ),
     )
 
@@ -553,10 +559,24 @@ class PaymentTransaction(Base):
     gateway = Column(String(50), default="zarinpal")
     amount = Column(Integer, nullable=False, default=0)
     return_url = Column(String(500), nullable=False)
-    status = Column(String(20), nullable=False, default="pending", index=True)  # pending | verifying | paid | failed
+    status = Column(
+        String(30), nullable=False, default="pending", index=True
+    )  # initiating | pending | verifying | needs_reconciliation | paid | failed
     reference_id = Column(String(100), nullable=True, index=True)
     tracking_code = Column(String(100), nullable=True, unique=True, index=True)
     card_mask = Column(String(50), nullable=True)
+    lease_token = Column(String(64), nullable=True)
+    lease_expires_at = Column(DateTime, nullable=True)
+    expires_at = Column(DateTime, nullable=True)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow)
+    gateway_status = Column(String(40), nullable=True)
+    last_error = Column(Text, nullable=True)
+    reconcile_attempts = Column(Integer, nullable=False, default=0, server_default="0")
+    next_reconcile_at = Column(DateTime, nullable=True)
+    needs_refund = Column(Boolean, nullable=False, default=False, server_default="0")
+    refund_reason = Column(Text, nullable=True)
+    resolved_by_admin_id = Column(String(50), nullable=True)
+    admin_note = Column(Text, nullable=True)
     created_at = Column(DateTime, default=datetime.utcnow)
     paid_at = Column(DateTime, nullable=True)
 
@@ -573,6 +593,17 @@ class PaymentTransaction(Base):
             "reference_id": self.reference_id,
             "tracking_code": self.tracking_code,
             "card_mask": self.card_mask,
+            "lease_expires_at": self.lease_expires_at.isoformat() if self.lease_expires_at else None,
+            "expires_at": self.expires_at.isoformat() if self.expires_at else None,
+            "updated_at": self.updated_at.isoformat() if self.updated_at else None,
+            "gateway_status": self.gateway_status,
+            "last_error": self.last_error,
+            "reconcile_attempts": int(self.reconcile_attempts or 0),
+            "next_reconcile_at": self.next_reconcile_at.isoformat() if self.next_reconcile_at else None,
+            "needs_refund": bool(self.needs_refund),
+            "refund_reason": self.refund_reason,
+            "resolved_by_admin_id": self.resolved_by_admin_id,
+            "admin_note": self.admin_note,
             "created_at": self.created_at.isoformat() if self.created_at else None,
             "paid_at": self.paid_at.isoformat() if self.paid_at else None,
         }

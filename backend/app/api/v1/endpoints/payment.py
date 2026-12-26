@@ -1,37 +1,44 @@
 """
-Banking Gateway and Shaparak Settlement API Endpoints with Zarinpal Integration.
-Complies with BACKEND_SYSTEM_DESIGN.md (Reliability Engine & Financial Security).
+Banking Gateway and Shaparak Settlement API Endpoints with Zarinpal v4 Integration.
+Implements a strict conditional state machine (initiating -> pending -> verifying -> paid | failed | needs_reconciliation)
+with lease tokens so no DB transaction or lock is ever held across gateway HTTP calls.
 """
-import uuid
-import random
 import logging
-from datetime import datetime
+import uuid
+from datetime import datetime, timedelta
+from typing import Any, Dict, Optional
+from urllib.parse import urlparse
+
 from fastapi import APIRouter, Depends
+from fastapi.responses import JSONResponse
 from sqlalchemy import select, update
 from sqlalchemy.exc import IntegrityError
-from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import selectinload
+
+from backend.app.api.deps import get_current_user
+from backend.app.core.config import settings
+from backend.app.core.exceptions import AppException
+from backend.app.core.queue import OutboxPublisher
+import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
+from backend.app.models.database import async_session, get_db
+from backend.app.models.models import Course, Enrollment, Order, PaymentTransaction
 from backend.app.schemas.payment import (
     PaymentInitRequest,
     PaymentInitResponse,
     PaymentVerifyRequest,
     PaymentVerifyResponse,
 )
-from backend.app.services.payment_gateway_service import payment_gateway
-from backend.app.services.order_service import order_service
-from backend.app.services.course_service import course_service
 from backend.app.services.auth_service import auth_service
-from backend.app.models.models import Order, Enrollment, Course, PaymentTransaction
-from backend.app.models.database import get_db
-from backend.app.core.exceptions import AppException
-from backend.app.core.queue import OutboxPublisher
-import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
-from urllib.parse import urlparse
-from backend.app.core.config import settings
-from backend.app.api.deps import get_current_user
+from backend.app.services.course_service import course_service
+from backend.app.services.order_service import order_service
+from backend.app.services.payment_gateway_service import payment_gateway
 
 logger = logging.getLogger("platform.payment")
 router = APIRouter()
+
+ACTIVE_PAYMENT_STATUSES = ("initiating", "pending", "verifying", "needs_reconciliation", "paid", "verified")
+RECONCILE_INITIAL_BACKOFF_SECONDS = 30
 
 
 def _validate_return_url(return_url: str) -> str:
@@ -56,8 +63,8 @@ def _is_postgres(db: AsyncSession) -> bool:
         return "postgresql" in str(settings.DATABASE_URL).lower()
 
 
-async def _load_order_for_update(db: AsyncSession, order_id: str):
-    """Loads Order (with items) using SELECT ... FOR UPDATE on PostgreSQL to serialize payment ops."""
+async def _load_order_for_update(db: AsyncSession, order_id: str) -> Optional[Order]:
+    """Loads Order (with items) using SELECT ... FOR UPDATE on PostgreSQL for short DB transactions only."""
     if not order_id:
         return None
     stmt = select(Order).options(selectinload(Order.items)).where(Order.id == order_id)
@@ -67,19 +74,114 @@ async def _load_order_for_update(db: AsyncSession, order_id: str):
     return res.scalar_one_or_none()
 
 
-def _order_init_response_for_existing(existing_tx: PaymentTransaction, req: PaymentInitRequest) -> dict:
-    amount = int(existing_tx.amount or 0)
-    sep = "&" if "?" in req.return_url else "?"
+def _order_init_response_for_existing(authority: str, amount: int, order_id: str, return_url: str) -> dict:
+    sep = "&" if "?" in return_url else "?"
     if amount <= 0:
-        redirect_url = f"{req.return_url}{sep}Authority={existing_tx.authority}&Status=OK"
+        redirect_url = f"{return_url}{sep}Authority={authority}&Status=OK"
     else:
-        redirect_url = payment_gateway.build_start_pay_url(existing_tx.authority, req.return_url)
+        redirect_url = payment_gateway.build_start_pay_url(authority, return_url)
     return {
-        "payment_token": existing_tx.authority,
+        "payment_token": authority,
         "gateway_redirect_url": redirect_url,
-        "order_id": req.order_id,
+        "order_id": order_id,
         "amount": amount,
     }
+
+
+def _reconciling_response(
+    amount: int,
+    order_id: str,
+    message: str,
+    *,
+    reference_id: str = "",
+    card_mask: str = "",
+    paid_at: Optional[datetime] = None,
+) -> JSONResponse:
+    ts = (paid_at or datetime.utcnow()).isoformat()
+    payload = PaymentVerifyResponse(
+        success=False,
+        status="needs_reconciliation",
+        reference_id=reference_id,
+        amount=amount,
+        order_id=order_id,
+        card_mask=card_mask,
+        paid_at=ts,
+        message=message,
+        needs_refund=False,
+    )
+    return JSONResponse(status_code=202, content=payload.model_dump())
+
+
+async def _mark_tx_needs_reconciliation_safely(
+    *,
+    authority: str,
+    lease_token: str,
+    gateway_status: str,
+    last_error: str,
+    reference_id: Optional[str] = None,
+    card_mask: Optional[str] = None,
+) -> bool:
+    """Uses a fresh isolated session so DB pool/session errors never leave a tx stuck in 'verifying'."""
+    now = datetime.utcnow()
+    next_at = now + timedelta(seconds=RECONCILE_INITIAL_BACKOFF_SECONDS)
+    values: Dict[str, Any] = {
+        "status": "needs_reconciliation",
+        "gateway_status": gateway_status[:40],
+        "last_error": str(last_error)[:1000],
+        "next_reconcile_at": next_at,
+        "lease_token": None,
+        "lease_expires_at": None,
+        "updated_at": now,
+    }
+    if reference_id:
+        values["reference_id"] = reference_id[:100]
+    if card_mask is not None and card_mask != "":
+        values["card_mask"] = card_mask[:50]
+
+    async with async_session() as rec_db:
+        res = await rec_db.execute(
+            update(PaymentTransaction)
+            .where(
+                PaymentTransaction.authority == authority,
+                PaymentTransaction.status == "verifying",
+                PaymentTransaction.lease_token == lease_token,
+            )
+            .values(**values)
+        )
+        await rec_db.commit()
+        return res.rowcount == 1
+
+
+async def _mark_tx_failed_conditional(
+    db: AsyncSession,
+    *,
+    authority: str,
+    expected_status: str,
+    lease_token: str,
+    gateway_status: str,
+    last_error: str,
+) -> bool:
+    now = datetime.utcnow()
+    res = await db.execute(
+        update(PaymentTransaction)
+        .where(
+            PaymentTransaction.authority == authority,
+            PaymentTransaction.status == expected_status,
+            PaymentTransaction.lease_token == lease_token,
+        )
+        .values(
+            status="failed",
+            gateway_status=gateway_status[:40],
+            last_error=str(last_error)[:1000],
+            card_mask="",
+            paid_at=now,
+            lease_token=None,
+            lease_expires_at=None,
+            updated_at=now,
+        )
+    )
+    await db.commit()
+    return res.rowcount == 1
 
 
 async def _process_order_paid_and_enroll(
@@ -88,7 +190,7 @@ async def _process_order_paid_and_enroll(
     tx_user_id: str,
     *,
     commit: bool = True,
-    locked_order: Order = None,
+    locked_order: Optional[Order] = None,
 ):
     """Marks order paid in database and enrolls student in all purchased course items."""
     if not order_id:
@@ -113,7 +215,9 @@ async def _process_order_paid_and_enroll(
         if effective_user_id and items_to_process:
             now = datetime.utcnow()
             for it in items_to_process:
-                itype = str(getattr(it, "item_type", None) or (it.get("item_type") if isinstance(it, dict) else "")).lower()
+                itype = str(
+                    getattr(it, "item_type", None) or (it.get("item_type") if isinstance(it, dict) else "")
+                ).lower()
                 iid = str(getattr(it, "item_id", None) or (it.get("item_id") if isinstance(it, dict) else ""))
                 if itype == "course" or iid.startswith("course-"):
                     enr_chk = await db.execute(
@@ -131,7 +235,11 @@ async def _process_order_paid_and_enroll(
                                 ctitle = cat_c.get("title", iid)
                                 cslug = cat_c.get("slug", iid)
                             except Exception:
-                                ctitle = getattr(it, "title", None) or (it.get("title") if isinstance(it, dict) else iid) or iid
+                                ctitle = (
+                                    getattr(it, "title", None)
+                                    or (it.get("title") if isinstance(it, dict) else iid)
+                                    or iid
+                                )
                                 cslug = iid
                             db_c = Course(
                                 id=iid,
@@ -185,14 +293,24 @@ async def initiate_payment(
     db: AsyncSession = Depends(get_db),
 ):
     """
-    Requests a payment authority token from Zarinpal / Sandbox gateway.
-    Maintains thread-safe atomic transaction state tracking.
-    Requires existing order owned by current user (or admin).
+    Initiates a payment session WITHOUT holding any DB lock or transaction during the Zarinpal HTTP call.
+    1) Short TX: validate order, claim 'initiating' row with lease_token, commit & release connection.
+    2) Outside DB TX: call payment_gateway.request_payment().
+    3) Short TX: conditionally promote initiating -> pending (verifying status + lease_token).
     """
     req.return_url = _validate_return_url(req.return_url)
-    # Lock order row on PostgreSQL before checking status or creating a payment authority
+    user_id = current_user["id"]
+    user_phone = current_user.get("phone")
+    user_role = current_user.get("role")
+    now = datetime.utcnow()
+
+    # --- Short TX 1: Validate order and reserve 'initiating' slot ---
     locked_order_obj = await _load_order_for_update(db, req.order_id)
-    order = locked_order_obj if locked_order_obj is not None else await order_service.get_order_by_id_tx(db, req.order_id)
+    order = (
+        locked_order_obj
+        if locked_order_obj is not None
+        else await order_service.get_order_by_id_tx(db, req.order_id)
+    )
     if not order:
         try:
             order = order_service.get_order_by_id(req.order_id)
@@ -203,18 +321,17 @@ async def initiate_payment(
         raise AppException(
             message="سفارش مورد نظر جهت پرداخت یافت نشد.",
             code="ORDER_NOT_FOUND",
-            status_code=404
+            status_code=404,
         )
 
     order_uid = order.get("user_id") if isinstance(order, dict) else getattr(order, "user_id", None)
     order_phone = (
         order.get("recipient_phone") if isinstance(order, dict) else getattr(order, "recipient_phone", None)
     )
-    # Only allow claiming an orphan guest order if admin or recipient phone matches authenticated user's phone
-    if not order_uid and current_user and current_user.get("id"):
-        norm_user_phone = auth_service.normalize_phone(current_user.get("phone") or "")
+    if not order_uid and user_id:
+        norm_user_phone = auth_service.normalize_phone(user_phone or "")
         norm_order_phone = auth_service.normalize_phone(order_phone or "")
-        if current_user.get("role") != "admin" and not (
+        if user_role != "admin" and not (
             norm_order_phone and norm_user_phone and norm_order_phone == norm_user_phone
         ):
             raise AppException(
@@ -225,25 +342,24 @@ async def initiate_payment(
         await db.execute(
             update(Order)
             .where(Order.id == req.order_id, Order.user_id.is_(None))
-            .values(user_id=current_user["id"])
+            .values(user_id=user_id)
         )
-        # Flush (do NOT commit) so the PostgreSQL SELECT ... FOR UPDATE row lock remains held until tx commit
         await db.flush()
         if isinstance(order, dict):
-            order["user_id"] = current_user["id"]
+            order["user_id"] = user_id
         elif locked_order_obj is not None:
-            locked_order_obj.user_id = current_user["id"]
-        order_uid = current_user["id"]
+            locked_order_obj.user_id = user_id
+        order_uid = user_id
 
-    if order_uid and current_user.get("role") != "admin" and order_uid != current_user.get("id"):
+    if order_uid and user_role != "admin" and order_uid != user_id:
         raise AppException(
             message="دسترسی غیرمجاز: شما مالک این سفارش نیستید.",
             code="ORDER_FORBIDDEN",
-            status_code=403
+            status_code=403,
         )
 
     order_status = order.get("status") if isinstance(order, dict) else getattr(order, "status", None)
-    if order_status in ("paid", "completed"):
+    if order_status in ("paid", "completed", "refund_required"):
         raise AppException(
             message="این سفارش پیش از این پرداخت و تکمیل شده است.",
             code="ORDER_ALREADY_PAID",
@@ -259,12 +375,11 @@ async def initiate_payment(
             status_code=400,
         )
 
-    # Check existing active transaction (paid / verifying / pending) under order lock
     active_res = await db.execute(
         select(PaymentTransaction)
         .where(
             PaymentTransaction.order_id == req.order_id,
-            PaymentTransaction.status.in_(["paid", "verified", "verifying", "pending"]),
+            PaymentTransaction.status.in_(ACTIVE_PAYMENT_STATUSES),
         )
         .order_by(PaymentTransaction.created_at.desc())
         .limit(1)
@@ -277,62 +392,91 @@ async def initiate_payment(
                 code="ORDER_ALREADY_PAID",
                 status_code=400,
             )
+        if active_tx.status == "needs_reconciliation":
+            raise AppException(
+                message="پرداخت قبلی این سفارش در حال بررسی با درگاه بانکی است. لطفاً پیش از پایان بررسی، پرداخت مجدد انجام ندهید.",
+                code="PAYMENT_NEEDS_RECONCILIATION",
+                status_code=409,
+            )
         if active_tx.status == "verifying":
             raise AppException(
                 message="این تراکنش در حال پردازش همزمان است. لطفاً شکیبا باشید.",
                 code="PAYMENT_CONCURRENT_PROCESSING",
                 status_code=400,
             )
-        if int(active_tx.amount or 0) != amount:
-            raise AppException(
-                message="تراکنش فعالی با مبلغ متفاوت برای این سفارش ثبت شده است.",
-                code="PAYMENT_AMOUNT_MISMATCH",
-                status_code=409,
+        if active_tx.status == "initiating":
+            if active_tx.lease_expires_at is None or active_tx.lease_expires_at > now:
+                raise AppException(
+                    message="درخواست اتصال به درگاه پرداخت برای این سفارش در حال انجام است. لطفاً لحظاتی دیگر تلاش فرمایید.",
+                    code="PAYMENT_CONCURRENT_PROCESSING",
+                    status_code=409,
+                )
+            # Expired initiating lease: conditionally mark failed before creating a new reservation
+            exp_res = await db.execute(
+                update(PaymentTransaction)
+                .where(
+                    PaymentTransaction.authority == active_tx.authority,
+                    PaymentTransaction.status == "initiating",
+                    PaymentTransaction.lease_token == active_tx.lease_token,
+                    PaymentTransaction.lease_expires_at <= now,
+                )
+                .values(
+                    status="failed",
+                    gateway_status="INIT_LEASE_EXPIRED",
+                    last_error="مهلت ایجاد تراکنش پیش از دریافت پاسخ درگاه به پایان رسید.",
+                    lease_token=None,
+                    lease_expires_at=None,
+                    updated_at=now,
+                )
             )
-        return _order_init_response_for_existing(active_tx, req)
+            if exp_res.rowcount != 1:
+                await db.rollback()
+                raise AppException(
+                    message="وضعیت تراکنش در حال تغییر است. لطفاً لحظاتی دیگر مجدداً تلاش فرمایید.",
+                    code="PAYMENT_CONCURRENT_PROCESSING",
+                    status_code=409,
+                )
+            await db.flush()
+        elif active_tx.status == "pending":
+            if int(active_tx.amount or 0) != amount:
+                raise AppException(
+                    message="تراکنش فعالی با مبلغ متفاوت برای این سفارش ثبت شده است.",
+                    code="PAYMENT_AMOUNT_MISMATCH",
+                    status_code=409,
+                )
+            existing_auth = active_tx.authority
+            await db.commit()
+            return _order_init_response_for_existing(existing_auth, amount, req.order_id, req.return_url)
 
+    # Free orders settle locally with zero external HTTP calls
     if amount == 0:
         token = f"FREE-AUTH-{uuid.uuid4().hex[:12]}"
-        now_dt = datetime.utcnow()
-
         db_tx = PaymentTransaction(
             authority=token,
             order_id=req.order_id,
-            user_id=current_user["id"],
+            user_id=user_id,
             gateway=req.gateway,
             amount=0,
             return_url=req.return_url,
             status="pending",
             reference_id=None,
             card_mask="رایگان (بدون تراکنش بانکی)",
-            created_at=now_dt,
+            expires_at=now + timedelta(seconds=settings.PAYMENT_AUTHORITY_TTL_SECONDS),
+            created_at=now,
+            updated_at=now,
             paid_at=None,
         )
         db.add(db_tx)
         try:
             await db.flush()
             await _process_order_paid_and_enroll(
-                db, req.order_id, current_user["id"], commit=False, locked_order=locked_order_obj
+                db, req.order_id, user_id, commit=False, locked_order=locked_order_obj
             )
             await db.commit()
         except IntegrityError:
             await db.rollback()
-            winner_res = await db.execute(
-                select(PaymentTransaction)
-                .where(
-                    PaymentTransaction.order_id == req.order_id,
-                    PaymentTransaction.status.in_(["paid", "verified", "verifying", "pending"]),
-                )
-                .limit(1)
-            )
-            winner = winner_res.scalar_one_or_none()
-            if winner and winner.status == "pending" and int(winner.amount or 0) == 0:
-                return _order_init_response_for_existing(winner, req)
-            raise AppException(
-                message="این سفارش پیش از این پرداخت یا در حال پردازش است.",
-                code="ORDER_ALREADY_PAID",
-                status_code=400,
-            )
+            return await _handle_init_integrity_conflict(db, req, amount)
+
         if req.order_id in order_service.orders:
             order_service.orders[req.order_id]["status"] = "paid"
 
@@ -344,57 +488,97 @@ async def initiate_payment(
             "amount": 0,
         }
 
-    res = await payment_gateway.request_payment(
-        amount_tomans=amount,
-        callback_url=req.return_url,
-        description=f"پرداخت سفارش پستی و آموزشی حیات (فاکتور: {req.order_id})",
-        mobile=current_user.get("phone"),
-    )
-    token = res["payment_token"]
-
-    # Register in database PaymentTransaction table as single source of truth;
-    # partial unique index uq_payment_active_order guarantees one active tx per order.
-    now_dt = datetime.utcnow()
-    db_tx = PaymentTransaction(
-        authority=token,
+    # Paid order: reserve 'initiating' row and COMMIT so no DB lock/connection is held during HTTP
+    init_authority = f"INIT-{uuid.uuid4().hex}"
+    init_lease_token = uuid.uuid4().hex
+    init_lease_expires = now + timedelta(seconds=settings.PAYMENT_INIT_LEASE_SECONDS)
+    init_tx = PaymentTransaction(
+        authority=init_authority,
         order_id=req.order_id,
-        user_id=current_user["id"],
+        user_id=user_id,
         gateway=req.gateway,
         amount=amount,
         return_url=req.return_url,
-        status="pending",
-        created_at=now_dt,
+        status="initiating",
+        lease_token=init_lease_token,
+        lease_expires_at=init_lease_expires,
+        created_at=now,
+        updated_at=now,
     )
-    db.add(db_tx)
+    db.add(init_tx)
     try:
+        await db.commit()  # <-- releases DB lock & returns connection to pool BEFORE gateway HTTP!
+    except IntegrityError:
+        await db.rollback()
+        return await _handle_init_integrity_conflict(db, req, amount)
+
+    # --- Outside any DB transaction: call payment gateway HTTP ---
+    try:
+        res = await payment_gateway.request_payment(
+            amount_tomans=amount,
+            callback_url=req.return_url,
+            description=f"پرداخت سفارش پستی و آموزشی حیات (فاکتور: {req.order_id})",
+            mobile=user_phone,
+        )
+    except Exception as exc:
+        await _mark_tx_failed_conditional(
+            db,
+            authority=init_authority,
+            expected_status="initiating",
+            lease_token=init_lease_token,
+            gateway_status="INIT_FAILED",
+            last_error=str(exc),
+        )
+        raise
+
+    real_authority = str(res["payment_token"]).strip()
+    redirect_url = str(res["gateway_redirect_url"])
+    promo_now = datetime.utcnow()
+    expires_at = promo_now + timedelta(seconds=settings.PAYMENT_AUTHORITY_TTL_SECONDS)
+
+    # --- Short TX 2: conditionally promote initiating -> pending (only if we still hold the lease!) ---
+    try:
+        promo_res = await db.execute(
+            update(PaymentTransaction)
+            .where(
+                PaymentTransaction.authority == init_authority,
+                PaymentTransaction.status == "initiating",
+                PaymentTransaction.lease_token == init_lease_token,
+            )
+            .values(
+                authority=real_authority,
+                status="pending",
+                expires_at=expires_at,
+                lease_token=None,
+                lease_expires_at=None,
+                updated_at=promo_now,
+            )
+        )
+        if promo_res.rowcount != 1:
+            await db.rollback()
+            logger.critical(
+                "Late request.json response arrived after initiating lease was lost; "
+                "refusing to promote order=%s init=%s abandoned_authority=%s",
+                req.order_id,
+                init_authority,
+                real_authority,
+            )
+            raise AppException(
+                message="مهلت اتصال به درگاه پرداخت به پایان رسید. لطفاً مجدداً اقدام فرمایید.",
+                code="PAYMENT_LEASE_LOST",
+                status_code=409,
+            )
         await db.commit()
     except IntegrityError:
         await db.rollback()
-        winner_res = await db.execute(
-            select(PaymentTransaction)
-            .where(
-                PaymentTransaction.order_id == req.order_id,
-                PaymentTransaction.status.in_(["paid", "verified", "verifying", "pending"]),
-            )
-            .order_by(PaymentTransaction.created_at.desc())
-            .limit(1)
+        await _mark_tx_failed_conditional(
+            db,
+            authority=init_authority,
+            expected_status="initiating",
+            lease_token=init_lease_token,
+            gateway_status="DUPLICATE_AUTHORITY",
+            last_error="شناسه پرداخت تکراری از درگاه دریافت شد.",
         )
-        winner = winner_res.scalar_one_or_none()
-        if winner:
-            if winner.status in ("paid", "verified"):
-                raise AppException(
-                    message="تراکنش پرداخت موفق برای این سفارش قبلاً ثبت شده است.",
-                    code="ORDER_ALREADY_PAID",
-                    status_code=400,
-                )
-            if winner.status == "verifying":
-                raise AppException(
-                    message="این تراکنش در حال پردازش همزمان است. لطفاً شکیبا باشید.",
-                    code="PAYMENT_CONCURRENT_PROCESSING",
-                    status_code=400,
-                )
-            if int(winner.amount or 0) == amount:
-                return _order_init_response_for_existing(winner, req)
         raise AppException(
             message="تراکنش فعالی برای این سفارش ثبت شده است.",
             code="PAYMENT_ALREADY_ACTIVE",
@@ -402,86 +586,132 @@ async def initiate_payment(
         )
 
     return {
-        "payment_token": token,
-        "gateway_redirect_url": res["gateway_redirect_url"],
+        "payment_token": real_authority,
+        "gateway_redirect_url": redirect_url,
         "order_id": req.order_id,
         "amount": amount,
     }
+
+
+async def _handle_init_integrity_conflict(db: AsyncSession, req: PaymentInitRequest, amount: int) -> dict:
+    winner_res = await db.execute(
+        select(PaymentTransaction)
+        .where(
+            PaymentTransaction.order_id == req.order_id,
+            PaymentTransaction.status.in_(ACTIVE_PAYMENT_STATUSES),
+        )
+        .order_by(PaymentTransaction.created_at.desc())
+        .limit(1)
+    )
+    winner = winner_res.scalar_one_or_none()
+    if winner:
+        if winner.status in ("paid", "verified"):
+            raise AppException(
+                message="تراکنش پرداخت موفق برای این سفارش قبلاً ثبت شده است.",
+                code="ORDER_ALREADY_PAID",
+                status_code=400,
+            )
+        if winner.status == "needs_reconciliation":
+            raise AppException(
+                message="پرداخت قبلی این سفارش در حال بررسی با درگاه بانکی است. لطفاً پرداخت مجدد انجام ندهید.",
+                code="PAYMENT_NEEDS_RECONCILIATION",
+                status_code=409,
+            )
+        if winner.status in ("verifying", "initiating"):
+            raise AppException(
+                message="این تراکنش در حال پردازش همزمان است. لطفاً شکیبا باشید.",
+                code="PAYMENT_CONCURRENT_PROCESSING",
+                status_code=400 if winner.status == "verifying" else 409,
+            )
+        if winner.status == "pending" and int(winner.amount or 0) == amount:
+            return _order_init_response_for_existing(winner.authority, amount, req.order_id, req.return_url)
+    raise AppException(
+        message="تراکنش فعالی برای این سفارش ثبت شده است.",
+        code="PAYMENT_ALREADY_ACTIVE",
+        status_code=409,
+    )
 
 
 @router.post("/verify", response_model=PaymentVerifyResponse, summary="Verify bank transaction")
 async def verify_payment(
     req: PaymentVerifyRequest,
     current_user: dict = Depends(get_current_user),
-    db: AsyncSession = Depends(get_db)
+    db: AsyncSession = Depends(get_db),
 ):
     """
-    Verifies bank callback authority with Zarinpal and updates order status.
-    Strictly defends against replay attacks, duplicate tracking codes, and failed state resurrection.
-    Requires authentication and transaction ownership (or admin role).
-    Durable across multi-worker deployments via PaymentTransaction DB table.
+    Verifies bank callback authority with Zarinpal v4 using conditional lease_token transitions.
+    Never holds DB locks across gateway HTTP calls and never leaves a transaction stuck in 'verifying'.
     """
-    # 1. Fetch transaction from DB (Single Source of Truth)
-    tx_stmt = select(PaymentTransaction).where(PaymentTransaction.authority == req.authority)
-    tx_res = await db.execute(tx_stmt)
-    db_tx = tx_res.scalar_one_or_none()
+    now = datetime.utcnow()
 
+    # 1. Fetch transaction from DB (Single Source of Truth)
+    tx_res = await db.execute(select(PaymentTransaction).where(PaymentTransaction.authority == req.authority))
+    db_tx = tx_res.scalar_one_or_none()
     if not db_tx:
         raise AppException(
             message="شناسه پرداخت (Authority) یافت نشد.",
             code="PAYMENT_NOT_FOUND",
-            status_code=400
+            status_code=400,
         )
 
-    # 2. Authorization check (also blocks non-admin access to orphan user_id=None transactions)
+    # 2. Authorization check (blocks non-admin access to orphan user_id=None transactions)
     if current_user.get("role") != "admin" and (not db_tx.user_id or db_tx.user_id != current_user.get("id")):
         raise AppException(
             message="دسترسی غیرمجاز: شما مالک این تراکنش پرداخت نیستید.",
             code="PAYMENT_FORBIDDEN",
-            status_code=403
+            status_code=403,
         )
 
     # 3. Check tracking code uniqueness in DB
     if req.tracking_code:
-        trk_stmt = select(PaymentTransaction).where(
-            PaymentTransaction.tracking_code == req.tracking_code,
-            PaymentTransaction.authority != req.authority
+        trk_res = await db.execute(
+            select(PaymentTransaction.authority).where(
+                PaymentTransaction.tracking_code == req.tracking_code,
+                PaymentTransaction.authority != req.authority,
+            )
         )
-        trk_res = await db.execute(trk_stmt)
         if trk_res.scalar_one_or_none():
             raise AppException(
                 message="کد پیگیری ارائه شده قبلاً ثبت شده است.",
                 code="DUPLICATE_TRACKING_CODE",
-                status_code=400
+                status_code=400,
             )
 
-    # 4. Check already paid / replay attack
+    # 4. Reject terminal or actively leased states
     if db_tx.status == "paid":
         raise AppException(
             message="این تراکنش قبلاً تایید شده است و امکان استفاده مجدد از آن وجود ندارد.",
             code="PAYMENT_REPLAY_ATTACK",
-            status_code=400
+            status_code=400,
         )
     if db_tx.status == "failed":
         raise AppException(
             message="این تراکنش قبلاً ناموفق ثبت شده است و امکان تغییر وضعیت یا استفاده مجدد از آن وجود ندارد.",
             code="PAYMENT_ALREADY_FAILED",
-            status_code=400
+            status_code=400,
+        )
+    if db_tx.status == "initiating":
+        raise AppException(
+            message="این تراکنش هنوز در مرحله ایجاد است.",
+            code="INVALID_PAYMENT_STATE",
+            status_code=400,
         )
     if db_tx.status == "verifying":
-        raise AppException(
-            message="این تراکنش در حال پردازش همزمان است. لطفاً شکیبا باشید.",
-            code="PAYMENT_CONCURRENT_PROCESSING",
-            status_code=400
-        )
+        if db_tx.lease_expires_at is None or db_tx.lease_expires_at > now:
+            raise AppException(
+                message="این تراکنش در حال پردازش همزمان است. لطفاً شکیبا باشید.",
+                code="PAYMENT_CONCURRENT_PROCESSING",
+                status_code=400,
+            )
 
-    is_success = (str(req.status).strip().upper() == "OK")
+    is_success = str(req.status).strip().upper() == "OK"
     tx_amount = int(db_tx.amount or 0)
     tx_order_id = db_tx.order_id or ""
-    tx_user_id = db_tx.user_id if db_tx else current_user["id"]
+    tx_user_id = db_tx.user_id or current_user["id"]
+    prev_status = db_tx.status
     is_free_auth = tx_amount == 0 or str(req.authority).startswith("FREE-AUTH-")
 
-    # Lock associated order row on PostgreSQL and verify cross-authority & amount integrity
+    # Validate order invariants in short TX, then commit & release BEFORE any gateway HTTP
     locked_order_obj = await _load_order_for_update(db, tx_order_id) if tx_order_id else None
 
     if not is_success:
@@ -490,9 +720,15 @@ async def verify_payment(
             update(PaymentTransaction)
             .where(
                 PaymentTransaction.authority == req.authority,
-                PaymentTransaction.status == "pending"
+                PaymentTransaction.status == "pending",
             )
-            .values(status="failed", paid_at=paid_dt_fail, card_mask="")
+            .values(
+                status="failed",
+                paid_at=paid_dt_fail,
+                card_mask="",
+                gateway_status="CLIENT_NOK",
+                updated_at=paid_dt_fail,
+            )
         )
         fail_res = await db.execute(stmt_atomic_fail)
         if fail_res.rowcount != 1:
@@ -505,14 +741,15 @@ async def verify_payment(
         await db.commit()
         return {
             "success": False,
+            "status": "failed",
             "reference_id": "",
             "amount": tx_amount,
             "order_id": tx_order_id,
             "card_mask": "",
-            "paid_at": paid_dt_fail.isoformat()
+            "paid_at": paid_dt_fail.isoformat(),
         }
 
-    # Cross-authority protection: reject verifying a second authority if the order is already paid
+    # Cross-authority protection & amount integrity check
     if tx_order_id:
         other_paid_res = await db.execute(
             select(PaymentTransaction.authority).where(
@@ -528,7 +765,7 @@ async def verify_payment(
                 status_code=400,
             )
         if not is_free_auth and locked_order_obj is not None:
-            if locked_order_obj.status in ("paid", "completed"):
+            if locked_order_obj.status in ("paid", "completed", "refund_required"):
                 raise AppException(
                     message="این سفارش پیش از این پرداخت و تکمیل شده است.",
                     code="ORDER_ALREADY_PAID",
@@ -541,137 +778,129 @@ async def verify_payment(
                     status_code=400,
                 )
 
-    # Atomic DB state transition from pending -> verifying to prevent multi-worker races
-    stmt_atomic = (
-        update(PaymentTransaction)
-        .where(
-            PaymentTransaction.authority == req.authority,
-            PaymentTransaction.status == "pending"
-        )
-        .values(
-            status="verifying",
-            tracking_code=req.tracking_code if req.tracking_code else PaymentTransaction.tracking_code
-        )
-    )
-    atomic_res = await db.execute(stmt_atomic)
-    await db.commit()
+    # Atomic conditional claim -> 'verifying' with fresh lease_token
+    verify_lease_token = uuid.uuid4().hex
+    lease_expires = now + timedelta(seconds=settings.PAYMENT_VERIFY_LEASE_SECONDS)
+    claim_where = [PaymentTransaction.authority == req.authority]
+    if prev_status == "pending":
+        claim_where.append(PaymentTransaction.status == "pending")
+    elif prev_status == "needs_reconciliation":
+        claim_where.append(PaymentTransaction.status == "needs_reconciliation")
+    else:
+        # Expired verifying lease takeover
+        claim_where.append(PaymentTransaction.status == "verifying")
+        claim_where.append(PaymentTransaction.lease_expires_at <= now)
 
-    if atomic_res.rowcount == 0:
-        # Re-fetch row to determine exact cause of transition failure
-        refetch_stmt = select(PaymentTransaction).where(PaymentTransaction.authority == req.authority)
-        refetch_res = await db.execute(refetch_stmt)
-        latest_tx = refetch_res.scalar_one_or_none()
-        if not latest_tx:
-            raise AppException(
-                message="شناسه پرداخت (Authority) یافت نشد.",
-                code="PAYMENT_NOT_FOUND",
-                status_code=400
+    try:
+        atomic_res = await db.execute(
+            update(PaymentTransaction)
+            .where(*claim_where)
+            .values(
+                status="verifying",
+                lease_token=verify_lease_token,
+                lease_expires_at=lease_expires,
+                tracking_code=req.tracking_code if req.tracking_code else PaymentTransaction.tracking_code,
+                updated_at=now,
             )
-        if latest_tx.status == "paid":
-            raise AppException(
-                message="این تراکنش قبلاً تایید شده است و امکان استفاده مجدد از آن وجود ندارد.",
-                code="PAYMENT_REPLAY_ATTACK",
-                status_code=400,
-            )
-        if latest_tx.status == "failed":
-            raise AppException(
-                message="این تراکنش قبلاً ناموفق ثبت شده است و امکان تغییر وضعیت یا استفاده مجدد از آن وجود ندارد.",
-                code="PAYMENT_ALREADY_FAILED",
-                status_code=400,
-            )
-        if latest_tx.status == "verifying":
-            raise AppException(
-                message="این تراکنش در حال پردازش همزمان است. لطفاً شکیبا باشید.",
-                code="PAYMENT_CONCURRENT_PROCESSING",
-                status_code=400,
-            )
+        )
+        if atomic_res.rowcount != 1:
+            await db.rollback()
+            return await _raise_for_failed_claim(db, req.authority)
+        await db.commit()  # <-- releases DB lock & connection BEFORE gateway HTTP!
+    except IntegrityError:
+        await db.rollback()
         raise AppException(
-            message="این تراکنش در وضعیت قابل پردازش قرار ندارد.",
-            code="INVALID_PAYMENT_STATE",
+            message="کد پیگیری ارائه شده قبلاً ثبت شده است.",
+            code="DUPLICATE_TRACKING_CODE",
             status_code=400,
         )
 
-    # 5. Verify with banking gateway / Zarinpal (or bypass for free transactions)
-    if tx_amount == 0 or str(req.authority).startswith("FREE-AUTH-"):
-        is_verified = True
+    # 5. Verify with banking gateway (outside DB transaction!)
+    if is_free_auth:
         verify_res = {
             "success": True,
             "reference_id": f"FREE-{uuid.uuid4().hex[:8]}",
+            "amount": 0,
             "card_mask": "رایگان (بدون تراکنش بانکی)",
         }
     else:
         try:
             verify_res = await payment_gateway.verify_payment(
                 authority=req.authority,
-                amount_tomans=tx_amount
+                amount_tomans=tx_amount,
             )
         except Exception as exc:
-            logger.warning("Payment gateway network error: %s", exc)
-            await db.execute(
-                update(PaymentTransaction)
-                .where(
-                    PaymentTransaction.authority == req.authority,
-                    PaymentTransaction.status == "verifying",
-                )
-                .values(status="pending")
+            logger.warning("Payment gateway inconclusive/network error for %s: %s", req.authority, exc)
+            await _mark_tx_needs_reconciliation_safely(
+                authority=req.authority,
+                lease_token=verify_lease_token,
+                gateway_status="GATEWAY_ERROR",
+                last_error=str(exc),
             )
-            await db.commit()
-            raise AppException(
-                message="خطا در برقراری ارتباط با درگاه پرداخت بانکی. لطفاً دقایقی دیگر مجدداً تلاش فرمایید.",
-                code="PAYMENT_GATEWAY_NETWORK_ERROR",
-                status_code=502,
+            return _reconciling_response(
+                tx_amount,
+                tx_order_id,
+                "وضعیت تراکنش در حال بررسی با درگاه بانکی است. لطفاً پرداخت مجدد انجام ندهید.",
             )
 
-        is_verified = verify_res.get("success", False)
-
-    if not is_verified:
+    if not verify_res.get("success", False):
         paid_dt_fail = datetime.utcnow()
-        await db.execute(
-            update(PaymentTransaction)
-            .where(
-                PaymentTransaction.authority == req.authority,
-                PaymentTransaction.status == "verifying",
-            )
-            .values(status="failed", paid_at=paid_dt_fail, card_mask="")
+        await _mark_tx_failed_conditional(
+            db,
+            authority=req.authority,
+            expected_status="verifying",
+            lease_token=verify_lease_token,
+            gateway_status=str(verify_res.get("gateway_status") or "FAILED"),
+            last_error=str(verify_res.get("message") or "تراکنش توسط بانک تأیید نشد."),
         )
-        await db.commit()
         return {
             "success": False,
+            "status": "failed",
             "reference_id": "",
             "amount": tx_amount,
             "order_id": tx_order_id,
             "card_mask": "",
-            "paid_at": paid_dt_fail.isoformat()
+            "paid_at": paid_dt_fail.isoformat(),
+            "message": verify_res.get("message"),
         }
 
     verified_amount = verify_res.get("amount")
-    if verified_amount is not None and int(verified_amount) != tx_amount:
-        await db.execute(
-            update(PaymentTransaction)
-            .where(
-                PaymentTransaction.authority == req.authority,
-                PaymentTransaction.status == "verifying",
-            )
-            .values(status="failed", paid_at=datetime.utcnow(), card_mask="")
+    ref_id = str(verify_res.get("reference_id") or "").strip()
+    card_mask = str(verify_res.get("card_mask") or "").strip()[:50]
+
+    if not ref_id:
+        await _mark_tx_needs_reconciliation_safely(
+            authority=req.authority,
+            lease_token=verify_lease_token,
+            gateway_status="MISSING_REF_ID",
+            last_error="پاسخ درگاه بانکی فاقد کد مرجع (ref_id) معتبر است.",
+            card_mask=card_mask,
         )
-        await db.commit()
+        return _reconciling_response(
+            tx_amount,
+            tx_order_id,
+            "کد مرجع بانکی هنوز دریافت نشده است. تراکنش در حال بررسی است؛ لطفاً مجدداً پرداخت نکنید.",
+            card_mask=card_mask,
+        )
+
+    if verified_amount is not None and int(verified_amount) != tx_amount:
+        # Money may already have been captured: route to needs_reconciliation, NOT failed!
+        await _mark_tx_needs_reconciliation_safely(
+            authority=req.authority,
+            lease_token=verify_lease_token,
+            gateway_status="AMOUNT_MISMATCH",
+            last_error=f"مبلغ درگاه ({verified_amount}) با مبلغ تراکنش ({tx_amount}) مطابقت ندارد.",
+            reference_id=ref_id,
+            card_mask=card_mask,
+        )
         raise AppException(
-            message="مبلغ تأییدشده توسط درگاه بانکی با مبلغ سفارش مطابقت ندارد.",
+            message="مبلغ تأییدشده توسط درگاه بانکی با مبلغ سفارش مطابقت ندارد. تراکنش برای بررسی ثبت شد.",
             code="PAYMENT_AMOUNT_MISMATCH",
             status_code=400,
         )
 
-    ref_id = str(verify_res.get("reference_id") or "").strip()
-    if not ref_id:
-        raise AppException(
-            message="پاسخ درگاه بانکی فاقد کد مرجع معتبر است.",
-            code="PAYMENT_INVALID_GATEWAY_RESPONSE",
-            status_code=502,
-        )
-    card_mask = str(verify_res.get("card_mask") or "").strip()[:50]
+    # 6. Short settlement transaction: re-lock Order, guard lease_token, commit atomically
     paid_dt = datetime.utcnow()
-
-    # Re-lock order row inside the settlement transaction and re-verify invariants before single atomic commit
     try:
         settled_order = await _load_order_for_update(db, tx_order_id) if tx_order_id else None
         if tx_order_id:
@@ -684,14 +913,30 @@ async def verify_payment(
             )
             if other_paid_chk.scalar_one_or_none():
                 await db.rollback()
+                await _mark_tx_needs_reconciliation_safely(
+                    authority=req.authority,
+                    lease_token=verify_lease_token,
+                    gateway_status="DUPLICATE_ORDER_PAID",
+                    last_error="برای این سفارش تراکنش موفق دیگری ثبت شده است.",
+                    reference_id=ref_id,
+                    card_mask=card_mask,
+                )
                 raise AppException(
                     message="برای این سفارش پیش از این تراکنش موفق دیگری ثبت شده است.",
                     code="ORDER_ALREADY_PAID",
                     status_code=400,
                 )
             if not is_free_auth and settled_order is not None:
-                if settled_order.status in ("paid", "completed"):
+                if settled_order.status in ("paid", "completed", "refund_required"):
                     await db.rollback()
+                    await _mark_tx_needs_reconciliation_safely(
+                        authority=req.authority,
+                        lease_token=verify_lease_token,
+                        gateway_status="ORDER_ALREADY_PAID",
+                        last_error="سفارش پیش از تسویه پرداخت شده بود.",
+                        reference_id=ref_id,
+                        card_mask=card_mask,
+                    )
                     raise AppException(
                         message="این سفارش پیش از این پرداخت و تکمیل شده است.",
                         code="ORDER_ALREADY_PAID",
@@ -699,25 +944,42 @@ async def verify_payment(
                     )
                 if int(settled_order.total_amount or 0) != tx_amount:
                     await db.rollback()
+                    await _mark_tx_needs_reconciliation_safely(
+                        authority=req.authority,
+                        lease_token=verify_lease_token,
+                        gateway_status="ORDER_AMOUNT_MISMATCH",
+                        last_error="مبلغ سفارش پیش از تسویه تغییر کرده است.",
+                        reference_id=ref_id,
+                        card_mask=card_mask,
+                    )
                     raise AppException(
                         message="مبلغ تراکنش با مبلغ سفارش همخوانی ندارد.",
                         code="PAYMENT_AMOUNT_MISMATCH",
                         status_code=400,
                     )
 
+        upd_values: Dict[str, Any] = {
+            "status": "paid",
+            "paid_at": paid_dt,
+            "reference_id": ref_id,
+            "card_mask": card_mask,
+            "gateway_status": "VERIFIED",
+            "last_error": None,
+            "lease_token": None,
+            "lease_expires_at": None,
+            "updated_at": paid_dt,
+        }
+        if req.tracking_code:
+            upd_values["tracking_code"] = req.tracking_code
+
         upd_res = await db.execute(
             update(PaymentTransaction)
             .where(
                 PaymentTransaction.authority == req.authority,
                 PaymentTransaction.status == "verifying",
+                PaymentTransaction.lease_token == verify_lease_token,
             )
-            .values(
-                status="paid",
-                tracking_code=req.tracking_code,
-                paid_at=paid_dt,
-                reference_id=ref_id,
-                card_mask=card_mask,
-            )
+            .values(**upd_values)
         )
         if upd_res.rowcount != 1:
             await db.rollback()
@@ -730,25 +992,87 @@ async def verify_payment(
             db, tx_order_id, tx_user_id, commit=False, locked_order=settled_order
         )
         await db.commit()
+    except AppException:
+        raise
     except IntegrityError:
         await db.rollback()
+        await _mark_tx_needs_reconciliation_safely(
+            authority=req.authority,
+            lease_token=verify_lease_token,
+            gateway_status="SETTLEMENT_CONFLICT",
+            last_error="برخورد یکتایی هنگام تسویه نهایی تراکنش.",
+            reference_id=ref_id,
+            card_mask=card_mask,
+        )
         raise AppException(
             message="این تراکنش یا کد پیگیری پیش از این ثبت شده است.",
             code="PAYMENT_CONFLICT",
             status_code=409,
         )
-    except Exception:
+    except Exception as exc:
         await db.rollback()
-        raise
+        logger.error("Settlement DB error after gateway verify for %s: %s", req.authority, exc)
+        await _mark_tx_needs_reconciliation_safely(
+            authority=req.authority,
+            lease_token=verify_lease_token,
+            gateway_status="VERIFIED_SETTLEMENT_ERROR",
+            last_error=str(exc),
+            reference_id=ref_id,
+            card_mask=card_mask,
+        )
+        return _reconciling_response(
+            tx_amount,
+            tx_order_id,
+            "تأیید پرداخت از درگاه دریافت شد و ثبت نهایی سفارش در حال بررسی است. لطفاً مجدداً پرداخت نکنید.",
+            reference_id=ref_id,
+            card_mask=card_mask,
+            paid_at=paid_dt,
+        )
 
     if tx_order_id in order_service.orders:
         order_service.orders[tx_order_id]["status"] = "paid"
 
     return {
         "success": True,
+        "status": "paid",
         "reference_id": ref_id,
         "amount": tx_amount,
         "order_id": tx_order_id,
         "card_mask": card_mask,
         "paid_at": paid_dt.isoformat(),
     }
+
+
+async def _raise_for_failed_claim(db: AsyncSession, authority: str):
+    latest_tx = (
+        await db.execute(select(PaymentTransaction).where(PaymentTransaction.authority == authority))
+    ).scalar_one_or_none()
+    if not latest_tx:
+        raise AppException(
+            message="شناسه پرداخت (Authority) یافت نشد.",
+            code="PAYMENT_NOT_FOUND",
+            status_code=400,
+        )
+    if latest_tx.status == "paid":
+        raise AppException(
+            message="این تراکنش قبلاً تایید شده است و امکان استفاده مجدد از آن وجود ندارد.",
+            code="PAYMENT_REPLAY_ATTACK",
+            status_code=400,
+        )
+    if latest_tx.status == "failed":
+        raise AppException(
+            message="این تراکنش قبلاً ناموفق ثبت شده است و امکان تغییر وضعیت یا استفاده مجدد از آن وجود ندارد.",
+            code="PAYMENT_ALREADY_FAILED",
+            status_code=400,
+        )
+    if latest_tx.status == "verifying":
+        raise AppException(
+            message="این تراکنش در حال پردازش همزمان است. لطفاً شکیبا باشید.",
+            code="PAYMENT_CONCURRENT_PROCESSING",
+            status_code=400,
+        )
+    raise AppException(
+        message="این تراکنش در وضعیت قابل پردازش قرار ندارد.",
+        code="INVALID_PAYMENT_STATE",
+        status_code=400,
+    )

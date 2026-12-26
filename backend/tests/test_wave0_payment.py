@@ -234,10 +234,13 @@ def test_concurrent_payment_init_creates_single_authority(client, student_token)
 
     ok_tokens = set()
     for r in responses:
-        assert r.status_code == 200, f"Unexpected status {r.status_code}: {r.text}"
-        body = r.json()
-        assert body["amount"] == amount
-        ok_tokens.add(body["payment_token"])
+        assert r.status_code in (200, 409), f"Unexpected status {r.status_code}: {r.text}"
+        if r.status_code == 200:
+            body = r.json()
+            assert body["amount"] == amount
+            ok_tokens.add(body["payment_token"])
+        else:
+            assert "PAYMENT_CONCURRENT_PROCESSING" in r.text
 
     assert len(ok_tokens) == 1, f"Expected single idempotent authority, got {ok_tokens}"
 
@@ -565,3 +568,158 @@ def test_non_admin_cannot_verify_orphan_payment_transaction_without_user_id(clie
     headers = {"Authorization": f"Bearer {student_token}"}
     res = client.post("/api/v1/payment/verify", headers=headers, json={"authority": orphan_auth, "status": "OK"})
     assert res.status_code == 403, res.text
+
+
+def test_init_releases_db_tx_and_pool_before_zarinpal_http(client, student_token):
+    """R0 & R0c: /payment/init must release DB transaction and pool connection before calling Zarinpal."""
+    import backend.app.api.v1.endpoints.payment as pay_mod
+
+    headers = {"Authorization": f"Bearer {student_token}"}
+    order_id, amount = _create_paid_book_order(client, headers)
+
+    captured_db = {}
+    in_tx_during_http = []
+    orig_load = pay_mod._load_order_for_update
+    orig_req = pay_mod.payment_gateway.request_payment
+
+    async def spy_load(db, oid):
+        captured_db["db"] = db
+        return await orig_load(db, oid)
+
+    async def spy_req(amount_tomans, callback_url, description, mobile=None):
+        in_tx_during_http.append(captured_db["db"].in_transaction())
+        return await orig_req(amount_tomans, callback_url, description, mobile=mobile)
+
+    with (
+        patch.object(pay_mod, "_load_order_for_update", side_effect=spy_load),
+        patch.object(pay_mod.payment_gateway, "request_payment", side_effect=spy_req),
+    ):
+        res = client.post(
+            "/api/v1/payment/init",
+            headers=headers,
+            json={"order_id": order_id, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+        )
+    assert res.status_code == 200, res.text
+    assert res.json()["amount"] == amount
+    assert in_tx_during_http == [False], f"DB tx remained open during gateway HTTP: {in_tx_during_http}"
+
+
+def test_late_request_json_response_does_not_resurrect_expired_initiating_row(client, student_token):
+    """Refinement 1: If 'initiating' expired and transitioned to 'failed', a late request.json must NOT promote it to 'pending'."""
+    from datetime import datetime, timedelta
+    from sqlalchemy import select, update
+    import backend.app.api.v1.endpoints.payment as pay_mod
+    from backend.app.models.database import async_session
+    from backend.app.models.models import PaymentTransaction
+
+    headers = {"Authorization": f"Bearer {student_token}"}
+    order_id, _ = _create_paid_book_order(client, headers)
+
+    async def late_gateway_req(amount_tomans, callback_url, description, mobile=None):
+        # Simulate another worker expiring this 'initiating' row while request.json was in flight
+        async with async_session() as s:
+            await s.execute(
+                update(PaymentTransaction)
+                .where(
+                    PaymentTransaction.order_id == order_id,
+                    PaymentTransaction.status == "initiating",
+                )
+                .values(
+                    status="failed",
+                    gateway_status="INIT_LEASE_EXPIRED",
+                    lease_token=None,
+                    lease_expires_at=None,
+                    updated_at=datetime.utcnow() - timedelta(seconds=1),
+                )
+            )
+            await s.commit()
+        return {
+            "success": True,
+            "payment_token": "A0000LATEAUTHORITY123456",
+            "gateway_redirect_url": "https://payment.zarinpal.com/pg/StartPay/A0000LATEAUTHORITY123456",
+            "amount": amount_tomans,
+        }
+
+    with patch.object(pay_mod.payment_gateway, "request_payment", side_effect=late_gateway_req):
+        res = client.post(
+            "/api/v1/payment/init",
+            headers=headers,
+            json={"order_id": order_id, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+        )
+    assert res.status_code == 409, f"Expected 409 PAYMENT_LEASE_LOST, got {res.status_code}: {res.text}"
+    assert "PAYMENT_LEASE_LOST" in res.text
+
+    async def _check_rows():
+        async with async_session() as s:
+            rows = (
+                await s.execute(select(PaymentTransaction).where(PaymentTransaction.order_id == order_id))
+            ).scalars().all()
+            return [(r.authority, r.status) for r in rows]
+
+    rows = asyncio.run(_check_rows())
+    assert len(rows) == 1
+    assert rows[0][1] == "failed"
+    assert rows[0][0] != "A0000LATEAUTHORITY123456"
+
+
+def test_settlement_db_error_and_empty_ref_id_move_to_needs_reconciliation(client, student_token):
+    """R2 & R4b: Empty ref_id or DB error during settlement must transition to needs_reconciliation (202), never stuck verifying."""
+    from sqlalchemy import select
+    from sqlalchemy.exc import TimeoutError as SATimeout
+    import backend.app.api.v1.endpoints.payment as pay_mod
+    from backend.app.models.database import async_session
+    from backend.app.models.models import PaymentTransaction
+
+    headers = {"Authorization": f"Bearer {student_token}"}
+
+    # Case A: empty ref_id from verify_payment
+    oid1, _ = _create_paid_book_order(client, headers)
+    a1 = client.post(
+        "/api/v1/payment/init",
+        headers=headers,
+        json={"order_id": oid1, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    ).json()["payment_token"]
+
+    async def vp_empty_ref(authority, amount_tomans):
+        return {"success": True, "reference_id": "", "amount": amount_tomans, "card_mask": ""}
+
+    with patch.object(pay_mod.payment_gateway, "verify_payment", side_effect=vp_empty_ref):
+        r1 = client.post("/api/v1/payment/verify", headers=headers, json={"authority": a1, "status": "OK"})
+    assert r1.status_code == 202, r1.text
+    assert r1.json()["status"] == "needs_reconciliation"
+
+    # Case B: settlement re-lock raises SATimeout after gateway verify succeeded
+    oid2, _ = _create_paid_book_order(client, headers)
+    a2 = client.post(
+        "/api/v1/payment/init",
+        headers=headers,
+        json={"order_id": oid2, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    ).json()["payment_token"]
+
+    orig_lock = pay_mod._load_order_for_update
+    lock_calls = {"n": 0}
+
+    async def flaky_lock(db, oid):
+        lock_calls["n"] += 1
+        if lock_calls["n"] == 2:
+            raise SATimeout("pool timeout")
+        return await orig_lock(db, oid)
+
+    with patch.object(pay_mod, "_load_order_for_update", side_effect=flaky_lock):
+        r2 = client.post("/api/v1/payment/verify", headers=headers, json={"authority": a2, "status": "OK"})
+    assert r2.status_code == 202, r2.text
+    assert r2.json()["status"] == "needs_reconciliation"
+
+    async def _statuses():
+        async with async_session() as s:
+            rows = (
+                await s.execute(select(PaymentTransaction).where(PaymentTransaction.authority.in_([a1, a2])))
+            ).scalars().all()
+            return {r.authority: (r.status, r.reference_id, r.gateway_status) for r in rows}
+
+    st = asyncio.run(_statuses())
+    assert st[a1][0] == "needs_reconciliation"
+    assert st[a1][2] == "MISSING_REF_ID"
+    assert st[a2][0] == "needs_reconciliation"
+    assert st[a2][1]  # reference_id was preserved!
+    assert st[a2][2] == "VERIFIED_SETTLEMENT_ERROR"

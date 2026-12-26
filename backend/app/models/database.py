@@ -389,16 +389,40 @@ async def init_db():
                 sync_conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_user_course_favorite ON user_favorites (user_id, course_id)"))
                 sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_user_favorites_user_course ON user_favorites (user_id, course_id)"))
 
-                # Ensure partial unique index enforcing one active payment transaction per order
+                # Ensure payment state machine columns & partial unique index exist on SQLite
+                from backend.app.models.models import PaymentTransaction
                 pay_tbl = sync_conn.execute(
                     text("SELECT name FROM sqlite_master WHERE type='table' AND name='payment_transactions'")
                 ).fetchone()
                 if pay_tbl:
+                    pay_cols = {
+                        row[1] for row in sync_conn.execute(text("PRAGMA table_info(payment_transactions)")).fetchall()
+                    }
+                    for col in PaymentTransaction.__table__.columns:
+                        if col.name not in pay_cols:
+                            col_type = col.type.compile(dialect=engine.sync_engine.dialect)
+                            default_clause = ""
+                            if col.name in ("reconcile_attempts", "needs_refund"):
+                                default_clause = " NOT NULL DEFAULT 0"
+                            sync_conn.execute(
+                                text(f"ALTER TABLE payment_transactions ADD COLUMN {col.name} {col_type}{default_clause}")
+                            )
+                    idx_row = sync_conn.execute(
+                        text("SELECT sql FROM sqlite_master WHERE type='index' AND name='uq_payment_active_order'")
+                    ).fetchone()
+                    if idx_row and idx_row[0] and "needs_reconciliation" not in idx_row[0]:
+                        sync_conn.execute(text("DROP INDEX IF EXISTS uq_payment_active_order"))
                     sync_conn.execute(
                         text(
                             "CREATE UNIQUE INDEX IF NOT EXISTS uq_payment_active_order "
                             "ON payment_transactions (order_id) "
-                            "WHERE status IN ('pending', 'verifying', 'paid')"
+                            "WHERE status IN ('initiating', 'pending', 'verifying', 'needs_reconciliation', 'paid')"
+                        )
+                    )
+                    sync_conn.execute(
+                        text(
+                            "CREATE INDEX IF NOT EXISTS ix_payment_tx_reconcile "
+                            "ON payment_transactions (status, next_reconcile_at, lease_expires_at)"
                         )
                     )
 

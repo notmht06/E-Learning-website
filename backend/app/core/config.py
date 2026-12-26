@@ -51,6 +51,11 @@ class Settings(BaseModel):
     PAYMENT_MODE: str = os.getenv("PAYMENT_MODE", "sandbox")  # sandbox | production
     ZARINPAL_MERCHANT_ID: str = os.getenv("ZARINPAL_MERCHANT_ID", "zarinpal-sandbox-merchant-1403")
     ZARINPAL_SANDBOX_ONLINE: bool = os.getenv("ZARINPAL_SANDBOX_ONLINE", "false").lower() in ("1", "true", "yes")
+    PAYMENT_AUTHORITY_TTL_SECONDS: int = int(os.getenv("PAYMENT_AUTHORITY_TTL_SECONDS", "900"))
+    PAYMENT_INIT_LEASE_SECONDS: int = int(os.getenv("PAYMENT_INIT_LEASE_SECONDS", "30"))
+    PAYMENT_VERIFY_LEASE_SECONDS: int = int(os.getenv("PAYMENT_VERIFY_LEASE_SECONDS", "60"))
+    PAYMENT_RECONCILE_INTERVAL_SECONDS: int = int(os.getenv("PAYMENT_RECONCILE_INTERVAL_SECONDS", "60"))
+    ENABLE_PAYMENT_RECONCILER: bool = os.getenv("ENABLE_PAYMENT_RECONCILER", "false").lower() in ("1", "true", "yes")
 
     # Skyroom Online Classroom Settings
     SKYROOM_API_KEY: str = os.getenv("SKYROOM_API_KEY", "")
