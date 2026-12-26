@@ -45,6 +45,8 @@ class CourseDetailSchema(BaseModel):
     students_count: int = Field(..., example=1420)
     original_price: str = Field(..., example="1,200,000")
     price: str = Field(..., example="890,000")
+    original_price_tomans: int = Field(default=0, example=1200000)
+    price_tomans: int = Field(default=0, example=890000)
     discount_percent: int = Field(..., example=26)
     badge: str = Field(..., example="Featured Course")
     thumbnail: str = Field(..., example="/images/ostad_zanjirzan.jpg")

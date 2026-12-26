@@ -30,27 +30,28 @@ def test_production_jwt_requires_jti_claim(client):
         assert res.status_code == 401
 
 
-def test_paid_course_direct_enroll_blocked_without_payment(client):
-    from backend.app.services.course_service import course_service
-
+def test_paid_course_direct_enroll_blocked_without_payment(client, admin_token):
     paid_id = f"course-paid-sec-{uuid.uuid4().hex[:8]}"
-    course_service.courses.append(
-        {
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    create_res = client.post(
+        "/api/v1/admin/courses/create",
+        headers=admin_headers,
+        json={
             "id": paid_id,
             "title": "دوره پولی آزمون ثبت‌نام",
             "price": "480,000 تومان",
-            "syllabus": [{"id": 1, "title": "جلسه ۱"}],
-        }
+        },
     )
+    assert create_res.status_code == 200, create_res.text
     try:
         _, _, student_token = create_fresh_student("sec_paid_enroll")
         res = client.post(
             f"/api/v1/courses/{paid_id}/enroll",
             headers={"Authorization": f"Bearer {student_token}"},
         )
-        assert res.status_code == 402
+        assert res.status_code == 402, res.text
     finally:
-        course_service.courses = [c for c in course_service.courses if c.get("id") != paid_id]
+        client.delete(f"/api/v1/admin/courses/{paid_id}", headers=admin_headers)
 
 
 def test_stream_video_quality_blocks_local_file_disclosure(client):

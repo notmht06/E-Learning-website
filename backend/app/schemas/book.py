@@ -29,6 +29,8 @@ class BookDetailSchema(BaseModel):
     isbn: str = Field(..., example="978-600-1234-56-7")
     price: str = Field(..., example="320,000")
     physical_price: str = Field(..., example="390,000")
+    price_tomans: int = Field(default=0, example=320000)
+    physical_price_tomans: int = Field(default=0, example=390000)
     format: str = Field(..., example="Digital & Hardcover Print")
     cover_image: str = Field(..., example="/images/book_cover_real.jpg")
     sample_pdf_url: str = Field(..., example="/sample-books/ishraq-sample.pdf")

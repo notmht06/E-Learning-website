@@ -329,7 +329,7 @@ async def add_chapter(
 
     new_chapter = await admin_service.add_chapter(course_id=course_id, data=req.dict(), db=db)
     try:
-        c_obj = course_service.get_course_by_id(course_id)
+        c_obj = await course_service.get_course_by_id_async(course_id=course_id, db=db)
         chapter_id = new_chapter.get("id", 1)
         job_info = await enqueue_job(
             db=db,
@@ -445,7 +445,7 @@ async def delete_chapter(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    deleted = course_service.delete_chapter(course_id=course_id, chapter_id=chapter_id)
+    deleted = False
     if db is not None:
         stmt = select(Lesson).where(Lesson.course_id == course_id, Lesson.session_number == chapter_id)
         res = await db.execute(stmt)
@@ -453,6 +453,10 @@ async def delete_chapter(
         if lesson:
             await db.delete(lesson)
             await db.flush()
+            deleted = True
+    if not deleted:
+        deleted = course_service.delete_chapter(course_id=course_id, chapter_id=chapter_id)
+    await course_service.invalidate_courses_cache(course_id)
     return {"success": deleted, "course_id": course_id, "chapter_id": chapter_id}
 
 
@@ -595,14 +599,22 @@ async def create_book(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    from backend.app.core.pricing import PriceParseError, parse_toman_price
+
     book_id = req.id or f"book-{uuid.uuid4().hex[:8]}"
-    data = req.model_dump(exclude_unset=True) if hasattr(req, "model_dump") else req.dict(exclude_unset=True)
-    data["id"] = book_id
-    book_dict = book_service.create_book(data)
+    p_str = str(req.price or "۳۵۰,۰۰۰")
+    phys_str = str(req.physical_price or "۳۹۰,۰۰۰")
+    try:
+        price_tomans = parse_toman_price(p_str)
+        physical_price_tomans = parse_toman_price(phys_str)
+    except PriceParseError as exc:
+        raise AppException(message=f"قیمت کتاب نامعتبر است: {exc}", code="INVALID_PRICE", status_code=422)
 
     res = await db.execute(select(BookModel).where(BookModel.id == book_id))
     existing = res.scalar_one_or_none()
-    if not existing:
+    if existing:
+        book_dict = existing.to_dict()
+    else:
         db_book = BookModel(
             id=book_id,
             title=req.title,
@@ -612,8 +624,10 @@ async def create_book(
             print_edition=req.print_edition or "چاپ اول",
             pages_count=req.pages_count or 350,
             isbn=req.isbn or "978-600-1234-56-7",
-            price=str(req.price or "۳۵۰,۰۰۰"),
-            physical_price=str(req.physical_price or "۳۹۰,۰۰۰"),
+            price=p_str,
+            physical_price=phys_str,
+            price_tomans=price_tomans,
+            physical_price_tomans=physical_price_tomans,
             stock=req.stock or 50,
             cover_image=req.cover_image or "/images/book_cover_real.jpg",
             synopsis=req.synopsis,
@@ -621,6 +635,7 @@ async def create_book(
         )
         db.add(db_book)
         await db.flush()
+        book_dict = db_book.to_dict()
     return {"success": True, "book": book_dict}
 
 
@@ -632,15 +647,7 @@ async def update_book(
     db: AsyncSession = Depends(get_db),
 ):
     updates = req.model_dump(exclude_unset=True) if hasattr(req, "model_dump") else req.dict(exclude_unset=True)
-    updated = admin_service.update_book(book_id=book_id, data=updates)
-    if db is not None:
-        res = await db.execute(select(BookModel).where(BookModel.id == book_id))
-        db_book = res.scalar_one_or_none()
-        if db_book:
-            for k, v in updates.items():
-                if v is not None and hasattr(db_book, k):
-                    setattr(db_book, k, v)
-            await db.flush()
+    updated = await book_service.update_book_async(book_id=book_id, updates=updates, db=db)
     return {"success": True, "book": updated}
 
 

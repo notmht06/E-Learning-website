@@ -125,43 +125,10 @@ async def get_course(course_id: str, db: AsyncSession = Depends(get_db)):
     try:
         return await course_service.get_course_by_id_async(course_id=course_id, db=db)
     except Exception:
+        from backend.app.services.course_service import _db_course_to_dict
         db_c = await course_service.get_course_from_db_tx(db, course_id)
         if db_c:
-            return {
-                "id": db_c.id,
-                "title": db_c.title_fa,
-                "slug": db_c.slug,
-                "instructor": db_c.author_name or "حجت الاسلام دکتر زنجیرزن حسینی",
-                "level": db_c.level or "سطوح عالی و خارج",
-                "hours": f"{db_c.total_duration_hours} ساعت",
-                "sessions_count": len(db_c.lessons) if db_c.lessons else 0,
-                "rating": 5.0,
-                "students_count": 0,
-                "original_price": "۰",
-                "price": "رایگان (وقف عام علم)",
-                "discount_percent": 0,
-                "badge": "دوره رسمی",
-                "thumbnail": db_c.cover_image or "/images/ostad_zanjirzan.jpg",
-                "media_type": "hybrid",
-                "course_type": db_c.course_type or "offline",
-                "capacity": db_c.capacity or 30,
-                "enrolled_count": db_c.enrolled_count or 0,
-                "skyroom_url": db_c.skyroom_url,
-                "schedule": db_c.schedule,
-                "description": db_c.desc_fa or "",
-                "syllabus": [
-                    {
-                        "id": l.session_number,
-                        "title": l.title_fa,
-                        "duration": "۴۵:۰۰",
-                        "duration_sec": l.duration_seconds,
-                        "is_preview": l.is_free_sample,
-                        "audio_stream_url": l.audio_url,
-                        "media_type": "hybrid",
-                    }
-                    for l in (db_c.lessons or [])
-                ],
-            }
+            return _db_course_to_dict(db_c)
         raise HTTPException(status_code=404, detail="دوره مورد نظر یافت نشد.")
 
 

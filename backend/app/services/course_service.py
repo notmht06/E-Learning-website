@@ -18,12 +18,15 @@ logger = logging.getLogger("platform.course_service")
 
 
 def _db_course_to_dict(c: Any) -> Dict[str, Any]:
+    from backend.app.core.pricing import format_original_price_fa, format_toman_price_fa
+
     syllabus = []
-    if hasattr(c, "lessons") and c.lessons:
-        sorted_lessons = sorted(c.lessons, key=lambda l: l.session_number)
+    loaded_lessons = c.__dict__.get("lessons") if hasattr(c, "__dict__") else getattr(c, "lessons", None)
+    if loaded_lessons:
+        sorted_lessons = sorted(loaded_lessons, key=lambda l: l.session_number)
         for l in sorted_lessons:
-            mins = l.duration_seconds // 60
-            secs = l.duration_seconds % 60
+            mins = (l.duration_seconds or 0) // 60
+            secs = (l.duration_seconds or 0) % 60
             dur_str = f"{mins:02d}:{secs:02d}"
             raw_media_url = l.audio_url or "/audio/sample_lecture.wav"
             is_vid = any(raw_media_url.lower().endswith(ext) for ext in (".mp4", ".webm", ".mkv", ".mov"))
@@ -31,21 +34,18 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
                 "id": l.session_number,
                 "title": l.title_fa,
                 "duration": dur_str,
-                "duration_sec": l.duration_seconds,
+                "duration_sec": l.duration_seconds or 0,
                 "is_preview": bool(l.is_free_sample),
                 "audio_stream_url": raw_media_url,
                 "video_stream_url": raw_media_url if is_vid else None,
                 "media_type": "video" if is_vid else "hybrid",
             })
 
-    mem_match = None
-    if hasattr(c, "id"):
-        for mem_c in course_service.courses:
-            if mem_c.get("id") == c.id or course_service.COURSE_ID_ALIASES.get(c.id) == mem_c.get("id"):
-                mem_match = mem_c
-                if not syllabus:
-                    syllabus = mem_c.get("syllabus", [])
-                break
+    price_tomans = int(getattr(c, "price_tomans", 0) or 0)
+    orig_tomans = int(getattr(c, "original_price_tomans", 0) or 0)
+    discount_percent = int(getattr(c, "discount_percent", 0) or 0)
+    raw_tags = getattr(c, "tags_json", None)
+    tags = list(raw_tags) if isinstance(raw_tags, list) else ["حکمت", "فلسفه اسلامی"]
 
     return {
         "id": c.id,
@@ -53,24 +53,27 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
         "slug": c.slug,
         "instructor": c.author_name or "حجت الاسلام دکتر زنجیرزن حسینی",
         "level": c.level or "متوسط",
-        "hours": f"{c.total_duration_hours} ساعت",
+        "hours": f"{c.total_duration_hours or 0} ساعت",
         "sessions_count": len(syllabus),
         "rating": 5.0,
         "students_count": c.enrolled_count or 0,
-        "original_price": "۰",
-        "price": (mem_match.get("price") if mem_match else None) or "رایگان",
-        "discount_percent": 0,
-        "badge": (mem_match.get("badge") if mem_match else None) or "دوره رسمی",
+        "original_price": format_original_price_fa(orig_tomans),
+        "price": format_toman_price_fa(price_tomans),
+        "original_price_tomans": orig_tomans,
+        "price_tomans": price_tomans,
+        "discount_percent": discount_percent,
+        "badge": getattr(c, "badge", None) or "دوره رسمی",
         "thumbnail": c.cover_image or "/images/ostad_zanjirzan.jpg",
-        "media_type": (mem_match.get("media_type") if mem_match else None) or "hybrid",
+        "media_type": getattr(c, "media_type", None) or "hybrid",
         "description": c.desc_fa or "",
-        "tags": (mem_match.get("tags") if mem_match else None) or ["حکمت", "فلسفه اسلامی"],
+        "tags": tags,
         "syllabus": syllabus,
-        "course_type": (mem_match.get("course_type") if mem_match else None) or c.course_type or "offline",
-        "content_kind": getattr(c, "content_kind", None) or (mem_match.get("content_kind") if mem_match else None) or "lecture_session",
+        "course_type": c.course_type or "offline",
+        "content_kind": getattr(c, "content_kind", None) or "lecture_session",
         "skyroom_url": c.skyroom_url,
         "schedule": c.schedule,
         "capacity": c.capacity or 30,
+        "enrolled_count": c.enrolled_count or 0,
     }
 
 
@@ -324,17 +327,27 @@ class CourseService:
                 data = _db_course_to_dict(c)
                 await redis_client.set_json(cache_key, data, expire_seconds=300)
                 return data
+            # DB is authoritative when supplied; do not fall back to stale worker RAM
+            raise EntityNotFoundException(entity="Course", identifier=course_id)
 
         res = self.get_course_by_id(course_id)
         await redis_client.set_json(cache_key, res, expire_seconds=300)
         return res
 
     async def invalidate_courses_cache(self, course_id: Optional[str] = None) -> None:
-        """Invalidates Redis cache for catalog and specific courses."""
+        """Invalidates Redis cache for catalog, course, and any alias keys."""
         from backend.app.core.redis_client import redis_client
         await redis_client.delete("catalog:courses:all")
         if course_id:
-            await redis_client.delete(f"catalog:course:{course_id}")
+            keys_to_clear = {course_id}
+            alias_target = self.COURSE_ID_ALIASES.get(course_id)
+            if alias_target:
+                keys_to_clear.add(alias_target)
+            for k, v in self.COURSE_ID_ALIASES.items():
+                if v == course_id:
+                    keys_to_clear.add(k)
+            for k in keys_to_clear:
+                await redis_client.delete(f"catalog:course:{k}")
 
     def sync_progress(
         self,
@@ -486,11 +499,13 @@ class CourseService:
         Enrolls a student in a course with DB persistence and duplicate check.
         Paid courses require a verified paid Order unless called by payment verification.
         """
-        # ۱. واکشی اطلاعات دوره از کاتالوگ
-        course = self.get_course_by_id(course_id)
+        # ۱. واکشی اطلاعات دوره و قیمت از دیتابیس (منبع حقیقت واحد)
+        course = await self.get_course_by_id_async(course_id=course_id, db=db)
         course_title = course.get("title", course_id)
         from backend.app.services.order_service import order_service
-        server_price = order_service.resolve_server_price({"item_type": "course", "item_id": course_id})
+        server_price = await order_service.resolve_server_price_async(
+            db, {"item_type": "course", "item_id": course_id}
+        )
 
         if server_price > 0 and not bypass_payment_check:
             from backend.app.models.models import Order
@@ -606,40 +621,13 @@ class CourseService:
 
         enrolled_courses = []
         for enr in enrollments:
-            try:
-                enrolled_courses.append(self.get_course_by_id(enr.course_id))
-            except EntityNotFoundException:
-                if enr.course:
-                    enrolled_courses.append({
-                        "id": enr.course.id,
-                        "title": enr.course.title_fa,
-                        "slug": enr.course.slug,
-                        "instructor": enr.course.author_name or "حجت الاسلام دکتر زنجیرزن حسینی",
-                        "level": enr.course.level or "سطوح عالی و خارج",
-                        "hours": f"{enr.course.total_duration_hours} ساعت",
-                        "sessions_count": len(enr.course.lessons) if enr.course.lessons else 0,
-                        "rating": 5.0,
-                        "students_count": 0,
-                        "original_price": "۰",
-                        "price": "رایگان (وقف عام علم)",
-                        "discount_percent": 0,
-                        "badge": "دوره رسمی",
-                        "thumbnail": enr.course.cover_image or "/images/ostad_zanjirzan.jpg",
-                        "media_type": "hybrid",
-                        "description": enr.course.desc_fa or "",
-                        "syllabus": [
-                            {
-                                "id": l.session_number,
-                                "title": l.title_fa,
-                                "duration": "۴۵:۰۰",
-                                "duration_sec": l.duration_seconds,
-                                "is_preview": l.is_free_sample,
-                                "audio_stream_url": l.audio_url,
-                                "media_type": "hybrid",
-                            }
-                            for l in (enr.course.lessons or [])
-                        ],
-                    })
+            if enr.course:
+                enrolled_courses.append(_db_course_to_dict(enr.course))
+            else:
+                try:
+                    enrolled_courses.append(await self.get_course_by_id_async(enr.course_id, db=db))
+                except EntityNotFoundException:
+                    continue
         return enrolled_courses
 
     async def get_course_from_db_tx(self, db: AsyncSession, course_id: str) -> Optional[Course]:
@@ -661,7 +649,7 @@ class CourseService:
         """
         Toggles favorite status for a course by the user.
         """
-        course = self.get_course_by_id(course_id)
+        course = await self.get_course_by_id_async(course_id=course_id, db=db)
         course_title = course.get("title", course_id)
 
         stmt = select(UserFavorite).where(
@@ -737,29 +725,13 @@ class CourseService:
         favorites = res.scalars().all()
         fav_courses = []
         for f in favorites:
-            try:
-                fav_courses.append(self.get_course_by_id(f.course_id))
-            except EntityNotFoundException:
-                if f.course:
-                    fav_courses.append({
-                        "id": f.course.id,
-                        "title": f.course.title_fa,
-                        "slug": f.course.slug,
-                        "instructor": f.course.author_name or "حجت الاسلام دکتر زنجیرزن حسینی",
-                        "level": f.course.level or "سطوح عالی و خارج",
-                        "hours": f"{f.course.total_duration_hours} ساعت",
-                        "sessions_count": len(f.course.lessons) if f.course.lessons else 0,
-                        "rating": 5.0,
-                        "students_count": 0,
-                        "original_price": "۰",
-                        "price": "رایگان (وقف عام علم)",
-                        "discount_percent": 0,
-                        "badge": "نشانه‌گذاری‌شده",
-                        "thumbnail": f.course.cover_image or "/images/ostad_zanjirzan.jpg",
-                        "media_type": "hybrid",
-                        "description": f.course.desc_fa or "",
-                        "syllabus": [],
-                    })
+            if f.course:
+                fav_courses.append(_db_course_to_dict(f.course))
+            else:
+                try:
+                    fav_courses.append(await self.get_course_by_id_async(f.course_id, db=db))
+                except EntityNotFoundException:
+                    continue
         return fav_courses
 
 

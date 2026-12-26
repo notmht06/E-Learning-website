@@ -168,11 +168,14 @@ async def _seed_courses_tx(session: AsyncSession):
     from pathlib import Path
     from backend.app.models.models import Course, Lesson
     from backend.app.services.course_service import course_service
+    from backend.app.core.pricing import parse_toman_price
 
     # 1. Baseline course_service courses
     for c in course_service.courses:
         res = await session.execute(select(Course).where(Course.id == c["id"]))
         existing_course = res.scalar_one_or_none()
+        price_val = parse_toman_price(c.get("price", "رایگان"))
+        orig_val = parse_toman_price(c.get("original_price", "۰"))
         if not existing_course:
             hours_str = c.get("hours", "0")
             digits = "".join([ch for ch in hours_str if ch.isdigit()])
@@ -182,10 +185,17 @@ async def _seed_courses_tx(session: AsyncSession):
                 id=c["id"],
                 title_fa=c["title"],
                 slug=c["slug"],
-                course_type="offline",
+                course_type=c.get("course_type") or "offline",
                 desc_fa=c.get("description", ""),
                 author_name=c.get("instructor", "حجت الاسلام دکتر زنجیرزن حسینی"),
                 level=c.get("level", "مقدماتی"),
+                price_tomans=price_val,
+                original_price_tomans=orig_val,
+                discount_percent=int(c.get("discount_percent") or 0),
+                badge=c.get("badge"),
+                media_type=c.get("media_type") or "hybrid",
+                content_kind=c.get("content_kind") or "lecture_session",
+                tags_json=c.get("tags") or [],
                 cover_image=c.get("thumbnail", "/images/ostad_zanjirzan.jpg"),
                 total_duration_hours=hours_val,
                 is_published=True,
@@ -230,10 +240,29 @@ async def _seed_courses_tx(session: AsyncSession):
                         existing_course.schedule = cdata.get("schedule")
                     if cdata.get("skyroomUrl") and not existing_course.skyroom_url:
                         existing_course.skyroom_url = cdata.get("skyroomUrl")
+                    # Backfill missing metadata only; never overwrite admin-edited prices
+                    if not existing_course.badge and (cdata.get("badge_fa") or cdata.get("badge")):
+                        existing_course.badge = cdata.get("badge_fa") or cdata.get("badge")
+                    if not existing_course.media_type and cdata.get("media_type"):
+                        existing_course.media_type = cdata.get("media_type")
+                    if not existing_course.content_kind and cdata.get("content_kind"):
+                        existing_course.content_kind = cdata.get("content_kind")
+                    if not existing_course.tags_json and cdata.get("tags"):
+                        existing_course.tags_json = cdata.get("tags")
                 if not existing_course:
                     dur_str = cdata.get("duration_fa", "0")
                     digits = "".join([ch for ch in dur_str if ch.isdigit()])
                     dur_val = int(digits) if digits else 0
+                    raw_price = cdata.get("price_fa")
+                    if raw_price is None:
+                        raw_price = cdata.get("price")
+                    if raw_price is None:
+                        raw_price = cdata.get("price_en")
+                    raw_orig = cdata.get("original_price_fa")
+                    if raw_orig is None:
+                        raw_orig = cdata.get("original_price", "۰")
+                    price_val = parse_toman_price(raw_price)
+                    orig_val = parse_toman_price(raw_orig)
 
                     course_obj = Course(
                         id=cid,
@@ -243,6 +272,13 @@ async def _seed_courses_tx(session: AsyncSession):
                         desc_fa=cdata.get("desc_fa", ""),
                         author_name=cdata.get("instructor_fa", "حجت الاسلام دکتر زنجیرزن حسینی"),
                         level=cdata.get("level_fa", "متوسط"),
+                        price_tomans=price_val,
+                        original_price_tomans=orig_val,
+                        discount_percent=int(cdata.get("discount_percent") or 0),
+                        badge=cdata.get("badge_fa") or cdata.get("badge"),
+                        media_type=cdata.get("media_type") or "hybrid",
+                        content_kind=cdata.get("content_kind") or "lecture_session",
+                        tags_json=cdata.get("tags") or [],
                         cover_image=cdata.get("thumbnail") or "/images/ostad_zanjirzan.jpg",
                         total_duration_hours=dur_val,
                         capacity=cdata.get("capacity", 30),
@@ -322,13 +358,22 @@ async def init_db():
                 sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_user_favorites_user_course ON user_favorites (user_id, course_id)"))
 
                 # Ensure outbox_events lease/lock columns exist on pre-existing SQLite DBs
-                from backend.app.models.models import OutboxEvent
+                from backend.app.models.models import OutboxEvent, Course as CourseModel, BookModel
                 outbox_cols = {row[1] for row in sync_conn.execute(text("PRAGMA table_info(outbox_events)")).fetchall()}
                 if outbox_cols:
                     for col in OutboxEvent.__table__.columns:
                         if col.name not in outbox_cols:
                             col_type = col.type.compile(dialect=engine.sync_engine.dialect)
                             sync_conn.execute(text(f"ALTER TABLE outbox_events ADD COLUMN {col.name} {col_type}"))
+
+                # Ensure Wave 0 pricing & metadata columns exist on pre-existing SQLite DBs
+                for tbl_name, model_cls in (("courses", CourseModel), ("books", BookModel)):
+                    existing_cols = {row[1] for row in sync_conn.execute(text(f"PRAGMA table_info({tbl_name})")).fetchall()}
+                    if existing_cols:
+                        for col in model_cls.__table__.columns:
+                            if col.name not in existing_cols:
+                                col_type = col.type.compile(dialect=engine.sync_engine.dialect)
+                                sync_conn.execute(text(f"ALTER TABLE {tbl_name} ADD COLUMN {col.name} {col_type}"))
 
             await conn.run_sync(check_and_migrate)
 
@@ -437,9 +482,12 @@ async def _seed_cms_data_tx(session: AsyncSession):
 
     # 3. Seed default Books
     from backend.app.services.book_service import book_service
+    from backend.app.core.pricing import parse_toman_price
     for b in book_service.books:
         res = await session.execute(select(BookModel).where(BookModel.id == b["id"]))
         if not res.scalar_one_or_none():
+            p_str = str(b.get("price", "۳۲۰,۰۰۰"))
+            phys_str = str(b.get("physical_price", "۳۹۰,۰۰۰"))
             session.add(
                 BookModel(
                     id=b["id"],
@@ -450,8 +498,10 @@ async def _seed_cms_data_tx(session: AsyncSession):
                     print_edition=b.get("print_edition", "چاپ اول"),
                     pages_count=b.get("pages_count", 380),
                     isbn=b.get("isbn", "978-600-1234-56-7"),
-                    price=str(b.get("price", "۳۲۰,۰۰۰")),
-                    physical_price=str(b.get("physical_price", "۳۹۰,۰۰۰")),
+                    price=p_str,
+                    physical_price=phys_str,
+                    price_tomans=parse_toman_price(p_str),
+                    physical_price_tomans=parse_toman_price(phys_str),
                     stock=50,
                     cover_image=b.get("cover_image", "/images/book_cover_real.jpg"),
                     synopsis=b.get("synopsis", ""),

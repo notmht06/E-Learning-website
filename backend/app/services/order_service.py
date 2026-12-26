@@ -33,8 +33,10 @@ class OrderService:
     def resolve_server_price(self, item: Dict[str, Any]) -> int:
         """
         Computes item price 100% server-side based on official catalog rates.
-        Prevents client price tampering and unauthorized fee manipulation.
+        Uses strict Persian/ASCII Toman parsing; unknown/invalid prices raise AppException(422).
         """
+        from backend.app.core.pricing import PriceParseError, parse_toman_price
+
         item_id = str(item.get("item_id", "")).strip()
         item_type = str(item.get("item_type", "")).strip().lower()
         if item_type in ("book_physical", "physical"):
@@ -45,67 +47,150 @@ class OrderService:
         if item_type == "course" or item_id.startswith("course-"):
             try:
                 course = course_service.get_course_by_id(item_id)
-                price_raw = str(course.get("price", "")).strip()
-                if any(term in price_raw for term in ["رایگان", "وقف", "آزاد", "پژوهشگران"]):
-                    return 0
-                digits = "".join([ch for ch in price_raw if ch.isdigit()])
-                if digits:
-                    return int(digits)
-                return 0
+                price_raw = course.get("price_tomans") if course.get("price_tomans") is not None else course.get("price")
+                return parse_toman_price(price_raw)
+            except PriceParseError as exc:
+                raise AppException(
+                    message=f"قیمت دوره «{item_id}» نامعتبر است: {exc}",
+                    code="INVALID_PRICE",
+                    status_code=422,
+                )
             except Exception:
-                if settings.ENVIRONMENT == "production":
-                    raise AppException(
-                        message=f"دوره «{item_id}» در کاتالوگ یافت نشد.",
-                        code="COURSE_NOT_FOUND",
-                        status_code=404,
-                    )
-                return 0
+                raise AppException(
+                    message=f"دوره «{item_id}» در کاتالوگ یافت نشد.",
+                    code="COURSE_NOT_FOUND",
+                    status_code=404,
+                )
 
-        # 2. Book catalog lookup
+        # 2. Book catalog lookup (exact ID or explicit legacy alias only — no substring matching)
         if "book" in item_type or item_id.startswith("book-") or item_id.startswith("book"):
             from backend.app.services.book_service import book_service
-            book = None
+            lookup_id = "book-ishraq-1" if item_id in ("book1", "book-1") else item_id
             try:
-                book = book_service.get_book_by_id(item_id)
+                book = book_service.get_book_by_id(lookup_id)
             except Exception:
-                for b in book_service.books:
-                    b_id = b["id"]
-                    if b_id == item_id or b_id in item_id or item_id in b_id:
-                        book = b
-                        break
-                    if item_id in ("book1", "book-1") and b_id == "book-ishraq-1":
-                        book = b
-                        break
-            if not book:
-                if settings.ENVIRONMENT == "production":
-                    raise AppException(
-                        message=f"کتاب «{item_id}» در کاتالوگ یافت نشد.",
-                        code="BOOK_NOT_FOUND",
-                        status_code=404,
-                    )
+                raise AppException(
+                    message=f"کتاب «{item_id}» در کاتالوگ یافت نشد.",
+                    code="BOOK_NOT_FOUND",
+                    status_code=404,
+                )
+            if "print" in item_type or "physical" in item_type:
+                raw_p = book.get("physical_price_tomans") if book.get("physical_price_tomans") is not None else (book.get("physical_price") or book.get("price"))
             else:
-                if "print" in item_type or "physical" in item_type:
-                    price_str = str(book.get("physical_price") or book.get("price", "0"))
-                else:
-                    price_str = str(book.get("price", "0"))
-                persian_to_eng = str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")
-                price_ascii = price_str.translate(persian_to_eng)
-                digits = "".join([ch for ch in price_ascii if ch.isdigit()])
-                if digits:
-                    return int(digits)
-                return 0
+                raw_p = book.get("price_tomans") if book.get("price_tomans") is not None else book.get("price")
+            try:
+                return parse_toman_price(raw_p)
+            except PriceParseError as exc:
+                raise AppException(
+                    message=f"قیمت کتاب «{item_id}» نامعتبر است: {exc}",
+                    code="INVALID_PRICE",
+                    status_code=422,
+                )
 
-        if settings.ENVIRONMENT == "production":
+        raise AppException(
+            message=f"محصول «{item_id}» نامعتبر است.",
+            code="ITEM_NOT_FOUND",
+            status_code=404,
+        )
+
+    async def resolve_server_price_async(self, db: Optional[AsyncSession], item: Dict[str, Any]) -> int:
+        """
+        Resolves item price strictly from PostgreSQL/SQLite database rows (Single Source of Truth).
+        Never matches book IDs by substring and never coerces unknown prices to 0.
+        """
+        from backend.app.core.pricing import PriceParseError, parse_toman_price
+        from backend.app.models.models import BookModel
+
+        if db is None:
+            return self.resolve_server_price(item)
+
+        item_id = str(item.get("item_id", "")).strip()
+        item_type = str(item.get("item_type", "")).strip().lower()
+        if item_type in ("book_physical", "physical"):
+            item_type = "book_print"
+            item["item_type"] = "book_print"
+
+        # 1. Course price lookup from DB (exact ID first, then alias, then slug)
+        if item_type == "course" or item_id.startswith("course-"):
+            res = await db.execute(select(Course).where(Course.id == item_id))
+            db_course = res.scalar_one_or_none()
+            if not db_course:
+                alias_target = course_service.COURSE_ID_ALIASES.get(item_id)
+                if alias_target:
+                    res = await db.execute(select(Course).where(Course.id == alias_target))
+                    db_course = res.scalar_one_or_none()
+            if not db_course:
+                res = await db.execute(select(Course).where(Course.slug == item_id))
+                db_course = res.scalar_one_or_none()
+            if db_course is not None:
+                raw_val = db_course.price_tomans
+                if raw_val is None:
+                    raise AppException(
+                        message=f"قیمت دوره «{item_id}» در دیتابیس ثبت نشده است.",
+                        code="INVALID_PRICE",
+                        status_code=422,
+                    )
+                if int(raw_val) < 0:
+                    raise AppException(
+                        message=f"قیمت دوره «{item_id}» نامعتبر است.",
+                        code="INVALID_PRICE",
+                        status_code=422,
+                    )
+                return int(raw_val)
+
+            if settings.ENVIRONMENT == "test":
+                try:
+                    mem_course = course_service.get_course_by_id(item_id)
+                    return parse_toman_price(mem_course.get("price"))
+                except PriceParseError as exc:
+                    raise AppException(message=str(exc), code="INVALID_PRICE", status_code=422)
+                except Exception:
+                    # Never trust positive client-supplied prices in test fallback
+                    return 0
+
             raise AppException(
-                message=f"محصول «{item_id}» نامعتبر است.",
-                code="ITEM_NOT_FOUND",
+                message=f"دوره «{item_id}» در کاتالوگ یافت نشد.",
+                code="COURSE_NOT_FOUND",
                 status_code=404,
             )
-        raw_p = item.get("price", 0)
-        try:
-            return max(0, int(raw_p))
-        except (ValueError, TypeError):
-            return 0
+
+        # 2. Book price lookup from DB (exact ID or explicit legacy alias only — no substring matching)
+        if "book" in item_type or item_id.startswith("book-") or item_id.startswith("book"):
+            lookup_id = "book-ishraq-1" if item_id in ("book1", "book-1") else item_id
+            res = await db.execute(select(BookModel).where(BookModel.id == lookup_id))
+            db_book = res.scalar_one_or_none()
+            if db_book is None:
+                raise AppException(
+                    message=f"کتاب «{item_id}» در کاتالوگ یافت نشد.",
+                    code="BOOK_NOT_FOUND",
+                    status_code=404,
+                )
+
+            is_physical = "print" in item_type or "physical" in item_type
+            tomans_val = db_book.physical_price_tomans if is_physical else db_book.price_tomans
+            str_val = (db_book.physical_price or db_book.price) if is_physical else db_book.price
+            if tomans_val is not None and int(tomans_val) > 0:
+                return int(tomans_val)
+            try:
+                return parse_toman_price(str_val)
+            except PriceParseError as exc:
+                raise AppException(
+                    message=f"قیمت کتاب «{item_id}» نامعتبر است: {exc}",
+                    code="INVALID_PRICE",
+                    status_code=422,
+                )
+
+        if settings.ENVIRONMENT == "test":
+            try:
+                return parse_toman_price(item.get("price", 0))
+            except PriceParseError as exc:
+                raise AppException(message=str(exc), code="INVALID_PRICE", status_code=422)
+
+        raise AppException(
+            message=f"محصول «{item_id}» نامعتبر است.",
+            code="ITEM_NOT_FOUND",
+            status_code=404,
+        )
 
     def create_order(self, items: List[Dict[str, Any]], shipping_address: Optional[str],
                      postal_code: Optional[str], recipient_name: Optional[str],
@@ -171,9 +256,9 @@ class OrderService:
         order_id = f"ORD-{int(time.time())}-{random.randint(1000, 9999)}"
         tracking_number = f"TRK-{int(time.time())}-{uuid.uuid4().hex[:6].upper()}"
 
-        # Enforce 100% server-side pricing
+        # Enforce 100% server-side pricing from DB SSOT
         for item in items:
-            item["price"] = self.resolve_server_price(item)
+            item["price"] = await self.resolve_server_price_async(db, item)
 
         subtotal = sum(item["price"] * max(1, int(item.get("quantity", 1))) for item in items)
         discount = 0

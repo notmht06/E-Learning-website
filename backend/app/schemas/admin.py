@@ -62,6 +62,10 @@ class CourseCreateRequest(BaseModel):
     level: str = "سطح مقدماتی تا پیشرفته"
     hours: str = "۲۰ ساعت"
     price: str = "رایگان"
+    original_price: Optional[str] = None
+    discount_percent: Optional[int] = 0
+    badge: Optional[str] = None
+    tags: Optional[List[str]] = None
     description: str = ""
     subject: Optional[str] = "فلسفه"
     thumbnail: Optional[str] = "/images/ostad_zanjirzan.jpg"
@@ -126,6 +130,7 @@ class CourseUpdateRequest(BaseModel):
     level: Optional[str] = None
     hours: Optional[str] = None
     price: Optional[str] = None
+    original_price: Optional[str] = None
     discount_percent: Optional[int] = None
     description: Optional[str] = None
     badge: Optional[str] = None

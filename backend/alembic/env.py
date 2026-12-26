@@ -76,7 +76,7 @@ def run_migrations_online() -> None:
         context.configure(
             connection=connection,
             target_metadata=target_metadata,
-            render_as_batch=True,  # Essential for SQLite column alterations
+            render_as_batch=(connection.dialect.name == "sqlite"),  # Needed only for SQLite ALTER limitations
         )
 
         with context.begin_transaction():

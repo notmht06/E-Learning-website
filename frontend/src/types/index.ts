@@ -73,6 +73,8 @@ export interface Course {
   rating: number;
   students_count: number;
   original_price: string;
+  original_price_tomans?: number;
+  price_tomans?: number;
   price: string;
   discount_percent: number;
   badge: string;
@@ -112,6 +114,8 @@ export interface BookDetail {
   isbn: string;
   price: string;
   physical_price: string;
+  price_tomans?: number;
+  physical_price_tomans?: number;
   format: string;
   cover_image: string;
   sample_pdf_url: string;

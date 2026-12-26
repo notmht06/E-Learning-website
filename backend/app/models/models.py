@@ -70,6 +70,15 @@ class Course(Base):
     skyroom_url = Column(String(500), nullable=True)
     schedule = Column(String(255), nullable=True)
     
+    # Pricing & catalog metadata (Single Source of Truth)
+    price_tomans = Column(Integer, nullable=False, default=0, server_default="0")
+    original_price_tomans = Column(Integer, nullable=False, default=0, server_default="0")
+    discount_percent = Column(Integer, nullable=False, default=0, server_default="0")
+    badge = Column(String(120), nullable=True)
+    media_type = Column(String(20), nullable=False, default="hybrid", server_default="hybrid")
+    content_kind = Column(String(30), nullable=False, default="lecture_session", server_default="lecture_session")
+    tags_json = Column(JSON, nullable=True)
+
     # Metadata
     cover_image = Column(String(500), nullable=True)
     total_duration_hours = Column(Integer, default=0)
@@ -354,6 +363,8 @@ class BookModel(Base):
     isbn = Column(String(50), default="978-622-02-1948-1")
     price = Column(String(50), default="۳۸۵,۰۰۰")
     physical_price = Column(String(50), default="۳۸۵,۰۰۰")
+    price_tomans = Column(Integer, nullable=False, default=0, server_default="0")
+    physical_price_tomans = Column(Integer, nullable=False, default=0, server_default="0")
     stock = Column(Integer, default=50)
     cover_image = Column(String(500), default="/images/book_cover_real.jpg")
     synopsis = Column(Text, nullable=True)
@@ -372,6 +383,8 @@ class BookModel(Base):
             "isbn": self.isbn,
             "price": self.price,
             "physical_price": self.physical_price,
+            "price_tomans": int(self.price_tomans or 0),
+            "physical_price_tomans": int(self.physical_price_tomans or 0),
             "stock": self.stock,
             "format": "نسخه چاپی و دیجیتال",
             "cover_image": self.cover_image,

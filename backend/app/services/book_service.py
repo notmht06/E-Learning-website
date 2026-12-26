@@ -202,28 +202,52 @@ class BookService:
         return book
 
     async def update_book_async(self, book_id: str, updates: Dict[str, Any], db: Optional[Any] = None) -> Dict[str, Any]:
-        """Updates book fields in database and memory."""
-        mem_book = None
-        for b in self.books:
-            if b.get("id") == book_id:
-                for k, v in updates.items():
-                    if v is not None:
-                        b[k] = v
-                mem_book = b
-                break
+        """Updates book fields strictly in database (SSOT) when db is provided."""
+        from backend.app.core.exceptions import AppException
+        from backend.app.core.pricing import PriceParseError, parse_toman_price
+
+        parsed_price_tomans: Optional[int] = None
+        parsed_phys_tomans: Optional[int] = None
+        if "price" in updates and updates["price"] is not None:
+            try:
+                parsed_price_tomans = parse_toman_price(updates["price"])
+            except PriceParseError as exc:
+                raise AppException(message=f"قیمت کتاب نامعتبر است: {exc}", code="INVALID_PRICE", status_code=422)
+        if "physical_price" in updates and updates["physical_price"] is not None:
+            try:
+                parsed_phys_tomans = parse_toman_price(updates["physical_price"])
+            except PriceParseError as exc:
+                raise AppException(message=f"قیمت نسخه چاپی کتاب نامعتبر است: {exc}", code="INVALID_PRICE", status_code=422)
 
         if db is not None:
             from sqlalchemy import select
             from backend.app.models.models import BookModel
             res = await db.execute(select(BookModel).where(BookModel.id == book_id))
             db_book = res.scalar_one_or_none()
-            if db_book:
-                for col in ["title", "subtitle", "author", "publisher", "print_edition", "pages_count", "isbn", "price", "physical_price", "stock", "cover_image", "synopsis", "is_coming_soon"]:
-                    if col in updates and updates[col] is not None:
-                        setattr(db_book, col, updates[col])
-                await db.flush()
-                return db_book.to_dict()
+            if not db_book:
+                raise EntityNotFoundException(entity="Book", identifier=book_id)
+            for col in ["title", "subtitle", "author", "publisher", "print_edition", "pages_count", "isbn", "price", "physical_price", "stock", "cover_image", "synopsis", "is_coming_soon"]:
+                if col in updates and updates[col] is not None:
+                    setattr(db_book, col, updates[col])
+            if parsed_price_tomans is not None:
+                db_book.price_tomans = parsed_price_tomans
+            if parsed_phys_tomans is not None:
+                db_book.physical_price_tomans = parsed_phys_tomans
+            await db.flush()
+            return db_book.to_dict()
 
+        mem_book = None
+        for b in self.books:
+            if b.get("id") == book_id:
+                for k, v in updates.items():
+                    if v is not None:
+                        b[k] = v
+                if parsed_price_tomans is not None:
+                    b["price_tomans"] = parsed_price_tomans
+                if parsed_phys_tomans is not None:
+                    b["physical_price_tomans"] = parsed_phys_tomans
+                mem_book = b
+                break
         if not mem_book:
             raise EntityNotFoundException(entity="Book", identifier=book_id)
         return mem_book

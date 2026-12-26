@@ -4,6 +4,7 @@ Complies with Clean Architecture, RBAC, and BACKEND_SYSTEM_DESIGN.md.
 """
 from typing import Dict, Any, Optional
 from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 from sqlalchemy.ext.asyncio import AsyncSession
 from backend.app.services.course_service import course_service
 from backend.app.services.book_service import book_service
@@ -49,85 +50,156 @@ class AdminService:
         }
 
     async def create_course(self, data: Dict[str, Any], db: Optional[AsyncSession] = None) -> Dict[str, Any]:
-        """Publishes a new academic lecture series into catalog and SQLite database."""
-        course_id = data.get("id") or f"course-new-{len(course_service.courses) + 1}"
+        """Publishes a new academic lecture series into PostgreSQL/SQLite (SSOT) and invalidates cache."""
+        import uuid
+        from backend.app.core.exceptions import AppException
+        from backend.app.core.pricing import PriceParseError, format_original_price_fa, format_toman_price_fa, parse_toman_price
+        from backend.app.services.course_service import _db_course_to_dict
+
+        raw_price = data.get("price") if data.get("price") is not None else "رایگان"
+        raw_orig = data.get("original_price") if data.get("original_price") is not None else "۰"
+        try:
+            price_tomans = parse_toman_price(raw_price)
+            orig_tomans = parse_toman_price(raw_orig)
+        except PriceParseError as exc:
+            raise AppException(message=f"قیمت دوره نامعتبر است: {exc}", code="INVALID_PRICE", status_code=422)
+
+        course_id = data.get("id") or f"course-{uuid.uuid4().hex[:8]}"
+        raw_slug = str(data.get("slug") or data.get("title", "new-course")).strip().lower().replace(" ", "-")
+        raw_hours = str(data.get("hours", "۲۰ ساعت"))
+        hours_digits = "".join(ch for ch in raw_hours.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")) if ch.isdigit())
+        total_hours = int(data.get("total_duration_hours") if data.get("total_duration_hours") is not None else (hours_digits or 20))
+        tags_val = data.get("tags") if isinstance(data.get("tags"), list) else ["حکمت", "فلسفه اسلامی"]
+        badge_val = data.get("badge") or "دوره جدید"
+        media_type_val = data.get("media_type") or "hybrid"
+        content_kind_val = data.get("content_kind") or "lecture_session"
+
         new_course = {
             "id": course_id,
             "title": data.get("title", "درس جدید"),
-            "slug": data.get("slug") or data.get("title", "new-course").lower().replace(" ", "-"),
+            "slug": raw_slug,
             "instructor": data.get("instructor") or "حجت الاسلام دکتر زنجیرزن حسینی",
             "level": data.get("level", "متوسط"),
-            "hours": data.get("hours", "۲۰ ساعت"),
-            "sessions_count": 1,
+            "hours": raw_hours,
+            "sessions_count": 0,
             "rating": 5.0,
-            "students_count": 0,
-            "original_price": "۰",
-            "price": data.get("price", "رایگان"),
-            "discount_percent": 0,
-            "badge": "Newly Added",
+            "students_count": int(data.get("enrolled_count") or 0),
+            "original_price": format_original_price_fa(orig_tomans),
+            "price": format_toman_price_fa(price_tomans),
+            "original_price_tomans": orig_tomans,
+            "price_tomans": price_tomans,
+            "discount_percent": int(data.get("discount_percent") or 0),
+            "badge": badge_val,
             "thumbnail": data.get("thumbnail") or "/images/ostad_zanjirzan.jpg",
+            "media_type": media_type_val,
             "course_type": data.get("course_type", "offline"),
-            "content_kind": data.get("content_kind", "lecture_session"),
+            "content_kind": content_kind_val,
             "description": data.get("description", ""),
-            "tags": ["Philosophy"],
-            "syllabus": []
+            "tags": tags_val,
+            "syllabus": [],
+            "capacity": int(data.get("capacity") or 50),
+            "enrolled_count": int(data.get("enrolled_count") or 0),
+            "skyroom_url": data.get("skyroom_url"),
+            "schedule": data.get("schedule"),
         }
-        course_service.courses.append(new_course)
 
         if db is not None:
             stmt = select(Course).where(Course.id == course_id)
             res = await db.execute(stmt)
             existing = res.scalar_one_or_none()
             if not existing:
+                db_slug = f"{course_id}-{raw_slug[:30]}" if raw_slug else course_id
                 db_course = Course(
                     id=course_id,
                     title_fa=new_course["title"],
-                    slug=f"{course_id}-{new_course['slug'][:30]}",
-                    course_type=data.get("course_type", "offline"),
+                    slug=db_slug,
+                    course_type=new_course["course_type"],
                     desc_fa=new_course["description"],
                     author_name=new_course["instructor"],
                     level=new_course["level"],
+                    price_tomans=price_tomans,
+                    original_price_tomans=orig_tomans,
+                    discount_percent=new_course["discount_percent"],
+                    badge=badge_val,
+                    media_type=media_type_val,
+                    content_kind=content_kind_val,
+                    tags_json=tags_val,
                     cover_image=new_course["thumbnail"],
-                    total_duration_hours=data.get("total_duration_hours", 20),
-                    capacity=data.get("capacity", 50),
-                    enrolled_count=data.get("enrolled_count", 0),
+                    total_duration_hours=total_hours,
+                    capacity=new_course["capacity"],
+                    enrolled_count=new_course["enrolled_count"],
                     skyroom_url=data.get("skyroom_url"),
                     schedule=data.get("schedule"),
-                    is_published=True
+                    is_published=True,
                 )
                 db.add(db_course)
                 await db.flush()
+                new_course = _db_course_to_dict(db_course)
+            else:
+                new_course = _db_course_to_dict(existing)
+        else:
+            course_service.courses.append(new_course)
 
-        await course_service.invalidate_courses_cache()
+        await course_service.invalidate_courses_cache(course_id)
         return new_course
 
     async def update_course(self, course_id: str, data: Dict[str, Any], db: Optional[AsyncSession] = None) -> Dict[str, Any]:
-        """Updates course metadata and catalog pricing in memory and SQLite."""
+        """Updates course metadata and catalog pricing strictly in database (SSOT) and invalidates cache."""
+        from backend.app.core.exceptions import AppException
+        from backend.app.core.pricing import PriceParseError, format_original_price_fa, format_toman_price_fa, parse_toman_price
+        from backend.app.services.course_service import _db_course_to_dict
+
+        parsed_price_tomans: Optional[int] = None
+        parsed_orig_tomans: Optional[int] = None
+        if "price" in data and data["price"] is not None:
+            try:
+                parsed_price_tomans = parse_toman_price(data["price"])
+            except PriceParseError as exc:
+                raise AppException(message=f"قیمت دوره نامعتبر است: {exc}", code="INVALID_PRICE", status_code=422)
+        if "original_price" in data and data["original_price"] is not None:
+            try:
+                parsed_orig_tomans = parse_toman_price(data["original_price"])
+            except PriceParseError as exc:
+                raise AppException(message=f"قیمت اولیه دوره نامعتبر است: {exc}", code="INVALID_PRICE", status_code=422)
+
         found = False
         target = None
-        for c in course_service.courses:
-            if c.get("id") == course_id:
-                for k, v in data.items():
-                    if v is not None:
-                        c[k] = v
-                found = True
-                target = c
-                break
-
         if db is not None:
-            stmt = select(Course).where(Course.id == course_id)
+            stmt = select(Course).options(selectinload(Course.lessons)).where(Course.id == course_id)
             res = await db.execute(stmt)
             db_course = res.scalar_one_or_none()
+            if not db_course:
+                alias_target = course_service.COURSE_ID_ALIASES.get(course_id)
+                if alias_target:
+                    stmt = select(Course).options(selectinload(Course.lessons)).where(Course.id == alias_target)
+                    res = await db.execute(stmt)
+                    db_course = res.scalar_one_or_none()
             if db_course:
                 found = True
                 if "title" in data and data["title"] is not None:
                     db_course.title_fa = data["title"]
+                if "instructor" in data and data["instructor"] is not None:
+                    db_course.author_name = data["instructor"]
                 if "description" in data and data["description"] is not None:
                     db_course.desc_fa = data["description"]
                 if "level" in data and data["level"] is not None:
                     db_course.level = data["level"]
                 if "course_type" in data and data["course_type"] is not None:
                     db_course.course_type = data["course_type"]
+                if "content_kind" in data and data["content_kind"] is not None:
+                    db_course.content_kind = data["content_kind"]
+                if "media_type" in data and data["media_type"] is not None:
+                    db_course.media_type = data["media_type"]
+                if "badge" in data and data["badge"] is not None:
+                    db_course.badge = data["badge"]
+                if "tags" in data and isinstance(data["tags"], list):
+                    db_course.tags_json = data["tags"]
+                if parsed_price_tomans is not None:
+                    db_course.price_tomans = parsed_price_tomans
+                if parsed_orig_tomans is not None:
+                    db_course.original_price_tomans = parsed_orig_tomans
+                if "discount_percent" in data and data["discount_percent"] is not None:
+                    db_course.discount_percent = int(data["discount_percent"])
                 if "capacity" in data and data["capacity"] is not None:
                     db_course.capacity = data["capacity"]
                 if "skyroom_url" in data and data["skyroom_url"] is not None:
@@ -139,6 +211,22 @@ class AdminService:
                 if "enrolled_count" in data and data["enrolled_count"] is not None:
                     db_course.enrolled_count = int(data["enrolled_count"])
                 await db.flush()
+                target = _db_course_to_dict(db_course)
+        else:
+            for c in course_service.courses:
+                if c.get("id") == course_id:
+                    for k, v in data.items():
+                        if v is not None:
+                            c[k] = v
+                    if parsed_price_tomans is not None:
+                        c["price_tomans"] = parsed_price_tomans
+                        c["price"] = format_toman_price_fa(parsed_price_tomans)
+                    if parsed_orig_tomans is not None:
+                        c["original_price_tomans"] = parsed_orig_tomans
+                        c["original_price"] = format_original_price_fa(parsed_orig_tomans)
+                    found = True
+                    target = c
+                    break
 
         if not found:
             raise EntityNotFoundException(message=f"Course '{course_id}' not found.")
