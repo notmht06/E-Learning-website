@@ -182,3 +182,111 @@ def test_inactive_user_cannot_bypass_deactivation_via_otp(client):
         assert ver2.status_code == 403
     else:
         assert send2.status_code == 403
+
+
+def test_production_seed_skips_admin_without_env_mobile_and_rejects_hardcoded_placeholder():
+    """In production, unset ADMIN_INITIAL_MOBILE skips seeding; 09120000000/invalid/weak password raises RuntimeError."""
+    import pytest
+    from sqlalchemy import delete
+    from backend.app.models.database import _seed_users_tx
+
+    async def _run():
+        async with async_session() as s:
+            # 1. Empty ADMIN_INITIAL_MOBILE in production skips seeding cleanly (never creates 09120000000)
+            with (
+                patch.object(settings, "ENVIRONMENT", "production"),
+                patch.object(settings, "ADMIN_INITIAL_MOBILE", ""),
+                patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "", "ADMIN_INITIAL_PASSWORD": "StrongProdAdminPass#2026!"}),
+            ):
+                # Remove placeholder admin temporarily inside rolled-back tx to verify prod never re-creates it
+                await s.execute(delete(User).where(User.mobile == "09120000000"))
+                await _seed_users_tx(s)
+                found = (await s.execute(select(User).where(User.mobile == "09120000000"))).scalar_one_or_none()
+                assert found is None
+
+            # 2. Hardcoded 09120000000 must raise RuntimeError in production
+            with (
+                patch.object(settings, "ENVIRONMENT", "production"),
+                patch.object(settings, "ADMIN_INITIAL_MOBILE", "09120000000"),
+                patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "09120000000", "ADMIN_INITIAL_PASSWORD": "StrongProdAdminPass#2026!"}),
+            ):
+                with pytest.raises(RuntimeError):
+                    await _seed_users_tx(s)
+
+            # 3. Invalid mobile format must raise RuntimeError
+            with (
+                patch.object(settings, "ENVIRONMENT", "production"),
+                patch.object(settings, "ADMIN_INITIAL_MOBILE", "12345"),
+                patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "12345", "ADMIN_INITIAL_PASSWORD": "StrongProdAdminPass#2026!"}),
+            ):
+                with pytest.raises(RuntimeError):
+                    await _seed_users_tx(s)
+
+            # 4. Weak/short/placeholder password must raise RuntimeError even with valid mobile
+            for bad_pw in ("", "short", "admin_secret_2026", "REPLACE_WITH_STRONG_ADMIN_PASSWORD"):
+                with (
+                    patch.object(settings, "ENVIRONMENT", "production"),
+                    patch.object(settings, "ADMIN_INITIAL_MOBILE", "09159990011"),
+                    patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "09159990011", "ADMIN_INITIAL_PASSWORD": bad_pw}),
+                ):
+                    with pytest.raises(RuntimeError):
+                        await _seed_users_tx(s)
+
+            # 5. Valid mobile + strong password seeds admin with full official scholar identity
+            with (
+                patch.object(settings, "ENVIRONMENT", "production"),
+                patch.object(settings, "ADMIN_INITIAL_MOBILE", "۰۹۱۵۹۹۹۰۰۱۱"),
+                patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "۰۹۱۵۹۹۹۰۰۱۱", "ADMIN_INITIAL_PASSWORD": "StrongProdAdminPass#2026!"}),
+            ):
+                await _seed_users_tx(s)
+                adm = (await s.execute(select(User).where(User.mobile == "09159990011"))).scalar_one_or_none()
+                assert adm is not None
+                assert adm.role == "admin"
+                assert adm.full_name == "حجت الاسلام دکتر زنجیرزن حسینی"
+
+            await s.rollback()
+
+    asyncio.run(_run())
+
+
+def test_admin_otp_login_is_blocked_on_send_and_verify(client):
+    """Admin accounts must be rejected with 403 on BOTH /otp/send and auth_service._verify_otp_tx."""
+    import pytest
+    from backend.app.core.exceptions import AppException
+    from backend.app.services.auth_service import auth_service
+
+    admin_mobile = "09120000000"
+
+    # 1. /otp/send must return 403 before dispatching any OTP
+    send_res = client.post("/api/v1/auth/otp/send", json={"phone": admin_mobile})
+    assert send_res.status_code == 403, send_res.text
+
+    # 2. Defense-in-depth: even if an OTP exists, /otp/verify must return 403
+    auth_service.request_otp(admin_mobile)
+    code = auth_service.get_pending_otp(admin_mobile)
+    ver_res = client.post("/api/v1/auth/otp/verify", json={"phone": admin_mobile, "code": str(code)})
+    assert ver_res.status_code == 403, ver_res.text
+
+    # 3. Direct service-level _verify_otp_tx check
+    async def _check_tx():
+        async with async_session() as s:
+            with pytest.raises(AppException) as exc:
+                await auth_service._verify_otp_tx(s, admin_mobile, "123456")
+            assert exc.value.status_code == 403
+            assert exc.value.code == "ADMIN_OTP_FORBIDDEN"
+
+    asyncio.run(_check_tx())
+
+
+def test_production_env_and_compose_declare_admin_initial_mobile():
+    """Verify .env.production.example and both compose files pass ADMIN_INITIAL_MOBILE & ADMIN_INITIAL_PASSWORD."""
+    from pathlib import Path
+
+    env_ex = Path(".env.production.example").read_text(encoding="utf-8")
+    assert "ADMIN_INITIAL_MOBILE=" in env_ex
+    assert "ADMIN_INITIAL_PASSWORD=" in env_ex
+
+    for compose_file in ("docker-compose.4gb.yml", "docker-compose.prod.yml"):
+        text = Path(compose_file).read_text(encoding="utf-8")
+        assert "ADMIN_INITIAL_MOBILE" in text, f"Missing ADMIN_INITIAL_MOBILE in {compose_file}"
+        assert "ADMIN_INITIAL_PASSWORD" in text, f"Missing ADMIN_INITIAL_PASSWORD in {compose_file}"

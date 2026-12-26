@@ -73,21 +73,26 @@ async def seed_default_users(db: Optional[AsyncSession] = None):
 
 
 async def _seed_users_tx(session: AsyncSession):
+    import logging
+    import re
     from backend.app.models.models import User
     from backend.app.core.security import hash_password
 
-    if settings.ENVIRONMENT == "production":
-        admin_initial_password = os.getenv("ADMIN_INITIAL_PASSWORD")
-        if not admin_initial_password or not admin_initial_password.strip() or admin_initial_password.strip() == "admin_secret_2026":
-            raise RuntimeError("Production ADMIN_INITIAL_PASSWORD must be explicitly and securely set in the environment.")
-        student_initial_password = os.getenv("STUDENT_INITIAL_PASSWORD", "Student_Secure_Pass_1403!")
-    else:
-        admin_initial_password = os.getenv("ADMIN_INITIAL_PASSWORD", "admin_secret_2026")
-        student_initial_password = os.getenv("STUDENT_INITIAL_PASSWORD", "pass")
+    logger = logging.getLogger("platform.db")
+    digit_trans = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
+    raw_admin_mobile = os.getenv("ADMIN_INITIAL_MOBILE")
+    if raw_admin_mobile is None:
+        raw_admin_mobile = getattr(settings, "ADMIN_INITIAL_MOBILE", "")
+    admin_mobile = str(raw_admin_mobile or "").strip().translate(digit_trans)
+    if admin_mobile.startswith("+98"):
+        admin_mobile = "0" + admin_mobile[3:]
+    elif admin_mobile.startswith("0098"):
+        admin_mobile = "0" + admin_mobile[4:]
 
     # 1. Seed or sync student (usr-140301) only in non-production environments
     if settings.ENVIRONMENT != "production":
+        student_initial_password = os.getenv("STUDENT_INITIAL_PASSWORD", "pass")
         res_stu = await session.execute(select(User).where(User.mobile == "09123456789"))
         student = res_stu.scalar_one_or_none()
         if not student:
@@ -108,12 +113,36 @@ async def _seed_users_tx(session: AsyncSession):
                 student.id = "usr-140301"
 
     # 2. Seed or sync admin (adm-001 strictly named «حجت الاسلام دکتر زنجیرزن حسینی»)
-    res_adm = await session.execute(select(User).where(User.mobile == "09120000000"))
+    if settings.ENVIRONMENT == "production":
+        if not admin_mobile:
+            logger.warning(
+                "ADMIN_INITIAL_MOBILE is unset in production; skipping initial admin account seeding."
+            )
+            return
+        if admin_mobile == "09120000000" or not re.fullmatch(r"09\d{9}", admin_mobile):
+            raise RuntimeError(
+                "Production ADMIN_INITIAL_MOBILE must be a valid Iranian mobile (09XXXXXXXXX) and cannot be the placeholder 09120000000."
+            )
+        admin_initial_password = (os.getenv("ADMIN_INITIAL_PASSWORD") or "").strip()
+        if (
+            not admin_initial_password
+            or len(admin_initial_password) < 12
+            or admin_initial_password == "admin_secret_2026"
+            or admin_initial_password.startswith("REPLACE_WITH")
+        ):
+            raise RuntimeError(
+                "Production ADMIN_INITIAL_PASSWORD must be explicitly set (>= 12 chars, non-placeholder)."
+            )
+    else:
+        admin_mobile = admin_mobile or "09120000000"
+        admin_initial_password = os.getenv("ADMIN_INITIAL_PASSWORD", "admin_secret_2026")
+
+    res_adm = await session.execute(select(User).where(User.mobile == admin_mobile))
     admin = res_adm.scalar_one_or_none()
     if not admin:
         admin = User(
             id="adm-001",
-            mobile="09120000000",
+            mobile=admin_mobile,
             full_name="حجت الاسلام دکتر زنجیرزن حسینی",
             hashed_password=hash_password(admin_initial_password),
             role="admin",

@@ -557,6 +557,12 @@ class AuthService:
             db.add(user)
             await db.flush()
         else:
+            if user.role == "admin":
+                raise AppException(
+                    message="ورود مدیران با کد یکبارمصرف مجاز نیست. لطفاً با رمز عبور وارد شوید.",
+                    code="ADMIN_OTP_FORBIDDEN",
+                    status_code=403,
+                )
             if not user.is_active:
                 raise AppException(
                     message="حساب کاربری شما غیرفعال شده است.",

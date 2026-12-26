@@ -20,6 +20,7 @@ class Settings(BaseModel):
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = os.getenv("SECRET_KEY") or os.getenv("JWT_SECRET") or ""
     ALGORITHM: str = "HS256"
+    ADMIN_INITIAL_MOBILE: str = os.getenv("ADMIN_INITIAL_MOBILE", "")
     TESTING: bool = os.getenv("TESTING", "0") in ("1", "true", "True")
     ACCESS_TOKEN_EXPIRE_MINUTES: int = 60 * 24 * 7  # 7 days
     DRM_TOKEN_EXPIRE_MINUTES: int = 15  # 15 minutes short-lived tokens for DRM audio streaming

@@ -65,11 +65,30 @@ async def login(req: UserLoginRequest, request: Request, db: AsyncSession = Depe
 
 
 @router.post("/otp/send", summary="Request OTP verification code")
-async def send_otp(req: OTPRequest):
+async def send_otp(req: OTPRequest, db: AsyncSession = Depends(get_db)):
     """
     Dispatches a 6-digit one-time password code to the specified Iranian mobile number.
+    Blocks passwordless OTP login for administrator accounts and deactivated accounts.
     """
+    from sqlalchemy import select
+    from backend.app.models.models import User
+
     clean_phone = auth_service.normalize_phone(req.phone)
+    user_res = await db.execute(select(User.role, User.is_active).where(User.mobile == clean_phone))
+    user_row = user_res.first()
+    if user_row:
+        role_val, is_active_val = user_row[0], user_row[1]
+        if role_val == "admin":
+            raise HTTPException(
+                status_code=403,
+                detail="ورود مدیران با کد یکبارمصرف مجاز نیست. لطفاً با رمز عبور وارد شوید.",
+            )
+        if not is_active_val:
+            raise HTTPException(
+                status_code=403,
+                detail="حساب کاربری شما غیرفعال شده است.",
+            )
+
     res = auth_service.request_otp(phone=clean_phone)
     raw_code = auth_service.get_pending_otp(clean_phone)
     if not raw_code:
