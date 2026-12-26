@@ -26,6 +26,18 @@ export interface RegisterInitResponse {
   mock_code?: string;
 }
 
+export interface PaymentVerifyResponse {
+  success: boolean;
+  status?: 'paid' | 'failed' | 'needs_reconciliation' | 'verifying' | 'pending';
+  reference_id: string;
+  amount: number;
+  order_id: string;
+  card_mask: string;
+  paid_at: string;
+  message?: string;
+  needs_refund?: boolean;
+}
+
 export interface CourseReview {
   id: string;
   course_id: string;

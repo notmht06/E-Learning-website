@@ -24,6 +24,7 @@ from backend.app.models.database import init_db
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
+    import asyncio
     # Initialize SQLite/PostgreSQL tables on startup with fail-fast validation in production
     try:
         await init_db()
@@ -36,7 +37,26 @@ async def lifespan(app: FastAPI):
             print(f"[FATAL] Production database initialization failed: {e}")
             raise e
         print(f"[WARNING] Note on database init: {e}")
-    yield
+
+    reconciler_task = None
+    if getattr(settings, "ENABLE_PAYMENT_RECONCILER", False) and not settings.TESTING:
+        from backend.app.core.worker import run_payment_reconciliation_loop
+
+        reconciler_task = asyncio.create_task(
+            run_payment_reconciliation_loop(
+                poll_interval_seconds=float(getattr(settings, "PAYMENT_RECONCILE_INTERVAL_SECONDS", 60))
+            )
+        )
+        print("[INFO] In-process payment reconciliation loop started.")
+    try:
+        yield
+    finally:
+        if reconciler_task is not None:
+            reconciler_task.cancel()
+            try:
+                await reconciler_task
+            except asyncio.CancelledError:
+                pass
 
 
 app = FastAPI(

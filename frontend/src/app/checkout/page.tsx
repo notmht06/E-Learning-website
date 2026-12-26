@@ -60,6 +60,7 @@ export default function CheckoutPage() {
   const [selectedGateway, setSelectedGateway] = useState<'zarinpal' | 'mellat' | 'saman'>('zarinpal');
   const [isProcessingPayment, setIsProcessingPayment] = useState<boolean>(false);
   const [paymentError, setPaymentError] = useState<string>('');
+  const [isPendingReview, setIsPendingReview] = useState<boolean>(false);
 
   useEffect(() => {
     setIsMounted(true);
@@ -187,6 +188,7 @@ export default function CheckoutPage() {
   const handleInitiatePayment = async () => {
     if (isProcessingPayment || items.length === 0) return;
     setPaymentError('');
+    setIsPendingReview(false);
 
     if (!user && !isAuthenticated) {
       setPaymentError('برای اتصال به درگاه شاپرک و نهایی‌سازی سفارش، لطفاً ابتدا وارد حساب کاربری خود شوید.');
@@ -247,9 +249,25 @@ export default function CheckoutPage() {
       }
     } catch (err: any) {
       console.error('Payment initiation error:', err);
-      const isAuthErr = err.message?.includes('401') || err.message?.includes('Not authenticated');
+      const code = String(err?.error_code || '');
+      const status = Number(err?.status || 0);
+      const isAuthErr = status === 401 || err.message?.includes('401') || err.message?.includes('Not authenticated');
+      const isReconcilingOrBlocked =
+        status === 409 ||
+        code === 'PAYMENT_NEEDS_RECONCILIATION' ||
+        code === 'PAYMENT_CONCURRENT_PROCESSING' ||
+        code === 'COURSE_PAYMENT_ALREADY_IN_PROGRESS' ||
+        code === 'COURSE_ALREADY_OWNED';
       if (isAuthErr) {
         setPaymentError('برای اتصال به درگاه شاپرک و نهایی‌سازی سفارش، لطفاً ابتدا وارد حساب کاربری خود شوید.');
+      } else if (isReconcilingOrBlocked) {
+        setIsPendingReview(true);
+        setPaymentError(
+          err.message ||
+            (code === 'COURSE_ALREADY_OWNED'
+              ? dict.checkout_course_owned_notice
+              : dict.checkout_order_in_progress_notice)
+        );
       } else {
         setPaymentError(err.message || 'خطا در برقراری ارتباط با درگاه پرداخت بانکی. لطفاً مجدداً تلاش فرمایید.');
       }
@@ -730,11 +748,25 @@ export default function CheckoutPage() {
                 </div>
 
                 {paymentError && (
-                  <div className="p-3.5 rounded-lg border border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/20 text-xs text-red-700 dark:text-red-400 flex flex-col gap-2">
+                  <div
+                    className={`p-3.5 rounded-lg border text-xs flex flex-col gap-2 ${
+                      isPendingReview
+                        ? 'border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300'
+                        : 'border-red-200 dark:border-red-900/50 bg-red-50 dark:bg-red-950/20 text-red-700 dark:text-red-400'
+                    }`}
+                  >
                     <div className="flex items-center gap-2">
                       <AlertCircle className="w-4 h-4 shrink-0" />
                       <span>{paymentError}</span>
                     </div>
+                    {isPendingReview && (
+                      <Link
+                        href={localizeHref('/dashboard')}
+                        className="inline-flex items-center gap-1.5 font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline pt-1 text-xs"
+                      >
+                        <span>{dict.checkout_pending_dashboard}</span>
+                      </Link>
+                    )}
                     {!user && !isAuthenticated && (
                       <Link
                         href={localizeHref('/login?redirect=/checkout')}
@@ -748,23 +780,25 @@ export default function CheckoutPage() {
                 )}
 
                 <div className="space-y-3 pt-2">
-                  <button
-                    onClick={handleInitiatePayment}
-                    disabled={isProcessingPayment || items.length === 0}
-                    className="w-full py-3.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] dark:bg-[#E08A63] dark:hover:bg-[#a57335] disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
-                  >
-                    {isProcessingPayment ? (
-                      <>
-                        <RefreshCw className="w-4 h-4 animate-spin" />
-                        <span>در حال انتقال به درگاه شاپرک...</span>
-                      </>
-                    ) : (
-                      <>
-                        <ShieldCheck className="w-4 h-4" />
-                        <span>اتصال به درگاه و پرداخت</span>
-                      </>
-                    )}
-                  </button>
+                  {!isPendingReview && (
+                    <button
+                      onClick={handleInitiatePayment}
+                      disabled={isProcessingPayment || items.length === 0}
+                      className="w-full py-3.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] dark:bg-[#E08A63] dark:hover:bg-[#a57335] disabled:opacity-50 text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
+                    >
+                      {isProcessingPayment ? (
+                        <>
+                          <RefreshCw className="w-4 h-4 animate-spin" />
+                          <span>در حال انتقال به درگاه شاپرک...</span>
+                        </>
+                      ) : (
+                        <>
+                          <ShieldCheck className="w-4 h-4" />
+                          <span>اتصال به درگاه و پرداخت</span>
+                        </>
+                      )}
+                    </button>
+                  )}
 
                   <button
                     onClick={() => setStep(2)}

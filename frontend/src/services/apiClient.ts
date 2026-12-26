@@ -6,6 +6,7 @@
 import {
   User,
   RegisterInitResponse,
+  PaymentVerifyResponse,
   Course,
   CourseEnrollmentResponse,
   BookDetail,
@@ -80,6 +81,7 @@ class ApiClient {
             : 'درخواست شما انجام نشد. لطفاً اطلاعات ورودی را بررسی کرده و دوباره تلاش کنید.';
         const errObj = new Error(errorMessage || fallbackPersianMsg);
         (errObj as any).status = response.status;
+        (errObj as any).error_code = errorData.error_code || errorData.code;
         throw errObj;
       }
       return await response.json();
@@ -350,7 +352,7 @@ class ApiClient {
         body: JSON.stringify({ order_id: orderId, gateway, return_url: returnUrl }),
       }),
     verify: (authority: string, status: string, trackingCode?: string) =>
-      this.request<{ success: boolean; reference_id: string; amount: number; order_id: string; card_mask: string; paid_at: string }>('/payment/verify', {
+      this.request<PaymentVerifyResponse>('/payment/verify', {
         method: 'POST',
         body: JSON.stringify({ authority, status, tracking_code: trackingCode }),
       }),

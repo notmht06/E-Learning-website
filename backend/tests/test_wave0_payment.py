@@ -894,3 +894,214 @@ def test_production_return_url_requires_https_and_rejects_localhost():
             ):
                 with pytest.raises(AppException):
                     pay_mod._validate_return_url(bad)
+
+
+def test_reconciler_recovers_stuck_verifying_with_backoff_concurrency_safety_and_admin_alert(client, admin_token, student_token):
+    """Refinement 4: Concurrent reconciler runs are lease-safe, apply backoff, recover R2, and alert admins."""
+    from datetime import datetime, timedelta
+    from sqlalchemy import select, update
+    import backend.app.services.payment_reconciliation as rec_mod
+    from backend.app.models.database import async_session
+    from backend.app.models.models import OutboxEvent, PaymentTransaction, StudentNotification
+
+    student_headers = {"Authorization": f"Bearer {student_token}"}
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+
+    # 1. Recover expired 'verifying' row that already captured ref_id (R2 scenario)
+    oid1, _ = _create_paid_book_order(client, student_headers)
+    a1 = client.post(
+        "/api/v1/payment/init",
+        headers=student_headers,
+        json={"order_id": oid1, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    ).json()["payment_token"]
+
+    async def _seed_stuck_r2():
+        async with async_session() as s:
+            await s.execute(
+                update(PaymentTransaction)
+                .where(PaymentTransaction.authority == a1)
+                .values(
+                    status="verifying",
+                    reference_id="REF-RECOVERED-R2",
+                    card_mask="502229******5995",
+                    lease_token="dead-worker-lease",
+                    lease_expires_at=datetime.utcnow() - timedelta(seconds=120),
+                    gateway_status="VERIFIED_SETTLEMENT_ERROR",
+                )
+            )
+            await s.commit()
+
+    asyncio.run(_seed_stuck_r2())
+
+    # Run two reconcilers concurrently; only one wins the lease and settles atomically!
+    async def _concurrent_reconcile():
+        return await asyncio.gather(
+            rec_mod.reconcile_single_payment(a1, force=False),
+            rec_mod.reconcile_single_payment(a1, force=False),
+        )
+
+    res_pair = asyncio.run(_concurrent_reconcile())
+    outcomes = sorted(r["outcome"] for r in res_pair)
+    assert outcomes == ["paid", "skipped_locked"], f"Unexpected concurrent reconcile outcomes: {res_pair}"
+
+    # 2. Expired 'initiating' row is swept to 'failed'
+    oid2, _ = _create_paid_book_order(client, student_headers)
+
+    async def _seed_expired_init():
+        async with async_session() as s:
+            s.add(
+                PaymentTransaction(
+                    authority="INIT-EXPIRED-SWEEP-01",
+                    order_id=oid2,
+                    user_id="usr-140301",
+                    gateway="zarinpal",
+                    amount=150000,
+                    return_url="http://localhost:3000/checkout/callback",
+                    status="initiating",
+                    lease_token="stale-init-tok",
+                    lease_expires_at=datetime.utcnow() - timedelta(seconds=60),
+                    created_at=datetime.utcnow() - timedelta(minutes=2),
+                    updated_at=datetime.utcnow() - timedelta(minutes=2),
+                )
+            )
+            await s.commit()
+
+    asyncio.run(_seed_expired_init())
+    sweep = asyncio.run(rec_mod.reconcile_stale_payments(batch_size=20))
+    assert sweep["initiating_expired"] >= 1
+
+    # 3. Backoff + admin alert after threshold (3 inconclusive IN_BANK attempts)
+    oid3, _ = _create_paid_book_order(client, student_headers)
+    a3 = client.post(
+        "/api/v1/payment/init",
+        headers=student_headers,
+        json={"order_id": oid3, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    ).json()["payment_token"]
+
+    async def _seed_due_reconcile():
+        async with async_session() as s:
+            await s.execute(
+                update(PaymentTransaction)
+                .where(PaymentTransaction.authority == a3)
+                .values(
+                    status="needs_reconciliation",
+                    reconcile_attempts=2,
+                    next_reconcile_at=datetime.utcnow() - timedelta(seconds=5),
+                )
+            )
+            await s.commit()
+
+    asyncio.run(_seed_due_reconcile())
+
+    async def _inq_in_bank(_auth):
+        return {"status": "IN_BANK", "code": 100, "final": False, "retryable": True, "message": "in bank"}
+
+    with patch.object(rec_mod.payment_gateway, "inquire_payment", side_effect=_inq_in_bank):
+        r_alert = asyncio.run(rec_mod.reconcile_single_payment(a3, force=False))
+        # Immediate non-forced retry must respect exponential backoff!
+        r_backoff = asyncio.run(rec_mod.reconcile_single_payment(a3, force=False))
+
+    assert r_alert["outcome"] == "reconciling"
+    assert r_alert["attempts"] == 3
+    assert r_alert["backoff_seconds"] == 120
+    assert r_alert["alert_created"] is True
+    assert r_backoff["outcome"] == "skipped_backoff"
+
+    async def _check_alert():
+        async with async_session() as s:
+            ev = (
+                await s.execute(
+                    select(OutboxEvent).where(OutboxEvent.idempotency_key == f"payment.alert_admin:{a3}:stuck")
+                )
+            ).scalar_one_or_none()
+            notifs = (
+                await s.execute(
+                    select(StudentNotification).where(StudentNotification.title == "هشدار تراکنش بانکی نیازمند بررسی")
+                )
+            ).scalars().all()
+            return ev is not None, len(notifs)
+
+    has_ev, notif_count = asyncio.run(_check_alert())
+    assert has_ev is True
+    assert notif_count >= 1
+
+    # Admin list API returns a3
+    list_res = client.get("/api/v1/admin/payments/reconciliation", headers=admin_headers)
+    assert list_res.status_code == 200, list_res.text
+    assert any(tx["authority"] == a3 for tx in list_res.json()["transactions"])
+
+
+def test_admin_manual_mark_failed_re_inquires_and_blocks_paid_or_in_bank(client, admin_token, student_token):
+    """Refinement 3: Admin manual mark_failed must re-query gateway and refuse PAID/VERIFIED/IN_BANK/UNKNOWN."""
+    from datetime import datetime, timedelta
+    from sqlalchemy import select, update
+    import backend.app.services.payment_reconciliation as rec_mod
+    from backend.app.models.database import async_session
+    from backend.app.models.models import PaymentTransaction
+
+    student_headers = {"Authorization": f"Bearer {student_token}"}
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    oid, _ = _create_paid_book_order(client, student_headers)
+    auth = client.post(
+        "/api/v1/payment/init",
+        headers=student_headers,
+        json={"order_id": oid, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    ).json()["payment_token"]
+
+    async def _park():
+        async with async_session() as s:
+            await s.execute(
+                update(PaymentTransaction)
+                .where(PaymentTransaction.authority == auth)
+                .values(status="needs_reconciliation", next_reconcile_at=datetime.utcnow() + timedelta(minutes=5))
+            )
+            await s.commit()
+
+    asyncio.run(_park())
+
+    for gw_status in ("PAID", "VERIFIED", "IN_BANK", "UNKNOWN"):
+        async def _mock_inq(_auth, _s=gw_status):
+            return {"status": _s, "final": _s in ("PAID", "VERIFIED"), "message": _s}
+
+        with patch.object(rec_mod.payment_gateway, "inquire_payment", side_effect=_mock_inq):
+            res = client.post(
+                f"/api/v1/admin/payments/{auth}/resolve",
+                headers=admin_headers,
+                json={"action": "mark_failed", "admin_note": "بررسی دستی"},
+            )
+        assert res.status_code == 409, f"{gw_status}: expected 409, got {res.status_code} {res.text}"
+
+    # When gateway confirms FAILED, admin manual mark_failed succeeds
+    async def _mock_inq_fail(_auth):
+        return {"status": "FAILED", "final": True, "message": "failed"}
+
+    with patch.object(rec_mod.payment_gateway, "inquire_payment", side_effect=_mock_inq_fail):
+        ok = client.post(
+            f"/api/v1/admin/payments/{auth}/resolve",
+            headers=admin_headers,
+            json={"action": "mark_failed", "admin_note": "پس از استعلام قطعی ناموفق ثبت شد"},
+        )
+    assert ok.status_code == 200, ok.text
+    assert ok.json()["transaction"]["status"] == "failed"
+
+    async def _read_tx():
+        async with async_session() as s:
+            return (await s.execute(select(PaymentTransaction).where(PaymentTransaction.authority == auth))).scalar_one()
+
+    tx_row = asyncio.run(_read_tx())
+    assert tx_row.status == "failed"
+    assert tx_row.admin_note == "پس از استعلام قطعی ناموفق ثبت شد"
+    assert tx_row.resolved_by_admin_id is not None
+
+
+def test_compose_files_schedule_payment_reconciler_automatically():
+    """Refinement 4: Both docker-compose.4gb.yml and docker-compose.prod.yml run payment reconciler automatically."""
+    from pathlib import Path
+
+    c4 = Path("docker-compose.4gb.yml").read_text(encoding="utf-8")
+    assert "ENABLE_PAYMENT_RECONCILER" in c4
+    assert "PAYMENT_RECONCILE_INTERVAL_SECONDS" in c4
+
+    cp = Path("docker-compose.prod.yml").read_text(encoding="utf-8")
+    assert "payment-reconciler:" in cp
+    assert "--payment-reconciler" in cp

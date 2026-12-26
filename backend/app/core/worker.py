@@ -533,6 +533,13 @@ async def publish_outbox_events_task(limit: int = 50) -> Dict[str, Any]:
         return await OutboxPublisher.publish_pending(db, limit=limit)
 
 
+async def reconcile_stale_payments_task(batch_size: int = 50) -> Dict[str, Any]:
+    """Maintenance Worker: reconciles stale/inconclusive payment transactions against Zarinpal."""
+    from backend.app.services.payment_reconciliation import reconcile_stale_payments
+
+    return await reconcile_stale_payments(batch_size=batch_size)
+
+
 # ---------------------------------------------------------------------------
 # Register all tasks with Dramatiq / Queue Registry
 # ---------------------------------------------------------------------------
@@ -545,6 +552,7 @@ register_task_handler("dispatch_email_notification", QUEUE_NOTIFICATIONS_EMAIL, 
 register_task_handler("process_order_paid_side_effects", QUEUE_ANALYTICS_REPORTS, process_order_paid_side_effects)
 register_task_handler("cleanup_expired_sessions", QUEUE_MAINTENANCE, cleanup_expired_sessions)
 register_task_handler("publish_outbox_events_task", QUEUE_MAINTENANCE, publish_outbox_events_task)
+register_task_handler("reconcile_stale_payments", QUEUE_MAINTENANCE, reconcile_stale_payments_task)
 
 _TASK_QUEUE_MAP: Dict[str, str] = {
     "transcode_video_to_hls": QUEUE_MEDIA_TRANSCODE,
@@ -556,6 +564,7 @@ _TASK_QUEUE_MAP: Dict[str, str] = {
     "process_order_paid_side_effects": QUEUE_ANALYTICS_REPORTS,
     "cleanup_expired_sessions": QUEUE_MAINTENANCE,
     "publish_outbox_events_task": QUEUE_MAINTENANCE,
+    "reconcile_stale_payments": QUEUE_MAINTENANCE,
 }
 
 
@@ -627,12 +636,56 @@ async def run_outbox_relay_loop(poll_interval_seconds: float = 2.0, batch_size: 
         await asyncio.sleep(poll_interval_seconds)
 
 
+async def run_payment_reconciliation_loop(poll_interval_seconds: float = 60.0, batch_size: int = 50) -> None:
+    """
+    Continuously reconciles stale/expired/inconclusive payment transactions against Zarinpal.
+    Safe to run alongside multiple backend or worker instances thanks to DB lease_token claims.
+    Run standalone via: python -m backend.app.core.worker --payment-reconciler --interval 60
+    """
+    from backend.app.services.payment_reconciliation import reconcile_stale_payments
+
+    logger.info(
+        "Starting Payment Reconciliation loop (interval=%.1fs, batch_size=%d)",
+        poll_interval_seconds,
+        batch_size,
+    )
+    while True:
+        try:
+            res = await reconcile_stale_payments(batch_size=batch_size)
+            if res.get("scanned", 0) > 0:
+                logger.info(
+                    "Payment reconciliation cycle: scanned=%s init_exp=%s paid=%s failed=%s reconciling=%s skipped=%s alerts=%s",
+                    res.get("scanned"),
+                    res.get("initiating_expired"),
+                    res.get("paid"),
+                    res.get("failed"),
+                    res.get("reconciling"),
+                    res.get("skipped_locked"),
+                    res.get("alerts_created"),
+                )
+        except asyncio.CancelledError:
+            logger.info("Payment Reconciliation loop cancelled cleanly.")
+            raise
+        except Exception as exc:
+            logger.error("Payment reconciliation cycle error: %s", exc)
+        await asyncio.sleep(poll_interval_seconds)
+
+
 if __name__ == "__main__":
     import argparse
 
-    parser = argparse.ArgumentParser(description="Hayat Worker & Outbox Relay CLI")
+    parser = argparse.ArgumentParser(description="Hayat Worker, Outbox Relay & Payment Reconciler CLI")
     parser.add_argument("--outbox-relay", action="store_true", help="Run continuous transactional outbox relay loop")
-    parser.add_argument("--interval", type=float, default=2.0, help="Outbox poll interval in seconds")
+    parser.add_argument("--payment-reconciler", action="store_true", help="Run continuous payment reconciliation loop")
+    parser.add_argument("--interval", type=float, default=2.0, help="Poll interval in seconds")
+    parser.add_argument("--batch-size", type=int, default=50, help="Batch size per reconciliation cycle")
     args = parser.parse_args()
-    if args.outbox_relay:
+    if args.payment_reconciler:
+        asyncio.run(
+            run_payment_reconciliation_loop(
+                poll_interval_seconds=args.interval,
+                batch_size=args.batch_size,
+            )
+        )
+    elif args.outbox_relay:
         asyncio.run(run_outbox_relay_loop(poll_interval_seconds=args.interval))

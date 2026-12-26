@@ -1086,3 +1086,57 @@ async def ban_user_from_comments(
     is_banned = bool(payload.get("is_banned", True))
     return await review_service.ban_user_from_comments(db=db, user_id=user_id, is_banned=is_banned)
 
+
+@router.get("/payments/reconciliation", summary="List payment transactions needing reconciliation or refund")
+async def list_payments_needing_reconciliation(
+    status: Optional[str] = Query(default=None),
+    limit: int = Query(default=50, ge=1, le=200),
+    admin: dict = Depends(get_current_admin),
+    db: AsyncSession = Depends(get_db),
+):
+    from sqlalchemy import or_
+    from backend.app.models.models import PaymentTransaction
+
+    stmt = select(PaymentTransaction)
+    if status:
+        stmt = stmt.where(PaymentTransaction.status == status)
+    else:
+        stmt = stmt.where(
+            or_(
+                PaymentTransaction.status.in_(["initiating", "verifying", "needs_reconciliation"]),
+                PaymentTransaction.needs_refund == True,  # noqa: E712
+            )
+        )
+    stmt = stmt.order_by(PaymentTransaction.updated_at.desc()).limit(limit)
+    rows = (await db.execute(stmt)).scalars().all()
+    return {"transactions": [r.to_dict() for r in rows], "count": len(rows)}
+
+
+@router.post("/payments/{authority}/reconcile", summary="Run live gateway reconciliation for a payment transaction")
+async def trigger_admin_payment_reconcile(
+    authority: str,
+    admin: dict = Depends(get_current_admin),
+):
+    from backend.app.services.payment_reconciliation import reconcile_single_payment
+
+    result = await reconcile_single_payment(authority, force=True)
+    return {"success": True, **result}
+
+
+@router.post("/payments/{authority}/resolve", summary="Manually resolve a stuck or refund-flagged payment")
+async def resolve_admin_payment(
+    authority: str,
+    payload: dict,
+    admin: dict = Depends(get_current_admin),
+):
+    from backend.app.services.payment_reconciliation import resolve_payment_manually
+
+    action = str(payload.get("action") or "").strip()
+    admin_note = str(payload.get("admin_note") or "").strip()
+    return await resolve_payment_manually(
+        authority=authority,
+        action=action,
+        admin_user_id=str(admin.get("id") or "admin"),
+        admin_note=admin_note,
+    )
+

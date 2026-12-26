@@ -68,74 +68,95 @@ function CallbackLoadingFallback() {
 function CallbackContent() {
   const searchParams = useSearchParams();
   const { clearCart } = useCart();
-  const { localizeHref } = useLanguage();
+  const { localizeHref, dict } = useLanguage();
 
   const authority = searchParams.get('Authority') || searchParams.get('authority') || '';
   const rawStatus = searchParams.get('Status') || searchParams.get('status') || '';
   const isBankOk = rawStatus.trim().toUpperCase() === 'OK';
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [isSuccess, setIsSuccess] = useState<boolean | null>(null);
+  const [viewState, setViewState] = useState<'loading' | 'paid' | 'pending' | 'failed'>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const [needsRefund, setNeedsRefund] = useState<boolean>(false);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
 
   // StrictMode duplicate protection
   const isVerifyingRef = useRef<boolean>(false);
 
-  useEffect(() => {
-    if (isVerifyingRef.current) return;
-    isVerifyingRef.current = true;
-
+  const runVerify = async () => {
     if (!authority) {
       setIsLoading(false);
-      setIsSuccess(false);
+      setViewState('failed');
       setErrorMessage('شناسه پرداخت (Authority) در اطلاعات بازگشتی از بانک یافت نشد.');
       return;
     }
 
-    const verify = async () => {
-      setIsLoading(true);
-      try {
-        const verifyStatus = isBankOk ? 'OK' : 'NOK';
-        const res = await apiClient.payment.verify(authority, verifyStatus);
+    setIsLoading(true);
+    setViewState('loading');
+    try {
+      const verifyStatus = isBankOk ? 'OK' : 'NOK';
+      const res = await apiClient.payment.verify(authority, verifyStatus);
 
-        if (res && res.success) {
-          setIsSuccess(true);
-          setReceipt({
-            referenceId: res.reference_id,
-            orderId: res.order_id,
-            amount: res.amount,
-            cardMask: res.card_mask,
-            paidAt: res.paid_at,
-          });
+      if (res && (res.status === 'needs_reconciliation' || res.status === 'verifying' || res.status === 'pending')) {
+        setViewState('pending');
+        setErrorMessage(res.message || dict.checkout_pending_desc);
+      } else if (res && res.success) {
+        setViewState('paid');
+        setNeedsRefund(Boolean(res.needs_refund));
+        setReceipt({
+          referenceId: res.reference_id,
+          orderId: res.order_id,
+          amount: res.amount,
+          cardMask: res.card_mask,
+          paidAt: res.paid_at,
+        });
 
-          // Clear cart across context and localStorage
-          clearCart();
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem('zan_cart');
-            localStorage.removeItem('zan_cart_items');
-          }
-        } else {
-          setIsSuccess(false);
-          setErrorMessage(
-            !isBankOk
-              ? 'تراکنش بانکی توسط شما لغو شد یا درگاه شتاب تراکنش را تایید نکرد.'
-              : 'اعتبارسنجی تراکنش توسط درگاه شاپرک با موفقیت انجام نشد.'
-          );
+        // Clear cart across context and localStorage
+        clearCart();
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('zan_cart');
+          localStorage.removeItem('zan_cart_items');
         }
-      } catch (err: any) {
-        console.error('Payment verification error:', err);
-        setIsSuccess(false);
+      } else {
+        setViewState('failed');
         setErrorMessage(
-          err.message || 'خطا در ارتباط با سرور شاپرک جهت تایید پرداخت.'
+          res?.message ||
+            (!isBankOk
+              ? 'تراکنش بانکی توسط شما لغو شد یا درگاه شتاب تراکنش را تأیید نکرد.'
+              : 'اعتبارسنجی تراکنش توسط درگاه شاپرک با موفقیت انجام نشد.')
         );
-      } finally {
-        setIsLoading(false);
       }
-    };
+    } catch (err: any) {
+      console.error('Payment verification error:', err);
+      const code = String(err?.error_code || '');
+      const status = Number(err?.status || 0);
+      if (
+        code === 'PAYMENT_CONCURRENT_PROCESSING' ||
+        code === 'PAYMENT_NEEDS_RECONCILIATION' ||
+        code === 'PAYMENT_GATEWAY_NETWORK_ERROR' ||
+        status === 202 ||
+        status === 409 ||
+        status >= 500
+      ) {
+        setViewState('pending');
+        setErrorMessage(err?.message || dict.checkout_pending_desc);
+      } else {
+        setViewState('failed');
+        setErrorMessage(
+          err.message || 'خطا در ارتباط با سرور شاپرک جهت تأیید پرداخت.'
+        );
+      }
+    } finally {
+      setIsLoading(false);
+    }
+  };
 
-    verify();
-  }, [authority, isBankOk, clearCart]);
+  useEffect(() => {
+    if (isVerifyingRef.current) return;
+    isVerifyingRef.current = true;
+    runVerify();
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [authority, isBankOk]);
 
   const handlePrint = () => {
     if (typeof window !== 'undefined') {
@@ -157,8 +178,14 @@ function CallbackContent() {
         </div>
       )}
 
-      {!isLoading && isSuccess && receipt && (
+      {!isLoading && viewState === 'paid' && receipt && (
         <div className="space-y-6">
+          {needsRefund && (
+            <div className="p-4 rounded-xl border border-amber-300 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-xs sm:text-sm text-amber-800 dark:text-amber-300 flex items-start gap-2.5 text-start">
+              <AlertCircle className="w-5 h-5 shrink-0 mt-0.5" />
+              <span>{dict.checkout_refund_notice}</span>
+            </div>
+          )}
           {/* Header Status Card */}
           <div className="p-6 bg-white dark:bg-[#181614] rounded-2xl border border-[#B85D36]/30 dark:border-[#E08A63]/30 shadow-sm text-center space-y-3">
             <div className="w-14 h-14 rounded-full bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center mx-auto">
@@ -279,7 +306,65 @@ function CallbackContent() {
         </div>
       )}
 
-      {!isLoading && !isSuccess && (
+      {!isLoading && viewState === 'pending' && (
+        <div className="space-y-6">
+          <div className="p-6 sm:p-8 bg-white dark:bg-[#181614] rounded-2xl border border-amber-300 dark:border-amber-800/70 shadow-sm text-center space-y-4">
+            <div className="w-14 h-14 rounded-full bg-amber-50 dark:bg-amber-950/40 text-amber-700 dark:text-amber-300 flex items-center justify-center mx-auto border border-amber-200 dark:border-amber-800/60">
+              <Clock className="w-8 h-8" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h1 className="text-lg sm:text-xl font-bold text-book-text dark:text-white">
+                {dict.checkout_pending_title}
+              </h1>
+              <p className="text-xs sm:text-sm text-book-subtext dark:text-stone-300 max-w-md mx-auto leading-relaxed">
+                {errorMessage || dict.checkout_pending_desc}
+              </p>
+              <p className="text-xs font-bold text-amber-800 dark:text-amber-300">
+                {dict.checkout_pending_no_retry}
+              </p>
+            </div>
+
+            {authority && (
+              <div className="inline-flex items-center gap-2 px-3.5 py-2 rounded-lg bg-[#F7F4EF] dark:bg-[#18191D] border border-book-border dark:border-[#22242A] text-xs">
+                <span className="text-book-subtext dark:text-stone-400">
+                  {dict.checkout_pending_authority_label}
+                </span>
+                <bdi dir="ltr" className="font-mono font-bold text-book-text dark:text-white">
+                  {authority}
+                </bdi>
+              </div>
+            )}
+
+            <div className="p-4 rounded-xl bg-stone-50 dark:bg-[#18191D] border border-book-border dark:border-[#22242A] text-xs text-book-subtext dark:text-stone-400 text-start space-y-2">
+              <div className="flex items-center gap-2 font-bold text-stone-700 dark:text-stone-300">
+                <AlertCircle className="w-4 h-4 text-[#B85D36] dark:text-[#E08A63]" />
+                <span>{dict.checkout_pending_title}</span>
+              </div>
+              <p>{dict.checkout_pending_warning}</p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-3">
+              <button
+                type="button"
+                onClick={runVerify}
+                className="flex-1 py-3.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] dark:bg-[#C58B43] dark:hover:bg-[#a57335] text-white text-xs sm:text-sm font-bold shadow-xs transition flex items-center justify-center gap-2 cursor-pointer"
+              >
+                <RefreshCw className="w-4 h-4" />
+                <span>{dict.checkout_pending_check_again}</span>
+              </button>
+              <Link
+                href={localizeHref('/dashboard')}
+                className="flex-1 py-3.5 rounded-xl border border-book-border dark:border-[#22242A] hover:bg-stone-100 dark:hover:bg-zinc-800 text-book-text dark:text-white text-xs sm:text-sm font-bold transition text-center"
+              >
+                {dict.checkout_pending_dashboard}
+              </Link>
+            </div>
+          </div>
+        </div>
+      )}
+
+      {!isLoading && viewState === 'failed' && (
         <div className="space-y-6">
           <div className="p-6 sm:p-8 bg-white dark:bg-[#181614] rounded-2xl border border-red-200 dark:border-red-900/50 shadow-sm text-center space-y-4">
             <div className="w-14 h-14 rounded-full bg-red-50 dark:bg-red-950/40 text-red-600 dark:text-red-400 flex items-center justify-center mx-auto">
