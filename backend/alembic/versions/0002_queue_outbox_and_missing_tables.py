@@ -1,6 +1,6 @@
 """Add queue/outbox lease columns and synchronize schema with models
 
-Revision ID: 0002_queue_outbox_and_missing_tables
+Revision ID: 0002_queue_outbox_schema
 Revises: 0001_initial_schema
 Create Date: 2026-12-06 03:52:00.000000
 
@@ -10,7 +10,7 @@ from alembic import context, op
 import sqlalchemy as sa
 
 # revision identifiers, used by Alembic.
-revision: str = "0002_queue_outbox_and_missing_tables"
+revision: str = "0002_queue_outbox_schema"
 down_revision: Union[str, None] = "0001_initial_schema"
 branch_labels: Union[str, Sequence[str], None] = None
 depends_on: Union[str, Sequence[str], None] = None

@@ -1846,7 +1846,7 @@ def test_alembic_0002_offline_postgresql_sql_generation():
 
     down_buf = io.StringIO()
     with contextlib.redirect_stdout(down_buf):
-        command.downgrade(cfg, "0002_queue_outbox_and_missing_tables:0001_initial_schema", sql=True)
+        command.downgrade(cfg, "0002_queue_outbox_schema:0001_initial_schema", sql=True)
     down_sql = down_buf.getvalue()
     assert "DROP TABLE outbox_events" in down_sql
     assert "DROP TABLE background_jobs" in down_sql
