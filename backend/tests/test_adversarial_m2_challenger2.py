@@ -268,7 +268,10 @@ def test_5_ai_token_bucket_user_and_ip_isolation():
     
     payload = {"message": "برهان صدیقین چیست؟"}
     
-    with patch("asyncio.sleep", new=no_sleep):
+    fake_now = [1700000000.0]
+    with patch("asyncio.sleep", new=no_sleep), patch(
+        "backend.app.core.rate_limiter.time.time", side_effect=lambda: fake_now[0]
+    ):
         # Exhaust User A's bucket (10 requests)
         for _ in range(10):
             res_a = client.post("/api/v1/ai/chat/stream", json=payload, headers={"Authorization": f"Bearer {token_user_a}"})

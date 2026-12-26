@@ -411,13 +411,15 @@ def test_ai_rate_limiter_burst_enforcement():
     ai_token_bucket_limiter.reset(bucket_key)
     headers = {"X-Forwarded-For": test_ip}
 
-    # Consume 10 allowed tokens
-    for i in range(10):
-        r = client.post("/api/v1/ai/chat", json={"message": "پرسش"}, headers=headers)
-        assert r.status_code == 200, f"Call {i+1} failed with {r.status_code}"
+    # Consume 10 allowed tokens under a frozen clock so CPU load cannot refill tokens mid-burst
+    fake_now = [1700000000.0]
+    with patch("backend.app.core.rate_limiter.time.time", side_effect=lambda: fake_now[0]):
+        for i in range(10):
+            r = client.post("/api/v1/ai/chat", json={"message": "پرسش"}, headers=headers)
+            assert r.status_code == 200, f"Call {i+1} failed with {r.status_code}"
 
-    # 11th call must be blocked with HTTP 429
-    r_exceeded = client.post("/api/v1/ai/chat", json={"message": "پرسش ۱۱"}, headers=headers)
+        # 11th call must be blocked with HTTP 429
+        r_exceeded = client.post("/api/v1/ai/chat", json={"message": "پرسش ۱۱"}, headers=headers)
     assert r_exceeded.status_code == 429, f"Rate limiter did not block 11th request! Status: {r_exceeded.status_code}"
     assert "Retry-After" in r_exceeded.headers
     assert int(r_exceeded.headers["Retry-After"]) >= 1

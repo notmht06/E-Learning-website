@@ -989,14 +989,17 @@ def test_ai_token_by_token_sse_and_rate_limiter():
     burst_key = f"ip:{burst_ip}"
     ai_token_bucket_limiter.reset(burst_key)
 
+    from unittest.mock import patch as _patch
     headers = {"X-Forwarded-For": burst_ip}
-    # Consume all 10 tokens
-    for i in range(10):
-        c_res = client.post("/api/v1/ai/chat", json={"message": "پرسش کوتاه"}, headers=headers)
-        assert c_res.status_code == 200, f"Request {i+1} failed with {c_res.status_code}"
+    fake_now = [1700000000.0]
+    with _patch("backend.app.core.rate_limiter.time.time", side_effect=lambda: fake_now[0]):
+        # Consume all 10 tokens
+        for i in range(10):
+            c_res = client.post("/api/v1/ai/chat", json={"message": "پرسش کوتاه"}, headers=headers)
+            assert c_res.status_code == 200, f"Request {i+1} failed with {c_res.status_code}"
 
-    # 11th request must exceed capacity -> HTTP 429
-    rate_exceeded_res = client.post("/api/v1/ai/chat", json={"message": "پرسش مازاد"}, headers=headers)
+        # 11th request must exceed capacity -> HTTP 429
+        rate_exceeded_res = client.post("/api/v1/ai/chat", json={"message": "پرسش مازاد"}, headers=headers)
     assert rate_exceeded_res.status_code == 429, f"Expected 429, got {rate_exceeded_res.status_code}: {rate_exceeded_res.text}"
     assert "Retry-After" in rate_exceeded_res.headers
     assert "بیش از سقف مجاز" in rate_exceeded_res.text
