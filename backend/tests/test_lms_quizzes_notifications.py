@@ -16,13 +16,12 @@ client = TestClient(app)
 
 def _register_student():
     phone = f"0916{uuid.uuid4().int % 10000000:07d}"
-    res = client.post(
-        "/api/v1/auth/register",
-        json={
-            "full_name": "دانشجوی آزمون",
-            "phone": phone,
-            "password": "Password123!",
-        },
+    from backend.tests.auth_helpers import register_and_verify_student
+    res = register_and_verify_student(
+        client,
+        full_name="دانشجوی آزمون",
+        phone=phone,
+        password="Password123!",
     )
     assert res.status_code == 200, res.text
     data = res.json()

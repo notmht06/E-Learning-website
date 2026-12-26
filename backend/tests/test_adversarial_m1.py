@@ -40,11 +40,13 @@ def test_sqlite_direct_persistence():
     password = "SafePassword#2026"
     full_name = "دانش‌پژوه حکمت اول"
 
-    res = client.post("/api/v1/auth/register", json={
-        "full_name": full_name,
-        "phone": phone,
-        "password": password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    res = register_and_verify_student(
+        client,
+        full_name=full_name,
+        phone=phone,
+        password=password,
+    )
     assert res.status_code == 200, f"Expected 200, got {res.status_code}: {res.text}"
     token = res.json().get("access_token")
     assert token, "Token missing in response"
@@ -70,11 +72,13 @@ def test_duplicate_phone_rejection_and_persian_message():
     password = "InitialPassword123"
 
     # Register initial user
-    res1 = client.post("/api/v1/auth/register", json={
-        "full_name": "کاربر نخست",
-        "phone": phone,
-        "password": password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    res1 = register_and_verify_student(
+        client,
+        full_name="کاربر نخست",
+        phone=phone,
+        password=password,
+    )
     assert res1.status_code == 200
 
     # Attempt duplicate registration with exact same phone
@@ -104,11 +108,13 @@ def test_invalid_passwords_and_credentials():
     phone = f"0912{uuid.uuid4().int % 10000000:07d}"
     password = "RealSecretPassword99"
 
-    reg = client.post("/api/v1/auth/register", json={
-        "full_name": "آزمون کلمه عبور",
-        "phone": phone,
-        "password": password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg = register_and_verify_student(
+        client,
+        full_name="آزمون کلمه عبور",
+        phone=phone,
+        password=password,
+    )
     assert reg.status_code == 200
 
     # Test 1: Wrong password on registered phone
@@ -181,11 +187,13 @@ def test_unicode_and_special_characters():
     # Password with unicode characters
     password = "کلید_رمز_🔑_1403_#$@"
 
-    res = client.post("/api/v1/auth/register", json={
-        "full_name": name,
-        "phone": phone,
-        "password": password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    res = register_and_verify_student(
+        client,
+        full_name=name,
+        phone=phone,
+        password=password,
+    )
     assert res.status_code == 200, f"Registration failed with unicode: {res.text}"
     token = res.json()["access_token"]
 
@@ -219,11 +227,13 @@ def test_concurrent_duplicate_registration_race():
 
     def attempt_register(idx: int) -> Tuple[int, str]:
         # Create separate client or use existing client
-        r = client.post("/api/v1/auth/register", json={
-            "full_name": f"رقابت کننده {idx}",
-            "phone": race_phone,
-            "password": password
-        })
+        from backend.tests.auth_helpers import register_and_verify_student
+        r = register_and_verify_student(
+            client,
+            full_name=f"رقابت کننده {idx}",
+            phone=race_phone,
+            password=password,
+        )
         return r.status_code, r.text
 
     with concurrent.futures.ThreadPoolExecutor(max_workers=num_threads) as executor:
@@ -249,11 +259,13 @@ def test_concurrent_duplicate_registration_race():
 
 def test_token_tampering_and_me_hydration():
     phone = f"0912{uuid.uuid4().int % 10000000:07d}"
-    reg = client.post("/api/v1/auth/register", json={
-        "full_name": "آزمون توکن",
-        "phone": phone,
-        "password": "TokenPassword123"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg = register_and_verify_student(
+        client,
+        full_name="آزمون توکن",
+        phone=phone,
+        password="TokenPassword123",
+    )
     assert reg.status_code == 200
     token = reg.json()["access_token"]
 

@@ -272,11 +272,13 @@ def test_persistent_sqlite_auth_and_registration():
     test_name = "پژوهشگر حکمت متعالیه"
 
     # 1. Register new user into persistent SQLite database
-    reg_res = client.post("/api/v1/auth/register", json={
-        "full_name": test_name,
-        "phone": test_phone,
-        "password": test_password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg_res = register_and_verify_student(
+        client,
+        full_name=test_name,
+        phone=test_phone,
+        password=test_password,
+    )
     assert reg_res.status_code == 200, f"Registration failed: {reg_res.text}"
     reg_data = reg_res.json()
     assert reg_data["phone"] == test_phone
@@ -339,11 +341,13 @@ def test_registration_persistence_and_duplicate_error():
         con.commit()
 
     # 1. Register new user
-    reg_res = client.post("/api/v1/auth/register", json={
-        "full_name": target_name,
-        "phone": target_phone,
-        "password": target_password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg_res = register_and_verify_student(
+        client,
+        full_name=target_name,
+        phone=target_phone,
+        password=target_password,
+    )
     assert reg_res.status_code == 200, f"Expected 200, got {reg_res.status_code}: {reg_res.text}"
     reg_data = reg_res.json()
     assert reg_data["phone"] == target_phone
@@ -1335,12 +1339,13 @@ def test_phase9_study_notes_crud_and_student_isolation():
     phone_a = f"0912{uuid.uuid4().int % 10000000:07d}"
     phone_b = f"0912{uuid.uuid4().int % 10000000:07d}"
 
-    reg_a = client.post("/api/v1/auth/register", json={"full_name": "دانشجو الف", "phone": phone_a, "password": "PasswordA1!"})
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg_a = register_and_verify_student(client, "دانشجو الف", phone_a, "PasswordA1!")
     assert reg_a.status_code == 200
     token_a = reg_a.json()["access_token"]
     headers_a = {"Authorization": f"Bearer {token_a}"}
 
-    reg_b = client.post("/api/v1/auth/register", json={"full_name": "دانشجو ب", "phone": phone_b, "password": "PasswordB1!"})
+    reg_b = register_and_verify_student(client, "دانشجو ب", phone_b, "PasswordB1!")
     assert reg_b.status_code == 200
     token_b = reg_b.json()["access_token"]
     headers_b = {"Authorization": f"Bearer {token_b}"}
@@ -1539,11 +1544,13 @@ def test_max_3_concurrent_devices():
     pwd = "DevicePassword123!"
 
     # 1. Register user (Device 1)
-    reg = client.post("/api/v1/auth/register", json={
-        "full_name": "دانش‌پژوه چنددستگاهی",
-        "phone": phone,
-        "password": pwd
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg = register_and_verify_student(
+        client,
+        full_name="دانش‌پژوه چنددستگاهی",
+        phone=phone,
+        password=pwd,
+    )
     assert reg.status_code == 200
     tok1 = reg.json()["access_token"]
 

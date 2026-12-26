@@ -2,6 +2,7 @@
 
 import React, { createContext, useContext, useState, useEffect } from 'react';
 import { apiClient } from '@/services/apiClient';
+import type { RegisterInitResponse } from '@/types';
 
 export type UserRole = 'ADMIN' | 'STUDENT';
 
@@ -27,9 +28,15 @@ interface AuthContextType {
   isAdmin: boolean;
   isLoading: boolean;
   login: (phone: string, password?: string) => Promise<UserProfile>;
-  register: (fullName: string, phone: string, password: string) => Promise<UserProfile>;
+  register: (fullName: string, phone: string, password: string) => Promise<RegisterInitResponse>;
   sendOtp: (phone: string) => Promise<{ success: boolean; phone: string; expires_in_seconds: number }>;
-  verifyOtp: (phone: string, code: string, fullName?: string, password?: string) => Promise<UserProfile>;
+  verifyOtp: (
+    phone: string,
+    code: string,
+    fullName?: string,
+    password?: string,
+    registrationToken?: string
+  ) => Promise<UserProfile>;
   logout: () => void;
   enrollCourse: (courseId: string) => Promise<boolean>;
   purchaseBook: (bookId: string) => void;
@@ -161,23 +168,22 @@ export const AuthProvider: React.FC<{ children: React.ReactNode }> = ({ children
     return profile;
   };
 
-  const register = async (fullName: string, phone: string, password: string): Promise<UserProfile> => {
-    const userRes = await apiClient.auth.register(fullName, phone, password);
-    if (userRes.access_token) {
-      localStorage.setItem('zanjirzan_token', userRes.access_token);
-    }
-    const profile = mapUserResponseToProfile(userRes, fullName);
-    setUser(profile);
-    localStorage.setItem('zanjirzan_user', JSON.stringify(profile));
-    return profile;
+  const register = async (fullName: string, phone: string, password: string): Promise<RegisterInitResponse> => {
+    return await apiClient.auth.register(fullName, phone, password);
   };
 
   const sendOtp = async (phone: string) => {
     return await apiClient.auth.sendOtp(phone);
   };
 
-  const verifyOtp = async (phone: string, code: string, fullName?: string, password?: string): Promise<UserProfile> => {
-    const userRes = await apiClient.auth.verifyOtp(phone, code, fullName, password);
+  const verifyOtp = async (
+    phone: string,
+    code: string,
+    fullName?: string,
+    password?: string,
+    registrationToken?: string
+  ): Promise<UserProfile> => {
+    const userRes = await apiClient.auth.verifyOtp(phone, code, fullName, password, registrationToken);
     if (userRes.access_token) {
       localStorage.setItem('zanjirzan_token', userRes.access_token);
     }

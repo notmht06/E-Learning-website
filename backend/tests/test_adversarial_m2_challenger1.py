@@ -54,11 +54,13 @@ OFFICIAL_SCHOLAR_NAME = "حجت الاسلام دکتر زنجیرزن حسین�
 
 def get_student_auth():
     phone = f"0936{uuid.uuid4().int % 10000000:07d}"
-    res = client.post("/api/v1/auth/register", json={
-        "full_name": "دانش‌پژوه آزمون حمله",
-        "phone": phone,
-        "password": "Password#1403"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    res = register_and_verify_student(
+        client,
+        full_name="دانش‌پژوه آزمون حمله",
+        phone=phone,
+        password="Password#1403",
+    )
     assert res.status_code == 200, f"Registration failed: {res.text}"
     token = res.json()["access_token"]
     return {"Authorization": f"Bearer {token}"}

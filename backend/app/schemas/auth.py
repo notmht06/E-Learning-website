@@ -61,6 +61,7 @@ class OTPVerifyRequest(BaseModel):
     code: str = Field(..., min_length=4, max_length=6, example="123456")
     full_name: Optional[str] = Field(None, example="Ali Mousavi")
     password: Optional[str] = Field(None, min_length=6, example="Secret1234")
+    registration_token: Optional[str] = Field(None, description="توکن موقت ثبت‌نام برای اتصال امن رمز عبور به کد تأیید")
 
     @field_validator("phone", mode="before")
     @classmethod
@@ -93,6 +94,16 @@ class UserResponse(BaseModel):
     access_token: Optional[str] = None
     is_comment_banned: bool = Field(default=False)
     avatar_url: Optional[str] = Field(None, example="https://api.zanjirzan.ir/avatars/user.jpg")
+
+
+class RegisterInitResponse(BaseModel):
+    success: bool = True
+    otp_required: bool = True
+    registration_token: str
+    phone: str
+    expires_in_seconds: int
+    message: str
+    mock_code: Optional[str] = None
 
 
 class TokenResponse(BaseModel):

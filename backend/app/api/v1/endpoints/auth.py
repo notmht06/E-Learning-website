@@ -13,6 +13,7 @@ logger = logging.getLogger("platform.auth")
 from backend.app.models.database import get_db
 from backend.app.schemas.auth import (
     UserRegisterRequest,
+    RegisterInitResponse,
     UserLoginRequest,
     OTPRequest,
     OTPVerifyRequest,
@@ -26,41 +27,22 @@ from backend.app.core.exceptions import AppException
 router = APIRouter()
 
 
-@router.post("/register", response_model=UserResponse, summary="Register a new student account")
+@router.post("/register", response_model=RegisterInitResponse, summary="Initiate OTP-verified student registration")
 async def register(req: UserRegisterRequest, request: Request, db: AsyncSession = Depends(get_db)):
     """
-    Registers a new student account in the persistent SQLite database and dispatches a 6-digit OTP.
+    Validates registration fields, stores a temporary expiring registration bound to a unique
+    registration_token in Redis (NO database User row or access_token before OTP verification),
+    and dispatches a 6-digit OTP via SMS.
     """
-    ip_address = request.client.host if request.client else None
-    user_agent = request.headers.get("user-agent")
     try:
-        user_res = await auth_service.register_user(
+        return await auth_service.initiate_registration(
             full_name=req.full_name,
             phone=req.phone,
             password=req.password,
             db=db,
-            ip_address=ip_address,
-            user_agent=user_agent,
         )
-        clean_phone = auth_service.normalize_phone(req.phone)
-        try:
-            auth_service.request_otp(phone=clean_phone)
-            raw_code = auth_service.get_pending_otp(clean_phone)
-            if raw_code:
-                code = str(raw_code)
-                from backend.app.core.redis_client import redis_service
-                from backend.app.core.config import settings
-                from backend.app.core.sms_provider import sms_provider
-                await redis_service.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
-                await redis_service.delete(f"otp_attempts:{clean_phone}")
-                await sms_provider.send_otp_sms(clean_phone, code)
-        except Exception as exc:
-            logger.warning("Could not dispatch registration OTP for %s: %s", clean_phone, exc)
-        return user_res
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
-    except IntegrityError:
-        raise HTTPException(status_code=400, detail="شماره تماس قبلاً در سامانه ثبت شده است.")
 
 
 @router.post("/login", response_model=UserResponse, summary="Log in with phone and password")
@@ -120,6 +102,7 @@ async def verify_otp(req: OTPVerifyRequest, request: Request, db: AsyncSession =
             code=req.code,
             full_name=req.full_name,
             password=req.password,
+            registration_token=req.registration_token,
             db=db,
             ip_address=ip_address,
             user_agent=user_agent,

@@ -15,6 +15,7 @@ import os
 import uuid
 import pytest
 from backend.app.core.config import Settings, settings
+from backend.tests.auth_helpers import register_and_verify_student
 
 
 def test_contract_free_orders_and_payment_ssot(client, student_token):
@@ -95,11 +96,12 @@ def test_contract_guest_checkout_gated(client):
 def test_contract_certificate_in_progress_and_completion_rules(client):
     # Register fresh student
     unique_phone = f"0912{uuid.uuid4().int % 9000000 + 1000000}"
-    reg = client.post("/api/v1/auth/register", json={
-        "full_name": "دانش‌پژوه آزمون گواهینامه",
-        "phone": unique_phone,
-        "password": "TestPassword123"
-    })
+    reg = register_and_verify_student(
+        client,
+        full_name="دانش‌پژوه آزمون گواهینامه",
+        phone=unique_phone,
+        password="TestPassword123",
+    )
     assert reg.status_code == 200
     token = reg.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}

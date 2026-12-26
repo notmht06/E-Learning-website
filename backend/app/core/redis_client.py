@@ -41,6 +41,18 @@ class InMemoryFallbackCache:
     def exists(self, key: str) -> bool:
         return self.get(key) is not None
 
+    def ttl(self, key: str) -> int:
+        if key not in self._store:
+            return -2
+        _, expires_at = self._store[key]
+        if expires_at is None:
+            return -1
+        remaining = int(expires_at - time.time())
+        if remaining <= 0:
+            del self._store[key]
+            return -2
+        return remaining
+
 
 class ResilientRedisService:
     def __init__(self):
@@ -97,11 +109,19 @@ class ResilientRedisService:
         await self._ensure_connection()
         if self._is_connected and self._redis:
             try:
-                await self._redis.delete(key)
-                return True
+                return bool(await self._redis.delete(key))
             except Exception:
                 self._is_connected = False
         return self._fallback.delete(key)
+
+    async def ttl(self, key: str) -> int:
+        await self._ensure_connection()
+        if self._is_connected and self._redis:
+            try:
+                return int(await self._redis.ttl(key))
+            except Exception:
+                self._is_connected = False
+        return self._fallback.ttl(key)
 
     async def get_json(self, key: str) -> Optional[Any]:
         import json

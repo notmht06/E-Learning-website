@@ -16,6 +16,16 @@ export interface User {
   is_comment_banned?: boolean;
 }
 
+export interface RegisterInitResponse {
+  success: boolean;
+  otp_required: boolean;
+  registration_token: string;
+  phone: string;
+  expires_in_seconds: number;
+  message: string;
+  mock_code?: string;
+}
+
 export interface CourseReview {
   id: string;
   course_id: string;

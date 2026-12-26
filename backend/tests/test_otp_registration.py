@@ -11,8 +11,10 @@ from backend.app.services.auth_service import auth_service
 
 def test_registration_dispatches_6digit_otp(client):
     """
-    Ensure that when a user registers for the first time via /api/v1/auth/register,
-    a 6-digit OTP code is generated, stored, and dispatched via the SMS provider service.
+    Ensure that when a user registers via /api/v1/auth/register:
+    - NO access_token is issued before OTP verification.
+    - A registration_token and 6-digit OTP are generated and dispatched via SMS.
+    - Completing /api/v1/auth/otp/verify with registration_token + code issues access_token.
     """
     test_phone = f"0912{uuid.uuid4().int % 10000000:07d}"
     reg_res = client.post("/api/v1/auth/register", json={
@@ -21,21 +23,28 @@ def test_registration_dispatches_6digit_otp(client):
         "password": "Password123!"
     })
     assert reg_res.status_code == 200
-    user_data = reg_res.json()
-    assert "access_token" in user_data
-    assert user_data["phone"] == test_phone
+    reg_data = reg_res.json()
+    assert reg_data.get("otp_required") is True
+    assert "access_token" not in reg_data
+    assert reg_data.get("registration_token")
+    assert reg_data["phone"] == test_phone
 
-    # Verify 6-digit OTP was generated and stored
-    pending = auth_service.get_pending_otp(test_phone)
-    assert pending is not None
-    assert len(str(pending)) == 6
-    assert str(pending).isdigit()
-
-    # Verify SMS provider received the dispatched OTP
+    # Verify SMS provider received the dispatched 6-digit OTP
     assert test_phone in sms_provider.last_sent
     dispatched_code = sms_provider.last_sent[test_phone]
     assert len(dispatched_code) == 6
-    assert dispatched_code == str(pending)
+    assert dispatched_code.isdigit()
+
+    # Completing OTP verification with the bound registration_token issues access_token
+    verify_res = client.post("/api/v1/auth/otp/verify", json={
+        "phone": test_phone,
+        "code": dispatched_code,
+        "registration_token": reg_data["registration_token"],
+    })
+    assert verify_res.status_code == 200
+    user_data = verify_res.json()
+    assert "access_token" in user_data
+    assert user_data["phone"] == test_phone
 
 
 def test_otp_send_and_verify_first_time_user(client):

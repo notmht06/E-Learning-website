@@ -5,6 +5,7 @@
 
 import {
   User,
+  RegisterInitResponse,
   Course,
   CourseEnrollmentResponse,
   BookDetail,
@@ -107,7 +108,7 @@ class ApiClient {
       }),
 
     register: (full_name: string, phone: string, password: string) =>
-      this.request<User>('/auth/register', {
+      this.request<RegisterInitResponse>('/auth/register', {
         method: 'POST',
         body: JSON.stringify({ full_name, phone, password }),
       }),
@@ -118,7 +119,13 @@ class ApiClient {
         body: JSON.stringify({ phone }),
       }),
 
-    verifyOtp: (phone: string, code: string, fullName?: string, password?: string) =>
+    verifyOtp: (
+      phone: string,
+      code: string,
+      fullName?: string,
+      password?: string,
+      registrationToken?: string
+    ) =>
       this.request<User>('/auth/otp/verify', {
         method: 'POST',
         body: JSON.stringify({
@@ -126,6 +133,7 @@ class ApiClient {
           code,
           ...(fullName ? { full_name: fullName } : {}),
           ...(password ? { password } : {}),
+          ...(registrationToken ? { registration_token: registrationToken } : {}),
         }),
       }),
 

@@ -38,11 +38,13 @@ def get_authenticated_student() -> Tuple[str, str]:
     """Helper to register a fresh student and return (token, user_id, phone)."""
     phone = f"0912{uuid.uuid4().int % 10000000:07d}"
     password = "TestPassword#2026"
-    res = client.post("/api/v1/auth/register", json={
-        "full_name": "دانشجوی ارزیابی تخاصمی",
-        "phone": phone,
-        "password": password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    res = register_and_verify_student(
+        client,
+        full_name="دانشجوی ارزیابی تخاصمی",
+        phone=phone,
+        password=password,
+    )
     assert res.status_code == 200, f"Registration failed: {res.text}"
     data = res.json()
     return data["access_token"], data["id"], phone

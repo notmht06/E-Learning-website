@@ -295,7 +295,8 @@ def challenge_payment_replay_attacks():
 
     auth_res = client.post("/api/v1/auth/login", json={"phone": "09123456789", "password": "pass"})
     if auth_res.status_code != 200:
-        auth_res = client.post("/api/v1/auth/register", json={"full_name": "دانشجو", "phone": "09123456789", "password": "pass"})
+        from backend.tests.auth_helpers import register_and_verify_student
+        auth_res = register_and_verify_student(client, "دانشجو", "09123456789", "pass")
     student_headers = {"Authorization": f"Bearer {auth_res.json()['access_token']}"}
 
     def _create_order():

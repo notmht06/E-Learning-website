@@ -37,11 +37,13 @@ def run_test(name: str):
 
 def create_fresh_student(prefix="m2_challenger"):
     phone = f"0917{uuid.uuid4().int % 10000000:07d}"
-    res = client.post("/api/v1/auth/register", json={
-        "full_name": f"دانشجوی پژوهشی {prefix}",
-        "phone": phone,
-        "password": "Password123!"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    res = register_and_verify_student(
+        client,
+        full_name=f"دانشجوی پژوهشی {prefix}",
+        phone=phone,
+        password="Password123!",
+    )
     assert res.status_code == 200, f"Registration failed: {res.text}"
     data = res.json()
     return data["id"], data["phone"], data["access_token"]
@@ -330,7 +332,8 @@ def test_7_payment_replay_protection_and_locking():
     # Login student
     auth_res = client.post("/api/v1/auth/login", json={"phone": "09123456789", "password": "pass"})
     if auth_res.status_code != 200:
-        auth_res = client.post("/api/v1/auth/register", json={"full_name": "دانشجو", "phone": "09123456789", "password": "pass"})
+        from backend.tests.auth_helpers import register_and_verify_student
+        auth_res = register_and_verify_student(client, "دانشجو", "09123456789", "pass")
     student_headers = {"Authorization": f"Bearer {auth_res.json()['access_token']}"}
 
     def _create_order():

@@ -32,11 +32,13 @@ def run_test(name):
 
 def create_fresh_student(prefix="stu"):
     phone = f"0915{uuid.uuid4().int % 10000000:07d}"
-    res = client.post("/api/v1/auth/register", json={
-        "full_name": f"دانشجوی آزمایشی {prefix}",
-        "phone": phone,
-        "password": "Password123!"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    res = register_and_verify_student(
+        client,
+        full_name=f"دانشجوی آزمایشی {prefix}",
+        phone=phone,
+        password="Password123!",
+    )
     assert res.status_code == 200, f"Registration failed: {res.text}"
     data = res.json()
     return data["id"], data["phone"], data["access_token"]

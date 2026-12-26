@@ -61,6 +61,7 @@ export function useAuthForm(options?: {
   const [password, setPassword] = useState('');
   const [confirmPassword, setConfirmPassword] = useState('');
   const [expiresIn, setExpiresIn] = useState<number>(120);
+  const [registrationToken, setRegistrationToken] = useState<string | null>(null);
 
   const [errors, setErrors] = useState<AuthFieldErrors>({});
   const [isSubmitting, setIsSubmitting] = useState(false);
@@ -187,8 +188,12 @@ export function useAuthForm(options?: {
     setIsSubmitting(true);
     setErrors({});
     try {
-      const user = await register(fullName.trim(), normalizeIranianMobile(phone), password);
-      triggerSuccess(user);
+      const res = await register(fullName.trim(), normalizeIranianMobile(phone), password);
+      setRegistrationToken(res.registration_token || null);
+      if (res?.expires_in_seconds) {
+        setExpiresIn(res.expires_in_seconds);
+      }
+      setStep('otp_verify');
     } catch (err: any) {
       const raw = String(err?.message || '');
       if (raw.includes('قبلاً در سامانه ثبت شده') || raw.includes('USER_ALREADY_EXISTS') || raw.includes('تکراری')) {
@@ -272,9 +277,11 @@ export function useAuthForm(options?: {
       const user = await verifyOtp(
         normalizeIranianMobile(phone),
         normalizeIranianDigits(code).trim(),
-        isRegistering ? (fullName.trim() || undefined) : undefined,
-        isRegistering && password ? password : undefined,
+        isRegistering && !registrationToken ? (fullName.trim() || undefined) : undefined,
+        isRegistering && !registrationToken && password ? password : undefined,
+        isRegistering ? (registrationToken || undefined) : undefined,
       );
+      setRegistrationToken(null);
       triggerSuccess(user);
       return user;
     } catch (err: any) {
@@ -287,6 +294,15 @@ export function useAuthForm(options?: {
   };
 
   const handleResendOtp = async (): Promise<void> => {
+    if (activeTab === 'register' && registrationToken && password) {
+      const res = await register(fullName.trim(), normalizeIranianMobile(phone), password);
+      setRegistrationToken(res.registration_token || null);
+      if (res?.expires_in_seconds) {
+        setExpiresIn(res.expires_in_seconds);
+      }
+      return;
+    }
+    setRegistrationToken(null);
     const res = await sendOtp(normalizeIranianMobile(phone));
     if (res?.expires_in_seconds) {
       setExpiresIn(res.expires_in_seconds);
@@ -296,6 +312,7 @@ export function useAuthForm(options?: {
   const switchTab = (tab: AuthTab) => {
     setActiveTab(tab);
     setStep('form');
+    setRegistrationToken(null);
     setErrors({});
   };
 

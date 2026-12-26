@@ -39,11 +39,13 @@ def test_change_password_validation(client: TestClient):
     """
     phone = "09129990011"
     old_pass = "InitialPass123"
-    reg = client.post("/api/v1/auth/register", json={
-        "full_name": "تست رمز عبور",
-        "phone": phone,
-        "password": old_pass,
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg = register_and_verify_student(
+        client,
+        full_name="تست رمز عبور",
+        phone=phone,
+        password=old_pass,
+    )
     assert reg.status_code == 200
     token = reg.json()["access_token"]
     headers = {"Authorization": f"Bearer {token}"}

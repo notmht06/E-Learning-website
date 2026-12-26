@@ -237,9 +237,12 @@ def test_admin_handout_and_jobs_endpoints():
 def test_payment_verify_records_outbox_event_synchronously():
     # Register a fresh student, create free order, init & verify payment
     phone = f"0917{uuid.uuid4().int % 10000000:07d}"
-    reg = client.post(
-        "/api/v1/auth/register",
-        json={"full_name": "دانشجوی پرداخت", "phone": phone, "password": "Password123!"},
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg = register_and_verify_student(
+        client,
+        full_name="دانشجوی پرداخت",
+        phone=phone,
+        password="Password123!",
     )
     assert reg.status_code == 200, reg.text
     headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
@@ -1012,9 +1015,12 @@ def test_paid_course_summary_requires_auth_and_enrollment_and_no_fake_summary():
 
         # 2. Paid course with non-enrolled student -> 403
         phone = f"0918{uuid.uuid4().int % 10000000:07d}"
-        reg = client.post(
-            "/api/v1/auth/register",
-            json={"full_name": "دانشجوی غیرثبت‌نامی", "phone": phone, "password": "Password123!"},
+        from backend.tests.auth_helpers import register_and_verify_student
+        reg = register_and_verify_student(
+            client,
+            full_name="دانشجوی غیرثبت‌نامی",
+            phone=phone,
+            password="Password123!",
         )
         assert reg.status_code == 200
         headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
@@ -1038,9 +1044,12 @@ def test_send_class_reminder_sms_idempotency():
 
     # Ensure at least one student is enrolled with a mobile number in course-ishraq
     phone = f"0919{uuid.uuid4().int % 10000000:07d}"
-    reg = client.post(
-        "/api/v1/auth/register",
-        json={"full_name": "دانشجوی پیامک", "phone": phone, "password": "Password123!"},
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg = register_and_verify_student(
+        client,
+        full_name="دانشجوی پیامک",
+        phone=phone,
+        password="Password123!",
     )
     assert reg.status_code == 200
     stu_headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}

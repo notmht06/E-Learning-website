@@ -3,8 +3,11 @@ Authentication and Identity Service with Live SQLAlchemy Async Sessions.
 Complies with BACKEND_SYSTEM_DESIGN.md (Security Guardian & Reliability Engine).
 """
 import asyncio
+import hashlib
+import hmac
 import logging
 import os
+import secrets
 logger = logging.getLogger("platform.auth_service")
 import time
 import uuid
@@ -282,6 +285,75 @@ class AuthService:
             response["mock_code"] = code
         return response
 
+    @staticmethod
+    def _compute_reg_otp_digest(registration_token: str, phone: str, code: str) -> str:
+        from backend.app.core.config import settings
+        secret = (settings.SECRET_KEY or "fallback-secret").encode("utf-8")
+        msg = f"{registration_token}:{phone}:{code}".encode("utf-8")
+        return hmac.new(secret, msg, hashlib.sha256).hexdigest()
+
+    async def initiate_registration(
+        self,
+        full_name: str,
+        phone: str,
+        password: str,
+        db: AsyncSession,
+    ) -> Dict[str, Any]:
+        """
+        Initiates OTP-verified registration WITHOUT creating any database User row or issuing a token.
+        Binds the bcrypt-hashed password and HMAC-SHA256 OTP digest to a unique registration_token in Redis.
+        Completely isolated from otp:{phone} login keys to prevent phone-hijacking account takeover.
+        """
+        from backend.app.core.config import settings
+        from backend.app.core.redis_client import redis_service
+        from backend.app.core.sms_provider import sms_provider
+
+        clean_phone = self.normalize_phone(phone)
+        existing_res = await db.execute(select(User.id).where(User.mobile == clean_phone))
+        if existing_res.scalar_one_or_none():
+            raise AppException(
+                message=f"شماره تماس «{clean_phone}» قبلاً در سامانه ثبت شده است. لطفاً وارد شوید یا از شماره دیگری استفاده فرمایید.",
+                code="USER_ALREADY_EXISTS",
+                status_code=400,
+            )
+
+        hashed_pwd = await asyncio.to_thread(hash_password, password)
+        registration_token = f"reg_{secrets.token_urlsafe(24)}"
+        code = str(secrets.randbelow(900000) + 100000)
+        otp_digest = self._compute_reg_otp_digest(registration_token, clean_phone, code)
+
+        reg_key = f"pending_reg:{registration_token}"
+        payload = {
+            "phone": clean_phone,
+            "full_name": (full_name or "دانشجوی حکمت").strip() or "دانشجوی حکمت",
+            "hashed_password": hashed_pwd,
+            "otp_digest": otp_digest,
+            "attempts": 0,
+            "created_at": time.time(),
+        }
+        await redis_service.set_json(reg_key, payload, expire_seconds=settings.OTP_EXPIRE_SECONDS)
+
+        sms_res = await sms_provider.send_otp_sms(clean_phone, code)
+        if not sms_res.get("dispatched"):
+            await redis_service.delete(reg_key)
+            raise AppException(
+                message="ارسال پیامک کد تأیید با خطا مواجه شد. لطفاً لحظاتی دیگر تلاش فرمایید.",
+                code="SMS_DISPATCH_FAILED",
+                status_code=503,
+            )
+
+        response: Dict[str, Any] = {
+            "success": True,
+            "otp_required": True,
+            "registration_token": registration_token,
+            "phone": clean_phone,
+            "expires_in_seconds": settings.OTP_EXPIRE_SECONDS,
+            "message": "کد تأیید برای تکمیل ثبت‌نام به شماره همراه شما ارسال شد.",
+        }
+        if os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test":
+            response["mock_code"] = code
+        return response
+
     async def verify_otp(
         self,
         phone_or_db: Any = None,
@@ -292,6 +364,7 @@ class AuthService:
         user_agent: Optional[str] = None,
         full_name: Optional[str] = None,
         password: Optional[str] = None,
+        registration_token: Optional[str] = None,
         **kwargs,
     ) -> Dict[str, Any]:
         """Verifies OTP with brute-force attempt limiting and establishes an authenticated session."""
@@ -302,6 +375,7 @@ class AuthService:
         actual_ua = user_agent or kwargs.get("user_agent")
         actual_name = full_name or kwargs.get("full_name")
         actual_password = password or kwargs.get("password")
+        actual_reg_token = (registration_token or kwargs.get("registration_token") or "").strip()
         digit_trans = str.maketrans("۰۱۲۳۴۵۶۷۸۹٠١٢٣٤٥٦٧٨٩", "01234567890123456789")
 
         if isinstance(phone_or_db, AsyncSession):
@@ -313,6 +387,91 @@ class AuthService:
             actual_phone = self.normalize_phone(phone if phone is not None else str(phone_or_db))
             actual_code = str(code).strip().translate(digit_trans)
 
+        # Branch A: Token-bound pending registration verification (prevents phone hijacking)
+        if actual_reg_token:
+            reg_key = f"pending_reg:{actual_reg_token}"
+            entry = await redis_service.get_json(reg_key)
+            if not entry or not isinstance(entry, dict):
+                raise AuthenticationException(message="درخواست ثبت‌نام نامعتبر یا منقضی شده است.")
+
+            if str(entry.get("phone") or "") != actual_phone:
+                raise AuthenticationException(message="توکن ثبت‌نام با شماره همراه مطابقت ندارد.")
+
+            attempts = int(entry.get("attempts") or 0)
+            if attempts >= settings.OTP_MAX_ATTEMPTS:
+                raise AppException(
+                    message="تعداد تلاش‌های ناموفق بیش از حد مجاز است. لطفاً مجدداً درخواست ثبت‌نام دهید.",
+                    code="OTP_MAX_ATTEMPTS_EXCEEDED",
+                    status_code=429,
+                )
+
+            expected_digest = str(entry.get("otp_digest") or "")
+            actual_digest = self._compute_reg_otp_digest(actual_reg_token, actual_phone, actual_code)
+            if not expected_digest or not hmac.compare_digest(expected_digest, actual_digest):
+                entry["attempts"] = attempts + 1
+                remaining_ttl = await redis_service.ttl(reg_key)
+                ex_ttl = remaining_ttl if remaining_ttl and remaining_ttl > 0 else settings.OTP_EXPIRE_SECONDS
+                await redis_service.set_json(reg_key, entry, expire_seconds=ex_ttl)
+                raise AuthenticationException(message="کد تأیید نامعتبر یا منقضی شده است.")
+
+            # Atomic single-use consume before DB write (prevents concurrent token replay)
+            consumed = await redis_service.delete(reg_key)
+            if not consumed:
+                raise AuthenticationException(message="درخواست ثبت‌نام نامعتبر یا منقضی شده است.")
+
+            bound_name = str(entry.get("full_name") or actual_name or "دانشجوی حکمت")
+            bound_hashed_password = str(entry.get("hashed_password") or "")
+            if not bound_hashed_password:
+                raise AuthenticationException(message="اطلاعات ثبت‌نام ناقص است. لطفاً مجدداً ثبت‌نام کنید.")
+
+            async def _complete_reg(sess: AsyncSession):
+                existing = await sess.execute(select(User.id).where(User.mobile == actual_phone))
+                if existing.scalar_one_or_none():
+                    raise AppException(
+                        message=f"شماره تماس «{actual_phone}» قبلاً در سامانه ثبت شده است.",
+                        code="USER_ALREADY_EXISTS",
+                        status_code=400,
+                    )
+                user_id = f"usr-{uuid.uuid4().hex[:8]}"
+                new_user = User(
+                    id=user_id,
+                    mobile=actual_phone,
+                    full_name=bound_name,
+                    hashed_password=bound_hashed_password,
+                    role="student",
+                    wallet_balance="0 تومان",
+                    is_active=True,
+                )
+                sess.add(new_user)
+                try:
+                    await sess.flush()
+                except IntegrityError:
+                    await sess.rollback()
+                    raise AppException(
+                        message=f"شماره تماس «{actual_phone}» قبلاً در سامانه ثبت شده است.",
+                        code="USER_ALREADY_EXISTS",
+                        status_code=400,
+                    )
+                jti = await session_service.register_device_session(
+                    db=sess,
+                    user_id=user_id,
+                    device_name=actual_ua[:60] if actual_ua else "مرورگر وب",
+                    ip_address=actual_ip,
+                    user_agent=actual_ua,
+                )
+                token = create_access_token(
+                    data={"sub": user_id, "phone": actual_phone, "role": new_user.role, "jti": jti}
+                )
+                return new_user.to_dict(access_token=token)
+
+            if actual_db is None:
+                async with async_session() as session:
+                    res = await _complete_reg(session)
+                    await session.commit()
+                    return res
+            return await _complete_reg(actual_db)
+
+        # Branch B: Standard OTP login/signup (strictly isolated from pending_reg:*)
         attempts_key = f"otp_attempts:{actual_phone}"
         raw_attempts = await redis_service.get(attempts_key)
         attempts = int(raw_attempts) if raw_attempts is not None and str(raw_attempts).isdigit() else 0
@@ -324,28 +483,35 @@ class AuthService:
             )
 
         cached_otp = await redis_service.get(f"otp:{actual_phone}")
-        pending_entry = self.pending_otps.get(actual_phone)
         stored_from_pending = None
-        if isinstance(pending_entry, tuple):
-            code_val, exp_time = pending_entry
-            if time.time() <= exp_time:
-                stored_from_pending = code_val
-            else:
-                self.pending_otps.pop(actual_phone, None)
-        elif isinstance(pending_entry, str):
-            stored_from_pending = pending_entry
+        if settings.ENVIRONMENT != "production":
+            pending_entry = self.pending_otps.get(actual_phone)
+            if isinstance(pending_entry, tuple):
+                code_val, exp_time = pending_entry
+                if time.time() <= exp_time:
+                    stored_from_pending = code_val
+                else:
+                    self.pending_otps.pop(actual_phone, None)
+            elif isinstance(pending_entry, str):
+                stored_from_pending = pending_entry
 
         stored = cached_otp or stored_from_pending
         if isinstance(stored, tuple):
             stored = stored[0]
 
-        if not stored or actual_code != stored:
+        if not stored or not hmac.compare_digest(str(stored), actual_code):
             await redis_service.set(attempts_key, str(attempts + 1), ex=settings.OTP_EXPIRE_SECONDS)
             raise AuthenticationException(message="کد تأیید نامعتبر یا منقضی شده است.")
 
-        await redis_service.delete(f"otp:{actual_phone}")
+        consumed_redis = await redis_service.delete(f"otp:{actual_phone}")
+        consumed_pending = (
+            self.pending_otps.pop(actual_phone, None) is not None
+            if settings.ENVIRONMENT != "production"
+            else False
+        )
+        if not consumed_redis and not consumed_pending:
+            raise AuthenticationException(message="کد تأیید نامعتبر یا منقضی شده است.")
         await redis_service.delete(attempts_key)
-        self.pending_otps.pop(actual_phone, None)
 
         if actual_db is None:
             async with async_session() as session:
@@ -391,10 +557,14 @@ class AuthService:
             db.add(user)
             await db.flush()
         else:
+            if not user.is_active:
+                raise AppException(
+                    message="حساب کاربری شما غیرفعال شده است.",
+                    code="ACCOUNT_INACTIVE",
+                    status_code=403,
+                )
             if full_name and (not user.full_name or user.full_name == "دانشجوی حکمت"):
                 user.full_name = full_name
-            if password and not user.hashed_password:
-                user.hashed_password = hash_password(password)
             await db.flush()
 
         jti = await session_service.register_device_session(

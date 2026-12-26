@@ -214,11 +214,13 @@ def test_user_favorites_security_and_stress():
 
     # 2. Register dedicated test user
     test_phone = f"0918{uuid.uuid4().int % 10000000:07d}"
-    reg_res = client.post("/api/v1/auth/register", json={
-        "phone": test_phone,
-        "password": "SecurePassword123!",
-        "full_name": "چالش‌گر تجربی مورد علاقه"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg_res = register_and_verify_student(
+        client,
+        full_name="چالش‌گر تجربی مورد علاقه",
+        phone=test_phone,
+        password="SecurePassword123!",
+    )
     assert reg_res.status_code in [200, 201], f"Registration failed: {reg_res.text}"
     user_token = reg_res.json()["access_token"]
     user_id = reg_res.json()["id"]
@@ -256,11 +258,13 @@ def test_user_favorites_security_and_stress():
     user_ids = []
     for u_idx in range(num_users):
         u_phone = f"0917{uuid.uuid4().int % 10000000:07d}"
-        r = client.post("/api/v1/auth/register", json={
-            "phone": u_phone,
-            "password": "Password123!",
-            "full_name": f"کاربر همزمان {u_idx}"
-        })
+        from backend.tests.auth_helpers import register_and_verify_student
+        r = register_and_verify_student(
+            client,
+            full_name=f"کاربر همزمان {u_idx}",
+            phone=u_phone,
+            password="Password123!",
+        )
         assert r.status_code in [200, 201]
         user_tokens.append(r.json()["access_token"])
         user_ids.append(r.json()["id"])
@@ -304,11 +308,13 @@ def test_user_favorites_security_and_stress():
     # 7. Concurrent Same-User Race Condition Stress
     print("  [2.7] Concurrent same-user race condition test: 10 parallel requests toggling for the SAME user...")
     same_user_phone = f"0915{uuid.uuid4().int % 10000000:07d}"
-    r_same = client.post("/api/v1/auth/register", json={
-        "phone": same_user_phone,
-        "password": "Password123!",
-        "full_name": "کاربر مسابقه همزمان"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    r_same = register_and_verify_student(
+        client,
+        full_name="کاربر مسابقه همزمان",
+        phone=same_user_phone,
+        password="Password123!",
+    )
     same_token = r_same.json()["access_token"]
     same_uid = r_same.json()["id"]
 

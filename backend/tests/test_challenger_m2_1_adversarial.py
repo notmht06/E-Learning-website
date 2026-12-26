@@ -30,11 +30,13 @@ def create_test_student() -> Dict[str, Any]:
     phone = f"0935{uuid.uuid4().int % 10000000:07d}"
     password = "TestPassword#2026"
     full_name = f"دانش‌پژوه آزمون {uuid.uuid4().hex[:6]}"
-    res = client.post("/api/v1/auth/register", json={
-        "full_name": full_name,
-        "phone": phone,
-        "password": password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    res = register_and_verify_student(
+        client,
+        full_name=full_name,
+        phone=phone,
+        password=password,
+    )
     assert res.status_code == 200, f"Registration failed: {res.text}"
     data = res.json()
     return {

@@ -191,9 +191,18 @@ def test_rbac_and_role_escalation():
         "password": "Password123!",
         "role": "admin"  # Injected field
     })
-    # If accepted, verify role was forced to student
+    # If accepted, verify OTP step completes with role forced to student
     if tampered_reg.status_code == 200:
-        reg_data = tampered_reg.json()
+        init_data = tampered_reg.json()
+        assert init_data.get("otp_required") is True
+        assert "access_token" not in init_data
+        ver_res = client.post("/api/v1/auth/otp/verify", json={
+            "phone": "09129998877",
+            "code": str(init_data["mock_code"]),
+            "registration_token": init_data["registration_token"],
+        })
+        assert ver_res.status_code == 200
+        reg_data = ver_res.json()
         assert reg_data["role"] == "student", f"CRITICAL: Registration allowed setting role to {reg_data['role']}!"
         # Double check in SQLite
         with sqlite3.connect("zanjirzan_platform.db") as con:
@@ -219,11 +228,13 @@ def test_bcrypt_hashing_and_passwords():
     persian_password = "رمز_عبور_حکمت_۱۴۰۳!"
 
     # 1. Register with Persian password
-    reg_res = client.post("/api/v1/auth/register", json={
-        "full_name": "کاربر فارسی‌زبان",
-        "phone": test_phone,
-        "password": persian_password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg_res = register_and_verify_student(
+        client,
+        full_name="کاربر فارسی‌زبان",
+        phone=test_phone,
+        password=persian_password,
+    )
     assert reg_res.status_code == 200
     print("  [PASS] Successfully registered with Persian UTF-8 password.")
 
@@ -265,11 +276,13 @@ def test_bcrypt_hashing_and_passwords():
     long_phone = f"0912{uuid.uuid4().int % 10000000:07d}"
     long_pw_base = "A" * 72
     long_pw_variant = long_pw_base + "DIFFERENT_TAIL"
-    reg_long = client.post("/api/v1/auth/register", json={
-        "full_name": "کاربر رمز طولانی",
-        "phone": long_phone,
-        "password": long_pw_base
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg_long = register_and_verify_student(
+        client,
+        full_name="کاربر رمز طولانی",
+        phone=long_phone,
+        password=long_pw_base,
+    )
     assert reg_long.status_code == 200
     # Because bcrypt truncates at 72 bytes, long_pw_variant would match long_pw_base if not pre-hashed.
     # Let's test if long_pw_base authenticates:
@@ -285,11 +298,13 @@ def test_duplicate_registration_contract_and_payload():
     dup_phone = f"0912{uuid.uuid4().int % 10000000:07d}"
 
     # 1. First registration succeeds
-    r1 = client.post("/api/v1/auth/register", json={
-        "full_name": "کاربر اول",
-        "phone": dup_phone,
-        "password": "Password123!"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    r1 = register_and_verify_student(
+        client,
+        full_name="کاربر اول",
+        phone=dup_phone,
+        password="Password123!",
+    )
     assert r1.status_code == 200
 
     # 2. Duplicate registration attempt
@@ -324,11 +339,13 @@ def test_concurrency_race_condition_same_phone():
     def attempt_registration(idx: int):
         # Create a fresh client or request
         c = TestClient(app)
-        return c.post("/api/v1/auth/register", json={
-            "full_name": f"کاربر همزمان {idx}",
-            "phone": race_phone,
-            "password": f"Password{idx:02d}!"
-        })
+        from backend.tests.auth_helpers import register_and_verify_student
+        return register_and_verify_student(
+            c,
+            full_name=f"کاربر همزمان {idx}",
+            phone=race_phone,
+            password=f"Password{idx:02d}!",
+        )
 
     with ThreadPoolExecutor(max_workers=num_threads) as executor:
         futures = [executor.submit(attempt_registration, i) for i in range(num_threads)]
@@ -361,11 +378,13 @@ def test_concurrency_high_throughput_distinct_phones():
 
     def register_single(phone: str, idx: int):
         c = TestClient(app)
-        return c.post("/api/v1/auth/register", json={
-            "full_name": f"کاربر مستقل {idx}",
-            "phone": phone,
-            "password": "PasswordMulti123!"
-        })
+        from backend.tests.auth_helpers import register_and_verify_student
+        return register_and_verify_student(
+            c,
+            full_name=f"کاربر مستقل {idx}",
+            phone=phone,
+            password="PasswordMulti123!",
+        )
 
     with ThreadPoolExecutor(max_workers=num_threads) as executor:
         futures = [executor.submit(register_single, test_phones[i], i) for i in range(num_threads)]
@@ -397,11 +416,13 @@ def test_concurrency_mixed_read_write():
         if idx % 2 == 0:
             # Write operation
             phone = write_phones[idx // 2]
-            return c.post("/api/v1/auth/register", json={
-                "full_name": f"مخلوط {idx}",
-                "phone": phone,
-                "password": "MixedPassword123!"
-            })
+            from backend.tests.auth_helpers import register_and_verify_student
+            return register_and_verify_student(
+                c,
+                full_name=f"مخلوط {idx}",
+                phone=phone,
+                password="MixedPassword123!",
+            )
         else:
             # Read operation
             return c.get("/api/v1/courses")

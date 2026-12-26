@@ -110,11 +110,13 @@ def test_4_concurrent_enrollment_race_condition():
     print("\n--- [TEST 4] Concurrent Duplicate Enrollment Race Condition ---")
     # 1. Create a fresh temporary user for isolated concurrent test
     temp_phone = f"0913{uuid.uuid4().int % 10000000:07d}"
-    reg_res = client.post("/api/v1/auth/register", json={
-        "full_name": "دانشجوی آزمون همزمانی",
-        "phone": temp_phone,
-        "password": "Password123!"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg_res = register_and_verify_student(
+        client,
+        full_name="دانشجوی آزمون همزمانی",
+        phone=temp_phone,
+        password="Password123!",
+    )
     assert reg_res.status_code == 200
     token = reg_res.json()["access_token"]
     user_id = reg_res.json()["id"]
@@ -169,11 +171,13 @@ def test_6_orders_with_multiple_courses_and_idempotency():
     print("\n--- [TEST 6] Order Auto-Enrollment & Idempotency ---")
     # Fresh user
     temp_phone = f"0914{uuid.uuid4().int % 10000000:07d}"
-    reg_res = client.post("/api/v1/auth/register", json={
-        "full_name": "سفارش‌دهنده آزمون",
-        "phone": temp_phone,
-        "password": "Password123!"
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg_res = register_and_verify_student(
+        client,
+        full_name="سفارش‌دهنده آزمون",
+        phone=temp_phone,
+        password="Password123!",
+    )
     assert reg_res.status_code == 200
     token = reg_res.json()["access_token"]
     user_id = reg_res.json()["id"]

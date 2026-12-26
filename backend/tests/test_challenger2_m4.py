@@ -26,11 +26,13 @@ client = TestClient(app)
 
 def get_token(phone: str, full_name: str, password: str = "TestPass123!"):
     # Try register first, fallback to login
-    reg = client.post("/api/v1/auth/register", json={
-        "full_name": full_name,
-        "phone": phone,
-        "password": password
-    })
+    from backend.tests.auth_helpers import register_and_verify_student
+    reg = register_and_verify_student(
+        client,
+        full_name=full_name,
+        phone=phone,
+        password=password,
+    )
     if reg.status_code == 200:
         return reg.json()["access_token"]
     login = client.post("/api/v1/auth/login", json={
