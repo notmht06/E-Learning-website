@@ -12,24 +12,32 @@ from backend.app.core.config import settings
 
 Base = declarative_base()
 
-connect_args = {"check_same_thread": False} if "sqlite" in settings.DATABASE_URL else {}
-engine_kwargs = {"echo": False, "future": True, "connect_args": connect_args}
-if "sqlite" in settings.DATABASE_URL:
-    from sqlalchemy.pool import NullPool
-    engine_kwargs["poolclass"] = NullPool
-else:
-    # High-concurrency connection pool for 1,000+ simultaneous students (PostgreSQL / MySQL)
-    from sqlalchemy.pool import QueuePool
-    engine_kwargs["poolclass"] = QueuePool
-    engine_kwargs["pool_size"] = int(os.getenv("DB_POOL_SIZE", "25"))
-    engine_kwargs["max_overflow"] = int(os.getenv("DB_MAX_OVERFLOW", "50"))
-    engine_kwargs["pool_timeout"] = int(os.getenv("DB_POOL_TIMEOUT", "30"))
-    engine_kwargs["pool_recycle"] = int(os.getenv("DB_POOL_RECYCLE", "1800"))
-    engine_kwargs["pool_pre_ping"] = True
+def build_async_engine_kwargs(database_url: str) -> dict:
+    """Build SQLAlchemy async engine kwargs without passing sync QueuePool to asyncio engines."""
+    if "sqlite" in database_url:
+        from sqlalchemy.pool import NullPool
+
+        return {
+            "echo": False,
+            "future": True,
+            "connect_args": {"check_same_thread": False},
+            "poolclass": NullPool,
+        }
+    return {
+        "echo": False,
+        "future": True,
+        "connect_args": {},
+        "pool_size": int(os.getenv("DB_POOL_SIZE", "25")),
+        "max_overflow": int(os.getenv("DB_MAX_OVERFLOW", "50")),
+        "pool_timeout": int(os.getenv("DB_POOL_TIMEOUT", "30")),
+        "pool_recycle": int(os.getenv("DB_POOL_RECYCLE", "1800")),
+        "pool_pre_ping": True,
+    }
+
 
 engine = create_async_engine(
     settings.DATABASE_URL,
-    **engine_kwargs,
+    **build_async_engine_kwargs(settings.DATABASE_URL),
 )
 
 # Enable SQLite WAL mode and foreign keys for high performance and concurrency
