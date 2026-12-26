@@ -233,6 +233,7 @@ def test_production_seed_skips_admin_without_env_mobile_and_rejects_hardcoded_pl
                         await _seed_users_tx(s)
 
             # 5. Valid mobile + strong password seeds admin with full official scholar identity
+            #    (and avoids PK collision when adm-001 already belongs to another mobile)
             with (
                 patch.object(settings, "ENVIRONMENT", "production"),
                 patch.object(settings, "ADMIN_INITIAL_MOBILE", "۰۹۱۵۹۹۹۰۰۱۱"),
@@ -243,6 +244,21 @@ def test_production_seed_skips_admin_without_env_mobile_and_rejects_hardcoded_pl
                 assert adm is not None
                 assert adm.role == "admin"
                 assert adm.full_name == "حجت الاسلام دکتر زنجیرزن حسینی"
+
+            # 6. Rotating ADMIN_INITIAL_MOBILE to a second number must not collide on id='adm-001'
+            with (
+                patch.object(settings, "ENVIRONMENT", "production"),
+                patch.object(settings, "ADMIN_INITIAL_MOBILE", "09159990022"),
+                patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "09159990022", "ADMIN_INITIAL_PASSWORD": "StrongProdAdminPass#2026!"}),
+            ):
+                await _seed_users_tx(s)
+                await s.flush()
+                adm2 = (await s.execute(select(User).where(User.mobile == "09159990022"))).scalar_one_or_none()
+                assert adm2 is not None
+                assert adm2.id != "adm-001"
+                assert adm2.id.startswith("adm-")
+                assert adm2.role == "admin"
+                assert adm2.full_name == "حجت الاسلام دکتر زنجیرزن حسینی"
 
             await s.rollback()
 

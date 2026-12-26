@@ -140,8 +140,11 @@ async def _seed_users_tx(session: AsyncSession):
     res_adm = await session.execute(select(User).where(User.mobile == admin_mobile))
     admin = res_adm.scalar_one_or_none()
     if not admin:
+        import uuid
+        id_taken = await session.scalar(select(User.id).where(User.id == "adm-001"))
+        admin_id = f"adm-{uuid.uuid4().hex[:8]}" if id_taken else "adm-001"
         admin = User(
-            id="adm-001",
+            id=admin_id,
             mobile=admin_mobile,
             full_name="حجت الاسلام دکتر زنجیرزن حسینی",
             hashed_password=hash_password(admin_initial_password),
