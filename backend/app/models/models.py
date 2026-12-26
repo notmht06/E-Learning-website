@@ -16,6 +16,7 @@ from sqlalchemy import (
     Index,
     UniqueConstraint,
     JSON,
+    text,
 )
 from sqlalchemy.orm import relationship, validates, synonym
 from backend.app.models.database import Base
@@ -536,6 +537,15 @@ class Subscriber(Base):
 
 class PaymentTransaction(Base):
     __tablename__ = "payment_transactions"
+    __table_args__ = (
+        Index(
+            "uq_payment_active_order",
+            "order_id",
+            unique=True,
+            postgresql_where=text("status IN ('pending', 'verifying', 'paid')"),
+            sqlite_where=text("status IN ('pending', 'verifying', 'paid')"),
+        ),
+    )
 
     authority = Column(String(100), primary_key=True, index=True)
     order_id = Column(String(50), nullable=False, index=True)

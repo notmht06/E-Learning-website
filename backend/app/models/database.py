@@ -357,6 +357,19 @@ async def init_db():
                 sync_conn.execute(text("CREATE UNIQUE INDEX IF NOT EXISTS uq_user_course_favorite ON user_favorites (user_id, course_id)"))
                 sync_conn.execute(text("CREATE INDEX IF NOT EXISTS ix_user_favorites_user_course ON user_favorites (user_id, course_id)"))
 
+                # Ensure partial unique index enforcing one active payment transaction per order
+                pay_tbl = sync_conn.execute(
+                    text("SELECT name FROM sqlite_master WHERE type='table' AND name='payment_transactions'")
+                ).fetchone()
+                if pay_tbl:
+                    sync_conn.execute(
+                        text(
+                            "CREATE UNIQUE INDEX IF NOT EXISTS uq_payment_active_order "
+                            "ON payment_transactions (order_id) "
+                            "WHERE status IN ('pending', 'verifying', 'paid')"
+                        )
+                    )
+
                 # Ensure outbox_events lease/lock columns exist on pre-existing SQLite DBs
                 from backend.app.models.models import OutboxEvent, Course as CourseModel, BookModel
                 outbox_cols = {row[1] for row in sync_conn.execute(text("PRAGMA table_info(outbox_events)")).fetchall()}
