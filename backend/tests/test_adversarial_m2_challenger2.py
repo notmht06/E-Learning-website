@@ -214,8 +214,11 @@ def test_4_ai_token_bucket_burst_rate_limiting():
     throttled_count = 0
     first_429_response = None
     
-    # Burst 15 requests in tight loop
-    with patch("asyncio.sleep", new=no_sleep):
+    # Burst 15 requests in tight loop with a deterministic frozen clock so CPU timing cannot refill tokens mid-burst
+    fake_now = [1700000000.0]
+    with patch("asyncio.sleep", new=no_sleep), patch(
+        "backend.app.core.rate_limiter.time.time", side_effect=lambda: fake_now[0]
+    ):
         for i in range(1, 16):
             res = client.post("/api/v1/ai/chat/stream", json=payload, headers=student_headers)
             if res.status_code == 200:
@@ -227,6 +230,15 @@ def test_4_ai_token_bucket_burst_rate_limiting():
                     first_429_response = res
             else:
                 raise AssertionError(f"Unexpected status code {res.status_code}: {res.text}")
+
+        # Verify refill rate remains strictly 1 token/sec without loosening production limits
+        fake_now[0] += 1.1
+        refill_ok = client.post("/api/v1/ai/chat/stream", json=payload, headers=student_headers)
+        assert refill_ok.status_code == 200, f"Expected 200 after 1.1s refill, got {refill_ok.status_code}"
+        refill_exhausted = client.post("/api/v1/ai/chat/stream", json=payload, headers=student_headers)
+        assert refill_exhausted.status_code == 429, (
+            f"Expected 429 immediately after single refilled token consumed, got {refill_exhausted.status_code}"
+        )
             
     print(f"  Burst results: {success_count} succeeded, {throttled_count} throttled.")
     assert success_count == 10, f"Expected 10 successful tokens (bucket capacity), got {success_count}"
