@@ -412,6 +412,7 @@ def test_ai_rate_limiter_burst_enforcement():
     headers = {"X-Forwarded-For": test_ip}
 
     # Consume 10 allowed tokens under a frozen clock so CPU load cannot refill tokens mid-burst
+    from unittest.mock import patch
     fake_now = [1700000000.0]
     with patch("backend.app.core.rate_limiter.time.time", side_effect=lambda: fake_now[0]):
         for i in range(10):
