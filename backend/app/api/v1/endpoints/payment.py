@@ -256,14 +256,8 @@ async def initiate_payment(
         sep = "&" if "?" in req.return_url else "?"
         if amount <= 0:
             redirect_url = f"{req.return_url}{sep}Authority={existing_pending.authority}&Status=OK"
-        elif payment_gateway.is_sandbox:
-            redirect_url = (
-                f"https://gateway.shaparak.ir/payment/process"
-                f"?token={existing_pending.authority}&redirect={req.return_url}"
-                f"&Authority={existing_pending.authority}&Status=OK"
-            )
         else:
-            redirect_url = f"https://www.zarinpal.com/pg/StartPay/{existing_pending.authority}"
+            redirect_url = payment_gateway.build_start_pay_url(existing_pending.authority, req.return_url)
         return {
             "payment_token": existing_pending.authority,
             "gateway_redirect_url": redirect_url,
@@ -274,7 +268,8 @@ async def initiate_payment(
     res = await payment_gateway.request_payment(
         amount_tomans=amount,
         callback_url=req.return_url,
-        description=f"پرداخت سفارش پستی و آموزشی حیات (فاکتور: {req.order_id})"
+        description=f"پرداخت سفارش پستی و آموزشی حیات (فاکتور: {req.order_id})",
+        mobile=current_user.get("phone"),
     )
     token = res["payment_token"]
 
@@ -383,7 +378,7 @@ async def verify_payment(
             "reference_id": "",
             "amount": tx_amount,
             "order_id": tx_order_id,
-            "card_mask": "6037-99**-****-1403",
+            "card_mask": "",
             "paid_at": paid_dt_fail.isoformat()
         }
 
@@ -480,12 +475,18 @@ async def verify_payment(
             "reference_id": "",
             "amount": tx_amount,
             "order_id": tx_order_id,
-            "card_mask": "6037-99**-****-1403",
+            "card_mask": "",
             "paid_at": paid_dt_fail.isoformat()
         }
 
-    ref_id = verify_res.get("reference_id") or f"REF-{random.randint(1000000000, 9999999999)}"
-    card_mask = verify_res.get("card_mask") or "6037-99**-****-1403"
+    ref_id = str(verify_res.get("reference_id") or "").strip()
+    if not ref_id:
+        raise AppException(
+            message="پاسخ درگاه بانکی فاقد کد مرجع معتبر است.",
+            code="PAYMENT_INVALID_GATEWAY_RESPONSE",
+            status_code=502,
+        )
+    card_mask = str(verify_res.get("card_mask") or "").strip()[:50]
     paid_dt = datetime.utcnow()
 
     await db.execute(

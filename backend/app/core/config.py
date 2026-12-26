@@ -49,6 +49,7 @@ class Settings(BaseModel):
     # Payment Gateway & Shaparak Settings
     PAYMENT_MODE: str = os.getenv("PAYMENT_MODE", "sandbox")  # sandbox | production
     ZARINPAL_MERCHANT_ID: str = os.getenv("ZARINPAL_MERCHANT_ID", "zarinpal-sandbox-merchant-1403")
+    ZARINPAL_SANDBOX_ONLINE: bool = os.getenv("ZARINPAL_SANDBOX_ONLINE", "false").lower() in ("1", "true", "yes")
 
     # Skyroom Online Classroom Settings
     SKYROOM_API_KEY: str = os.getenv("SKYROOM_API_KEY", "")
