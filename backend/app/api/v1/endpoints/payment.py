@@ -47,9 +47,24 @@ def _validate_return_url(return_url: str) -> str:
     if parsed.scheme.lower() in ("javascript", "data", "vbscript"):
         raise AppException(message="نشانی بازگشت پرداخت نامعتبر است.", code="INVALID_RETURN_URL", status_code=400)
     if settings.ENVIRONMENT == "production":
-        if parsed.scheme not in ("http", "https") or not parsed.netloc:
-            raise AppException(message="نشانی بازگشت پرداخت نامعتبر است.", code="INVALID_RETURN_URL", status_code=400)
-        allowed_hosts = {urlparse(o).netloc.lower() for o in settings.ALLOWED_ORIGINS if o}
+        if parsed.scheme.lower() != "https" or not parsed.netloc:
+            raise AppException(
+                message="نشانی بازگشت پرداخت در محیط عملیاتی باید با HTTPS باشد.",
+                code="INVALID_RETURN_URL",
+                status_code=400,
+            )
+        hostname = (parsed.hostname or "").lower()
+        if hostname in ("localhost", "127.0.0.1", "0.0.0.0", "::1"):
+            raise AppException(
+                message="استفاده از نشانی محلی در محیط عملیاتی مجاز نیست.",
+                code="FORBIDDEN_RETURN_URL",
+                status_code=400,
+            )
+        allowed_hosts = {
+            urlparse(o).netloc.lower()
+            for o in settings.ALLOWED_ORIGINS
+            if o and urlparse(o).scheme.lower() == "https"
+        }
         if parsed.netloc.lower() not in allowed_hosts:
             raise AppException(message="دامنه نشانی بازگشت مجاز نیست.", code="FORBIDDEN_RETURN_URL", status_code=400)
     return raw
@@ -445,8 +460,135 @@ async def initiate_payment(
                     status_code=409,
                 )
             existing_auth = active_tx.authority
-            await db.commit()
-            return _order_init_response_for_existing(existing_auth, amount, req.order_id, req.return_url)
+            is_expired = active_tx.expires_at is not None and active_tx.expires_at <= now
+            if not is_expired:
+                await db.commit()
+                return _order_init_response_for_existing(existing_auth, amount, req.order_id, req.return_url)
+
+            # Expired pending authority: inquire gateway BEFORE issuing a new authority!
+            inq_lease = uuid.uuid4().hex
+            claim_exp = await db.execute(
+                update(PaymentTransaction)
+                .where(
+                    PaymentTransaction.authority == existing_auth,
+                    PaymentTransaction.status == "pending",
+                    PaymentTransaction.expires_at <= now,
+                )
+                .values(
+                    status="verifying",
+                    lease_token=inq_lease,
+                    lease_expires_at=now + timedelta(seconds=settings.PAYMENT_VERIFY_LEASE_SECONDS),
+                    updated_at=now,
+                )
+            )
+            if claim_exp.rowcount != 1:
+                await db.rollback()
+                raise AppException(
+                    message="وضعیت تراکنش قبلی در حال استعلام است. لطفاً لحظاتی دیگر تلاش فرمایید.",
+                    code="PAYMENT_CONCURRENT_PROCESSING",
+                    status_code=409,
+                )
+            await db.commit()  # release lock before inquiry HTTP!
+
+            inq_res = await payment_gateway.inquire_payment(existing_auth)
+            inq_status = str(inq_res.get("status") or "UNKNOWN").upper()
+            if inq_status in ("FAILED", "REVERSED"):
+                await _mark_tx_failed_conditional(
+                    db,
+                    authority=existing_auth,
+                    expected_status="verifying",
+                    lease_token=inq_lease,
+                    gateway_status=inq_status,
+                    last_error=str(inq_res.get("message") or "تراکنش منقضی‌شده توسط درگاه ناموفق اعلام شد."),
+                )
+                # Fall through to create a fresh 'initiating' reservation and new authority
+            elif inq_status in ("PAID", "VERIFIED"):
+                try:
+                    ver_res = await payment_gateway.verify_payment(existing_auth, amount)
+                except Exception as exc:
+                    await _mark_tx_needs_reconciliation_safely(
+                        authority=existing_auth,
+                        lease_token=inq_lease,
+                        gateway_status=f"EXP_INQ_{inq_status}_ERR",
+                        last_error=str(exc),
+                    )
+                    raise AppException(
+                        message="تراکنش قبلی در درگاه پرداخت شده و در حال تطبیق نهایی است. لطفاً مجدداً پرداخت نکنید.",
+                        code="PAYMENT_NEEDS_RECONCILIATION",
+                        status_code=409,
+                    )
+                if ver_res.get("outcome") == "paid" and str(ver_res.get("reference_id") or "").strip():
+                    ref_id_old = str(ver_res["reference_id"]).strip()
+                    card_old = str(ver_res.get("card_mask") or "").strip()[:50]
+                    paid_now = datetime.utcnow()
+                    try:
+                        settled_ord = await _load_order_for_update(db, req.order_id)
+                        upd_old = await db.execute(
+                            update(PaymentTransaction)
+                            .where(
+                                PaymentTransaction.authority == existing_auth,
+                                PaymentTransaction.status == "verifying",
+                                PaymentTransaction.lease_token == inq_lease,
+                            )
+                            .values(
+                                status="paid",
+                                reference_id=ref_id_old,
+                                card_mask=card_old,
+                                paid_at=paid_now,
+                                gateway_status="VERIFIED",
+                                lease_token=None,
+                                lease_expires_at=None,
+                                updated_at=paid_now,
+                            )
+                        )
+                        if upd_old.rowcount == 1:
+                            await _process_order_paid_and_enroll(
+                                db, req.order_id, user_id, commit=False, locked_order=settled_ord
+                            )
+                            await db.commit()
+                    except Exception as exc:
+                        await db.rollback()
+                        await _mark_tx_needs_reconciliation_safely(
+                            authority=existing_auth,
+                            lease_token=inq_lease,
+                            gateway_status="EXP_SETTLEMENT_ERROR",
+                            last_error=str(exc),
+                            reference_id=ref_id_old,
+                            card_mask=card_old,
+                        )
+                        raise AppException(
+                            message="تراکنش قبلی تأیید شده و ثبت نهایی آن در حال بررسی است. لطفاً مجدداً پرداخت نکنید.",
+                            code="PAYMENT_NEEDS_RECONCILIATION",
+                            status_code=409,
+                        )
+                    raise AppException(
+                        message="تراکنش قبلی این سفارش با موفقیت پرداخت و تأیید شده است.",
+                        code="ORDER_ALREADY_PAID",
+                        status_code=400,
+                    )
+                await _mark_tx_needs_reconciliation_safely(
+                    authority=existing_auth,
+                    lease_token=inq_lease,
+                    gateway_status=str(ver_res.get("gateway_status") or f"EXP_INQ_{inq_status}"),
+                    last_error=str(ver_res.get("message") or "تأیید تراکنش قبلی غیرقطعی بود."),
+                )
+                raise AppException(
+                    message="تراکنش قبلی در حال بررسی با درگاه بانکی است. لطفاً پرداخت مجدد انجام ندهید.",
+                    code="PAYMENT_NEEDS_RECONCILIATION",
+                    status_code=409,
+                )
+            else:
+                await _mark_tx_needs_reconciliation_safely(
+                    authority=existing_auth,
+                    lease_token=inq_lease,
+                    gateway_status=inq_status,
+                    last_error=str(inq_res.get("message") or "وضعیت تراکنش منقضی‌شده نامشخص است."),
+                )
+                raise AppException(
+                    message="وضعیت تراکنش قبلی این سفارش در حال بررسی با درگاه بانکی است. لطفاً پرداخت مجدد انجام ندهید.",
+                    code="PAYMENT_NEEDS_RECONCILIATION",
+                    status_code=409,
+                )
 
     # Free orders settle locally with zero external HTTP calls
     if amount == 0:
@@ -714,7 +856,7 @@ async def verify_payment(
     # Validate order invariants in short TX, then commit & release BEFORE any gateway HTTP
     locked_order_obj = await _load_order_for_update(db, tx_order_id) if tx_order_id else None
 
-    if not is_success:
+    if not is_success and is_free_auth:
         paid_dt_fail = datetime.utcnow()
         stmt_atomic_fail = (
             update(PaymentTransaction)
@@ -819,10 +961,67 @@ async def verify_payment(
     if is_free_auth:
         verify_res = {
             "success": True,
+            "outcome": "paid",
+            "gateway_status": "VERIFIED",
             "reference_id": f"FREE-{uuid.uuid4().hex[:8]}",
             "amount": 0,
             "card_mask": "رایگان (بدون تراکنش بانکی)",
         }
+    elif not is_success:
+        # Client-reported Status=NOK is NOT definitive: always inquire gateway first!
+        inq_res = await payment_gateway.inquire_payment(req.authority)
+        inq_status = str(inq_res.get("status") or "UNKNOWN").upper()
+        if inq_status in ("PAID", "VERIFIED"):
+            try:
+                verify_res = await payment_gateway.verify_payment(
+                    authority=req.authority,
+                    amount_tomans=tx_amount,
+                )
+            except Exception as exc:
+                logger.warning("Gateway verify failed after NOK->%s for %s: %s", inq_status, req.authority, exc)
+                await _mark_tx_needs_reconciliation_safely(
+                    authority=req.authority,
+                    lease_token=verify_lease_token,
+                    gateway_status=f"INQ_{inq_status}_VERIFY_ERR",
+                    last_error=str(exc),
+                )
+                return _reconciling_response(
+                    tx_amount,
+                    tx_order_id,
+                    "تراکنش شما در درگاه پرداخت شده و در حال تطبیق نهایی است. لطفاً مجدداً پرداخت نکنید.",
+                )
+        elif inq_status in ("FAILED", "REVERSED"):
+            paid_dt_fail = datetime.utcnow()
+            await _mark_tx_failed_conditional(
+                db,
+                authority=req.authority,
+                expected_status="verifying",
+                lease_token=verify_lease_token,
+                gateway_status=inq_status,
+                last_error=str(inq_res.get("message") or "تراکنش توسط درگاه ناموفق اعلام شد."),
+            )
+            return {
+                "success": False,
+                "status": "failed",
+                "reference_id": "",
+                "amount": tx_amount,
+                "order_id": tx_order_id,
+                "card_mask": "",
+                "paid_at": paid_dt_fail.isoformat(),
+                "message": "تراکنش بانکی توسط درگاه ناموفق اعلام شد.",
+            }
+        else:
+            await _mark_tx_needs_reconciliation_safely(
+                authority=req.authority,
+                lease_token=verify_lease_token,
+                gateway_status=inq_status,
+                last_error=str(inq_res.get("message") or "استعلام پس از بازگشت از بانک غیرقطعی بود."),
+            )
+            return _reconciling_response(
+                tx_amount,
+                tx_order_id,
+                "وضعیت تراکنش شما هنوز توسط درگاه بانکی قطعی نشده و در حال بررسی است. لطفاً پرداخت مجدد انجام ندهید.",
+            )
     else:
         try:
             verify_res = await payment_gateway.verify_payment(
@@ -842,6 +1041,20 @@ async def verify_payment(
                 tx_order_id,
                 "وضعیت تراکنش در حال بررسی با درگاه بانکی است. لطفاً پرداخت مجدد انجام ندهید.",
             )
+
+    outcome = str(verify_res.get("outcome") or ("paid" if verify_res.get("success") else "failed"))
+    if outcome == "needs_reconciliation":
+        await _mark_tx_needs_reconciliation_safely(
+            authority=req.authority,
+            lease_token=verify_lease_token,
+            gateway_status=str(verify_res.get("gateway_status") or "INCONCLUSIVE"),
+            last_error=str(verify_res.get("message") or "پاسخ درگاه غیرقطعی بود."),
+        )
+        return _reconciling_response(
+            tx_amount,
+            tx_order_id,
+            "وضعیت تراکنش در حال بررسی با درگاه بانکی است. لطفاً پیش از پایان بررسی، پرداخت مجدد انجام ندهید.",
+        )
 
     if not verify_res.get("success", False):
         paid_dt_fail = datetime.utcnow()

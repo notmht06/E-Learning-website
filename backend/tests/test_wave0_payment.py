@@ -723,3 +723,174 @@ def test_settlement_db_error_and_empty_ref_id_move_to_needs_reconciliation(clien
     assert st[a2][0] == "needs_reconciliation"
     assert st[a2][1]  # reference_id was preserved!
     assert st[a2][2] == "VERIFIED_SETTLEMENT_ERROR"
+
+
+def test_inconclusive_errors_429_408_minus50_minus53_and_nok_never_mark_failed(client, student_token):
+    """R1, R3 & Refinement 2: 429, 408, -50, -52, -53, and NOK+IN_BANK/UNKNOWN go to needs_reconciliation, NOT failed."""
+    from sqlalchemy import select
+    import backend.app.api.v1.endpoints.payment as pay_mod
+    from backend.app.models.database import async_session
+    from backend.app.models.models import PaymentTransaction
+    from backend.app.services.payment_gateway_service import PaymentGatewayClientError
+
+    headers = {"Authorization": f"Bearer {student_token}"}
+
+    async def _get_status(auth):
+        async with async_session() as s:
+            r = (await s.execute(select(PaymentTransaction).where(PaymentTransaction.authority == auth))).scalar_one()
+            return r.status, r.gateway_status
+
+    def _new_pending():
+        oid, _ = _create_paid_book_order(client, headers)
+        resp = client.post(
+            "/api/v1/payment/init",
+            headers=headers,
+            json={"order_id": oid, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+        )
+        assert resp.status_code == 200, resp.text
+        return oid, resp.json()["payment_token"]
+
+    # 1. Bare PaymentGatewayClientError ("HTTP 429"), HTTP 408, -50, -52, -53
+    cases = [
+        ("429_bare", PaymentGatewayClientError("HTTP 429", status_code=502)),
+        ("408_http", PaymentGatewayClientError("Timeout", status_code=502, http_status=408)),
+        ("minus_50", PaymentGatewayClientError("Amount mismatch", status_code=502, http_status=422, error_code=-50)),
+        ("minus_53", PaymentGatewayClientError("Merchant mismatch", status_code=502, http_status=422, error_code=-53)),
+        ("minus_52", PaymentGatewayClientError("Unexpected error", status_code=502, http_status=422, error_code=-52)),
+    ]
+    for label, err in cases:
+        oid, auth = _new_pending()
+
+        async def _raise_err(endpoint, payload, _e=err):
+            raise _e
+
+        with (
+            patch.object(pay_mod.payment_gateway, "_should_call_zarinpal", return_value=True),
+            patch.object(pay_mod.payment_gateway, "_post_zarinpal_async", side_effect=_raise_err),
+        ):
+            r = client.post("/api/v1/payment/verify", headers=headers, json={"authority": auth, "status": "OK"})
+        assert r.status_code == 202, f"{label}: expected 202, got {r.status_code} {r.text}"
+        assert r.json()["status"] == "needs_reconciliation"
+        st, _ = asyncio.run(_get_status(auth))
+        assert st == "needs_reconciliation", f"{label}: expected needs_reconciliation, got {st}"
+        # Re-init must be blocked with 409 so user is never double-charged!
+        reinit = client.post(
+            "/api/v1/payment/init",
+            headers=headers,
+            json={"order_id": oid, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+        )
+        assert reinit.status_code == 409, f"{label}: expected 409 on reinit, got {reinit.status_code}"
+
+    # 2. Client Status=NOK when gateway inquiry says IN_BANK -> needs_reconciliation (NOT failed)
+    _, auth_nok_bank = _new_pending()
+
+    async def _post_in_bank(endpoint, payload):
+        assert endpoint == "inquiry.json"
+        return {"data": {"status": "IN_BANK", "code": 100, "message": "In bank"}, "errors": []}
+
+    with (
+        patch.object(pay_mod.payment_gateway, "_should_call_zarinpal", return_value=True),
+        patch.object(pay_mod.payment_gateway, "_post_zarinpal_async", side_effect=_post_in_bank),
+    ):
+        rn = client.post("/api/v1/payment/verify", headers=headers, json={"authority": auth_nok_bank, "status": "NOK"})
+    assert rn.status_code == 202, rn.text
+    st_nok, gw_nok = asyncio.run(_get_status(auth_nok_bank))
+    assert st_nok == "needs_reconciliation"
+    assert gw_nok == "IN_BANK"
+
+    # 3. Client Status=NOK when gateway inquiry says PAID -> automatically verifies and settles as paid!
+    oid_nok_paid, auth_nok_paid = _new_pending()
+
+    async def _post_paid_then_verify(endpoint, payload):
+        if endpoint == "inquiry.json":
+            return {"data": {"status": "PAID", "code": 100}, "errors": []}
+        assert endpoint == "verify.json"
+        return {"data": {"code": 100, "ref_id": 778899, "card_pan": "502229******5995"}, "errors": []}
+
+    with (
+        patch.object(pay_mod.payment_gateway, "_should_call_zarinpal", return_value=True),
+        patch.object(pay_mod.payment_gateway, "_post_zarinpal_async", side_effect=_post_paid_then_verify),
+    ):
+        rp = client.post("/api/v1/payment/verify", headers=headers, json={"authority": auth_nok_paid, "status": "NOK"})
+    assert rp.status_code == 200, rp.text
+    assert rp.json()["success"] is True
+    assert rp.json()["reference_id"] == "778899"
+    assert asyncio.run(_get_status(auth_nok_paid))[0] == "paid"
+
+    # 4. Definitive verify error -51 / -54 -> marks failed cleanly
+    _, auth_fail51 = _new_pending()
+
+    async def _raise_51(endpoint, payload):
+        raise PaymentGatewayClientError("Session not active", status_code=502, http_status=422, error_code=-51)
+
+    with (
+        patch.object(pay_mod.payment_gateway, "_should_call_zarinpal", return_value=True),
+        patch.object(pay_mod.payment_gateway, "_post_zarinpal_async", side_effect=_raise_51),
+    ):
+        rf = client.post("/api/v1/payment/verify", headers=headers, json={"authority": auth_fail51, "status": "OK"})
+    assert rf.status_code == 200, rf.text
+    assert rf.json()["success"] is False
+    assert rf.json()["status"] == "failed"
+    assert asyncio.run(_get_status(auth_fail51))[0] == "failed"
+
+
+def test_expired_pending_authority_is_inquired_before_reissue(client, student_token):
+    """R0b: Stale pending authority is never blindly reused; gateway inquiry runs first."""
+    from datetime import datetime, timedelta
+    from sqlalchemy import update
+    import backend.app.api.v1.endpoints.payment as pay_mod
+    from backend.app.models.database import async_session
+    from backend.app.models.models import PaymentTransaction
+
+    headers = {"Authorization": f"Bearer {student_token}"}
+    oid, _ = _create_paid_book_order(client, headers)
+    a_old = client.post(
+        "/api/v1/payment/init",
+        headers=headers,
+        json={"order_id": oid, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    ).json()["payment_token"]
+
+    # Age the authority 48h into the past
+    async def _expire():
+        async with async_session() as s:
+            await s.execute(
+                update(PaymentTransaction)
+                .where(PaymentTransaction.authority == a_old)
+                .values(expires_at=datetime.utcnow() - timedelta(hours=48))
+            )
+            await s.commit()
+
+    asyncio.run(_expire())
+
+    inquired = []
+
+    async def _inq_failed(auth):
+        inquired.append(auth)
+        return {"status": "FAILED", "code": -51, "final": True, "retryable": False, "message": "expired"}
+
+    with patch.object(pay_mod.payment_gateway, "inquire_payment", side_effect=_inq_failed):
+        r_new = client.post(
+            "/api/v1/payment/init",
+            headers=headers,
+            json={"order_id": oid, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+        )
+    assert r_new.status_code == 200, r_new.text
+    assert inquired == [a_old]
+    assert r_new.json()["payment_token"] != a_old
+
+
+def test_production_return_url_requires_https_and_rejects_localhost():
+    """R4c: Production return_url must use https and reject localhost/http downgrades."""
+    import backend.app.api.v1.endpoints.payment as pay_mod
+
+    with patch.object(settings, "ENVIRONMENT", "production"):
+        with patch.object(settings, "ALLOWED_ORIGINS", ["https://zanjirzan.ir", "http://localhost:3000"]):
+            assert pay_mod._validate_return_url("https://zanjirzan.ir/checkout/callback") == "https://zanjirzan.ir/checkout/callback"
+            for bad in (
+                "http://zanjirzan.ir/checkout/callback",
+                "http://localhost:3000/checkout/callback",
+                "https://localhost:3000/checkout/callback",
+                "https://evil.example/checkout/callback",
+            ):
+                with pytest.raises(AppException):
+                    pay_mod._validate_return_url(bad)
