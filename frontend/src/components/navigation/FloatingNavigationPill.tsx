@@ -301,7 +301,7 @@ export const FloatingNavigationPill: React.FC<FloatingNavigationPillProps> = ({
               <Bell className="w-4 h-4 shrink-0" />
             </button>
           ) : (
-          <DropdownMenu dir={isRtl ? 'rtl' : 'ltr'} onOpenChange={(open) => { if (open) setHasUnreadNotif(false); }}>
+          <DropdownMenu modal={false} dir={isRtl ? 'rtl' : 'ltr'} onOpenChange={(open) => { if (open) setHasUnreadNotif(false); }}>
             <DropdownMenuTrigger asChild>
               <button
                 type="button"

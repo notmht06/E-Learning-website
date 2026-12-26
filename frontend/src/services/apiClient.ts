@@ -71,7 +71,13 @@ class ApiClient {
           }
         }
 
-        const errObj = new Error(errorMessage || `Request failed with status ${response.status}`);
+        const fallbackPersianMsg =
+          response.status >= 500
+            ? 'خطای موقت در سرور رخ داد. لطفاً چند لحظه بعد دوباره تلاش کنید.'
+            : response.status === 429
+            ? 'تعداد درخواست‌های شما بیش از حد مجاز است. لطفاً کمی صبر کرده و دوباره تلاش کنید.'
+            : 'درخواست شما انجام نشد. لطفاً اطلاعات ورودی را بررسی کرده و دوباره تلاش کنید.';
+        const errObj = new Error(errorMessage || fallbackPersianMsg);
         (errObj as any).status = response.status;
         throw errObj;
       }
@@ -146,11 +152,17 @@ class ApiClient {
       const token = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
       const formData = new FormData();
       formData.append('file', file);
-      const res = await fetch(`${API_BASE_URL}/auth/avatar`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
+      let res: Response;
+      try {
+        res = await fetch(`${API_BASE_URL}/auth/avatar`, {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: formData,
+        });
+      } catch (netErr) {
+        console.error('Avatar upload network error:', netErr);
+        throw new Error('امکان برقراری ارتباط با سرور وجود ندارد. لطفاً اتصال اینترنت خود را بررسی کرده و دوباره تلاش کنید.');
+      }
       if (!res.ok) {
         const err = await res.json().catch(() => ({}));
         throw new Error(err.detail || err.message || 'خطا در بارگذاری تصویر نمایه');
@@ -545,11 +557,17 @@ class ApiClient {
         });
       }
 
-      const res = await fetch(`${API_BASE_URL}/admin/upload`, {
-        method: 'POST',
-        headers: token ? { Authorization: `Bearer ${token}` } : {},
-        body: formData,
-      });
+      let res: Response;
+      try {
+        res = await fetch(`${API_BASE_URL}/admin/upload`, {
+          method: 'POST',
+          headers: token ? { Authorization: `Bearer ${token}` } : {},
+          body: formData,
+        });
+      } catch (netErr) {
+        console.error('Media upload network error:', netErr);
+        throw new Error('امکان برقراری ارتباط با سرور وجود ندارد. لطفاً اتصال اینترنت خود را بررسی کرده و دوباره تلاش کنید.');
+      }
       if (!res.ok) {
         const err = await res.json().catch((jsonErr) => {
           console.debug('Failed to parse upload error response JSON:', jsonErr);

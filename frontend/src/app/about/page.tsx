@@ -243,7 +243,7 @@ export default function AboutAndContactPage() {
                 required
                 value={contact}
                 onChange={(e) => setContact(e.target.value)}
-                placeholder="0912... یا example@domain.com"
+                placeholder="شماره همراه یا نشانی ایمیل خود را وارد کنید"
                 className="w-full px-3.5 py-2.5 rounded-xl bg-[#FAF8F5] dark:bg-[#181A1F] border border-[#E6DFD5] dark:border-[#24262D] text-base sm:text-xs font-num font-bold outline-none focus:border-[#8A532B] placeholder:text-end"
               />
             </div>

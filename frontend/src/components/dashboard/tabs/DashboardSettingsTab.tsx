@@ -1020,7 +1020,7 @@ export function DashboardSettingsTab() {
                           autoComplete="tel"
                           value={newAddrPhone}
                           onChange={(e) => setNewAddrPhone(e.target.value)}
-                          placeholder={user?.phone || '۰۹۱۲...'}
+                          placeholder={user?.phone || 'شماره همراه خود را وارد کنید'}
                           dir="ltr"
                           className="w-full px-3 py-2 rounded-xl bg-[#F7F4EF] dark:bg-[#18191D] border border-zinc-200 dark:border-zinc-800 text-base sm:text-xs text-zinc-900 dark:text-zinc-100 focus:outline-none focus:border-[#B85D36] font-mono tabular-nums placeholder:text-end"
                         />

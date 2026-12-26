@@ -107,7 +107,7 @@ export function ShellHeader({
         </button>
 
         {/* User Profile Dropdown */}
-        <DropdownMenu dir={isRtl ? 'rtl' : 'ltr'}>
+        <DropdownMenu modal={false} dir={isRtl ? 'rtl' : 'ltr'}>
           <DropdownMenuTrigger asChild>
             <button
               type="button"

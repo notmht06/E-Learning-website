@@ -1153,7 +1153,7 @@ export const fa = {
   auth_name_label: 'نام و نام خانوادگی',
   auth_name_placeholder: 'نام و نام خانوادگی خود را وارد کنید',
   auth_phone_label: 'شماره موبایل',
-  auth_phone_placeholder: 'مثلاً ۰۹۱۲۳۴۵۶۷۸۹',
+  auth_phone_placeholder: 'شماره همراه خود را وارد کنید',
   auth_password_label: 'رمز عبور',
   auth_password_placeholder: 'حداقل ۶ کاراکتر',
   auth_confirm_password_label: 'تکرار رمز عبور',

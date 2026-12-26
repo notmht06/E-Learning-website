@@ -108,6 +108,18 @@ export function useAuthForm(options?: {
     return Object.keys(newErrors).length === 0;
   };
 
+  const formatAuthError = (err: any, fallback: string): string => {
+    const raw = String(err?.message || '').trim();
+    if (
+      !raw ||
+      /failed to fetch|networkerror|load failed|unexpected token|request failed|internal server error|econnrefused|abort/i.test(raw) ||
+      !/[\u0600-\u06FF]/.test(raw)
+    ) {
+      return fallback;
+    }
+    return raw;
+  };
+
   const handleLoginSubmit = async (e?: React.FormEvent) => {
     if (e) e.preventDefault();
     if (!validateLogin()) return;
@@ -123,11 +135,16 @@ export function useAuthForm(options?: {
       const user = await login(normalizeIranianMobile(phone), password);
       triggerSuccess(user);
     } catch (err: any) {
-      const msg = err?.message || 'خطا در برقراری ارتباط با سامانه.';
-      if (msg.includes('شماره تماس یا کلمه عبور') || msg.includes('نادرست') || msg.includes('401')) {
+      const raw = String(err?.message || '');
+      if (raw.includes('شماره تماس یا کلمه عبور') || raw.includes('نادرست') || raw.includes('401')) {
         setErrors({ password: 'شماره تلفن همراه یا رمز عبور نادرست است.' });
       } else {
-        setErrors({ general: msg });
+        setErrors({
+          general: formatAuthError(
+            err,
+            'در حال حاضر امکان برقراری ارتباط با سامانه وجود ندارد. لطفاً اتصال اینترنت خود را بررسی کرده و کمی بعد دوباره تلاش کنید.'
+          ),
+        });
       }
     } finally {
       setIsSubmitting(false);
@@ -148,11 +165,16 @@ export function useAuthForm(options?: {
       }
       setStep('otp_verify');
     } catch (err: any) {
-      const msg = err?.message || 'خطا در ارسال کد تأیید.';
-      if (msg.includes('قبلاً در سامانه ثبت شده') || msg.includes('USER_ALREADY_EXISTS') || msg.includes('تکراری')) {
+      const raw = String(err?.message || '');
+      if (raw.includes('قبلاً در سامانه ثبت شده') || raw.includes('USER_ALREADY_EXISTS') || raw.includes('تکراری')) {
         setErrors({ phone: 'این شماره قبلاً در سامانه ثبت شده است. وارد شوید.' });
       } else {
-        setErrors({ general: msg });
+        setErrors({
+          general: formatAuthError(
+            err,
+            'در حال حاضر امکان برقراری ارتباط با سامانه وجود ندارد. لطفاً اتصال اینترنت خود را بررسی کرده و کمی بعد دوباره تلاش کنید.'
+          ),
+        });
       }
     } finally {
       setIsSubmitting(false);
@@ -168,11 +190,16 @@ export function useAuthForm(options?: {
       const user = await register(fullName.trim(), normalizeIranianMobile(phone), password);
       triggerSuccess(user);
     } catch (err: any) {
-      const msg = err?.message || 'خطا در ثبت‌نام.';
-      if (msg.includes('قبلاً در سامانه ثبت شده') || msg.includes('USER_ALREADY_EXISTS') || msg.includes('تکراری')) {
+      const raw = String(err?.message || '');
+      if (raw.includes('قبلاً در سامانه ثبت شده') || raw.includes('USER_ALREADY_EXISTS') || raw.includes('تکراری')) {
         setErrors({ phone: 'این شماره تماس قبلاً در سامانه ثبت شده است. لطفاً وارد شوید.' });
       } else {
-        setErrors({ general: msg });
+        setErrors({
+          general: formatAuthError(
+            err,
+            'در حال حاضر امکان برقراری ارتباط با سامانه وجود ندارد. لطفاً اتصال اینترنت خود را بررسی کرده و کمی بعد دوباره تلاش کنید.'
+          ),
+        });
       }
     } finally {
       setIsSubmitting(false);
@@ -194,7 +221,12 @@ export function useAuthForm(options?: {
       }
       setStep('otp_verify');
     } catch (err: any) {
-      setErrors({ general: err?.message || 'خطا در ارسال کد تأیید.' });
+      setErrors({
+        general: formatAuthError(
+          err,
+          'در حال حاضر امکان برقراری ارتباط با سامانه وجود ندارد. لطفاً اتصال اینترنت خود را بررسی کرده و کمی بعد دوباره تلاش کنید.'
+        ),
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -221,7 +253,12 @@ export function useAuthForm(options?: {
       }
       setStep('otp_verify');
     } catch (err: any) {
-      setErrors({ general: err?.message || 'خطا در ارسال کد تأیید.' });
+      setErrors({
+        general: formatAuthError(
+          err,
+          'در حال حاضر امکان برقراری ارتباط با سامانه وجود ندارد. لطفاً اتصال اینترنت خود را بررسی کرده و کمی بعد دوباره تلاش کنید.'
+        ),
+      });
     } finally {
       setIsSubmitting(false);
     }
@@ -241,7 +278,7 @@ export function useAuthForm(options?: {
       triggerSuccess(user);
       return user;
     } catch (err: any) {
-      const msg = err?.message || 'کد تأیید واردشده نادرست یا منقضی شده است.';
+      const msg = formatAuthError(err, 'کد تأیید واردشده نادرست یا منقضی شده است.');
       setErrors({ general: msg });
       throw err;
     } finally {
