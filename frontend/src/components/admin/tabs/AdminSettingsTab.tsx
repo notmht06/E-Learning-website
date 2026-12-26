@@ -133,7 +133,7 @@ export function AdminSettingsTab() {
           { id: 'hero', label: 'صفحه نخست و نوار اعلان', icon: Globe },
           { id: 'bio', label: 'زندگینامه و آماره‌های پلتفرم', icon: Layers },
           { id: 'links', label: 'راه‌های ارتباطی و پخش زنده', icon: MessageSquare },
-          { id: 'ai', label: 'دستیار هوش مصنوعی و RAG', icon: Sparkles },
+          { id: 'ai', label: 'تنظیمات دستیار هوشمند', icon: Sparkles },
         ]}
         value={activeSection}
         onChange={(id) => setActiveSection(id as 'hero' | 'bio' | 'links' | 'ai')}
@@ -156,7 +156,7 @@ export function AdminSettingsTab() {
             >
             <div>
               <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
-                نام رسمی استاد (SCHOLAR IDENTITY)
+                نام رسمی استاد
               </label>
               <input
                 type="text"
@@ -293,7 +293,7 @@ export function AdminSettingsTab() {
               <div className="flex items-center justify-between">
                 <span className="text-[11px] font-bold text-zinc-600 dark:text-zinc-300 flex items-center gap-1.5">
                   <Eye className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
-                  <span>پیش‌نمایش زنده کارت هیرو صفحه اصلی (Hero Preview):</span>
+                  <span>پیش‌نمایش زنده بخش آغازین صفحه نخست:</span>
                 </span>
                 <span className="text-[10px] font-mono text-zinc-400">رندر بلادرنگ</span>
               </div>
@@ -370,7 +370,7 @@ export function AdminSettingsTab() {
             </div>
 
             <div className="border-t border-zinc-200 dark:border-zinc-800 pt-4">
-              <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mb-3">آماره‌های سامانه (Platform SRE Metrics)</h4>
+              <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 mb-3">آماره‌های علمی سامانه</h4>
               <div className="grid grid-cols-2 sm:grid-cols-4 gap-3">
                 <div>
                   <label className="text-[11px] text-zinc-500 block mb-1">سابقه تدریس (سال)</label>
@@ -487,7 +487,7 @@ export function AdminSettingsTab() {
                 <div>
                   <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
                     <BellRing className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
-                    <span>یادآوری خودکار جلسات آنلاین و پیامک (LMS Automation)</span>
+                    <span>یادآوری خودکار جلسات آنلاین و پیامک</span>
                   </h4>
                   <p className="text-[11px] text-zinc-500 mt-0.5">
                     ارسال خودکار اعلان درون‌برنامه‌ای و پیامک یادآوری پیش از آغاز کلاس‌های برخط برای دانشجویان ثبت‌نام‌شده
@@ -551,7 +551,7 @@ export function AdminSettingsTab() {
 
             <div>
               <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
-                متن حق تالیف و پاورقی (Footer Copyright)
+                متن حق تألیف و پاورقی
               </label>
               <input
                 type="text"
@@ -591,7 +591,7 @@ export function AdminSettingsTab() {
               <div>
                 <h4 className="text-xs font-bold text-zinc-800 dark:text-zinc-200 flex items-center gap-1.5">
                   <Shield className="w-3.5 h-3.5 text-emerald-600" />
-                  <span>پاسخ‌گویی انحصاری بر اساس متون و دروس استاد (Strict Corpus Mode)</span>
+                  <span>پاسخ‌گویی انحصاری بر اساس متون و دروس استاد</span>
                 </h4>
                 <p className="text-[11px] text-zinc-500 mt-0.5">
                   در صورت فعال بودن، مدل هوش مصنوعی تنها به متون معتبر تدریس‌های استاد استناد می‌کند و از حدس‌های متفرقه امتناع می‌ورزد.

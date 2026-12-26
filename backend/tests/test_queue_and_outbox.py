@@ -994,20 +994,34 @@ def test_storage_fail_closed_in_production_and_private_rag_index(monkeypatch):
 
 
 def test_paid_course_summary_requires_auth_and_enrollment_and_no_fake_summary():
-    # 1. Paid course without auth -> 401
-    res_anon = client.get("/api/v1/courses/course-studio-test-2/chapters/2/summary")
-    assert res_anon.status_code == 401
+    from backend.app.services.course_service import course_service
 
-    # 2. Paid course with non-enrolled student -> 403
-    phone = f"0918{uuid.uuid4().int % 10000000:07d}"
-    reg = client.post(
-        "/api/v1/auth/register",
-        json={"full_name": "دانشجوی غیرثبت‌نامی", "phone": phone, "password": "Password123!"},
+    paid_id = f"course-paid-sum-{uuid.uuid4().hex[:8]}"
+    course_service.courses.append(
+        {
+            "id": paid_id,
+            "title": "دوره پولی آزمون خلاصه",
+            "price": "480,000 تومان",
+            "syllabus": [{"id": 1, "title": "جلسه ۱"}, {"id": 2, "title": "جلسه ۲"}],
+        }
     )
-    assert reg.status_code == 200
-    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
-    res_forbidden = client.get("/api/v1/courses/course-studio-test-2/chapters/2/summary", headers=headers)
-    assert res_forbidden.status_code == 403
+    try:
+        # 1. Paid course without auth -> 401
+        res_anon = client.get(f"/api/v1/courses/{paid_id}/chapters/2/summary")
+        assert res_anon.status_code == 401
+
+        # 2. Paid course with non-enrolled student -> 403
+        phone = f"0918{uuid.uuid4().int % 10000000:07d}"
+        reg = client.post(
+            "/api/v1/auth/register",
+            json={"full_name": "دانشجوی غیرثبت‌نامی", "phone": phone, "password": "Password123!"},
+        )
+        assert reg.status_code == 200
+        headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+        res_forbidden = client.get(f"/api/v1/courses/{paid_id}/chapters/2/summary", headers=headers)
+        assert res_forbidden.status_code == 403
+    finally:
+        course_service.courses = [c for c in course_service.courses if c.get("id") != paid_id]
 
     # 3. Missing summary must not return fake auto_indexed=True text
     res_missing = client.get("/api/v1/courses/course-ishraq/chapters/999/summary")

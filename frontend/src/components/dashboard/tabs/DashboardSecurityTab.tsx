@@ -118,7 +118,7 @@ export function DashboardSecurityTab() {
 
         <div className="flex items-center gap-2 px-3 py-1.5 rounded-xl surface-inset text-xs font-mono text-[#6E655F] dark:text-[#A89F96]">
           <Lock className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63]" />
-          <span>HMAC-SHA256 DRM</span>
+          <span>حفاظت امن پخش</span>
         </div>
       </div>
 

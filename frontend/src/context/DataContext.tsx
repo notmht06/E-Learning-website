@@ -582,7 +582,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const { apiClient } = await import('@/services/apiClient');
-      await apiClient.admin.createCourse({
+      const res: any = await apiClient.admin.createCourse({
         title: course.title_fa,
         instructor: course.instructor_fa || 'حجت الاسلام دکتر زنجیرزن حسینی',
         level: course.level_fa || 'عمومی',
@@ -593,6 +593,19 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         skyroom_url: course.skyroom_url || course.skyroomUrl,
         course_type: course.course_type,
       });
+      const realId = res?.course?.id || res?.id;
+      if (realId && realId !== course.id) {
+        const reconciledCourse: AudioCourse = { ...course, id: realId };
+        setCourses((curr) => {
+          const next = { ...curr };
+          delete next[course.id];
+          next[realId] = reconciledCourse;
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('zan_courses', JSON.stringify(next));
+          }
+          return next;
+        });
+      }
       const { toast } = await import('sonner');
       toast.success(`دوره «${course.title_fa}» با موفقیت در پایگاه داده ثبت شد.`);
     } catch (err: any) {
@@ -850,7 +863,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
     logAction('افزودن مقاله', `مقاله «${article.title_fa}» افزوده شد.`, 'course');
     try {
       const { apiClient } = await import('@/services/apiClient');
-      await apiClient.admin.createArticle({
+      const res: any = await apiClient.admin.createArticle({
         title_fa: article.title_fa,
         title_ar: article.title_ar,
         title_en: article.title_en,
@@ -863,6 +876,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         pdf_url: article.pdf_url,
         published_at: article.published_at || article.publishDate || new Date().toISOString(),
       });
+      const realId = res?.article?.id || res?.id;
+      if (realId && realId !== article.id) {
+        setArticles((curr) =>
+          curr.map((a) => (a.id === article.id ? { ...a, ...(res?.article || {}), id: realId } : a))
+        );
+      }
       const { toast } = await import('sonner');
       toast.success('مقاله پژوهشی با موفقیت در پایگاه داده ثبت شد.');
     } catch (err) {
@@ -922,7 +941,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const { apiClient } = await import('@/services/apiClient');
-      await apiClient.admin.createBook({
+      const res: any = await apiClient.admin.createBook({
         id: book.id,
         title: book.title_fa,
         subtitle: book.subtitle,
@@ -938,6 +957,18 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         sample_pdf_url: book.pdfSampleUrl || book.pdf_sample_url,
         is_coming_soon: Boolean(book.is_coming_soon),
       });
+      const realId = res?.book?.id || res?.id;
+      if (realId && realId !== book.id) {
+        setBooks((curr) => {
+          const next = { ...curr };
+          delete next[book.id];
+          next[realId] = { ...book, id: realId };
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('zan_books', JSON.stringify(next));
+          }
+          return next;
+        });
+      }
       const { toast } = await import('sonner');
       toast.success(`کتاب «${book.title_fa}» با موفقیت در پایگاه داده ثبت شد.`);
     } catch (err: any) {
@@ -1093,6 +1124,17 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         description: category.description,
         description_fa: category.description_fa,
         icon_name: category.iconName,
+      }).then((res: any) => {
+        const realId = res?.category?.id || res?.id;
+        if (realId && realId !== category.id) {
+          setCategories((curr) => {
+            const next = curr.map((c) => (c.id === category.id ? { ...c, id: realId } : c));
+            if (typeof window !== 'undefined') {
+              localStorage.setItem('zan_categories', JSON.stringify(next));
+            }
+            return next;
+          });
+        }
       }).catch(err => console.debug('Backend createCategory skipped:', err));
     });
   };

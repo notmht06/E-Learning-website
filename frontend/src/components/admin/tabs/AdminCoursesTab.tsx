@@ -1069,7 +1069,7 @@ export function AdminCoursesTab() {
 
                 <div className="flex items-center gap-3">
                   <img
-                    src={formThumbnail}
+                    src={formThumbnail || '/images/ostad_zanjirzan.jpg'}
                     alt="Course Cover Preview"
                     className="w-20 h-14 rounded-xl object-cover border border-zinc-300 dark:border-zinc-700 shrink-0 shadow-xs"
                   />

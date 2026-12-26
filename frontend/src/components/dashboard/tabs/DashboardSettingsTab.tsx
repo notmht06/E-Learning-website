@@ -373,6 +373,9 @@ export function DashboardSettingsTab() {
                   src={user.avatar || user.avatar_url}
                   alt={fullName}
                   className="w-full h-full object-cover"
+                  onError={(e) => {
+                    (e.currentTarget as HTMLElement).style.display = 'none';
+                  }}
                 />
               ) : (
                 <UserCheck className="w-8 h-8" />

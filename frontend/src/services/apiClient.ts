@@ -82,6 +82,12 @@ class ApiClient {
       } else {
         console.error(`API Error on [${options.method || 'GET'}] ${endpoint}:`, error.message);
       }
+      if (
+        error instanceof TypeError ||
+        /failed to fetch|networkerror|load failed/i.test(String(error?.message || ''))
+      ) {
+        throw new Error('امکان برقراری ارتباط با سرور سامانه وجود ندارد. لطفاً اتصال اینترنت یا وضعیت سرور را بررسی فرمایید.');
+      }
       throw error;
     }
   }

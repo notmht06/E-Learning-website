@@ -1,5 +1,6 @@
 # -*- coding: utf-8 -*-
 """Security regression tests for Phase 1 Critical Audit Fixes."""
+import uuid
 from unittest.mock import patch
 
 import pytest
@@ -30,12 +31,26 @@ def test_production_jwt_requires_jti_claim(client):
 
 
 def test_paid_course_direct_enroll_blocked_without_payment(client):
-    _, _, student_token = create_fresh_student("sec_paid_enroll")
-    res = client.post(
-        "/api/v1/courses/course-studio-test-2/enroll",
-        headers={"Authorization": f"Bearer {student_token}"},
+    from backend.app.services.course_service import course_service
+
+    paid_id = f"course-paid-sec-{uuid.uuid4().hex[:8]}"
+    course_service.courses.append(
+        {
+            "id": paid_id,
+            "title": "دوره پولی آزمون ثبت‌نام",
+            "price": "480,000 تومان",
+            "syllabus": [{"id": 1, "title": "جلسه ۱"}],
+        }
     )
-    assert res.status_code == 402
+    try:
+        _, _, student_token = create_fresh_student("sec_paid_enroll")
+        res = client.post(
+            f"/api/v1/courses/{paid_id}/enroll",
+            headers={"Authorization": f"Bearer {student_token}"},
+        )
+        assert res.status_code == 402
+    finally:
+        course_service.courses = [c for c in course_service.courses if c.get("id") != paid_id]
 
 
 def test_stream_video_quality_blocks_local_file_disclosure(client):

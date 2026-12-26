@@ -186,8 +186,12 @@ async def _seed_courses_tx(session: AsyncSession):
             await session.flush()
 
             for s in c.get("syllabus", []):
+                lesson_id = f"les-{c['id']}-{s['id']}"
+                existing_lesson_id = await session.scalar(select(Lesson.id).where(Lesson.id == lesson_id))
+                if existing_lesson_id:
+                    continue
                 new_lesson = Lesson(
-                    id=f"les-{c['id']}-{s['id']}",
+                    id=lesson_id,
                     course_id=c["id"],
                     session_number=s["id"],
                     title_fa=s.get("title", f"جلسه {s['id']}"),
@@ -206,6 +210,8 @@ async def _seed_courses_tx(session: AsyncSession):
                 all_courses_dict = json.load(f)
 
             for cid, cdata in all_courses_dict.items():
+                if cid.startswith("course-studio-test-") or "دوره آزمایشی" in str(cdata.get("title_fa", "")):
+                    continue
                 res = await session.execute(select(Course).where(Course.id == cid))
                 existing_course = res.scalar_one_or_none()
                 if existing_course:
@@ -242,8 +248,12 @@ async def _seed_courses_tx(session: AsyncSession):
 
                     for idx, ch in enumerate(cdata.get("chapters", []), start=1):
                         ch_id = ch.get("id") or idx
+                        lesson_id = f"les-{cid}-{ch_id}"
+                        existing_lesson_id = await session.scalar(select(Lesson.id).where(Lesson.id == lesson_id))
+                        if existing_lesson_id:
+                            continue
                         lesson_obj = Lesson(
-                            id=f"les-{cid}-{ch_id}",
+                            id=lesson_id,
                             course_id=cid,
                             session_number=ch_id,
                             title_fa=ch.get("title_fa", f"جلسه {ch_id}"),
@@ -313,6 +323,19 @@ async def init_db():
                             sync_conn.execute(text(f"ALTER TABLE outbox_events ADD COLUMN {col.name} {col_type}"))
 
             await conn.run_sync(check_and_migrate)
+
+    # Remove any leftover demo/test studio courses & orphaned lessons and legacy blocked avatar paths
+    async with async_session() as clean_sess:
+        from sqlalchemy import delete, update
+        from backend.app.models.models import Course, Lesson, User
+        await clean_sess.execute(delete(Lesson).where(Lesson.course_id.like("course-studio-test-%")))
+        await clean_sess.execute(delete(Course).where(Course.id.like("course-studio-test-%")))
+        await clean_sess.execute(
+            update(User)
+            .where(User.avatar_url.like("/static/uploads/avatar_%"))
+            .values(avatar_url=None)
+        )
+        await clean_sess.commit()
 
     await seed_default_courses()
     # Heal any test-mutated course title in SQLite

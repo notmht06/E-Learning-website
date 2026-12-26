@@ -40,15 +40,26 @@ export function CourseInstructorCard({ className = '' }: CourseInstructorCardPro
       ? siteConfig.bio_fa
       : dict.ui_professor_of_advanced_seminary_studies;
 
+  const rawYears = siteConfig?.stat_years ? String(siteConfig.stat_years).trim() : '';
+  const rawBooks = siteConfig?.stat_books ? String(siteConfig.stat_books).trim() : '';
+  const statExperience = rawYears
+    ? rawYears.includes('سال')
+      ? `${toLocale(rawYears)} تدریس خارج`
+      : `${toLocale(rawYears)} سال تدریس خارج`
+    : dict.course_instructor_stat_experience;
+  const statBooks = rawBooks
+    ? rawBooks.includes('دوره')
+      ? `${toLocale(rawBooks)} درس‌گفتار تخصصی`
+      : rawBooks.includes('کتاب')
+      ? toLocale(rawBooks)
+      : `تألیف ${toLocale(rawBooks)} عنوان کتاب مرجع`
+    : dict.course_instructor_stat_books;
+
   const t = {
     heading: dict.course_instructor_heading,
     stat_courses: dict.course_instructor_stat_courses,
-    stat_experience: siteConfig?.stat_years
-      ? `${toLocale(siteConfig.stat_years)} سال تدریس خارج`
-      : dict.course_instructor_stat_experience,
-    stat_books: siteConfig?.stat_books
-      ? `تالیف ${toLocale(siteConfig.stat_books)} عنوان کتاب مرجع`
-      : dict.course_instructor_stat_books,
+    stat_experience: statExperience,
+    stat_books: statBooks,
     btn_courses: dict.course_instructor_courses_btn,
   };
 

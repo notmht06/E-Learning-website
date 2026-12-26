@@ -216,6 +216,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     >
       <audio
         ref={audioRef}
+        preload="none"
         src={currentCourse?.sampleAudioUrl || '/audio/sample_lecture.wav'}
         onTimeUpdate={handleTimeUpdate}
         onError={() => {

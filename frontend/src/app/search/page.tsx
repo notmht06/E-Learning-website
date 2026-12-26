@@ -13,15 +13,21 @@ import { CartModal } from '@/components/CartModal';
 import { coursesDatabase, scholarlyArticlesDatabase } from '@/lib/data';
 import { useLanguage } from '@/context/LanguageContext';
 import { useCart } from '@/context/CartContext';
+import { useData } from '@/context/DataContext';
 
 export default function SearchPage() {
   const { currentLang, dict, toLocale, localizeHref } = useLanguage();
   const { items: cartItems, isOpen: isCartOpen, openCart, closeCart, removeItem } = useCart();
+  const { courses, articles } = useData();
 
   const [query, setQuery] = useState<string>('');
   const [activeTab, setActiveTab] = useState<'all' | 'courses' | 'articles'>('all');
 
-  const matchedArticles = Object.values(scholarlyArticlesDatabase).filter((a) => {
+  const sourceArticles = articles.length > 0 ? articles : Object.values(scholarlyArticlesDatabase);
+  const sourceCourses =
+    Object.values(courses).length > 0 ? Object.values(courses) : Object.values(coursesDatabase);
+
+  const matchedArticles = sourceArticles.filter((a) => {
     const title = (a as any)[`title_${currentLang}`] || a.title_fa || a.title;
     const cat = (a as any)[`category_${currentLang}`] || a.category_fa || a.category || '';
     return (
@@ -30,7 +36,7 @@ export default function SearchPage() {
     );
   });
 
-  const matchedCourses = Object.values(coursesDatabase).filter((c) => {
+  const matchedCourses = sourceCourses.filter((c) => {
     const title = (c as any)[`title_${currentLang}`] || c.title_fa;
     const instructor = (c as any)[`instructor_${currentLang}`] || c.instructor_fa;
     return (

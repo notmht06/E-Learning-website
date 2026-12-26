@@ -3,6 +3,7 @@ Enterprise FastAPI Application Entrypoint.
 Complies with BACKEND_SYSTEM_DESIGN.md (backend-skill quality standards).
 Official Platform: حجت الاسلام دکتر زنجیرزن حسینی
 """
+import logging
 import sys
 from contextlib import asynccontextmanager
 
@@ -93,15 +94,21 @@ async def custom_404_handler(request: Request, exc: Exception):
         },
     )
 
-# CORS Configuration
-cors_origins = settings.ALLOWED_ORIGINS if settings.ENVIRONMENT == "production" else ["*"]
-app.add_middleware(
-    CORSMiddleware,
-    allow_origins=cors_origins,
-    allow_credentials=True,
-    allow_methods=["*"],
-    allow_headers=["*"],
-)
+@app.exception_handler(Exception)
+async def unhandled_exception_handler(request: Request, exc: Exception):
+    logging.getLogger("platform.main").exception(
+        "Unhandled server error on %s %s", request.method, request.url.path, exc_info=exc
+    )
+    return JSONResponse(
+        status_code=500,
+        content={
+            "success": False,
+            "error_code": "INTERNAL_SERVER_ERROR",
+            "message": "خطای داخلی سرور رخ داد. لطفاً مجدداً تلاش فرمایید.",
+            "detail": "خطای داخلی سرور رخ داد. لطفاً مجدداً تلاش فرمایید.",
+            "path": str(request.url.path),
+        },
+    )
 
 from starlette.middleware.base import BaseHTTPMiddleware
 from starlette.requests import Request
@@ -142,7 +149,8 @@ async def block_private_static_index_files(request: Request, call_next):
     raw_path = unquote(request.url.path)
     collapsed = re.sub(r"/+", "/", raw_path)
     norm_path = posixpath.normpath(collapsed).lower()
-    if norm_path == "/static/uploads" or norm_path.startswith("/static/uploads/"):
+    is_public_upload = norm_path.startswith("/static/uploads/public/") and not norm_path.endswith(".json")
+    if (norm_path == "/static/uploads" or norm_path.startswith("/static/uploads/")) and not is_public_upload:
         return JSONResponse(
             status_code=403,
             content={"detail": "دسترسی مستقیم عمومی به فایل‌های آپلودشده مجاز نیست."},
@@ -154,6 +162,16 @@ async def block_private_static_index_files(request: Request, call_next):
 
 if static_dir.exists():
     app.mount("/static", StaticFiles(directory=str(static_dir)), name="static")
+
+# CORS Configuration (registered last so CORSMiddleware is OUTERMOST and wraps errors/responses)
+cors_origins = settings.ALLOWED_ORIGINS if settings.ENVIRONMENT == "production" else ["*"]
+app.add_middleware(
+    CORSMiddleware,
+    allow_origins=cors_origins,
+    allow_credentials=True,
+    allow_methods=["*"],
+    allow_headers=["*"],
+)
 
 # Mount Unified API v1 Router
 app.include_router(api_router, prefix=settings.API_V1_STR)
