@@ -501,3 +501,67 @@ def test_live_postgresql_concurrent_payment_init_and_partial_unique_index():
             await eng.dispose()
 
     asyncio.run(_run())
+
+
+def test_verify_nok_during_verifying_returns_400_concurrent_processing(client, student_token):
+    """Status=NOK while a transaction is in 'verifying' must return 400 PAYMENT_CONCURRENT_PROCESSING."""
+    from sqlalchemy import update
+    from backend.app.models.database import async_session
+    from backend.app.models.models import PaymentTransaction
+
+    headers = {"Authorization": f"Bearer {student_token}"}
+    order_id, _ = _create_paid_book_order(client, headers)
+
+    init_res = client.post(
+        "/api/v1/payment/init",
+        headers=headers,
+        json={"order_id": order_id, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/verify"},
+    )
+    assert init_res.status_code == 200, init_res.text
+    authority = init_res.json()["payment_token"]
+
+    async def _set_verifying():
+        async with async_session() as s:
+            await s.execute(
+                update(PaymentTransaction)
+                .where(PaymentTransaction.authority == authority)
+                .values(status="verifying")
+            )
+            await s.commit()
+
+    asyncio.run(_set_verifying())
+
+    nok_res = client.post("/api/v1/payment/verify", headers=headers, json={"authority": authority, "status": "NOK"})
+    assert nok_res.status_code == 400, nok_res.text
+    assert "PAYMENT_CONCURRENT_PROCESSING" in nok_res.text or "همزمان" in nok_res.text
+
+
+def test_non_admin_cannot_verify_orphan_payment_transaction_without_user_id(client, student_token):
+    """Non-admin users must receive 403 when attempting to verify a transaction with user_id=None."""
+    import uuid
+    from backend.app.models.database import async_session
+    from backend.app.models.models import PaymentTransaction
+
+    orphan_auth = f"SBX-ORPHAN-{uuid.uuid4().hex[:10]}"
+    orphan_oid = f"ORD-ORPHAN-{uuid.uuid4().hex[:8]}"
+
+    async def _insert_orphan():
+        async with async_session() as s:
+            s.add(
+                PaymentTransaction(
+                    authority=orphan_auth,
+                    order_id=orphan_oid,
+                    user_id=None,
+                    gateway="zarinpal",
+                    amount=150000,
+                    return_url="http://localhost:3000/checkout/verify",
+                    status="pending",
+                )
+            )
+            await s.commit()
+
+    asyncio.run(_insert_orphan())
+
+    headers = {"Authorization": f"Bearer {student_token}"}
+    res = client.post("/api/v1/payment/verify", headers=headers, json={"authority": orphan_auth, "status": "OK"})
+    assert res.status_code == 403, res.text
