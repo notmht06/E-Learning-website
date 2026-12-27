@@ -5,12 +5,19 @@ Complies with BACKEND_SYSTEM_DESIGN.md (Security Guardian & Reliability Engine).
 import asyncio
 import json
 import logging
+import urllib.error
 import urllib.parse
 import urllib.request
 from typing import Any, Dict
 from backend.app.core.config import settings
 
 logger = logging.getLogger("platform.sms")
+if not logger.handlers:
+    _h = logging.StreamHandler()
+    _h.setFormatter(logging.Formatter("[%(levelname)s] %(name)s: %(message)s"))
+    logger.addHandler(_h)
+    logger.setLevel(logging.INFO)
+    logger.propagate = False
 
 
 class SMSProviderService:
@@ -84,20 +91,39 @@ class SMSProviderService:
                 raw_body = resp.read().decode("utf-8", errors="ignore")
             parsed = json.loads(raw_body) if raw_body else {}
             ok = status_code == 200 and parsed.get("status") == 1
-            if not ok:
-                logger.error("SMS.ir verify rejected for %s: HTTP %s body=%s", phone, status_code, raw_body[:200])
+            msg_id = (parsed.get("data") or {}).get("messageId") if isinstance(parsed, dict) and isinstance(parsed.get("data"), dict) else None
+            if ok:
+                logger.info(
+                    "POST %s -> HTTP %s status=%s messageId=%s message=%s",
+                    url,
+                    status_code,
+                    parsed.get("status"),
+                    msg_id,
+                    parsed.get("message"),
+                )
+            else:
+                logger.error("POST %s rejected: HTTP %s body=%s", url, status_code, raw_body[:300])
             return {
                 "dispatched": ok,
                 "provider": "smsir",
                 "phone": phone,
                 "message": parsed.get("message") if isinstance(parsed, dict) else None,
             }
-        except Exception as exc:
-            logger.error("SMS.ir OTP dispatch error for %s: %s", phone, exc)
+        except urllib.error.HTTPError as http_exc:
+            err_body = http_exc.read().decode("utf-8", errors="ignore")[:300] if http_exc.fp else ""
+            logger.error("POST %s failed: HTTP %s body=%s", url, http_exc.code, err_body)
             return {
                 "dispatched": False,
                 "provider": "smsir",
-                "error": str(exc),
+                "error": f"HTTP {http_exc.code}",
+            }
+        except Exception as exc:
+            safe_msg = str(exc).replace(settings.SMSIR_API_KEY.strip(), "[REDACTED]") if settings.SMSIR_API_KEY else str(exc)
+            logger.error("POST %s dispatch error: %s", url, safe_msg)
+            return {
+                "dispatched": False,
+                "provider": "smsir",
+                "error": safe_msg,
             }
 
     def _send_kavenegar_lookup(self, phone: str, code: str) -> Dict[str, Any]:

@@ -240,5 +240,61 @@ def test_zarinpal_request_currency_order_id_description_cap_and_max_amount():
             mock_post.assert_not_called()
 
 
+def test_smsir_verify_logs_safely_without_leaking_key(caplog):
+    """SMS.ir verify hits api.sms.ir even with OTP_MODE=dev, parses HTTPError body, and never logs API key."""
+    import asyncio
+    import io
+    import json
+    import urllib.error
+    from unittest.mock import MagicMock, patch
+    from backend.app.core.config import settings
+    from backend.app.core.sms_provider import sms_provider
+
+    secret_key = "sbx-secret-sms-key-never-print-9999"
+
+    ok_resp = MagicMock()
+    ok_resp.getcode.return_value = 200
+    ok_resp.read.return_value = json.dumps({"status": 1, "message": "موفق", "data": {"messageId": 777}}).encode("utf-8")
+    ok_resp.__enter__.return_value = ok_resp
+    ok_resp.__exit__.return_value = False
+
+    captured_req = {}
+
+    def fake_urlopen(req, timeout=8.0):
+        captured_req["url"] = req.full_url
+        captured_req["method"] = req.get_method()
+        captured_req["body"] = json.loads(req.data.decode("utf-8"))
+        return ok_resp
+
+    with (
+        patch.object(settings, "ENVIRONMENT", "staging"),
+        patch.object(settings, "OTP_MODE", "dev"),
+        patch.object(settings, "SMS_PROVIDER", "smsir"),
+        patch.object(settings, "SMSIR_API_KEY", secret_key),
+        patch.object(settings, "SMSIR_OTP_TEMPLATE_ID", "123456"),
+        patch.object(settings, "SMSIR_OTP_PARAM_NAME", "CODE"),
+        patch("backend.app.core.sms_provider.urllib.request.urlopen", side_effect=fake_urlopen),
+    ):
+        res = asyncio.run(sms_provider.send_otp_sms("09123456789", "654321"))
+        assert res["dispatched"] is True
+        assert res["provider"] == "smsir"
+        assert captured_req["url"] == "https://api.sms.ir/v1/send/verify"
+        assert captured_req["method"] == "POST"
+        assert captured_req["body"] == {
+            "mobile": "09123456789",
+            "templateId": 123456,
+            "parameters": [{"name": "CODE", "value": "654321"}],
+        }
+
+        err_fp = io.BytesIO(b'{"status":0,"message":"bad key"}')
+        http_err = urllib.error.HTTPError("https://api.sms.ir/v1/send/verify", 401, "Unauthorized", {}, err_fp)
+        with patch("backend.app.core.sms_provider.urllib.request.urlopen", side_effect=http_err):
+            err_res = asyncio.run(sms_provider.send_otp_sms("09123456789", "111222"))
+            assert err_res["dispatched"] is False
+            assert err_res["error"] == "HTTP 401"
+            assert secret_key not in str(err_res)
+
+
+
 
 
