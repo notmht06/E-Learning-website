@@ -24,7 +24,7 @@ interface AudioUploaderModalProps {
     id: number;
     title_fa: string;
     duration: string;
-    isFreePreview: boolean;
+    isFreePreview?: boolean;
     audioUrl?: string;
     videoUrl?: string;
     media_type?: 'audio' | 'video' | 'quiz';
@@ -33,7 +33,7 @@ interface AudioUploaderModalProps {
   onUploadSuccess: (chapterData: {
     title_fa: string;
     duration: string;
-    isFreePreview: boolean;
+    isFreePreview?: boolean;
     audioUrl?: string;
     videoUrl?: string;
     media_type?: 'audio' | 'video';
