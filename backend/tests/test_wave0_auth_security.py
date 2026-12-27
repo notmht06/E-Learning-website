@@ -206,17 +206,40 @@ def test_production_seed_skips_admin_without_env_mobile_and_rejects_hardcoded_pl
 
     async def _run():
         async with async_session() as s:
-            # 1. Empty ADMIN_INITIAL_MOBILE in production skips seeding cleanly (never creates 09120000000)
+            # 1a. Empty ADMIN_INITIAL_MOBILE with NO active admin must raise RuntimeError (never leave zero admins)
             with (
                 patch.object(settings, "ENVIRONMENT", "production"),
                 patch.object(settings, "ADMIN_INITIAL_MOBILE", ""),
                 patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "", "ADMIN_INITIAL_PASSWORD": "StrongProdAdminPass#2026!"}),
             ):
-                # Remove placeholder admin temporarily inside rolled-back tx to verify prod never re-creates it
-                await s.execute(delete(User).where(User.mobile == "09120000000"))
-                await _seed_users_tx(s)
-                found = (await s.execute(select(User).where(User.mobile == "09120000000"))).scalar_one_or_none()
+                await s.execute(update(User).where(User.role == "admin").values(is_active=False))
+                with pytest.raises(RuntimeError):
+                    await _seed_users_tx(s)
+                found = (await s.execute(select(User).where(User.mobile == "09120000000", User.is_active == True))).scalar_one_or_none()  # noqa: E712
                 assert found is None
+
+            # 1b. Empty ADMIN_INITIAL_MOBILE with an existing active admin keeps it active and never seeds 09120000000
+            await s.execute(delete(User).where(User.mobile == "09120000000"))
+            existing_adm = User(
+                id="adm-keep-01",
+                mobile="09158880001",
+                full_name="حجت الاسلام دکتر زنجیرزن حسینی",
+                hashed_password="x",
+                role="admin",
+                wallet_balance="0 تومان",
+                is_active=True,
+            )
+            s.add(existing_adm)
+            await s.flush()
+            with (
+                patch.object(settings, "ENVIRONMENT", "production"),
+                patch.object(settings, "ADMIN_INITIAL_MOBILE", ""),
+                patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "", "ADMIN_INITIAL_PASSWORD": "StrongProdAdminPass#2026!"}),
+            ):
+                await _seed_users_tx(s)
+                assert (await s.execute(select(User).where(User.mobile == "09120000000"))).scalar_one_or_none() is None
+                kept = (await s.execute(select(User).where(User.mobile == "09158880001"))).scalar_one()
+                assert kept.is_active is True
 
             # 2. Hardcoded 09120000000 must raise RuntimeError in production
             with (
@@ -259,7 +282,7 @@ def test_production_seed_skips_admin_without_env_mobile_and_rejects_hardcoded_pl
                 assert adm.role == "admin"
                 assert adm.full_name == "حجت الاسلام دکتر زنجیرزن حسینی"
 
-            # 6. Rotating ADMIN_INITIAL_MOBILE to a second number must not collide on id='adm-001'
+            # 6. Rotating ADMIN_INITIAL_MOBILE to a second number creates it first, then deactivates old seeded admin
             with (
                 patch.object(settings, "ENVIRONMENT", "production"),
                 patch.object(settings, "ADMIN_INITIAL_MOBILE", "09159990022"),
@@ -267,16 +290,89 @@ def test_production_seed_skips_admin_without_env_mobile_and_rejects_hardcoded_pl
             ):
                 await _seed_users_tx(s)
                 await s.flush()
+                adm1_after = (await s.execute(select(User).where(User.mobile == "09159990011"))).scalar_one()
+                assert adm1_after.is_active is False
                 adm2 = (await s.execute(select(User).where(User.mobile == "09159990022"))).scalar_one_or_none()
                 assert adm2 is not None
                 assert adm2.id != "adm-001"
                 assert adm2.id.startswith("adm-")
                 assert adm2.role == "admin"
+                assert adm2.is_active is True
                 assert adm2.full_name == "حجت الاسلام دکتر زنجیرزن حسینی"
+
+            # 7. Rotating to an existing student mobile raises RuntimeError and keeps adm2 active
+            with (
+                patch.object(settings, "ENVIRONMENT", "production"),
+                patch.object(settings, "ADMIN_INITIAL_MOBILE", "09123456789"),
+                patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": "09123456789", "ADMIN_INITIAL_PASSWORD": "StrongProdAdminPass#2026!"}),
+            ):
+                with pytest.raises(RuntimeError):
+                    await _seed_users_tx(s)
+                stu_after = (await s.execute(select(User).where(User.mobile == "09123456789"))).scalar_one()
+                assert stu_after.role == "student"
+                adm2_still = (await s.execute(select(User).where(User.mobile == "09159990022"))).scalar_one()
+                assert adm2_still.is_active is True
 
             await s.rollback()
 
     asyncio.run(_run())
+
+
+def test_admin_rotation_revokes_old_admin_sessions_and_blocks_student_promotion(client):
+    """R7: Rotating ADMIN_INITIAL_MOBILE revokes prior seeded admin sessions; colliding student never promotes."""
+    import pytest
+    from sqlalchemy import delete
+    from backend.app.models.database import _seed_users_tx
+    from backend.app.models.models import UserSession
+
+    m1 = _unique_phone("0916")
+    m2 = _unique_phone("0917")
+    pw = "RotatedAdminStrongPass!2026"
+
+    async def _seed(mobile: str, password: str):
+        async with async_session() as s:
+            with (
+                patch.object(settings, "ADMIN_INITIAL_MOBILE", mobile),
+                patch.dict("os.environ", {"ADMIN_INITIAL_MOBILE": mobile, "ADMIN_INITIAL_PASSWORD": password}),
+            ):
+                await _seed_users_tx(s)
+                await s.commit()
+
+    async def _cleanup():
+        async with async_session() as s:
+            await s.execute(delete(UserSession).where(UserSession.user_id.in_(
+                select(User.id).where(User.mobile.in_([m1, m2]))
+            )))
+            await s.execute(delete(User).where(User.mobile.in_([m1, m2])))
+            # Re-enable dev baseline admin
+            await s.execute(update(User).where(User.mobile == "09120000000").values(is_active=True))
+            await s.commit()
+
+    try:
+        asyncio.run(_seed(m1, pw))
+        old_login = client.post("/api/v1/auth/login", json={"phone": m1, "password": pw})
+        assert old_login.status_code == 200, old_login.text
+        old_tok = old_login.json()["access_token"]
+        assert client.get("/api/v1/admin/students-overview", headers={"Authorization": f"Bearer {old_tok}"}).status_code == 200
+
+        # Attempt rotation to existing student phone -> MUST fail and keep m1 active
+        stu_login = client.post("/api/v1/auth/login", json={"phone": "09123456789", "password": "pass"})
+        assert stu_login.status_code == 200
+        stu_tok = stu_login.json()["access_token"]
+        with pytest.raises(RuntimeError):
+            asyncio.run(_seed("09123456789", pw))
+        assert client.get("/api/v1/admin/students-overview", headers={"Authorization": f"Bearer {stu_tok}"}).status_code == 403
+        assert client.get("/api/v1/admin/students-overview", headers={"Authorization": f"Bearer {old_tok}"}).status_code == 200
+
+        # Valid rotation to fresh mobile m2 -> deactivates m1 & revokes its sessions
+        asyncio.run(_seed(m2, pw))
+        assert client.get("/api/v1/admin/students-overview", headers={"Authorization": f"Bearer {old_tok}"}).status_code in (401, 403)
+        new_login = client.post("/api/v1/auth/login", json={"phone": m2, "password": pw})
+        assert new_login.status_code == 200, new_login.text
+        new_tok = new_login.json()["access_token"]
+        assert client.get("/api/v1/admin/students-overview", headers={"Authorization": f"Bearer {new_tok}"}).status_code == 200
+    finally:
+        asyncio.run(_cleanup())
 
 
 def test_per_phone_otp_cooldown_and_daily_cap_shared_across_register_and_send(client):

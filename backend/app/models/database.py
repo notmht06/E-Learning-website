@@ -113,12 +113,24 @@ async def _seed_users_tx(session: AsyncSession):
                 student.id = "usr-140301"
 
     # 2. Seed or sync admin (adm-001 strictly named «حجت الاسلام دکتر زنجیرزن حسینی»)
+    from datetime import datetime
+    from backend.app.models.models import UserSession
+    from backend.app.core.redis_client import redis_service, RedisUnavailableError
+
     if settings.ENVIRONMENT == "production":
         if not admin_mobile:
-            logger.warning(
-                "ADMIN_INITIAL_MOBILE is unset in production; skipping initial admin account seeding."
+            existing_active_admin = await session.scalar(
+                select(User.id).where(User.role == "admin", User.is_active == True).limit(1)  # noqa: E712
             )
-            return
+            if existing_active_admin:
+                logger.warning(
+                    "ADMIN_INITIAL_MOBILE is unset in production; keeping existing active admin (%s).",
+                    existing_active_admin,
+                )
+                return
+            raise RuntimeError(
+                "No active administrator exists in the database and ADMIN_INITIAL_MOBILE is unset in production."
+            )
         if admin_mobile == "09120000000" or not re.fullmatch(r"09\d{9}", admin_mobile):
             raise RuntimeError(
                 "Production ADMIN_INITIAL_MOBILE must be a valid Iranian mobile (09XXXXXXXXX) and cannot be the placeholder 09120000000."
@@ -135,10 +147,16 @@ async def _seed_users_tx(session: AsyncSession):
             )
     else:
         admin_mobile = admin_mobile or "09120000000"
-        admin_initial_password = os.getenv("ADMIN_INITIAL_PASSWORD", "admin_secret_2026")
+        admin_initial_password = (os.getenv("ADMIN_INITIAL_PASSWORD") or "").strip() or "admin_secret_2026"
 
     res_adm = await session.execute(select(User).where(User.mobile == admin_mobile))
     admin = res_adm.scalar_one_or_none()
+    if admin is not None and admin.role != "admin":
+        raise RuntimeError(
+            f"Cannot assign ADMIN_INITIAL_MOBILE ({admin_mobile}) because it already belongs to a non-admin account "
+            f"(id={admin.id}, role={admin.role}). Existing administrators were left unchanged."
+        )
+
     if not admin:
         import uuid
         id_taken = await session.scalar(select(User.id).where(User.id == "adm-001"))
@@ -153,12 +171,50 @@ async def _seed_users_tx(session: AsyncSession):
             is_active=True,
         )
         session.add(admin)
+        # Flush BEFORE deactivating any previously seeded admin so creation failures never leave zero admins
+        await session.flush()
     else:
-        admin.role = "admin"
         admin.full_name = "حجت الاسلام دکتر زنجیرزن حسینی"
         admin.is_active = True
         if not admin.id:
             admin.id = "adm-001"
+        await session.flush()
+
+    # Only AFTER the target admin is guaranteed created/active in this transaction,
+    # deactivate previously seeded admins (adm-*) on other mobile numbers and revoke their sessions.
+    if admin.id and admin.is_active:
+        prev_seeded_res = await session.execute(
+            select(User).where(
+                User.role == "admin",
+                User.id.like("adm-%"),
+                User.mobile != admin_mobile,
+                User.is_active == True,  # noqa: E712
+            )
+        )
+        prev_seeded_admins = list(prev_seeded_res.scalars().all())
+        now_utc = datetime.utcnow()
+        ttl = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+        for old_adm in prev_seeded_admins:
+            old_adm.is_active = False
+            sess_res = await session.execute(
+                select(UserSession).where(
+                    UserSession.user_id == old_adm.id,
+                    UserSession.is_active == True,  # noqa: E712
+                )
+            )
+            for old_sess in sess_res.scalars().all():
+                old_sess.is_active = False
+                old_sess.last_active_at = now_utc
+                try:
+                    await redis_service.set(f"sess:{old_sess.token_jti}", "revoked", ex=ttl)
+                except RedisUnavailableError as exc:
+                    logger.warning(
+                        "Redis unavailable while revoking rotated admin session %s (DB session marked inactive): %s",
+                        old_sess.token_jti,
+                        exc,
+                    )
+        if prev_seeded_admins:
+            await session.flush()
 
     # 3. Seed baseline enrollment only in non-production development/testing environments
     if settings.ENVIRONMENT != "production":
