@@ -82,7 +82,13 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     setCurrentChapterIndex(chapterIndex);
     if (audioRef.current) {
       const chapter = course.chapters?.[chapterIndex];
-      const targetUrl = chapter?.audioUrl || course.sampleAudioUrl || '/audio/sample_lecture.wav';
+      const targetUrl = chapter?.audioUrl || course.sampleAudioUrl || '';
+      if (!targetUrl) {
+        audioRef.current.removeAttribute('src');
+        setCurrentTime(0);
+        setIsPlaying(false);
+        return;
+      }
       audioRef.current.src = targetUrl;
       audioRef.current.currentTime = 0;
       setCurrentTime(0);
@@ -90,16 +96,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
         setIsPlaying(true);
       }).catch((err) => {
         console.warn('Audio play initiated, handling autoplay policy:', err);
-        // Fallback to local audio if remote url failed
-        if (targetUrl !== '/audio/sample_lecture.wav' && audioRef.current) {
-          audioRef.current.src = '/audio/sample_lecture.wav';
-          audioRef.current.play().then(() => setIsPlaying(true)).catch((playErr) => {
-            console.warn('Fallback audio playback failed:', playErr);
-            setIsPlaying(false);
-          });
-        } else {
-          setIsPlaying(false);
-        }
+        setIsPlaying(false);
       });
     }
   };
@@ -165,8 +162,14 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
     if (index >= 0 && index < currentCourse.chapters.length) {
       setCurrentChapterIndex(index);
       const chapter = currentCourse.chapters?.[index];
-      const targetUrl = chapter?.audioUrl || currentCourse.sampleAudioUrl || '/audio/sample_lecture.wav';
+      const targetUrl = chapter?.audioUrl || currentCourse.sampleAudioUrl || '';
       if (audioRef.current) {
+        if (!targetUrl) {
+          audioRef.current.removeAttribute('src');
+          setCurrentTime(0);
+          setIsPlaying(false);
+          return;
+        }
         audioRef.current.src = targetUrl;
         audioRef.current.currentTime = 0;
         setCurrentTime(0);
@@ -174,15 +177,7 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
           setIsPlaying(true);
         }).catch((err) => {
           console.warn('Audio play error in setChapterIndex:', err);
-          if (targetUrl !== '/audio/sample_lecture.wav' && audioRef.current) {
-            audioRef.current.src = '/audio/sample_lecture.wav';
-            audioRef.current.play().then(() => setIsPlaying(true)).catch((playErr) => {
-              console.warn('Fallback audio playback failed in setChapterIndex:', playErr);
-              setIsPlaying(false);
-            });
-          } else {
-            setIsPlaying(false);
-          }
+          setIsPlaying(false);
         });
       } else {
         setCurrentTime(0);
@@ -217,13 +212,10 @@ export const PlayerProvider: React.FC<{ children: React.ReactNode }> = ({ childr
       <audio
         ref={audioRef}
         preload="none"
-        src={currentCourse?.sampleAudioUrl || '/audio/sample_lecture.wav'}
+        src={currentCourse?.sampleAudioUrl || undefined}
         onTimeUpdate={handleTimeUpdate}
         onError={() => {
-          if (audioRef.current && audioRef.current.src !== window.location.origin + '/audio/sample_lecture.wav') {
-            audioRef.current.src = '/audio/sample_lecture.wav';
-            audioRef.current.play().then(() => setIsPlaying(true)).catch((err) => { console.warn('Audio play error:', err); });
-          }
+          setIsPlaying(false);
         }}
         onLoadedMetadata={(e) => {
           if (e.currentTarget.duration && !isNaN(e.currentTarget.duration) && isFinite(e.currentTarget.duration)) {

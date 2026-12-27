@@ -400,7 +400,7 @@ class AdminService:
         # Normalize audio_stream_url <-> audio_url
         audio_val = data.get("audio_stream_url") or data.get("audio_url")
         if audio_val is not None:
-            clean_audio = str(audio_val).strip() or "/audio/sample_lecture.wav"
+            clean_audio = str(audio_val).strip()
             data["audio_stream_url"] = clean_audio
             data["audio_url"] = clean_audio
 

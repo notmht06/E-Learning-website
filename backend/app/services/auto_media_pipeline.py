@@ -62,7 +62,7 @@ async def _save_summary_to_db(course_id: str, chapter_id: int, data: Dict[str, A
         existing = res.scalar_one_or_none()
         if existing:
             existing.chapter_title = data["chapter_title"]
-            existing.summary_fa = data["summary_fa"]
+            existing.summary_fa = data.get("summary_fa") or ""
             existing.subtitles_json = data["subtitles"]
             existing.transcript_length = data["transcript_length"]
             existing.auto_indexed = bool(data.get("auto_indexed", True))
@@ -73,7 +73,7 @@ async def _save_summary_to_db(course_id: str, chapter_id: int, data: Dict[str, A
                     course_id=course_id,
                     chapter_id=chapter_id,
                     chapter_title=data["chapter_title"],
-                    summary_fa=data["summary_fa"],
+                    summary_fa=data.get("summary_fa") or "",
                     subtitles_json=data["subtitles"],
                     transcript_length=data["transcript_length"],
                     auto_indexed=bool(data.get("auto_indexed", True)),
@@ -398,12 +398,7 @@ async def summarize_transcript_via_llm(course_title: str, chapter_title: str, tr
                     logger.warning("LLM summary candidate '%s' returned %s", cand["provider"], res.status_code)
                 except Exception as exc:
                     logger.warning("LLM summary candidate '%s' failed: %s", cand["provider"], exc)
-    return (
-        f"خلاصه تحلیلی «{chapter_title}» از دوره «{course_title}»:\n"
-        f"• تبیین مبانی و تعاریف کلیدی مبحث بر پایه روش برهانی حجت الاسلام دکتر زنجیرزن حسینی.\n"
-        f"• تحلیل مقدمات استدلال و تفکیک دقیق مفاهیم ذهنی از واقعیت عینی.\n"
-        f"• جمع‌بندی نهایی و پاسخ به اشکالات مقدر پیرامون موضوع جلسه."
-    )
+    return None
 
 
 async def process_uploaded_chapter_in_background(

@@ -166,7 +166,10 @@ export function LessonNotesTab({
     scheduleServerNoteSync(val);
   };
 
+  const monographContent = aiSummary || '';
+
   const handleCopyMonograph = () => {
+    if (!monographContent) return;
     triggerTactileHaptic('tick');
     if (typeof navigator !== 'undefined' && navigator.clipboard) {
       navigator.clipboard.writeText(`${chapterTitle}\n\n${monographContent}`);
@@ -174,8 +177,6 @@ export function LessonNotesTab({
       setTimeout(() => setCopied(false), 2200);
     }
   };
-
-  const monographContent = dict.ui_in_this_foundational_lecture_on_ration;
 
   return (
     <div className="space-y-6 text-start">
@@ -220,6 +221,7 @@ export function LessonNotesTab({
           </div>
 
           <div className="flex items-center gap-2 self-start sm:self-auto">
+            {monographContent && (
             <button
               type="button"
               onClick={handleCopyMonograph}
@@ -239,12 +241,17 @@ export function LessonNotesTab({
                 </>
               )}
             </button>
+            )}
           </div>
         </header>
 
-        {/* Official Monograph Prose */}
+        {/* Official Monograph Prose or Honest Empty State */}
         <div className="prose dark:prose-invert max-w-none text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-relaxed sm:leading-loose">
-          <p>{monographContent}</p>
+          {monographContent ? (
+            <p>{monographContent}</p>
+          ) : (
+            <p className="text-zinc-500 dark:text-zinc-400">{dict.learn_monograph_empty}</p>
+          )}
         </div>
 
         {/* Academic Source Citation Footnote */}

@@ -268,7 +268,7 @@ export function AdminCoursesTab() {
               title_fa: 'جلسه اول: مدخل و آشنایی با مباحث دوره',
               duration: '۴۵:۰۰',
               isFreePreview: true,
-              audioUrl: '/audio/sample_lecture.wav',
+              audioUrl: '',
               media_type: formMediaType,
             },
           ],

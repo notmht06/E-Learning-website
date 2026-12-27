@@ -28,7 +28,7 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
             mins = (l.duration_seconds or 0) // 60
             secs = (l.duration_seconds or 0) % 60
             dur_str = f"{mins:02d}:{secs:02d}"
-            raw_media_url = l.audio_url or "/audio/sample_lecture.wav"
+            raw_media_url = l.audio_url or ""
             is_vid = any(raw_media_url.lower().endswith(ext) for ext in (".mp4", ".webm", ".mkv", ".mov"))
             syllabus.append({
                 "id": l.session_number,
@@ -99,15 +99,15 @@ class CourseService:
                 "description": "تدریس تفصیلی و مهندسی‌شده اصول علم منطق، از تعریف علم و تصور و تصدیق تا کلیات خمس، تعریف، ساختار برهان و نقد مغالطات توسط حجت الاسلام دکتر زنجیرزن حسینی.",
                 "tags": ["منطق", "مبادی منطق", "تفکر عقلانی", "فلسفه اسلامی", "حجت الاسلام دکتر زنجیرزن حسینی"],
                 "syllabus": [
-                    {"id": 1, "title": "جلسه ۰۱: تعریف علم و تقسیم به تصور و تصدیق", "duration": "۳۸:۴۰", "duration_sec": 2320, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "video_stream_url": "https://www.youtube.com/watch?v=V2QMmbJEBLc", "media_type": "hybrid"},
-                    {"id": 2, "title": "جلسه ۰۲: مباحث الفاظ، دلالت و اقسام سه‌گانه آن", "duration": "۴۴:۱۵", "duration_sec": 2655, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "video_stream_url": "https://www.youtube.com/watch?v=KoOiRI_gt-k", "media_type": "hybrid"},
-                    {"id": 3, "title": "جلسه ۰۳: نسبت‌های چهارگانه میان مفاهیم کلی", "duration": "۴۱:۲۰", "duration_sec": 2480, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 4, "title": "جلسه ۰۴: کلیات خمس (جنس، فصل، نوع، عرض عام و خاص)", "duration": "۴۹:۱۰", "duration_sec": 2950, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 5, "title": "جلسه ۰۵: معرف و شروط تعریف، حد تام و رسم تام", "duration": "۴۶:۳۵", "duration_sec": 2795, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 6, "title": "جلسه ۰۶: قضایا و ساختار تصدیقات (حملیه و شرطیه)", "duration": "۵۲:۰۰", "duration_sec": 3120, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 7, "title": "جلسه ۰۷: احکام قضایا، تناقض و عکس مستوی", "duration": "۴۷:20", "duration_sec": 2840, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 8, "title": "جلسه ۰۸: حجت و قیاس اقترانی، اشکال اربعه", "duration": "۵۰:۴۵", "duration_sec": 3045, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 9, "title": "جلسه ۰۹: صناعات خمس، تحلیل برهان و دفع مغالطات", "duration": "۵۵:۱۰", "duration_sec": 3310, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "video_stream_url": "https://www.youtube.com/watch?v=dpwVDaY_yT8", "media_type": "hybrid"},
+                    {"id": 1, "title": "جلسه ۰۱: تعریف علم و تقسیم به تصور و تصدیق", "duration": "۳۸:۴۰", "duration_sec": 2320, "is_preview": True, "audio_stream_url": "", "video_stream_url": "https://www.youtube.com/watch?v=V2QMmbJEBLc", "media_type": "hybrid"},
+                    {"id": 2, "title": "جلسه ۰۲: مباحث الفاظ، دلالت و اقسام سه‌گانه آن", "duration": "۴۴:۱۵", "duration_sec": 2655, "is_preview": True, "audio_stream_url": "", "video_stream_url": "https://www.youtube.com/watch?v=KoOiRI_gt-k", "media_type": "hybrid"},
+                    {"id": 3, "title": "جلسه ۰۳: نسبت‌های چهارگانه میان مفاهیم کلی", "duration": "۴۱:۲۰", "duration_sec": 2480, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 4, "title": "جلسه ۰۴: کلیات خمس (جنس، فصل، نوع، عرض عام و خاص)", "duration": "۴۹:۱۰", "duration_sec": 2950, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 5, "title": "جلسه ۰۵: معرف و شروط تعریف، حد تام و رسم تام", "duration": "۴۶:۳۵", "duration_sec": 2795, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 6, "title": "جلسه ۰۶: قضایا و ساختار تصدیقات (حملیه و شرطیه)", "duration": "۵۲:۰۰", "duration_sec": 3120, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 7, "title": "جلسه ۰۷: احکام قضایا، تناقض و عکس مستوی", "duration": "۴۷:20", "duration_sec": 2840, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 8, "title": "جلسه ۰۸: حجت و قیاس اقترانی، اشکال اربعه", "duration": "۵۰:۴۵", "duration_sec": 3045, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 9, "title": "جلسه ۰۹: صناعات خمس، تحلیل برهان و دفع مغالطات", "duration": "۵۵:۱۰", "duration_sec": 3310, "is_preview": True, "audio_stream_url": "", "video_stream_url": "https://www.youtube.com/watch?v=dpwVDaY_yT8", "media_type": "hybrid"},
                 ]
             },
             {
@@ -129,9 +129,9 @@ class CourseService:
                 "description": "تدریس عمیق و برهانی مراحل دوازده‌گانه کتاب بدایة الحکمة شامل امور عامه، اصالت وجود، مواد ثلاث، علت و معلول، قوه و فعل و الهیات بالمعنی الاخص.",
                 "tags": ["بدایة الحکمة", "علامه طباطبایی", "فلسفه اسلامی", "حکمت صدرایی"],
                 "syllabus": [
-                    {"id": 1, "title": "جلسه ۰۱: تعریف موضوع فلسفه اولی (موجود بما هو موجود)", "duration": "۴۵:۳۰", "duration_sec": 2730, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 2, "title": "جلسه ۰۲: براهین اصالت وجود و ابطال اعتباریت ماهیت", "duration": "۵۲:۱۰", "duration_sec": 3130, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 3, "title": "جلسه ۰۳: حقیقت تشکیک وجود و مراتب نوری هستی", "duration": "۴۸:۴۰", "duration_sec": 2920, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
+                    {"id": 1, "title": "جلسه ۰۱: تعریف موضوع فلسفه اولی (موجود بما هو موجود)", "duration": "۴۵:۳۰", "duration_sec": 2730, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 2, "title": "جلسه ۰۲: براهین اصالت وجود و ابطال اعتباریت ماهیت", "duration": "۵۲:۱۰", "duration_sec": 3130, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 3, "title": "جلسه ۰۳: حقیقت تشکیک وجود و مراتب نوری هستی", "duration": "۴۸:۴۰", "duration_sec": 2920, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
                 ]
             },
             {
@@ -153,8 +153,8 @@ class CourseService:
                 "description": "تقریر دقیق براهین اصالت وجود، اعتباریت ماهیت، تشکیک وجود و وحدت وجود از منظر ملاصدرای شیرازی با تدقیق در عبارات صدرالمتألهین.",
                 "tags": ["ملاصدرا", "حکمت متعالیه", "اصالت وجود", "اسفار"],
                 "syllabus": [
-                    {"id": 1, "title": "جلسه ۰۱: مقدمه ملاصدرا بر اسفار و غایت حکمت الهی", "duration": "۵۸:۳۰", "duration_sec": 3510, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
-                    {"id": 2, "title": "جلسه ۰۲: برهان اصالت وجود و ابطال اعتباریت ماهیت", "duration": "۵۲:۱۵", "duration_sec": 3135, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "hybrid"},
+                    {"id": 1, "title": "جلسه ۰۱: مقدمه ملاصدرا بر اسفار و غایت حکمت الهی", "duration": "۵۸:۳۰", "duration_sec": 3510, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
+                    {"id": 2, "title": "جلسه ۰۲: برهان اصالت وجود و ابطال اعتباریت ماهیت", "duration": "۵۲:۱۵", "duration_sec": 3135, "is_preview": True, "audio_stream_url": "", "media_type": "hybrid"},
                 ]
             },
             {
@@ -176,8 +176,8 @@ class CourseService:
                 "description": "بررسی دقیق هستی‌شناسی نور، مراتب انوار قاهره و اسپهبدیه، و تفاوت‌های بنیادین حکمت ذوقی با فلسفه مشاء بر اساس نص سهروردی و حواشی قطب‌الدین شیرازی.",
                 "tags": ["حکمت اشراق", "سهروردی", "فلسفه اسلامی", "درس خارج"],
                 "syllabus": [
-                    {"id": 1, "title": "جلسه ۰۱: مدخل و روش‌شناسی حکمت اشراقی در برابر مشاء", "duration": "۴۵:۲۰", "duration_sec": 2720, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "audio"},
-                    {"id": 2, "title": "جلسه ۰۲: تعریف نور و اصالت نور در نظام وجودی سهروردی", "duration": "۵۲:۱۰", "duration_sec": 3130, "is_preview": True, "audio_stream_url": "/audio/sample_lecture.wav", "media_type": "audio"},
+                    {"id": 1, "title": "جلسه ۰۱: مدخل و روش‌شناسی حکمت اشراقی در برابر مشاء", "duration": "۴۵:۲۰", "duration_sec": 2720, "is_preview": True, "audio_stream_url": "", "media_type": "audio"},
+                    {"id": 2, "title": "جلسه ۰۲: تعریف نور و اصالت نور در نظام وجودی سهروردی", "duration": "۵۲:۱۰", "duration_sec": 3130, "is_preview": True, "audio_stream_url": "", "media_type": "audio"},
                 ]
             }
         ]
@@ -223,7 +223,7 @@ class CourseService:
                         "duration": ch.get("duration", "۴۵:۰۰"),
                         "duration_sec": 2700,
                         "is_preview": bool(ch.get("isFreePreview", idx == 0)),
-                        "audio_stream_url": ch.get("audioUrl") or cdata.get("sampleAudioUrl") or "/audio/sample_lecture.wav",
+                        "audio_stream_url": ch.get("audioUrl") or cdata.get("sampleAudioUrl") or "",
                         "video_stream_url": ch.get("videoUrl"),
                         "media_type": ch.get("media_type", cdata.get("media_type", "audio")),
                     }

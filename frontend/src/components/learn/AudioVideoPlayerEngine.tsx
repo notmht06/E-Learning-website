@@ -10,6 +10,7 @@ import '@videojs/react/video/skin.css';
 import '@videojs/react/audio/skin.css';
 import { Video as VideoIcon, Headphones } from 'lucide-react';
 import { SCHOLAR_NAME } from '@/lib/constants';
+import { useLanguage } from '@/context/LanguageContext';
 import { LearningAccessGuard } from './LearningAccessGuard';
 
 export interface AudioVideoPlayerEngineProps {
@@ -48,10 +49,10 @@ const FA_TRANSLATIONS = {
 };
 
 export function AudioVideoPlayerEngine({
-  courseId = 'course-falsafe-asfar-1',
+  courseId = '',
   chapterId = 1,
-  courseTitle = 'شرح اسفار اربعه',
-  chapterTitle = 'جلسه نخست: تمهید و مدخل',
+  courseTitle = '',
+  chapterTitle = '',
   instructorName = SCHOLAR_NAME,
   durationSeconds = 1200,
   videoUrl,
@@ -67,6 +68,7 @@ export function AudioVideoPlayerEngine({
   onChapterComplete,
   onProgressSync,
 }: AudioVideoPlayerEngineProps) {
+  const { dict } = useLanguage();
   const containerRef = useRef<HTMLDivElement | null>(null);
   const videoRef = useRef<HTMLVideoElement | null>(null);
   const audioRef = useRef<HTMLAudioElement | null>(null);
@@ -488,7 +490,21 @@ export function AudioVideoPlayerEngine({
         {/* Audio Mode Overlay Indicator for E2E Tests */}
         <div id="audio-mode-overlay" className="hidden" />
 
-        {/* Pure Untouched AudioPlayer & AudioSkin */}
+        {/* Honest empty state when no real audio or video has been uploaded */}
+        {!activeAudioSrc ? (
+          <div
+            dir="rtl"
+            className="rounded-xl border border-white/10 bg-black/25 px-5 py-10 text-center space-y-2"
+          >
+            <Headphones className="w-6 h-6 text-[#E08A63] mx-auto opacity-80" />
+            <p className="text-sm font-bold text-white font-dana">
+              {dict.player_no_media_title}
+            </p>
+            <p className="text-xs text-zinc-400 font-dana">
+              {dict.player_no_media_desc}
+            </p>
+          </div>
+        ) : (
         <I18nProvider locale="fa" translations={FA_TRANSLATIONS as any}>
           <AudioPlayer {...({ dir: 'ltr' } as any)} title={chapterTitle} poster={poster || undefined}>
             <AudioSkin {...({ dir: 'ltr' } as any)} className="w-full">
@@ -507,6 +523,7 @@ export function AudioVideoPlayerEngine({
             </AudioSkin>
           </AudioPlayer>
         </I18nProvider>
+        )}
       </div>
     );
   }

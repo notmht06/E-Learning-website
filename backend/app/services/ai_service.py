@@ -16,6 +16,7 @@ from typing import List, Dict, Any, Optional, AsyncGenerator
 import httpx
 
 from backend.app.core.config import settings
+from backend.app.core.exceptions import AppException
 from backend.app.services.rag_engine import rag_engine
 from backend.app.services.llm_observability import record_llm_trace
 from backend.app.services.ai_provider_router import (
@@ -985,32 +986,20 @@ class AIScholarlyService:
             except Exception as exc:
                 logger.warning("STT cascade voice transcription error: %s", exc)
 
-        if not is_test_env and settings.ENVIRONMENT == "production":
-            from fastapi import HTTPException
-            raise HTTPException(status_code=503, detail="سرویس تبدیل گفتار به متن در حال حاضر در دسترس نیست.")
-
-        return AITranscribeResponse(
-            text="پرسش صوتی دریافت شد: لطفاً براهین اصالت وجود و تفاوت آن با اعتباریت ماهیت را تبیین فرمایید.",
-            confidence=0.98,
+        raise AppException(
+            message="سرویس تبدیل گفتار به متن در حال حاضر در دسترس نیست.",
+            code="STT_UNAVAILABLE",
+            status_code=503,
         )
 
     def analyze_document(self, doc_text: str, title: Optional[str] = None) -> AIDocumentAnalysisResponse:
         """
-        Analyzes uploaded text/treatise, identifying philosophical theses and providing Sadrian critique.
+        Document analysis requires an active AI backend; never returns fabricated theses or critiques.
         """
-        trimmed = doc_text[:1200]
-        return AIDocumentAnalysisResponse(
-            summary=f"این اثر تحلیلی پیرامون مدعیات عقلانی و براهین فلسفی نگاشته شده است. گزیده متن: {trimmed[:200]}...",
-            dialectic_theses=[
-                "تفکیک حقیقت وجود از مفاهیم ذهنی و اعتباری",
-                "ضرورت استواری هرگونه استدلال مابعدالطبیعی بر براهین منطقی و ریاضی‌گونه",
-                "بررسی نسبت میان علم حضوری شهودی با ادراکات مفهومی",
-            ],
-            philosophical_framework="حکمت صدرایی و تطبیق با مشرب اشراق",
-            critique=(
-                f"از منظر {self.scholar_name}، نقطه قوت متن در توجه به اصالت استدلال برهانی است، "
-                "هرچند تدقیق در تمایز میان تشکیک خاصی و عامی وجود جهت اتقان برهان ضروری به نظر می‌رسد."
-            ),
+        raise AppException(
+            message="تحلیل هوشمند اسناد در حال حاضر غیرفعال است و به‌زودی فعال می‌شود.",
+            code="AI_COMING_SOON",
+            status_code=503,
         )
 
 

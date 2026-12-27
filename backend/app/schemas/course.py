@@ -11,7 +11,7 @@ class ChapterSchema(BaseModel):
     duration: str = Field(..., example="42:15")
     duration_sec: int = Field(default=2700, example=2535)
     is_preview: bool = Field(False, example=True)
-    audio_stream_url: str = Field(default="/audio/sample_lecture.wav", example="/api/v1/stream/hls/course-ishraq/1/master.m3u8")
+    audio_stream_url: str = Field(default="", example="/api/v1/stream/hls/course-ishraq/1/master.m3u8")
     video_stream_url: Optional[str] = Field(None, example="/api/v1/stream/hls/course-ishraq/1/video.m3u8")
     media_type: Optional[str] = Field("video", example="video")  # audio | video | hybrid
 
@@ -20,7 +20,7 @@ class ChapterSchema(BaseModel):
     def normalize_chapter(cls, data: Any) -> Any:
         if isinstance(data, dict):
             if not data.get("audio_stream_url"):
-                data["audio_stream_url"] = data.get("audio_url") or data.get("audioUrl") or "/audio/sample_lecture.wav"
+                data["audio_stream_url"] = data.get("audio_url") or data.get("audioUrl") or ""
             if data.get("duration_sec") is None:
                 dur_str = str(data.get("duration", "45:00"))
                 parts = dur_str.split(":")

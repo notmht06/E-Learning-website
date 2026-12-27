@@ -1016,21 +1016,21 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'offline',
     subject: 'منطق',
     telegramUrl: 'https://t.me/AlNajmosageb313/979',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: تعریف علم و تقسیم به تصور و تصدیق', duration: '38:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=V2QMmbJEBLc', media_type: 'video' },
-      { id: 2, title_fa: 'جلسه ۰۲: مباحث الفاظ، دلالت و اقسام سه‌گانه آن', duration: '44:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },
-      { id: 3, title_fa: 'جلسه ۰۳: نسبت‌های چهارگانه میان مفاهیم کلی', duration: '41:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 4, title_fa: 'جلسه ۰۴: کلیات خمس (جنس، فصل، نوع، عرض عام و خاص)', duration: '49:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 5, title_fa: 'جلسه ۰۵: معرف و شروط تعریف، حد تام و رسم تام', duration: '46:35', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 6, title_fa: 'جلسه ۰۶: قضایا و ساختار تصدیقات (حملیه و شرطیه)', duration: '52:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 7, title_fa: 'جلسه ۰۷: احکام قضایا، تناقض و عکس مستوی', duration: '47:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 8, title_fa: 'جلسه ۰۸: حجت و قیاس اقترانی، اشکال اربعه', duration: '50:45', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 9, title_fa: 'جلسه ۰۹: صناعات خمس، تحلیل برهان و دفع مغالطات', duration: '55:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=dpwVDaY_yT8', media_type: 'video' },
+      { id: 1, title_fa: 'جلسه ۰۱: تعریف علم و تقسیم به تصور و تصدیق', duration: '38:40', isFreePreview: true, audioUrl: '', videoUrl: 'https://www.youtube.com/watch?v=V2QMmbJEBLc', media_type: 'video' },
+      { id: 2, title_fa: 'جلسه ۰۲: مباحث الفاظ، دلالت و اقسام سه‌گانه آن', duration: '44:15', isFreePreview: true, audioUrl: '', videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },
+      { id: 3, title_fa: 'جلسه ۰۳: نسبت‌های چهارگانه میان مفاهیم کلی', duration: '41:20', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 4, title_fa: 'جلسه ۰۴: کلیات خمس (جنس، فصل، نوع، عرض عام و خاص)', duration: '49:10', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 5, title_fa: 'جلسه ۰۵: معرف و شروط تعریف، حد تام و رسم تام', duration: '46:35', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 6, title_fa: 'جلسه ۰۶: قضایا و ساختار تصدیقات (حملیه و شرطیه)', duration: '52:00', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 7, title_fa: 'جلسه ۰۷: احکام قضایا، تناقض و عکس مستوی', duration: '47:20', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 8, title_fa: 'جلسه ۰۸: حجت و قیاس اقترانی، اشکال اربعه', duration: '50:45', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 9, title_fa: 'جلسه ۰۹: صناعات خمس، تحلیل برهان و دفع مغالطات', duration: '55:10', isFreePreview: true, audioUrl: '', videoUrl: 'https://www.youtube.com/watch?v=dpwVDaY_yT8', media_type: 'video' },
     ]
   },
   'course-mantiq-muzaffar-suri': {
@@ -1056,17 +1056,17 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free Access',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'منطق',
     telegramUrl: 'https://t.me/AlNajmosageb313/2608',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: دیباچه کتاب، تعریف منطق و نیاز اندیشه به قانون تفکر', duration: '46:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 2, title_fa: 'جلسه ۰۲: حقیقت علم و تمایز ادراک حصولی از حضوری', duration: '49:25', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 3, title_fa: 'جلسه ۰۳: مفاهیم کلی و جزئی و مراتب تجرید عقلانی', duration: '43:50', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 4, title_fa: 'جلسه ۰۴: قواعد تعریف، حد و رسم و مغالطه دَور', duration: '51:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 5, title_fa: 'جلسه ۰۵: قضایای شرطیه، اقسام اتصال و انفصال', duration: '48:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: دیباچه کتاب، تعریف منطق و نیاز اندیشه به قانون تفکر', duration: '46:10', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 2, title_fa: 'جلسه ۰۲: حقیقت علم و تمایز ادراک حصولی از حضوری', duration: '49:25', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 3, title_fa: 'جلسه ۰۳: مفاهیم کلی و جزئی و مراتب تجرید عقلانی', duration: '43:50', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 4, title_fa: 'جلسه ۰۴: قواعد تعریف، حد و رسم و مغالطه دَور', duration: '51:15', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 5, title_fa: 'جلسه ۰۵: قضایای شرطیه، اقسام اتصال و انفصال', duration: '48:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-mantiq-muzaffar-madi': {
@@ -1092,14 +1092,14 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'منطق',
     telegramUrl: 'https://t.me/AlNajmosageb313/1156',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: مدخل بر منطق مادی و اصول مقدمات برهانی', duration: '42:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 2, title_fa: 'جلسه ۰۲: شرایط یقین و اصول اولیات و وجدانیات', duration: '45:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: مدخل بر منطق مادی و اصول مقدمات برهانی', duration: '42:15', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 2, title_fa: 'جلسه ۰۲: شرایط یقین و اصول اولیات و وجدانیات', duration: '45:00', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
 
@@ -1129,13 +1129,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/134',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: ضرورت فلسفه و ماهیت تفکر عقلی', duration: '48:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 1, title_fa: 'جلسه ۰۱: ضرورت فلسفه و ماهیت تفکر عقلی', duration: '48:10', isFreePreview: true, audioUrl: '', media_type: 'video' },
     ]
   },
   'course-falsafe-bidayah': {
@@ -1161,17 +1161,17 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free Access',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/2102',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: مدخل بدایة الحکمة، تعریف موضوع فلسفه اولی', duration: '50:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 2, title_fa: 'جلسه ۰۲: بداهت مفهوم وجود و ادله اثبات اصالت وجود', duration: '52:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 3, title_fa: 'جلسه ۰۳: تشکیک وجود و دفع شبهات فخر رازی و متکلمان', duration: '47:45', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 4, title_fa: 'جلسه ۰۴: عدم و احکام عدمیه، بطلان شیئیت معدوم', duration: '54:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 5, title_fa: 'جلسه ۰۵: وجود ذهنی و حل معضل مطابقت ذهن و عین', duration: '56:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: مدخل بدایة الحکمة، تعریف موضوع فلسفه اولی', duration: '50:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 2, title_fa: 'جلسه ۰۲: بداهت مفهوم وجود و ادله اثبات اصالت وجود', duration: '52:15', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 3, title_fa: 'جلسه ۰۳: تشکیک وجود و دفع شبهات فخر رازی و متکلمان', duration: '47:45', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 4, title_fa: 'جلسه ۰۴: عدم و احکام عدمیه، بطلان شیئیت معدوم', duration: '54:10', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 5, title_fa: 'جلسه ۰۵: وجود ذهنی و حل معضل مطابقت ذهن و عین', duration: '56:00', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-falsafe-bidayah-azad': {
@@ -1197,13 +1197,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/4921',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: رویکرد متدولوژیک به تفکر آزاد در فلسفه صدرایی', duration: '46:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: رویکرد متدولوژیک به تفکر آزاد در فلسفه صدرایی', duration: '46:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-falsafe-nihayah-1': {
@@ -1229,13 +1229,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/2218',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: مقدمه نهایه و مراتب عقلانیت فلسفی', duration: '49:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: مقدمه نهایه و مراتب عقلانیت فلسفی', duration: '49:15', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-falsafe-nihayah-2': {
@@ -1261,13 +1261,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/2346',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: مبحث مقولات عشره و نقد اعتباری بودن کم و کیف', duration: '51:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: مبحث مقولات عشره و نقد اعتباری بودن کم و کیف', duration: '51:00', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-falsafe-ishraq': {
@@ -1293,17 +1293,17 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free Access',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/4098',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: دیباچه حکمت اشراق، سلوک نوری و روش‌شناسی سهروردی', duration: '48:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 2, title_fa: 'جلسه ۰۲: نقد منطق ارسطویی در بخش اول حکمت اشراق', duration: '52:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 3, title_fa: 'جلسه ۰۳: حقیقت نور مجرد و بداهت نورانیت نفس', duration: '49:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 4, title_fa: 'جلسه ۰۴: قاعده امکان اشرف و مراتب صدور انوار قاهره', duration: '53:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 5, title_fa: 'جلسه ۰۵: برهان نورالانوار و توحید اشراقی در عالم اعلی', duration: '55:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 1, title_fa: 'جلسه ۰۱: دیباچه حکمت اشراق، سلوک نوری و روش‌شناسی سهروردی', duration: '48:30', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 2, title_fa: 'جلسه ۰۲: نقد منطق ارسطویی در بخش اول حکمت اشراق', duration: '52:10', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 3, title_fa: 'جلسه ۰۳: حقیقت نور مجرد و بداهت نورانیت نفس', duration: '49:40', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 4, title_fa: 'جلسه ۰۴: قاعده امکان اشرف و مراتب صدور انوار قاهره', duration: '53:15', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 5, title_fa: 'جلسه ۰۵: برهان نورالانوار و توحید اشراقی در عالم اعلی', duration: '55:00', isFreePreview: true, audioUrl: '', media_type: 'video' },
     ]
   },
   'course-falsafe-asfar-1': {
@@ -1329,7 +1329,7 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free Access',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'offline',
     subject: 'فلسفه',
@@ -1339,11 +1339,11 @@ export const coursesDatabase: Record<string, AudioCourse> = {
       { id: 'asfar-s2', title: 'فصل دوم: وحدت حقیقت هستی و برهان صدیقین', order: 2 },
     ],
     chapters: [
-      { id: 1, season_id: 'asfar-s1', title_fa: 'جلسه ۰۱: خطبه کتاب اسفار، سلوک فی الحق و مقاصد اربعه سفر عقلانی', duration: '55:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=GKjiMYw7g_s', media_type: 'video' },
-      { id: 2, season_id: 'asfar-s1', title_fa: 'جلسه ۰۲: اصالت وجود در برابر اصالت ماهیت و نقد شبهات محقق دوانی', duration: '58:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 3, season_id: 'asfar-s2', title_fa: 'جلسه ۰۳: حقیقت وجود و نفی ترکب در هویت صرف الوجود', duration: '51:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 4, season_id: 'asfar-s2', title_fa: 'جلسه ۰۴: قاعده الواحد لا یصدر عنه الا الواحد و تبیین فیض اول', duration: '53:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 5, season_id: 'asfar-s2', title_fa: 'جلسه ۰۵: برهان صدیقین صدرایی بر وجوب و وحدت حقیقت هستی', duration: '59:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 1, season_id: 'asfar-s1', title_fa: 'جلسه ۰۱: خطبه کتاب اسفار، سلوک فی الحق و مقاصد اربعه سفر عقلانی', duration: '55:20', isFreePreview: true, audioUrl: '', videoUrl: 'https://www.youtube.com/watch?v=GKjiMYw7g_s', media_type: 'video' },
+      { id: 2, season_id: 'asfar-s1', title_fa: 'جلسه ۰۲: اصالت وجود در برابر اصالت ماهیت و نقد شبهات محقق دوانی', duration: '58:40', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 3, season_id: 'asfar-s2', title_fa: 'جلسه ۰۳: حقیقت وجود و نفی ترکب در هویت صرف الوجود', duration: '51:10', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 4, season_id: 'asfar-s2', title_fa: 'جلسه ۰۴: قاعده الواحد لا یصدر عنه الا الواحد و تبیین فیض اول', duration: '53:30', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 5, season_id: 'asfar-s2', title_fa: 'جلسه ۰۵: برهان صدیقین صدرایی بر وجوب و وحدت حقیقت هستی', duration: '59:15', isFreePreview: true, audioUrl: '', media_type: 'video' },
     ]
   },
   'course-falsafe-shifa': {
@@ -1369,13 +1369,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/6046',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: مدخل بر الهیات شفا و اثبات وجود واجب بذاته', duration: '47:50', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: مدخل بر الهیات شفا و اثبات وجود واجب بذاته', duration: '47:50', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-falsafe-manzumeh': {
@@ -1401,13 +1401,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/2044',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: شرح بیت «فیه تجلی باهر لمن درى» و تعریف فلسفه', duration: '49:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: شرح بیت «فیه تجلی باهر لمن درى» و تعریف فلسفه', duration: '49:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-falsafe-isharat': {
@@ -1433,13 +1433,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/755',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: نمط اول در تجوهر اجسام و ترکیب ماده و صورت', duration: '51:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: نمط اول در تجوهر اجسام و ترکیب ماده و صورت', duration: '51:40', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-falsafe-shawahed': {
@@ -1465,13 +1465,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/1353',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: دیباچه کتاب و مشهد اول در امور عامه الهی', duration: '46:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: دیباچه کتاب و مشهد اول در امور عامه الهی', duration: '46:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-falsafe-gharb': {
@@ -1497,14 +1497,14 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'offline',
     subject: 'فلسفه',
     telegramUrl: 'https://t.me/AlNajmosageb313/2413',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: تولد سوژه در تفکر دکارت و بحران یقین در غرب', duration: '47:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 2, title_fa: 'جلسه ۰۲: نقد کانت بر مابعدالطبیعه سنتی و پاسخ حکمت صدرایی', duration: '52:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 1, title_fa: 'جلسه ۰۱: تولد سوژه در تفکر دکارت و بحران یقین در غرب', duration: '47:20', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 2, title_fa: 'جلسه ۰۲: نقد کانت بر مابعدالطبیعه سنتی و پاسخ حکمت صدرایی', duration: '52:10', isFreePreview: true, audioUrl: '', media_type: 'video' },
     ]
   },
 
@@ -1534,14 +1534,14 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'کلام',
     telegramUrl: 'https://t.me/AlNajmosageb313/1230',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: مقصد اول در امور عامه کلامی و اثبات نیاز به مبدأ', duration: '50:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 2, title_fa: 'جلسه ۰۲: برهان امکان و وجوب در اثبات واجب تعالی', duration: '54:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: مقصد اول در امور عامه کلامی و اثبات نیاز به مبدأ', duration: '50:15', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 2, title_fa: 'جلسه ۰۲: برهان امکان و وجوب در اثبات واجب تعالی', duration: '54:20', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
 
@@ -1571,13 +1571,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'عرفان نظری',
     telegramUrl: 'https://t.me/AlNajmosageb313/224',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: تمایز روش‌شناسی عرفان نظری از فلسفه و کلام', duration: '45:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: تمایز روش‌شناسی عرفان نظری از فلسفه و کلام', duration: '45:10', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-erfan-tamhid': {
@@ -1603,13 +1603,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'عرفان نظری',
     telegramUrl: 'https://t.me/AlNajmosageb313/1315',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: دیباچه کتاب و اصول قواعد توحید ذاتی و اسمی', duration: '50:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: دیباچه کتاب و اصول قواعد توحید ذاتی و اسمی', duration: '50:40', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-erfan-qaysari': {
@@ -1635,13 +1635,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'عرفان نظری',
     telegramUrl: 'https://t.me/AlNajmosageb313/3070',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: فصل اول در وجود و احکام آن که عین حق تعالی است', duration: '48:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: فصل اول در وجود و احکام آن که عین حق تعالی است', duration: '48:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-erfan-fusus': {
@@ -1667,14 +1667,14 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free Access',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'offline',
     subject: 'عرفان نظری',
     telegramUrl: 'https://t.me/AlNajmosageb313/6308',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: فص حکمة الهیة فی کلمة آدمیة؛ آفرینش انسان کامل به عنوان مرآت وجود', duration: '52:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
-      { id: 2, title_fa: 'جلسه ۰۲: نسبت اعیان ثابته با اسماء الهیه در فص آدمی', duration: '55:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'video' },
+      { id: 1, title_fa: 'جلسه ۰۱: فص حکمة الهیة فی کلمة آدمیة؛ آفرینش انسان کامل به عنوان مرآت وجود', duration: '52:10', isFreePreview: true, audioUrl: '', media_type: 'video' },
+      { id: 2, title_fa: 'جلسه ۰۲: نسبت اعیان ثابته با اسماء الهیه در فص آدمی', duration: '55:30', isFreePreview: true, audioUrl: '', media_type: 'video' },
     ]
   },
 
@@ -1704,15 +1704,15 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free Access',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'عرفان عملی',
     telegramUrl: 'https://t.me/AlNajmosageb313/5406',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: باب البدایات: حقیقت یقظه (بیداری قلب از خواب غفلت)', duration: '47:15', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 2, title_fa: 'جلسه ۰۲: باب التوبة: شرایط سه‌گانه توبه نصوح و جبران مافات', duration: '50:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
-      { id: 3, title_fa: 'جلسه ۰۳: باب المحاسبة: مراقبه دائمی و میزان سنجش اعمال', duration: '46:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: باب البدایات: حقیقت یقظه (بیداری قلب از خواب غفلت)', duration: '47:15', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 2, title_fa: 'جلسه ۰۲: باب التوبة: شرایط سه‌گانه توبه نصوح و جبران مافات', duration: '50:40', isFreePreview: true, audioUrl: '', media_type: 'audio' },
+      { id: 3, title_fa: 'جلسه ۰۳: باب المحاسبة: مراقبه دائمی و میزان سنجش اعمال', duration: '46:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-erfan-awsaf': {
@@ -1738,13 +1738,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'عرفان عملی',
     telegramUrl: 'https://t.me/AlNajmosageb313/5661',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: در حرکت سالک و شرایط مقدماتی سفر الی الله', duration: '44:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: در حرکت سالک و شرایط مقدماتی سفر الی الله', duration: '44:20', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
 
@@ -1774,13 +1774,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free Access',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'تفسیر',
     telegramUrl: 'https://t.me/AlNajmosageb313/4229',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: حقیقت کتاب الله و مراتب نزول وحی و تاویل وجودی', duration: '48:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: حقیقت کتاب الله و مراتب نزول وحی و تاویل وجودی', duration: '48:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-tafsir-baqarah': {
@@ -1806,13 +1806,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'تفسیر',
     telegramUrl: 'https://t.me/AlNajmosageb313/6242',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: «الم * ذلك الکتاب لا ریب فیه»؛ هدایت متقین و درجات ایمان غیب', duration: '51:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: «الم * ذلك الکتاب لا ریب فیه»؛ هدایت متقین و درجات ایمان غیب', duration: '51:10', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
 
@@ -1842,13 +1842,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'اصول',
     telegramUrl: 'https://t.me/AlNajmosageb313/1869',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: تقسیم حالات مکلف به قطع و ظن و شک و ذاتی بودن کاشفیت قطع', duration: '49:20', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: تقسیم حالات مکلف به قطع و ظن و شک و ذاتی بودن کاشفیت قطع', duration: '49:20', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-osul-kifayah-1': {
@@ -1874,13 +1874,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'اصول',
     telegramUrl: 'https://t.me/AlNajmosageb313/4448',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: تعریف علم اصول و موضوع آن و تمایز مسائل اصولی از فقهی', duration: '52:45', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: تعریف علم اصول و موضوع آن و تمایز مسائل اصولی از فقهی', duration: '52:45', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-osul-halaqat': {
@@ -1906,13 +1906,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'اصول',
     telegramUrl: 'https://t.me/AlNajmosageb313/1542',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: تمایز دلیل شرعی از عقلی و ماهیت جعل حکم شرعی', duration: '46:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: تمایز دلیل شرعی از عقلی و ماهیت جعل حکم شرعی', duration: '46:10', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
 
@@ -1942,13 +1942,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فقه',
     telegramUrl: 'https://t.me/AlNajmosageb313/5835',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: تقسیم مکاسب به محرمه و مباحه و قاعده حرمت اعانت بر اثم', duration: '51:30', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: تقسیم مکاسب به محرمه و مباحه و قاعده حرمت اعانت بر اثم', duration: '51:30', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-fiqh-shurut': {
@@ -1974,13 +1974,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فقه',
     telegramUrl: 'https://t.me/AlNajmosageb313/5948',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: شرط البلوغ فی المتعاقدین و ادله عدم نفوذ معاملات صبی', duration: '49:10', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: شرط البلوغ فی المتعاقدین و ادله عدم نفوذ معاملات صبی', duration: '49:10', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
   'course-fiqh-khiyar': {
@@ -2006,13 +2006,13 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'audio',
     course_type: 'offline',
     subject: 'فقه',
     telegramUrl: 'https://t.me/AlNajmosageb313/5086',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: تعریف عیب و ملاک تشخیص نقص و زیاده در مبیع', duration: '47:40', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', media_type: 'audio' },
+      { id: 1, title_fa: 'جلسه ۰۱: تعریف عیب و ملاک تشخیص نقص و زیاده در مبیع', duration: '47:40', isFreePreview: true, audioUrl: '', media_type: 'audio' },
     ]
   },
 
@@ -2040,7 +2040,7 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'online',
     subject: 'فلسفه',
@@ -2075,7 +2075,7 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'online',
     subject: 'کلام',
@@ -2109,7 +2109,7 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'online',
     subject: 'عرفان عملی',
@@ -2143,7 +2143,7 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'online',
     subject: 'اصول فقه و اجتهاد',
@@ -2153,8 +2153,8 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     schedule: 'چهارشنبه‌ها ساعت ۱۶:۰۰',
     status: 'in_progress',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: حقیقت وضع و نقد دیدگاه‌های تعهد و دلالت ذاتی در نهایة الدرایه', duration: '60:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },
-      { id: 2, title_fa: 'جلسه ۰۲: حقیقت معنی حرفی و اتحاد وجودی موضوع و محمول', duration: '60:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=V2QMmbJEBLc', media_type: 'video' },
+      { id: 1, title_fa: 'جلسه ۰۱: حقیقت وضع و نقد دیدگاه‌های تعهد و دلالت ذاتی در نهایة الدرایه', duration: '60:00', isFreePreview: true, audioUrl: '', videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },
+      { id: 2, title_fa: 'جلسه ۰۲: حقیقت معنی حرفی و اتحاد وجودی موضوع و محمول', duration: '60:00', isFreePreview: true, audioUrl: '', videoUrl: 'https://www.youtube.com/watch?v=V2QMmbJEBLc', media_type: 'video' },
     ]
   },
   'course-online-shifa-ilahiyyat': {
@@ -2178,7 +2178,7 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     price_fa: 'رایگان',
     price_ar: 'مجاني',
     price_en: 'Free',
-    sampleAudioUrl: '/audio/sample_lecture.wav',
+    sampleAudioUrl: '',
     media_type: 'video',
     course_type: 'online',
     subject: 'فلسفه و حکمت متعالیه',
@@ -2188,8 +2188,8 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     schedule: 'دوشنبه‌ها ساعت ۱۷:۰۰',
     status: 'in_progress',
     chapters: [
-      { id: 1, title_fa: 'جلسه ۰۱: موضوع فلسفه اولی و اثبات انیت واجب‌الوجود در مقاله نخست الهیات', duration: '60:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },
-      { id: 2, title_fa: 'جلسه ۰۲: حقیقت جوهر و اعراض ۹گانه در نظام وجودی سینوی', duration: '60:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=V2QMmbJEBLc', media_type: 'video' },
+      { id: 1, title_fa: 'جلسه ۰۱: موضوع فلسفه اولی و اثبات انیت واجب‌الوجود در مقاله نخست الهیات', duration: '60:00', isFreePreview: true, audioUrl: '', videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },
+      { id: 2, title_fa: 'جلسه ۰۲: حقیقت جوهر و اعراض ۹گانه در نظام وجودی سینوی', duration: '60:00', isFreePreview: true, audioUrl: '', videoUrl: 'https://www.youtube.com/watch?v=V2QMmbJEBLc', media_type: 'video' },
     ]
   }
 };

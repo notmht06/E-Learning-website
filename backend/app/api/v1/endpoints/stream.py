@@ -33,11 +33,6 @@ from backend.app.models.models import AnalyticsLog, Enrollment
 logger = logging.getLogger("platform.stream")
 router = APIRouter()
 
-# Default physical sample audio file path
-DEFAULT_AUDIO_PATH = os.path.abspath(
-    os.path.join(os.path.dirname(__file__), "../../../../../frontend/public/audio/sample_lecture.wav")
-)
-
 
 @router.post("/token", response_model=DRMTokenResponse, summary="Issue secure DRM streaming token")
 async def issue_stream_token(
@@ -168,27 +163,26 @@ async def verify_heartbeat(
 @router.get("/hls/{course_id}/{chapter_id}/master.m3u8", summary="HLS master playlist descriptor")
 async def get_hls_playlist(course_id: str, chapter_id: int, token: str):
     """
-    Serves standard HLS M3U8 manifest with AES-128 segment protection headers.
+    Serves a real HLS M3U8 manifest only when transcoded segments exist on disk.
+    Never returns a fabricated static playlist.
     """
     if not verify_drm_token(token, course_id, chapter_id):
         raise HTTPException(status_code=403, detail="توکن استریم DRM نامعتبر یا منقضی شده است.")
 
-    playlist = f"""#EXTM3U
-#EXT-X-VERSION:3
-#EXT-X-TARGETDURATION:10
-#EXT-X-MEDIA-SEQUENCE:0
-#EXT-X-KEY:METHOD=AES-128,URI="/api/v1/stream/key?token={token}"
-#EXTINF:10.0,
-segment0.ts
-#EXTINF:10.0,
-segment1.ts
-#EXT-X-ENDLIST
-"""
+    uploads_dir = Path(__file__).resolve().parents[3] / "static" / "uploads"
+    real_manifest = _resolve_confined_path(uploads_dir, f"hls/{course_id}/{chapter_id}/master.m3u8")
+    if real_manifest is None:
+        raise HTTPException(status_code=404, detail="فهرست پخش HLS برای این جلسه موجود نیست.")
+
     headers = {
         "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
-        "Pragma": "no-cache"
+        "Pragma": "no-cache",
     }
-    return Response(content=playlist, media_type="application/vnd.apple.mpegurl", headers=headers)
+    return Response(
+        content=real_manifest.read_text(encoding="utf-8"),
+        media_type="application/vnd.apple.mpegurl",
+        headers=headers,
+    )
 
 
 @router.get("/key", summary="DRM AES-128 encryption key service")
@@ -350,8 +344,8 @@ async def stream_audio_range(
             detail="توکن استریم DRM نامعتبر یا منقضی شده است. دسترسی به رسانه صوتی رد شد."
         )
 
-    # 2. Locate actual uploaded chapter audio/video file from DB or memory catalog
-    file_path = DEFAULT_AUDIO_PATH
+    # 2. Locate actual uploaded chapter audio/video file from DB or memory catalog (never fall back to sample/silent audio)
+    file_path: Optional[str] = None
     media_url_candidate = None
     try:
         from backend.app.models.models import Lesson
@@ -462,7 +456,7 @@ async def stream_audio_range(
             if s3_resp is not None:
                 return s3_resp
 
-    if os.path.exists(file_path):
+    if file_path and os.path.exists(file_path):
         file_size = os.path.getsize(file_path)
         media_type = _infer_media_type(file_path)
 
@@ -506,32 +500,8 @@ async def stream_audio_range(
             "Pragma": "no-cache",
         }
         return StreamingResponse(iter_full_file(), status_code=200, headers=headers)
-    else:
-        # Fallback synthetic buffer for testing
-        synthetic_payload = b"RIFF____WAVEfmt \x10\x00\x00\x00\x01\x00\x01\x00\x44\xac\x00\x00\x88\x58\x01\x00\x02\x00\x10\x00data" + (b"\x00" * 4096)
-        total_len = len(synthetic_payload)
 
-        if range_header:
-            start, end, chunk_size = parse_rfc7233_range(range_header, total_len)
-            chunk = synthetic_payload[start:end+1]
-            headers = {
-                "Content-Range": f"bytes {start}-{end}/{total_len}",
-                "Accept-Ranges": "bytes",
-                "Content-Length": str(len(chunk)),
-                "Content-Type": "audio/wav",
-                "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
-                "Pragma": "no-cache",
-            }
-            return Response(content=chunk, status_code=206, headers=headers)
-
-        headers = {
-            "Accept-Ranges": "bytes",
-            "Content-Length": str(total_len),
-            "Content-Type": "audio/wav",
-            "Cache-Control": "private, no-cache, no-store, must-revalidate, max-age=0",
-            "Pragma": "no-cache",
-        }
-        return Response(content=synthetic_payload, status_code=200, headers=headers)
+    raise HTTPException(status_code=404, detail="فایل صوتی این جلسه هنوز بارگذاری نشده است.")
 
 
 # ============================================================================

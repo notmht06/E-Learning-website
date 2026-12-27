@@ -274,8 +274,6 @@ def to_chapter_dict(data: Any, chapter_id: Optional[int] = None) -> Dict[str, An
     # 4. Audio URL & stream URL
     audio_raw = raw.get("audio_stream_url") or raw.get("audio_url") or raw.get("audioUrl") or ""
     audio_link = str(audio_raw).strip()
-    if not audio_link:
-        audio_link = "/audio/sample_lecture.wav"
 
     # 5. Preview & free status
     is_preview = bool(
@@ -320,7 +318,7 @@ class ChapterCreateRequest(BaseModel):
     duration: str
     duration_sec: Optional[int] = None
     is_preview: Optional[bool] = False
-    audio_stream_url: Optional[str] = "/audio/sample_lecture.wav"
+    audio_stream_url: Optional[str] = ""
     video_stream_url: Optional[str] = None
     media_type: Optional[str] = "audio"
     season_id: Optional[str] = None

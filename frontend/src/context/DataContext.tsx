@@ -342,7 +342,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                               title_en: s.title_en || existingCh?.title_en,
                               duration: s.duration || existingCh?.duration || '۴۵:۰۰',
                               isFreePreview: Boolean(s.is_preview ?? existingCh?.isFreePreview),
-                              audioUrl: s.audio_stream_url || existingCh?.audioUrl || '/audio/sample_lecture.wav',
+                              audioUrl: s.audio_stream_url || existingCh?.audioUrl || '',
                               videoUrl: s.video_stream_url ?? existingCh?.videoUrl,
                             };
                           })
@@ -387,7 +387,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                         price_fa: bc.price || 'رایگان',
                         price_ar: bc.price_ar || 'مجاني',
                         price_en: bc.price_en || 'Free',
-                        sampleAudioUrl: '/audio/sample_lecture.wav',
+                        sampleAudioUrl: '',
                         course_type: bc.course_type || 'offline',
                         content_kind: bc.content_kind || 'lecture_session',
                         media_type: bc.media_type || 'video',
@@ -404,7 +404,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                               title_en: s.title_en,
                               duration: s.duration || '۴۵:۰۰',
                               isFreePreview: Boolean(s.is_preview),
-                              audioUrl: s.audio_stream_url || '/audio/sample_lecture.wav',
+                              audioUrl: s.audio_stream_url || '',
                               videoUrl: s.video_stream_url || undefined,
                             }))
                           : [],

@@ -121,7 +121,7 @@ export default function CourseLearnTheaterPage({
       id: 1,
       title_fa: 'جلسه نخست: تمهید و مدخل',
       duration: '۴۵:۰۰',
-      audioUrl: '/audio/sample_lecture.wav',
+      audioUrl: '',
     };
 
   const courseTitle =

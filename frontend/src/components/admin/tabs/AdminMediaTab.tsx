@@ -33,8 +33,8 @@ export function AdminMediaTab() {
     audio_chunks: number;
     video_chunks: number;
   } | null>(null);
-  const [courseTitle, setCourseTitle] = useState('دوره خارج شرح اسفار اربعه');
-  const [sessionName, setSessionName] = useState('جلسه ۱۵: برهان صدیقین');
+  const [courseTitle, setCourseTitle] = useState('');
+  const [sessionName, setSessionName] = useState('');
   const [mediaType, setMediaType] = useState<'audio' | 'video'>('audio');
   const [transcriptText, setTranscriptText] = useState('');
   const [isIngesting, setIsIngesting] = useState(false);
