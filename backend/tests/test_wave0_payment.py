@@ -586,9 +586,9 @@ def test_init_releases_db_tx_and_pool_before_zarinpal_http(client, student_token
         captured_db["db"] = db
         return await orig_load(db, oid)
 
-    async def spy_req(amount_tomans, callback_url, description, mobile=None):
+    async def spy_req(amount_tomans, callback_url, description, mobile=None, order_id=None):
         in_tx_during_http.append(captured_db["db"].in_transaction())
-        return await orig_req(amount_tomans, callback_url, description, mobile=mobile)
+        return await orig_req(amount_tomans, callback_url, description, mobile=mobile, order_id=order_id)
 
     with (
         patch.object(pay_mod, "_load_order_for_update", side_effect=spy_load),
@@ -615,7 +615,7 @@ def test_late_request_json_response_does_not_resurrect_expired_initiating_row(cl
     headers = {"Authorization": f"Bearer {student_token}"}
     order_id, _ = _create_paid_book_order(client, headers)
 
-    async def late_gateway_req(amount_tomans, callback_url, description, mobile=None):
+    async def late_gateway_req(amount_tomans, callback_url, description, mobile=None, order_id=None):
         # Simulate another worker expiring this 'initiating' row while request.json was in flight
         async with async_session() as s:
             await s.execute(

@@ -23,6 +23,8 @@ ZARINPAL_PROD_STARTPAY = "https://payment.zarinpal.com/pg/StartPay"
 ZARINPAL_SANDBOX_BASE = "https://sandbox.zarinpal.com/pg/v4/payment"
 ZARINPAL_SANDBOX_STARTPAY = "https://sandbox.zarinpal.com/pg/StartPay"
 MIN_AMOUNT_TOMANS = 1000  # 10,000 Rials minimum per Zarinpal v4 specification
+MAX_AMOUNT_TOMANS = 100_000_000  # 1,000,000,000 Rials maximum per Zarinpal v4 (-41)
+MAX_DESCRIPTION_LEN = 500
 PLACEHOLDER_MERCHANT = "zarinpal-sandbox-merchant-1403"
 
 # Zarinpal v4 error classification:
@@ -165,6 +167,7 @@ class PaymentGatewayService:
         callback_url: str,
         description: str,
         mobile: Optional[str] = None,
+        order_id: Optional[str] = None,
     ) -> Dict[str, Any]:
         """Requests a payment authority token from Zarinpal v4 API."""
         if amount_tomans < MIN_AMOUNT_TOMANS:
@@ -175,18 +178,33 @@ class PaymentGatewayService:
                     status_code=400,
                 )
 
+        if amount_tomans > MAX_AMOUNT_TOMANS:
+            raise AppException(
+                message=f"حداکثر مبلغ قابل پرداخت در درگاه زرین‌پال {MAX_AMOUNT_TOMANS:,} تومان است.",
+                code="PAYMENT_AMOUNT_TOO_HIGH",
+                status_code=400,
+            )
+
         amount_rials = int(amount_tomans) * 10  # Zarinpal v4 operates in Rials
+        safe_description = str(description or "").strip()[:MAX_DESCRIPTION_LEN]
 
         if self._should_call_zarinpal():
             payload: Dict[str, Any] = {
                 "merchant_id": self.merchant_id,
                 "amount": amount_rials,
+                "currency": "IRR",
                 "callback_url": callback_url,
-                "description": description,
+                "description": safe_description,
             }
+            metadata: Dict[str, str] = {}
             clean_mobile = (mobile or "").strip()
             if clean_mobile:
-                payload["metadata"] = {"mobile": clean_mobile}
+                metadata["mobile"] = clean_mobile
+            clean_order_id = str(order_id or "").strip()
+            if clean_order_id:
+                metadata["order_id"] = clean_order_id
+            if metadata:
+                payload["metadata"] = metadata
 
             try:
                 res = await self._post_zarinpal_async("request.json", payload)

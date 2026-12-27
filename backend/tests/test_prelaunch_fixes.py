@@ -183,4 +183,62 @@ def test_skyroom_ttl_math_and_cache_and_503_and_access_recheck(client, student_t
         assert secret_key not in live_503.text
 
 
+def test_zarinpal_request_currency_order_id_description_cap_and_max_amount():
+    """Approved Zarinpal v4 updates: currency=IRR, metadata.order_id, description<=500, max 100M Tomans."""
+    import asyncio
+    from unittest.mock import AsyncMock, patch
+    import pytest
+    from backend.app.core.config import settings
+    from backend.app.core.exceptions import AppException
+    from backend.app.services.payment_gateway_service import MAX_AMOUNT_TOMANS, PaymentGatewayService
+
+    gw = PaymentGatewayService()
+    captured: dict = {}
+
+    async def fake_post(endpoint: str, payload: dict):
+        captured["endpoint"] = endpoint
+        captured["payload"] = payload
+        return {"data": {"code": 100, "authority": "S00000000000000000000000000000099999"}, "errors": []}
+
+    with (
+        patch.object(settings, "ENVIRONMENT", "staging"),
+        patch.object(settings, "PAYMENT_MODE", "sandbox"),
+        patch.object(settings, "ZARINPAL_SANDBOX_ONLINE", True),
+        patch.object(settings, "ZARINPAL_MERCHANT_ID", "11111111-2222-3333-4444-555555555555"),
+        patch.object(gw, "_post_zarinpal_async", side_effect=fake_post),
+    ):
+        long_desc = "ت" * 700
+        res = asyncio.run(
+            gw.request_payment(
+                amount_tomans=25000,
+                callback_url="https://zanjirzanhosseini.ir/checkout/callback",
+                description=long_desc,
+                mobile="09123456789",
+                order_id="ORD-TEST-001",
+            )
+        )
+        assert res["success"] is True
+        assert captured["endpoint"] == "request.json"
+        p = captured["payload"]
+        assert p["currency"] == "IRR"
+        assert p["amount"] == 250000
+        assert len(p["description"]) == 500
+        assert p["metadata"] == {"mobile": "09123456789", "order_id": "ORD-TEST-001"}
+
+        mock_post = AsyncMock()
+        with patch.object(gw, "_post_zarinpal_async", mock_post):
+            with pytest.raises(AppException) as exc_info:
+                asyncio.run(
+                    gw.request_payment(
+                        amount_tomans=MAX_AMOUNT_TOMANS + 1,
+                        callback_url="https://zanjirzanhosseini.ir/checkout/callback",
+                        description="over max",
+                    )
+                )
+            assert exc_info.value.code == "PAYMENT_AMOUNT_TOO_HIGH"
+            assert exc_info.value.status_code == 400
+            mock_post.assert_not_called()
+
+
+
 

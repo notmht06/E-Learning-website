@@ -834,6 +834,7 @@ async def initiate_payment(
             callback_url=req.return_url,
             description=f"پرداخت سفارش پستی و آموزشی حیات (فاکتور: {req.order_id})",
             mobile=user_phone,
+            order_id=req.order_id,
         )
     except Exception as exc:
         await _mark_tx_failed_conditional(
