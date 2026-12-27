@@ -169,9 +169,9 @@ def test_2_mixed_order_multiple_courses_and_books():
 
     assert order_data["items_count"] == 4
     assert order_data["total_amount"] == 360000, f"Expected total 360000, got: {order_data['total_amount']}"
-    assert order_data["postal_barcode_24digit"] is not None
-    assert len(order_data["postal_barcode_24digit"]) == 24, "Postal barcode must be 24 digits"
-    print(f"✅ Total calculation and 24-digit barcode verified: {order_data['postal_barcode_24digit']}")
+    # No fake random postal barcode should be generated before real shipment dispatch by admin
+    assert order_data["postal_barcode_24digit"] is None
+    print("✅ Total calculation verified and no fake postal barcode generated prior to shipment.")
 
     # Confirm payment to trigger course enrollment
     p_init = client.post("/api/v1/payment/init", headers=headers, json={

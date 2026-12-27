@@ -64,9 +64,23 @@ async def get_order(
     return order
 
 
-@router.get("/track/{tracking_code}", summary="Track parcel with 24-digit Iran Post barcode")
-def track_shipment(tracking_code: str):
+@router.get("/track/{tracking_code}", response_model=OrderSummaryResponse, summary="Track order by tracking number or real postal barcode")
+async def track_shipment(
+    tracking_code: str,
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """
-    Provides real-time dispatch status via national Iran Post sorting hub simulation.
+    Retrieves real order status strictly from the database.
+    Requires authentication and order ownership (or admin role). Never returns simulated barcodes or hubs.
     """
-    return order_service.track_order_by_code(tracking_code)
+    order = await order_service.track_order_by_code_tx(db, tracking_code)
+    if not order:
+        raise HTTPException(status_code=404, detail="سفارشی با این کد رهگیری یافت نشد.")
+
+    order_uid = order.get("user_id")
+    is_admin = current_user.get("role") == "admin"
+    if not is_admin and (not order_uid or order_uid != current_user.get("id")):
+        raise HTTPException(status_code=403, detail="دسترسی غیرمجاز: شما مالک این سفارش نیستید.")
+
+    return order

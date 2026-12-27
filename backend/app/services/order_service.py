@@ -242,12 +242,8 @@ class OrderService:
         
         total_amount = max(0, subtotal - discount)
         
-        # Generate 24-digit Iran Post Barcode for physical orders
-        has_physical_book = any(
-            ("print" in str(item.get("item_type", "")).lower() or "physical" in str(item.get("item_type", "")).lower())
-            for item in items
-        )
-        postal_barcode = "".join([str(random.randint(0, 9)) for _ in range(24)]) if has_physical_book else None
+        # Postal barcode is ONLY assigned after real shipment dispatch by an administrator (never fabricated)
+        postal_barcode = None
 
         order_data = {
             "order_id": order_id,
@@ -323,11 +319,8 @@ class OrderService:
             discount = res["discount_amount"]
 
         total_amount = max(0, subtotal - discount)
-        has_physical_book = any(
-            ("print" in str(item.get("item_type", "")).lower() or "physical" in str(item.get("item_type", "")).lower())
-            for item in items
-        )
-        postal_barcode = "".join([str(random.randint(0, 9)) for _ in range(24)]) if has_physical_book else None
+        # Never fabricate a random 24-digit postal barcode before real dispatch
+        postal_barcode = None
 
         now = datetime.utcnow()
 
@@ -445,21 +438,30 @@ class OrderService:
             raise EntityNotFoundException(entity="Order", identifier=order_id)
         return self.orders[order_id]
 
+    async def track_order_by_code_tx(self, db: AsyncSession, code: str) -> Optional[Dict[str, Any]]:
+        """Reads order tracking strictly from database by tracking_number or real admin-assigned postal_barcode_24digit."""
+        clean_code = (code or "").strip()
+        if not clean_code:
+            return None
+        from sqlalchemy import or_
+        stmt = (
+            select(Order)
+            .options(selectinload(Order.items), selectinload(Order.user))
+            .where(
+                or_(
+                    Order.tracking_number == clean_code,
+                    Order.postal_barcode_24digit == clean_code,
+                )
+            )
+            .limit(1)
+        )
+        res = await db.execute(stmt)
+        order = res.scalar_one_or_none()
+        return order.to_dict() if order else None
+
     def track_order_by_code(self, code: str) -> Dict[str, Any]:
-        """Finds order by tracking number or 24-digit Iran Post barcode."""
-        for order in self.orders.values():
-            if order.get("tracking_number") == code or order.get("postal_barcode_24digit") == code:
-                return order
-        if settings.ENVIRONMENT == "production":
-            raise EntityNotFoundException(entity="TrackingCode", identifier=code)
-        # Non-production fallback for local testing
-        return {
-            "tracking_code": code,
-            "status": "in_transit_iran_post",
-            "hub": "Tehran Central Postal Sorting Center (Meraj)",
-            "dispatch_type": "Iran Post Pishtaz Express",
-            "estimated_delivery": "Within 48 Business Hours"
-        }
+        """Deprecated sync stub; callers must use async DB-backed track_order_by_code_tx."""
+        raise EntityNotFoundException(entity="TrackingCode", identifier=code)
 
     def initiate_payment(self, order_id: str, gateway: str, return_url: str) -> Dict[str, Any]:
         """Deprecated in-memory simulation. Real payment must use /api/v1/payment/init with DB SSOT."""
