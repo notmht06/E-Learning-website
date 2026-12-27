@@ -28,7 +28,7 @@ export function AdminSettingsTab() {
   const { siteConfig, updateSiteConfig } = useData();
   const { dict } = useLanguage();
 
-  const [activeSection, setActiveSection] = useState<'hero' | 'bio' | 'links' | 'ai'>('hero');
+  const [activeSection, setActiveSection] = useState<'hero' | 'bio' | 'links' | 'legal' | 'ai'>('hero');
   const [formData, setFormData] = useState<Record<string, any>>({ ...siteConfig });
   const [isSaving, setIsSaving] = useState(false);
   const [isUploadingAvatar, setIsUploadingAvatar] = useState(false);
@@ -133,10 +133,11 @@ export function AdminSettingsTab() {
           { id: 'hero', label: 'صفحه نخست و نوار اعلان', icon: Globe },
           { id: 'bio', label: 'زندگینامه و آماره‌های پلتفرم', icon: Layers },
           { id: 'links', label: 'راه‌های ارتباطی و پخش زنده', icon: MessageSquare },
+          { id: 'legal', label: 'تماس، قوانین و اینماد', icon: Shield },
           { id: 'ai', label: 'تنظیمات دستیار هوشمند', icon: Sparkles },
         ]}
         value={activeSection}
-        onChange={(id) => setActiveSection(id as 'hero' | 'bio' | 'links' | 'ai')}
+        onChange={(id) => setActiveSection(id as 'hero' | 'bio' | 'links' | 'legal' | 'ai')}
         ariaLabel="بخش‌های تنظیمات سامانه"
         className="flex-wrap"
       />
@@ -561,6 +562,146 @@ export function AdminSettingsTab() {
                 className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36]"
               />
             </div>
+            </motion.div>
+          )}
+
+          {/* SECTION 3.5: CONTACT, TERMS, REFUND & ENAMAD */}
+          {activeSection === 'legal' && (
+            <motion.div
+              key="settings-section-legal"
+              initial={reduceMotion ? false : { opacity: 0, y: 8 }}
+              animate={{ opacity: 1, y: 0 }}
+              exit={reduceMotion ? undefined : { opacity: 0, y: -6 }}
+              transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
+              className="space-y-4"
+            >
+              <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] leading-relaxed">
+                این اطلاعات مستقیماً در صفحه‌های «تماس با ما» (`/contact`)، «قوانین و بازپرداخت» (`/terms`) و جایگاه اینماد در پاورقی نمایش داده می‌شود. تنها اطلاعات واقعی و تأییدشده را وارد کنید.
+              </p>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                <div>
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                    نام کامل صاحب امتیاز / مسئول پاسخ‌گویی
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contact_owner_name || ''}
+                    onChange={(e) => handleChange('contact_owner_name', e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                    تلفن ثابت پاسخ‌گو
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={formData.contact_phone || ''}
+                    onChange={(e) => handleChange('contact_phone', e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-num outline-none focus:border-[#B85D36]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                    ساعت پاسخ‌گویی پشتیبانی
+                  </label>
+                  <input
+                    type="text"
+                    value={formData.contact_hours || ''}
+                    onChange={(e) => handleChange('contact_hours', e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                    ایمیل رسمی
+                  </label>
+                  <input
+                    type="email"
+                    dir="ltr"
+                    value={formData.contact_email || ''}
+                    onChange={(e) => handleChange('contact_email', e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#B85D36]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                    کد پستی ۱۰ رقمی
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    maxLength={10}
+                    value={formData.contact_postal_code || ''}
+                    onChange={(e) => handleChange('contact_postal_code', e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-num outline-none focus:border-[#B85D36]"
+                  />
+                </div>
+                <div>
+                  <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                    کد پیگیری اینماد (اختیاری)
+                  </label>
+                  <input
+                    type="text"
+                    dir="ltr"
+                    value={formData.enamad_code || ''}
+                    onChange={(e) => handleChange('enamad_code', e.target.value)}
+                    className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#B85D36]"
+                  />
+                </div>
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                  نشانی کامل پستی
+                </label>
+                <textarea
+                  rows={2}
+                  value={formData.contact_address || ''}
+                  onChange={(e) => handleChange('contact_address', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] resize-none"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                  نشانی تأیید رسمی اینماد (فقط با https://trustseal.enamad.ir/)
+                </label>
+                <input
+                  type="url"
+                  dir="ltr"
+                  value={formData.enamad_verify_url || ''}
+                  onChange={(e) => handleChange('enamad_verify_url', e.target.value)}
+                  placeholder="https://trustseal.enamad.ir/?id=...&Code=..."
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs font-mono outline-none focus:border-[#B85D36]"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                  متن قوانین و مقررات استفاده
+                </label>
+                <textarea
+                  rows={5}
+                  value={formData.terms_text_fa || ''}
+                  onChange={(e) => handleChange('terms_text_fa', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] leading-relaxed"
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
+                  متن شرایط انصراف و بازپرداخت وجه
+                </label>
+                <textarea
+                  rows={5}
+                  value={formData.refund_policy_fa || ''}
+                  onChange={(e) => handleChange('refund_policy_fa', e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] leading-relaxed"
+                />
+              </div>
             </motion.div>
           )}
 

@@ -69,13 +69,23 @@ DEFAULT_SITE_CONFIG: Dict[str, Any] = {
     "announcement_bar_text": "آغاز ثبت‌نام دوره جامع حکمت اشراق و اسفار اربعه — سال تحصیلی جدید",
     "announcement_bar_active": True,
     "bio_fa": "حجت الاسلام دکتر زنجیرزن حسینی، استاد خارج فقه، اصول، فلسفه و کلام اسلامی، با بیش از دو دهه تدریس در حوزه‌های علمیه و دانشگاه‌های برجسته، به تبیین برهانی معارف الهی اهتمام دارند.",
-    "stat_years": "+۱۵ سال",
-    "stat_sessions": "+۴۵۰ جلسه",
-    "stat_books": "۲۱ دوره",
-    "stat_students": "+۱,۴۰۰",
+    "stat_years": "",
+    "stat_sessions": "",
+    "stat_books": "",
+    "stat_students": "",
     "telegram_support": "https://t.me/Hekkmat7",
     "telegram_channel": "https://t.me/AlNajmosageb313",
     "eitaa_channel": "https://eitaa.com/Hekkmat7",
+    "contact_owner_name": "",
+    "contact_phone": "",
+    "contact_hours": "",
+    "contact_email": "",
+    "contact_address": "",
+    "contact_postal_code": "",
+    "terms_text_fa": "",
+    "refund_policy_fa": "",
+    "enamad_code": "",
+    "enamad_verify_url": "",
     "roadmap_title_fa": "سیر مطالعاتی و مراحل اجتهادی علوم عقلی",
     "roadmap_subtitle_fa": "ترتیب منطقی و گام‌به‌گام فراگیری علوم عقلی و نقلی، از مبادی تفکر تا قله‌های حکمت متعالیه و عرفان نظری",
     "footer_copyright_fa": "تمامی حقوق مادی و معنوی متعلق به پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی است.",
@@ -262,6 +272,15 @@ async def update_site_config(
             pass
 
     updates = req.model_dump(exclude_unset=True) if hasattr(req, "model_dump") else req.dict(exclude_unset=True)
+    if "enamad_verify_url" in updates:
+        raw_enamad = str(updates.get("enamad_verify_url") or "").strip()
+        if raw_enamad and not raw_enamad.startswith("https://trustseal.enamad.ir/"):
+            raise AppException(
+                message="نشانی تأیید اینماد باید با https://trustseal.enamad.ir/ آغاز شود.",
+                code="INVALID_ENAMAD_URL",
+                status_code=400,
+            )
+        updates["enamad_verify_url"] = raw_enamad
     current.update(updates)
 
     if row:

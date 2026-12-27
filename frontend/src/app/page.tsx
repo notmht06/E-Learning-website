@@ -86,7 +86,7 @@ export default function HomePage() {
             </p>
           </div>
 
-          <div className="flex flex-wrap items-center justify-center gap-6 text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-400 font-medium">
+          <div className="flex flex-wrap items-center justify-center gap-5 text-[13px] sm:text-sm text-zinc-600 dark:text-zinc-400 font-medium">
             <Link href={localizeHref('/lectures')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
               {dict.nav_lectures_sessions || 'دروس و نشست‌ها'}
             </Link>
@@ -99,6 +99,39 @@ export default function HomePage() {
             <Link href={localizeHref('/roadmap')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
               {dict.nav_roadmap}
             </Link>
+            <Link href={localizeHref('/about')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
+              درباره ما
+            </Link>
+            <Link href={localizeHref('/contact')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
+              تماس با ما
+            </Link>
+            <Link href={localizeHref('/terms')} className="hover:text-[#B85D36] dark:hover:text-[#E08A63] transition duration-200">
+              قوانین و بازپرداخت
+            </Link>
+          </div>
+
+          <div className="shrink-0">
+            {typeof siteConfig?.enamad_verify_url === 'string' &&
+            siteConfig.enamad_verify_url.startsWith('https://trustseal.enamad.ir/') ? (
+              <a
+                href={siteConfig.enamad_verify_url}
+                target="_blank"
+                rel="noopener noreferrer"
+                referrerPolicy="origin"
+                className="inline-flex flex-col items-center justify-center w-20 h-20 rounded-xl border border-[#E6DFD5] dark:border-[#2A2622] bg-[#FAF8F5] dark:bg-[#181614] px-2 text-center text-[10px] font-bold text-[#1F1A17] dark:text-[#FAF7F2] hover:border-[#B85D36] transition-colors"
+              >
+                <span>نماد اعتماد</span>
+                <span className="text-[#B85D36] dark:text-[#E08A63]">اینماد</span>
+              </a>
+            ) : (
+              <div
+                aria-label="جایگاه نماد اعتماد الکترونیکی (اینماد)"
+                className="inline-flex flex-col items-center justify-center w-20 h-20 rounded-xl border border-dashed border-[#D6CEC2] dark:border-[#332E29] bg-[#FAF8F5] dark:bg-[#181614] px-2 text-center text-[10px] text-[#6E655F] dark:text-[#A89F96] leading-tight"
+              >
+                <span>جایگاه</span>
+                <span className="font-bold">اینماد</span>
+              </div>
+            )}
           </div>
         </div>
       </footer>

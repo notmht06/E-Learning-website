@@ -295,6 +295,87 @@ def test_smsir_verify_logs_safely_without_leaking_key(caplog):
             assert secret_key not in str(err_res)
 
 
+def test_enamad_contact_terms_about_no_defaults_and_llms_no_gdrive(client, admin_token):
+    """Contact/terms/Enamad are admin-editable with safe URL validation; no fake stats or Google Drive."""
+    adm_hdr = {"Authorization": f"Bearer {admin_token}"}
+
+    bad_url = client.put(
+        "/api/v1/admin/site-config",
+        json={"enamad_verify_url": "javascript:alert(1)"},
+        headers=adm_hdr,
+    )
+    assert bad_url.status_code == 400, bad_url.text
+
+    bad_host = client.put(
+        "/api/v1/admin/site-config",
+        json={"enamad_verify_url": "https://evil.example/seal"},
+        headers=adm_hdr,
+    )
+    assert bad_host.status_code == 400, bad_host.text
+
+    ok_res = client.put(
+        "/api/v1/admin/site-config",
+        json={
+            "contact_owner_name": "نام آزمایشی مدیر",
+            "terms_text_fa": "متن قوانین آزمایشی",
+            "refund_policy_fa": "متن بازپرداخت آزمایشی",
+            "enamad_verify_url": "https://trustseal.enamad.ir/?id=1&Code=TEST",
+            "stat_years": "",
+            "stat_sessions": "",
+            "stat_books": "",
+            "stat_students": "",
+        },
+        headers=adm_hdr,
+    )
+    assert ok_res.status_code == 200, ok_res.text
+
+    pub = client.get("/api/v1/admin/public-config")
+    assert pub.status_code == 200
+    cfg = pub.json()
+    assert cfg["contact_owner_name"] == "نام آزمایشی مدیر"
+    assert cfg["terms_text_fa"] == "متن قوانین آزمایشی"
+    assert cfg["refund_policy_fa"] == "متن بازپرداخت آزمایشی"
+    assert cfg["enamad_verify_url"] == "https://trustseal.enamad.ir/?id=1&Code=TEST"
+    for k in ("stat_years", "stat_sessions", "stat_books", "stat_students"):
+        assert cfg[k] == ""
+
+    # Clean up test mutations back to empty strings
+    client.put(
+        "/api/v1/admin/site-config",
+        json={
+            "contact_owner_name": "",
+            "terms_text_fa": "",
+            "refund_policy_fa": "",
+            "enamad_verify_url": "",
+        },
+        headers=adm_hdr,
+    )
+
+    about = (REPO_ROOT / "frontend/src/app/about/page.tsx").read_text(encoding="utf-8")
+    for fake in ("+۱۵ سال", "+۴۵۰ جلسه", "۲۱ دوره", "+۱,۴۰۰"):
+        assert fake not in about
+
+    admin_py = (REPO_ROOT / "backend/app/api/v1/endpoints/admin.py").read_text(encoding="utf-8")
+    for fake in ("+۱۵ سال", "+۴۵۰ جلسه", "۲۱ دوره", "+۱,۴۰۰"):
+        assert fake not in admin_py
+
+    data_ctx = (REPO_ROOT / "frontend/src/context/DataContext.tsx").read_text(encoding="utf-8")
+    for fake in ("+۱۵ سال", "+۲۰۰۰ فایل", "۲۱ دوره", "+۱,۴۰۰"):
+        assert fake not in data_ctx
+
+    llms = (REPO_ROOT / "frontend/public/llms.txt").read_text(encoding="utf-8")
+    assert "گوگل‌درایو" not in llms
+
+    contact_tsx = (REPO_ROOT / "frontend/src/app/contact/page.tsx").read_text(encoding="utf-8")
+    terms_tsx = (REPO_ROOT / "frontend/src/app/terms/page.tsx").read_text(encoding="utf-8")
+    assert "contact_phone" in contact_tsx and "contact_postal_code" in contact_tsx
+    assert "terms_text_fa" in terms_tsx and "refund_policy_fa" in terms_tsx
+
+    sitemap_ts = (REPO_ROOT / "frontend/src/app/sitemap.ts").read_text(encoding="utf-8")
+    assert "/contact" in sitemap_ts and "/terms" in sitemap_ts
+
+
+
 
 
 

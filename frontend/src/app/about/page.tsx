@@ -40,10 +40,12 @@ export default function AboutAndContactPage() {
   const eitaaChannel =
     siteConfig?.eitaa_channel || 'https://eitaa.com/Hekkmat7';
 
-  const statYears = siteConfig?.stat_years || '+۱۵ سال';
-  const statSessions = siteConfig?.stat_sessions || '+۴۵۰ جلسه';
-  const statBooks = siteConfig?.stat_books || '۲۱ دوره';
-  const statStudents = siteConfig?.stat_students || '+۱,۴۰۰';
+  const statItems = [
+    { value: String(siteConfig?.stat_years || '').trim(), label: 'سابقه تدریس' },
+    { value: String(siteConfig?.stat_sessions || '').trim(), label: 'جلسه ثبت‌شده' },
+    { value: String(siteConfig?.stat_books || '').trim(), label: 'آثار و دوره‌ها' },
+    { value: String(siteConfig?.stat_students || '').trim(), label: 'پژوهشگر و دانشجو' },
+  ].filter((item) => Boolean(item.value));
 
   const [contact, setContact] = useState('');
   const [submitting, setSubmitting] = useState(false);
@@ -115,30 +117,29 @@ export default function AboutAndContactPage() {
             <p className="text-xs sm:text-sm text-zinc-700 dark:text-zinc-300 leading-8 text-justify">
               {bioText}
             </p>
-            <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#181A1F] border border-[#E6DFD5] dark:border-[#24262D] space-y-3">
-              <div className="flex items-center gap-2 text-xs font-bold text-[#8A532B] dark:text-[#C58B43]">
-                <GraduationCap className="w-4 h-4" />
-                <span>سوابق تدریس و پژوهش</span>
+            {statItems.length > 0 && (
+              <div className="p-4 rounded-2xl bg-[#FAF8F5] dark:bg-[#181A1F] border border-[#E6DFD5] dark:border-[#24262D] space-y-3">
+                <div className="flex items-center gap-2 text-xs font-bold text-[#8A532B] dark:text-[#C58B43]">
+                  <GraduationCap className="w-4 h-4" />
+                  <span>سوابق تدریس و پژوهش</span>
+                </div>
+                <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
+                  {statItems.map((item) => (
+                    <div
+                      key={item.label}
+                      className="p-2.5 rounded-xl bg-white dark:bg-[#141518] border border-[#E6DFD5] dark:border-[#24262D]"
+                    >
+                      <span className="block text-sm font-bold font-num text-[#8A532B] dark:text-[#C58B43]">
+                        {item.value}
+                      </span>
+                      <span className="text-[11px] text-zinc-500 dark:text-zinc-400">
+                        {item.label}
+                      </span>
+                    </div>
+                  ))}
+                </div>
               </div>
-              <div className="grid grid-cols-2 sm:grid-cols-4 gap-3 text-center">
-                <div className="p-2.5 rounded-xl bg-white dark:bg-[#141518] border border-[#E6DFD5] dark:border-[#24262D]">
-                  <span className="block text-sm font-bold font-num text-[#8A532B] dark:text-[#C58B43]">{statYears}</span>
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">سابقه تدریس</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-white dark:bg-[#141518] border border-[#E6DFD5] dark:border-[#24262D]">
-                  <span className="block text-sm font-bold font-num text-[#8A532B] dark:text-[#C58B43]">{statSessions}</span>
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">جلسه ثبت‌شده</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-white dark:bg-[#141518] border border-[#E6DFD5] dark:border-[#24262D]">
-                  <span className="block text-sm font-bold font-num text-[#8A532B] dark:text-[#C58B43]">{statBooks}</span>
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">آثار و دوره‌ها</span>
-                </div>
-                <div className="p-2.5 rounded-xl bg-white dark:bg-[#141518] border border-[#E6DFD5] dark:border-[#24262D]">
-                  <span className="block text-sm font-bold font-num text-[#8A532B] dark:text-[#C58B43]">{statStudents}</span>
-                  <span className="text-[11px] text-zinc-500 dark:text-zinc-400">پژوهشگر و دانشجو</span>
-                </div>
-              </div>
-            </div>
+            )}
           </div>
         </section>
 

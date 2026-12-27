@@ -414,6 +414,16 @@ class SiteConfigRequest(BaseModel):
     ai_welcome_message: Optional[str] = None
     suggested_questions: Optional[List[str]] = None
     strict_corpus_only: Optional[bool] = None
+    contact_owner_name: Optional[str] = None
+    contact_phone: Optional[str] = None
+    contact_hours: Optional[str] = None
+    contact_email: Optional[str] = None
+    contact_address: Optional[str] = None
+    contact_postal_code: Optional[str] = None
+    terms_text_fa: Optional[str] = None
+    refund_policy_fa: Optional[str] = None
+    enamad_code: Optional[str] = None
+    enamad_verify_url: Optional[str] = None
 
 
 class ArticleCreateRequest(BaseModel):
