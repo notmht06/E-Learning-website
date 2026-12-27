@@ -1238,3 +1238,98 @@ def test_duplicate_course_orders_blocked_and_double_paid_course_flagged_for_refu
         json={"items": [{"item_id": "course-ishraq", "item_type": "course", "title": "حکمت اشراق", "price": 0, "quantity": 1}]},
     )
     assert seeded_dup.status_code == 409, seeded_dup.text
+
+
+def test_legacy_pending_without_expires_at_falls_back_to_created_at_and_inquires_first(client, student_token):
+    """Legacy pending rows with expires_at=NULL expire using created_at + TTL and MUST call inquiry.json before failing."""
+    from datetime import datetime, timedelta
+    from sqlalchemy import select, update
+    import backend.app.api.v1.endpoints.payment as pay_mod
+    from backend.app.models.database import async_session
+    from backend.app.models.models import PaymentTransaction
+    from backend.app.services.payment_reconciliation import reconcile_stale_payments
+
+    headers = {"Authorization": f"Bearer {student_token}"}
+
+    # Case 1: /payment/init sees legacy pending row (expires_at=NULL, created_at=48h ago), calls inquiry.json -> FAILED -> rotates
+    order1, _ = _create_paid_book_order(client, headers)
+    init1 = client.post(
+        "/api/v1/payment/init",
+        headers=headers,
+        json={"order_id": order1, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    )
+    assert init1.status_code == 200, init1.text
+    old_auth1 = init1.json()["payment_token"]
+
+    async def _make_legacy(auth: str, age_hours: int):
+        async with async_session() as s:
+            await s.execute(
+                update(PaymentTransaction)
+                .where(PaymentTransaction.authority == auth)
+                .values(expires_at=None, created_at=datetime.utcnow() - timedelta(hours=age_hours))
+            )
+            await s.commit()
+
+    asyncio.run(_make_legacy(old_auth1, 48))
+
+    inquired = []
+
+    async def _inq_failed(auth: str):
+        inquired.append(auth)
+        return {"status": "FAILED", "code": -54, "final": True, "retryable": False, "message": "expired"}
+
+    with patch.object(pay_mod.payment_gateway, "inquire_payment", side_effect=_inq_failed):
+        init1_retry = client.post(
+            "/api/v1/payment/init",
+            headers=headers,
+            json={"order_id": order1, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+        )
+    assert init1_retry.status_code == 200, init1_retry.text
+    assert old_auth1 in inquired, "Must inquire gateway before marking legacy pending row failed"
+    assert init1_retry.json()["payment_token"] != old_auth1
+
+    async def _get_status(auth: str):
+        async with async_session() as s:
+            return (await s.execute(select(PaymentTransaction.status).where(PaymentTransaction.authority == auth))).scalar_one()
+
+    assert asyncio.run(_get_status(old_auth1)) == "failed"
+
+    # Case 2: reconciler picks up legacy pending row with expires_at=NULL and stale created_at, inquires before failing
+    order2, _ = _create_paid_book_order(client, headers)
+    init2 = client.post(
+        "/api/v1/payment/init",
+        headers=headers,
+        json={"order_id": order2, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    )
+    assert init2.status_code == 200, init2.text
+    old_auth2 = init2.json()["payment_token"]
+    asyncio.run(_make_legacy(old_auth2, 48))
+
+    inquired2 = []
+
+    async def _inq_unknown(auth: str):
+        inquired2.append(auth)
+        return {"status": "UNKNOWN", "code": None, "final": False, "retryable": True, "message": "timeout"}
+
+    with patch.object(pay_mod.payment_gateway, "inquire_payment", side_effect=_inq_unknown):
+        summary = asyncio.run(reconcile_stale_payments(batch_size=50))
+    assert old_auth2 in inquired2, f"Reconciler did not pick up legacy pending row: {summary}"
+    assert asyncio.run(_get_status(old_auth2)) == "needs_reconciliation"
+
+    # Case 3: fresh legacy pending row (expires_at=NULL, created_at=10s ago) must NOT rotate yet
+    order3, _ = _create_paid_book_order(client, headers)
+    init3 = client.post(
+        "/api/v1/payment/init",
+        headers=headers,
+        json={"order_id": order3, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    )
+    assert init3.status_code == 200, init3.text
+    fresh_auth = init3.json()["payment_token"]
+    asyncio.run(_make_legacy(fresh_auth, 0))
+    init3_again = client.post(
+        "/api/v1/payment/init",
+        headers=headers,
+        json={"order_id": order3, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    )
+    assert init3_again.status_code == 200, init3_again.text
+    assert init3_again.json()["payment_token"] == fresh_auth

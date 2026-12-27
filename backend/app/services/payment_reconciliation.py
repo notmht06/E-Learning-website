@@ -395,9 +395,19 @@ async def reconcile_single_payment(authority: str, *, force: bool = False) -> Di
         if status == "verifying" and (tx.lease_expires_at is None or tx.lease_expires_at > now):
             return {"authority": authority, "outcome": "skipped_locked"}
 
+        legacy_cutoff = now - timedelta(seconds=settings.PAYMENT_AUTHORITY_TTL_SECONDS)
         if not force:
-            if status == "pending" and (tx.expires_at is None or tx.expires_at > now):
-                return {"authority": authority, "outcome": "skipped_not_due"}
+            if status == "pending":
+                is_pending_expired = (
+                    (tx.expires_at is not None and tx.expires_at <= now)
+                    or (
+                        tx.expires_at is None
+                        and tx.created_at is not None
+                        and tx.created_at <= legacy_cutoff
+                    )
+                )
+                if not is_pending_expired:
+                    return {"authority": authority, "outcome": "skipped_not_due"}
             if status == "needs_reconciliation" and tx.next_reconcile_at is not None and tx.next_reconcile_at > now:
                 return {"authority": authority, "outcome": "skipped_backoff"}
 
@@ -410,7 +420,16 @@ async def reconcile_single_payment(authority: str, *, force: bool = False) -> Di
             if old_lease_token is not None:
                 where_conds.append(PaymentTransaction.lease_token == old_lease_token)
         elif status == "pending" and not force:
-            where_conds.append(PaymentTransaction.expires_at <= now)
+            where_conds.append(
+                or_(
+                    PaymentTransaction.expires_at <= now,
+                    and_(
+                        PaymentTransaction.expires_at.is_(None),
+                        PaymentTransaction.created_at.is_not(None),
+                        PaymentTransaction.created_at <= legacy_cutoff,
+                    ),
+                )
+            )
         elif status == "needs_reconciliation" and not force:
             where_conds.append(
                 or_(
@@ -537,6 +556,7 @@ async def reconcile_single_payment(authority: str, *, force: bool = False) -> Di
 async def reconcile_stale_payments(batch_size: int = 50) -> Dict[str, Any]:
     """Sweeps expired initiating/pending/verifying and due needs_reconciliation rows safely."""
     now = datetime.utcnow()
+    legacy_cutoff = now - timedelta(seconds=settings.PAYMENT_AUTHORITY_TTL_SECONDS)
     summary: Dict[str, Any] = {
         "scanned": 0,
         "initiating_expired": 0,
@@ -563,8 +583,17 @@ async def reconcile_stale_payments(batch_size: int = 50) -> Dict[str, Any]:
                     ),
                     and_(
                         PaymentTransaction.status == "pending",
-                        PaymentTransaction.expires_at.is_not(None),
-                        PaymentTransaction.expires_at <= now,
+                        or_(
+                            and_(
+                                PaymentTransaction.expires_at.is_not(None),
+                                PaymentTransaction.expires_at <= now,
+                            ),
+                            and_(
+                                PaymentTransaction.expires_at.is_(None),
+                                PaymentTransaction.created_at.is_not(None),
+                                PaymentTransaction.created_at <= legacy_cutoff,
+                            ),
+                        ),
                     ),
                     and_(
                         PaymentTransaction.status == "needs_reconciliation",

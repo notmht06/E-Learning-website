@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from sqlalchemy import select, text, update
+from sqlalchemy import and_, or_, select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -568,19 +568,35 @@ async def initiate_payment(
                     status_code=409,
                 )
             existing_auth = active_tx.authority
-            is_expired = active_tx.expires_at is not None and active_tx.expires_at <= now
+            legacy_cutoff = now - timedelta(seconds=settings.PAYMENT_AUTHORITY_TTL_SECONDS)
+            is_expired = (
+                (active_tx.expires_at is not None and active_tx.expires_at <= now)
+                or (
+                    active_tx.expires_at is None
+                    and active_tx.created_at is not None
+                    and active_tx.created_at <= legacy_cutoff
+                )
+            )
             if not is_expired:
                 await db.commit()
                 return _order_init_response_for_existing(existing_auth, amount, req.order_id, req.return_url)
 
-            # Expired pending authority: inquire gateway BEFORE issuing a new authority!
+            # Expired pending authority (including legacy rows where expires_at IS NULL):
+            # inquire gateway BEFORE marking failed or issuing a new authority!
             inq_lease = uuid.uuid4().hex
             claim_exp = await db.execute(
                 update(PaymentTransaction)
                 .where(
                     PaymentTransaction.authority == existing_auth,
                     PaymentTransaction.status == "pending",
-                    PaymentTransaction.expires_at <= now,
+                    or_(
+                        PaymentTransaction.expires_at <= now,
+                        and_(
+                            PaymentTransaction.expires_at.is_(None),
+                            PaymentTransaction.created_at.is_not(None),
+                            PaymentTransaction.created_at <= legacy_cutoff,
+                        ),
+                    ),
                 )
                 .values(
                     status="verifying",
