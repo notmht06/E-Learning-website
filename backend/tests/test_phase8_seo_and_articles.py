@@ -33,7 +33,8 @@ def test_phase8_seo_and_articles():
 
     # 2. Check Server page.tsx for /articles/[slug]
     page_code = (articles_slug_dir / "page.tsx").read_text(encoding="utf-8")
-    assert "generateStaticParams" in page_code
+    assert "force-dynamic" in page_code
+    assert "public-articles" in page_code
     assert "generateMetadata" in page_code
     assert "notFound()" in page_code, "notFound() call missing for invalid slugs (Soft 404 risk)!"
     assert "ScholarlyArticle" in page_code
