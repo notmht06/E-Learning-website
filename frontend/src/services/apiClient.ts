@@ -344,6 +344,7 @@ class ApiClient {
         method: 'POST',
         body: JSON.stringify(data),
       }),
+    myOrders: () => this.request<import('@/types').OrderDetail[]>('/orders/my'),
     getById: (orderId: string) => this.request<OrderSummary>(`/orders/${orderId}`),
     track: (trackingCode: string) => this.request<any>(`/orders/track/${trackingCode}`),
   };

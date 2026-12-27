@@ -1,11 +1,11 @@
 """
 Order Processing and Iran Post Logistics API Endpoints.
 """
-from typing import Optional
+from typing import List, Optional
 from fastapi import APIRouter, HTTPException, Depends
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from backend.app.schemas.order import CreateOrderRequest, OrderSummaryResponse
+from backend.app.schemas.order import CreateOrderRequest, OrderDetailResponse, OrderSummaryResponse
 from backend.app.services.order_service import order_service
 from backend.app.api.deps import get_optional_user, get_current_user
 from backend.app.models.database import get_db
@@ -34,6 +34,15 @@ async def create_order(
         user=user,
         db=db,
     )
+
+
+@router.get("/my", response_model=List[OrderDetailResponse], summary="List authenticated user's orders")
+async def list_my_orders(
+    current_user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Returns real database orders (with line items) owned exclusively by the current user."""
+    return await order_service.get_orders_for_user_tx(db, current_user["id"])
 
 
 @router.get("/{order_id}", response_model=OrderSummaryResponse, summary="Get order details by order ID")

@@ -185,12 +185,42 @@ export interface CouponValidation {
 
 export interface OrderSummary {
   order_id: string;
+  user_id?: string | null;
   tracking_number: string;
   status: string;
   total_amount: number;
   items_count: number;
   created_at: string;
   postal_barcode_24digit?: string;
+}
+
+export interface OrderDetailItem {
+  id: string;
+  order_id: string;
+  item_id: string;
+  item_type: string;
+  title: string;
+  price: number;
+  quantity: number;
+  cover_image?: string | null;
+}
+
+export interface OrderDetail {
+  order_id: string;
+  user_id?: string | null;
+  tracking_number: string;
+  status: string;
+  total_amount: number;
+  items_count: number;
+  created_at?: string | null;
+  postal_barcode_24digit?: string | null;
+  shipping_address?: string | null;
+  postal_code?: string | null;
+  recipient_name?: string | null;
+  recipient_phone?: string | null;
+  coupon_code?: string | null;
+  discount_amount: number;
+  items: OrderDetailItem[];
 }
 
 export interface StudyNote {

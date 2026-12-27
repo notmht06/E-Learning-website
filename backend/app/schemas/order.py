@@ -69,6 +69,35 @@ class OrderSummaryResponse(BaseModel):
     postal_barcode_24digit: Optional[str] = Field(None, example="109827364519283746501928")
 
 
+class OrderItemResponse(BaseModel):
+    id: str
+    order_id: str
+    item_id: str
+    item_type: str
+    title: str
+    price: int
+    quantity: int
+    cover_image: Optional[str] = None
+
+
+class OrderDetailResponse(BaseModel):
+    order_id: str
+    user_id: Optional[str] = None
+    tracking_number: str
+    status: str
+    total_amount: int
+    items_count: int
+    created_at: Optional[str] = None
+    postal_barcode_24digit: Optional[str] = None
+    shipping_address: Optional[str] = None
+    postal_code: Optional[str] = None
+    recipient_name: Optional[str] = None
+    recipient_phone: Optional[str] = None
+    coupon_code: Optional[str] = None
+    discount_amount: int = 0
+    items: List[OrderItemResponse] = Field(default_factory=list)
+
+
 class PaymentInitRequest(BaseModel):
     order_id: str = Field(..., example="ORD-140309-8812")
     gateway: str = Field(default="zarinpal", example="zarinpal")  # zarinpal | saman | behpardakht
