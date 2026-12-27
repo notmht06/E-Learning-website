@@ -144,7 +144,7 @@ export default function CourseLearnTheaterPage({
       ? course.price_en || course.price_fa
       : course.price_fa;
   const isFree = course.price_fa?.includes('رایگان') || course.price_fa === '0' || !course.price_fa;
-  const isChapterPreview = !!activeChapter.isFreePreview || activeChapterIndex === 0 || isFree;
+  const isChapterPreview = Boolean(activeChapter.isFreePreview) || isFree;
   const isChapterLocked = !isEnrolled && !isChapterPreview;
   const isChapterCompleted = completedChapters.includes(activeChapter.id);
 

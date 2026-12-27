@@ -122,7 +122,7 @@ export function CourseSyllabusAccordion({
     const rawTitle = locChapters?.[idx]?.title || ch.title_fa || ch.title || `جلسه ${idx + 1}`;
     const chTitle = rawTitle.replace(/^جلسه\s*[۰-۹0-9]+\s*[:：\-–]?\s*/u, '');
     const isQuiz = ch.media_type === 'quiz';
-    const isSample = idx === 0 || ch.is_preview || ch.isFreePreview;
+    const isSample = Boolean(ch.is_preview || ch.isFreePreview || ch.is_free_sample);
     const canPlay = isEnrolled || isSample;
 
     const sessionTargetHref =

@@ -36,7 +36,7 @@ export function CourseSyllabusList({
         {chapters.map((ch, idx) => {
           const isCurrent = currentCourse?.id === course.id && currentChapterIndex === idx && isPlaying;
           const chTitle = locChapters?.[idx]?.title || ch.title_fa || ch.title;
-          const isSample = idx === 0 || ch.is_preview || ch.isFreePreview;
+          const isSample = Boolean(ch.is_preview || ch.isFreePreview || ch.is_free_sample);
 
           return (
             <div

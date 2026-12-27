@@ -45,7 +45,7 @@ export function CoursePlaylistSidebar({
         {chapters.map((ch, idx) => {
           const isActive = ch.id === activeChapterId;
           const isCompleted = completedChapterIds.includes(ch.id);
-          const isPreview = !!ch.isFreePreview || idx === 0;
+          const isPreview = Boolean(ch.isFreePreview);
           const isLocked = !isEnrolled && !isPreview;
 
           const rawTitle = getLocalizedChapterTitle(ch, currentLang);

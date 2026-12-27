@@ -106,3 +106,20 @@ def test_orders_my_endpoint_requires_auth_and_isolates_users(client, student_tok
     assert order_id not in adm_ids
 
 
+def test_session_one_not_unconditionally_free_preview():
+    """First lesson of a paid course must only show free preview when explicitly flagged."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    acc = (root / "frontend/src/components/course/CourseSyllabusAccordion.tsx").read_text(encoding="utf-8")
+    lst = (root / "frontend/src/components/course/CourseSyllabusList.tsx").read_text(encoding="utf-8")
+    sb = (root / "frontend/src/components/course/CoursePlaylistSidebar.tsx").read_text(encoding="utf-8")
+    lrn = (root / "frontend/src/app/courses/[id]/learn/page.tsx").read_text(encoding="utf-8")
+
+    assert "idx === 0 || ch.is_preview" not in acc
+    assert "idx === 0 || ch.is_preview" not in lst
+    assert "!!ch.isFreePreview || idx === 0" not in sb
+    assert "activeChapterIndex === 0 || isFree" not in lrn
+
+
+
