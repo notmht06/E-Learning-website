@@ -91,7 +91,10 @@ class CertificateService:
             .options(selectinload(Quiz.questions))
             .where(Quiz.course_id.in_(candidate_ids))
         )
-        active_quizzes = [q for q in quiz_res.scalars().all() if q.questions]
+        active_quizzes = [
+            q for q in quiz_res.scalars().all()
+            if q.questions and int(q.chapter_id) in required_sessions
+        ]
         avg_quiz_score: Optional[float] = None
         if active_quizzes:
             required_chapters = {int(q.chapter_id) for q in active_quizzes}

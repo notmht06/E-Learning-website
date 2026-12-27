@@ -31,7 +31,7 @@ export function DashboardCertificatesTab() {
       .then((data) => {
         if (!mounted || !Array.isArray(data) || data.length === 0) return;
         const apiCerts: CertItem[] = data.map((c) => {
-          let dateStr = '2024-09-11';
+          let dateStr = '—';
           if (c.issued_at) {
             try {
               const d = new Date(c.issued_at);
@@ -61,17 +61,7 @@ export function DashboardCertificatesTab() {
             ? `شهادة إتمام الدورة التخصصية: ${courseTitle}`
             : `گواهی‌نامه اتمام دوره تخصصی ${courseTitle}`;
 
-          const hours = currentLang === 'en'
-            ? `${toLocaleDigits(40, currentLang)} Academic Hours`
-            : currentLang === 'ar'
-            ? `${toLocaleDigits(40, currentLang)} ساعة تدريسية`
-            : `${toLocaleDigits(40, currentLang)} ساعت آموزشی`;
-
-          const score = currentLang === 'en'
-            ? `Distinction (${toLocaleDigits(100, currentLang)} / ${toLocaleDigits(100, currentLang)})`
-            : currentLang === 'ar'
-            ? `ممتاز (${toLocaleDigits(100, currentLang)} من ${toLocaleDigits(100, currentLang)})`
-            : `عالی (${toLocaleDigits(100, currentLang)} از ${toLocaleDigits(100, currentLang)})`;
+          const hours = courseObj?.duration_fa ? toLocaleDigits(courseObj.duration_fa, currentLang) : '';
 
           return {
             id: c.certificate_code || c.id,
@@ -80,7 +70,7 @@ export function DashboardCertificatesTab() {
             hours,
             instructor: getScholarName(currentLang),
             date: dateStr,
-            score: c.score ? toLocaleDigits(c.score, currentLang) : score,
+            score: c.score ? toLocaleDigits(c.score, currentLang) : '—',
           };
         });
         setCerts(apiCerts);
@@ -160,10 +150,12 @@ export function DashboardCertificatesTab() {
               <p className="text-xs text-[#6E655F] dark:text-[#A89F96]">{instructorPrefix}{cert.instructor}</p>
 
               <div className="p-3.5 rounded-xl surface-inset text-xs space-y-1.5 font-num tabular-nums text-[#6E655F] dark:text-[#A89F96]">
-                <div className="flex justify-between">
-                  <span>{durationLabel}</span>
-                  <span className="font-bold text-[#1F1A17] dark:text-[#FAF7F2]">{cert.hours}</span>
-                </div>
+                {cert.hours ? (
+                  <div className="flex justify-between">
+                    <span>{durationLabel}</span>
+                    <span className="font-bold text-[#1F1A17] dark:text-[#FAF7F2]">{cert.hours}</span>
+                  </div>
+                ) : null}
                 <div className="flex justify-between">
                   <span>{scoreLabel}</span>
                   <span className="font-bold text-[#B85D36] dark:text-[#E08A63]">{cert.score}</span>

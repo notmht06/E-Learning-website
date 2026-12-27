@@ -122,4 +122,82 @@ def test_session_one_not_unconditionally_free_preview():
     assert "activeChapterIndex === 0 || isFree" not in lrn
 
 
+def test_orphaned_quiz_ignored_for_certificate_and_no_fake_40h(client, student_token, admin_token):
+    """Orphaned quiz for a non-existent chapter must not block certificates; no fake 40h in UI."""
+    import re
+    from pathlib import Path
+
+    adm_hdr = {"Authorization": f"Bearer {admin_token}"}
+    stu_hdr = {"Authorization": f"Bearer {student_token}"}
+    cid = f"course-cert-{uuid.uuid4().hex[:6]}"
+
+    c_res = client.post(
+        "/api/v1/admin/courses/create",
+        json={
+            "id": cid,
+            "title": "دوره گواهی بدون آزمونک یتیم",
+            "category": "فلسفه",
+            "level": "مقدماتی",
+            "price": "رایگان",
+            "price_tomans": 0,
+            "type": "offline",
+            "content_kind": "studio_course",
+        },
+        headers=adm_hdr,
+    )
+    assert c_res.status_code in (200, 201), c_res.text
+
+    ch_res = client.post(
+        f"/api/v1/admin/courses/{cid}/chapters",
+        json={"title": "جلسه اول", "duration": "00:10", "isFreePreview": True},
+        headers=adm_hdr,
+    )
+    assert ch_res.status_code == 200, ch_res.text
+    ch1_id = ch_res.json()["chapter"]["id"]
+
+    # Valid quiz on real lesson 1
+    q1 = client.put(
+        f"/api/v1/quizzes/{cid}/{ch1_id}/admin",
+        json={
+            "title": "آزمونک جلسه اول",
+            "pass_threshold": 70,
+            "questions": [{"id": "q1", "question": "سوال؟", "options": ["الف", "ب"], "correct_index": 0}],
+        },
+        headers=adm_hdr,
+    )
+    assert q1.status_code == 200, q1.text
+
+    # Orphaned quiz pointing to non-existent lesson 99
+    q99 = client.put(
+        f"/api/v1/quizzes/{cid}/99/admin",
+        json={
+            "title": "آزمونک یتیم",
+            "pass_threshold": 70,
+            "questions": [{"id": "q99", "question": "سوال؟", "options": ["الف", "ب"], "correct_index": 0}],
+        },
+        headers=adm_hdr,
+    )
+    assert q99.status_code == 200, q99.text
+
+    enr = client.post(f"/api/v1/courses/{cid}/enroll", headers=stu_hdr)
+    assert enr.status_code in (200, 201), enr.text
+
+    sub = client.post(
+        f"/api/v1/quizzes/{cid}/{ch1_id}/submit",
+        json={"answers": [0]},
+        headers=stu_hdr,
+    )
+    assert sub.status_code == 200, sub.text
+    body = sub.json()
+    assert body["passed"] is True
+    assert body["certificate_issued"] is True
+    assert re.match(r"^ZAN-CERT-\d{4}-[0-9A-F]{24}$", body["certificate_code"])
+
+    root = Path(__file__).resolve().parents[2]
+    cert_tab = (root / "frontend/src/components/dashboard/tabs/DashboardCertificatesTab.tsx").read_text(encoding="utf-8")
+    assert "toLocaleDigits(40" not in cert_tab
+    assert "'2024-09-11'" not in cert_tab
+
+
+
 
