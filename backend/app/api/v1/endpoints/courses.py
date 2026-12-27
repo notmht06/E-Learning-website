@@ -303,7 +303,9 @@ async def get_chapter_ai_summary(
     from backend.app.services.course_service import course_service
     from backend.app.services.order_service import order_service
 
-    is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
+    is_paid_course = (
+        await order_service.resolve_server_price_async(db, {"item_type": "course", "item_id": course_id})
+    ) > 0
     if is_paid_course and chapter_id > 1:
         if not user:
             raise HTTPException(
@@ -331,16 +333,20 @@ async def get_chapter_ai_summary(
     if saved:
         return saved
 
+    ch_title = f"جلسه {chapter_id}"
     try:
-        course = course_service.get_course_by_id(course_id)
-        ch_title = f"جلسه {chapter_id}"
-        for ch in course.get("syllabus", []):
-            if int(ch.get("id", 0)) == int(chapter_id):
-                ch_title = ch.get("title", ch_title)
-                break
+        from backend.app.models.models import Lesson
+        candidate_ids = list(course_service.resolve_course_alias_ids(course_id)) or [course_id]
+        les_res = await db.execute(
+            select(Lesson.title_fa)
+            .where(Lesson.course_id.in_(candidate_ids), Lesson.session_number == int(chapter_id))
+            .limit(1)
+        )
+        db_title = les_res.scalar_one_or_none()
+        if db_title:
+            ch_title = db_title
     except Exception as exc:
         logger.debug("Failed resolving chapter title for summary status: %s", exc)
-        ch_title = f"جلسه {chapter_id}"
 
     has_active_job = False
     try:
@@ -384,7 +390,9 @@ async def get_chapter_subtitles(
     from backend.app.services.auto_media_pipeline import get_session_summary, get_session_summary_db, build_webvtt_from_cues
     from backend.app.services.order_service import order_service
 
-    is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
+    is_paid_course = (
+        await order_service.resolve_server_price_async(db, {"item_type": "course", "item_id": course_id})
+    ) > 0
     if is_paid_course and chapter_id > 1:
         if not user:
             raise HTTPException(
