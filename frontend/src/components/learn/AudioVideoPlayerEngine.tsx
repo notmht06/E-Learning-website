@@ -25,6 +25,7 @@ export interface AudioVideoPlayerEngineProps {
   vttUrl?: string;
   poster?: string;
   initialPositionSec?: number;
+  initialProgressPercent?: number;
   isLocked?: boolean;
   isCompleted?: boolean;
   price?: string | number;
@@ -60,6 +61,7 @@ export function AudioVideoPlayerEngine({
   vttUrl,
   poster = '/images/ostad_zanjirzan.jpg',
   initialPositionSec = 0,
+  initialProgressPercent = 0,
   isLocked = false,
   isCompleted = false,
   price = 0,
@@ -84,6 +86,9 @@ export function AudioVideoPlayerEngine({
   const [playerMode, setPlayerMode] = useState<'video' | 'audio'>(hasRealVideo ? 'video' : 'audio');
   const currentTimeRef = useRef<number>(initialPositionSec);
   const pendingSeekTimeRef = useRef<number | null>(initialPositionSec > 0 ? initialPositionSec : null);
+  const lastMediaTimeRef = useRef<number>(initialPositionSec);
+  const watchedSecondsRef = useRef<number>(0);
+  const creditedPctRef = useRef<number>(Math.max(0, Math.min(100, initialProgressPercent)));
   const isPlayingRef = useRef<boolean>(false);
 
   const [selectedQuality, setSelectedQuality] = useState<string>('auto');
@@ -93,9 +98,12 @@ export function AudioVideoPlayerEngine({
   useEffect(() => {
     currentTimeRef.current = initialPositionSec;
     pendingSeekTimeRef.current = initialPositionSec > 0 ? initialPositionSec : null;
+    lastMediaTimeRef.current = initialPositionSec;
+    watchedSecondsRef.current = 0;
+    creditedPctRef.current = Math.max(0, Math.min(100, initialProgressPercent));
     isPlayingRef.current = false;
     setPlayerMode(hasRealVideo ? 'video' : 'audio');
-  }, [hasRealVideo, courseId, chapterId, initialPositionSec]);
+  }, [hasRealVideo, courseId, chapterId, initialPositionSec, initialProgressPercent]);
 
   // Check if source is an HLS multi-rendition stream (.m3u8)
   const isHls = useMemo(() => {
@@ -435,11 +443,24 @@ export function AudioVideoPlayerEngine({
     if (pendingSeekTimeRef.current !== null && media.currentTime < 0.1) {
       return; // Do not overwrite pending seek with 0
     }
-    currentTimeRef.current = media.currentTime;
+    const prevTime = lastMediaTimeRef.current;
+    const nowTime = media.currentTime;
+    const delta = nowTime - prevTime;
+    // Count real forward playback (supports 1x, 1.5x, 2x); ignore scrubber seeks (delta > 5s)
+    if (delta > 0 && delta <= 5) {
+      watchedSecondsRef.current += delta;
+    }
+    lastMediaTimeRef.current = nowTime;
+    currentTimeRef.current = nowTime;
     const dur = media.duration || durationSeconds;
     if (dur > 0 && onProgressSync) {
-      const pct = Math.min(100, Math.round((media.currentTime / dur) * 100));
-      onProgressSync(chapterId, pct, Math.floor(media.currentTime));
+      if (watchedSecondsRef.current === 0 && initialProgressPercent > 0) {
+        watchedSecondsRef.current = (initialProgressPercent / 100) * dur;
+      }
+      const computedPct = Math.min(100, Math.round((watchedSecondsRef.current / dur) * 100));
+      const nextPct = Math.max(creditedPctRef.current, computedPct);
+      creditedPctRef.current = nextPct;
+      onProgressSync(chapterId, nextPct, Math.floor(nowTime));
     }
   };
 

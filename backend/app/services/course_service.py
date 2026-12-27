@@ -467,9 +467,23 @@ class CourseService:
 
         record = self.sync_progress(user_id, course_id, chapter_id, clamped_pct, clamped_pos)
         if existing:
-            existing.progress_percent = record["progress_percent"]
-            existing.last_pos_sec = record["last_pos_sec"]
-            existing.updated_at = now_dt
+            gained_pct = record["progress_percent"] > int(existing.progress_percent or 0)
+            if gained_pct:
+                existing.progress_percent = record["progress_percent"]
+                existing.last_pos_sec = record["last_pos_sec"]
+                existing.updated_at = now_dt
+            else:
+                # Use Core UPDATE so ORM onupdate does not reset the elapsed-time anchor on seek-only saves
+                from sqlalchemy import update as sa_update
+                await db.execute(
+                    sa_update(LessonProgress)
+                    .where(LessonProgress.id == existing.id)
+                    .values(
+                        progress_percent=record["progress_percent"],
+                        last_pos_sec=record["last_pos_sec"],
+                        updated_at=existing.updated_at,
+                    )
+                )
         else:
             db.add(
                 LessonProgress(

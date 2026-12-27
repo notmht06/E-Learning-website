@@ -57,6 +57,8 @@ export default function CourseLearnTheaterPage({
   const [activeChapterIndex, setActiveChapterIndex] = useState(0);
   const [completedChapters, setCompletedChapters] = useState<number[]>([]);
   const [chapterPositions, setChapterPositions] = useState<Record<number, number>>({});
+  const [chapterPercents, setChapterPercents] = useState<Record<number, number>>({});
+  const lastSyncRef = React.useRef<{ chId: number; pct: number; ts: number }>({ chId: -1, pct: -1, ts: 0 });
   const [isAiPanelOpen, setIsAiPanelOpen] = useState(false);
   const [activeWorkspaceTab, setActiveWorkspaceTab] = useState<WorkspaceTabKey>('notes');
   const [drmToken, setDrmToken] = useState<string | null>(null);
@@ -103,10 +105,13 @@ export default function CourseLearnTheaterPage({
         }
         if (Array.isArray(res.items)) {
           const posMap: Record<number, number> = {};
+          const pctMap: Record<number, number> = {};
           res.items.forEach((item) => {
             posMap[item.chapter_id] = item.last_pos_sec || 0;
+            pctMap[item.chapter_id] = item.progress_percent || 0;
           });
           setChapterPositions(posMap);
+          setChapterPercents(pctMap);
         }
       })
       .catch((err) => { console.warn('Failed to load course progress:', err); });
@@ -419,6 +424,7 @@ export default function CourseLearnTheaterPage({
                 videoUrl={resolvedVideoUrl}
                 vttUrl={chapterVttUrl}
                 initialPositionSec={chapterPositions[activeChapter.id] || 0}
+                initialProgressPercent={chapterPercents[activeChapter.id] || 0}
                 isLocked={isChapterLocked}
                 isCompleted={isChapterCompleted}
                 price={locPrice}
@@ -426,8 +432,20 @@ export default function CourseLearnTheaterPage({
                 onToggleComplete={handleToggleChapterComplete}
                 onProgressSync={(chId, pct, sec) => {
                   setChapterPositions((prev) => ({ ...prev, [chId]: sec }));
-                  if (pct >= 70 && !completedChapters.includes(chId)) {
+                  setChapterPercents((prev) => ({ ...prev, [chId]: Math.max(prev[chId] || 0, pct) }));
+                  if (pct >= 90 && !completedChapters.includes(chId)) {
                     setCompletedChapters((prev) => [...prev, chId]);
+                  }
+                  if (user) {
+                    const nowMs = Date.now();
+                    const prevSync = lastSyncRef.current;
+                    const changedEnough = prevSync.chId !== chId || pct >= prevSync.pct + 2 || (pct >= 90 && prevSync.pct < 90);
+                    if (changedEnough || nowMs - prevSync.ts >= 10000) {
+                      lastSyncRef.current = { chId, pct, ts: nowMs };
+                      apiClient.courses
+                        .syncProgress(course.id, chId, pct, sec)
+                        .catch((err) => console.debug('Background progress sync deferred:', err));
+                    }
                   }
                 }}
                 onChapterComplete={() => {
