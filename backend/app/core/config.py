@@ -125,6 +125,9 @@ class Settings(BaseModel):
     S3_REGION: str = os.getenv("S3_REGION") or os.getenv("S3_REGION_NAME", "us-east-1")
     S3_REGION_NAME: str = os.getenv("S3_REGION_NAME") or os.getenv("S3_REGION", "us-east-1")
     S3_PUBLIC_URL: Optional[str] = os.getenv("S3_PUBLIC_URL")
+    S3_PRESIGN_ENDPOINT_URL: Optional[str] = os.getenv("S3_PRESIGN_ENDPOINT_URL")
+    ENABLE_OUTBOX_RELAY: bool = os.getenv("ENABLE_OUTBOX_RELAY", "false").lower() == "true"
+    OUTBOX_RELAY_INTERVAL_SECONDS: float = float(os.getenv("OUTBOX_RELAY_INTERVAL_SECONDS", "5"))
 
     # CORS Origins
     ALLOWED_ORIGINS: List[str] = [

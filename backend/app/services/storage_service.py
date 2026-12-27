@@ -49,11 +49,16 @@ class StorageService:
             or getattr(settings, "S3_REGION_NAME", "us-east-1")
         )
         self.public_url = os.getenv("S3_PUBLIC_URL") or getattr(settings, "S3_PUBLIC_URL", None)
+        self.presign_endpoint_url = (
+            os.getenv("S3_PRESIGN_ENDPOINT_URL")
+            or getattr(settings, "S3_PRESIGN_ENDPOINT_URL", None)
+        )
 
         self.local_upload_dir = Path(__file__).resolve().parent.parent / "static" / "uploads"
         self.local_upload_dir.mkdir(parents=True, exist_ok=True)
 
         self._s3_client = None
+        self._s3_presign_client = None
         self._initialized = False
 
     def _is_production_storage_required(self) -> bool:
@@ -353,18 +358,56 @@ class StorageService:
         resp = client.get_object(**params)
         return resp["Body"]
 
+    @staticmethod
+    def _is_internal_s3_endpoint(url: Optional[str]) -> bool:
+        if not url:
+            return False
+        host = (urlparse(url).hostname or "").lower()
+        return host in ("minio", "rustfs", "localhost", "127.0.0.1", "hayat-minio")
+
+    def _get_presign_client(self):
+        """Returns a boto3 client configured with S3_PRESIGN_ENDPOINT_URL when set."""
+        if not self.presign_endpoint_url:
+            return self._get_client()
+        if self._s3_presign_client is not None:
+            return self._s3_presign_client
+        import boto3
+        from botocore.client import Config
+
+        self._s3_presign_client = boto3.client(
+            "s3",
+            endpoint_url=self.presign_endpoint_url,
+            aws_access_key_id=self.access_key,
+            aws_secret_access_key=self.secret_key,
+            region_name=self.region_name,
+            config=Config(signature_version="s3v4", s3={"addressing_style": "path"}),
+        )
+        return self._s3_presign_client
+
     def generate_presigned_url(self, file_key: str, expiration_seconds: int = 900) -> str:
         """
-        Generates a temporary signed URL for private files (default: 15 minutes / 900 seconds).
-        Preserves folder prefixes such as private/ or public/.
+        Generates a browser-reachable temporary signed URL (or public HTTPS URL for public/*).
+        Never leaks internal Docker hostnames such as http://minio:9000 to browsers (6.4).
         """
         clean_key = self.extract_object_key(file_key)
         if not clean_key:
             clean_key = file_key.split("?")[0].lstrip("/")
-        client = self._get_client()
-        if client:
+
+        # Public prefix assets resolve directly via S3_PUBLIC_URL when configured
+        if clean_key.startswith("public/") and self.public_url and not self._is_internal_s3_endpoint(self.public_url):
+            return f"{self.public_url.rstrip('/')}/{clean_key}"
+
+        presign_client = self._get_presign_client()
+        if presign_client:
+            # Refuse to emit browser URLs signed against an internal Docker hostname
+            if not self.presign_endpoint_url and self._is_internal_s3_endpoint(self.endpoint_url):
+                if self._is_production_storage_required():
+                    raise RuntimeError(
+                        "S3_PRESIGN_ENDPOINT_URL must be set to a browser-reachable HTTPS URL when "
+                        "S3_ENDPOINT_URL is an internal Docker address; use /api/v1/stream/* for private media."
+                    )
             try:
-                return client.generate_presigned_url(
+                return presign_client.generate_presigned_url(
                     "get_object",
                     Params={"Bucket": self.bucket_name, "Key": clean_key},
                     ExpiresIn=expiration_seconds,
