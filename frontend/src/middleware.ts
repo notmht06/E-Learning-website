@@ -23,10 +23,13 @@ export function middleware(request: NextRequest) {
   // Redirect any legacy /en, /ar, or /fa prefixed paths cleanly to canonical Persian URLs
   const segments = pathname.split('/');
   if (LEGACY_LOCALE_PREFIXES.has(segments[1])) {
-    const stripped = '/' + segments.slice(2).join('/');
-    const cleanUrl = new URL(stripped === '' ? '/' : stripped, request.url);
+    const rawStripped = '/' + segments.slice(2).join('/');
+    const normalized = rawStripped.replace(/\\/g, '/').replace(/^\/+/, '/');
+    const safePath = normalized.startsWith('/') && !normalized.startsWith('//') ? normalized : '/';
+    const cleanUrl = new URL(safePath, request.nextUrl.origin);
     cleanUrl.search = search;
-    const redirectResponse = NextResponse.redirect(cleanUrl, 308);
+    const finalUrl = cleanUrl.origin === request.nextUrl.origin ? cleanUrl : new URL('/', request.nextUrl.origin);
+    const redirectResponse = NextResponse.redirect(finalUrl, 308);
     redirectResponse.headers.set('x-zan-locale', 'fa');
     redirectResponse.headers.set('x-zan-lang', 'fa');
     return redirectResponse;
