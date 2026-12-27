@@ -32,3 +32,38 @@ def test_checkout_skips_postal_and_address_for_digital_orders():
     assert "shipping_address: hasPhysicalItem" in code
     assert "item.itemType === 'book_print'" in code
 
+
+def test_no_default_20_hour_course_duration(client, admin_token):
+    """Creating a course without specifying duration must leave hours empty and total_duration_hours=0."""
+    import uuid
+
+    adm_hdr = {"Authorization": f"Bearer {admin_token}"}
+    cid = f"course-nodur-{uuid.uuid4().hex[:6]}"
+    res = client.post(
+        "/api/v1/admin/courses/create",
+        json={
+            "id": cid,
+            "title": "دوره بدون مدت پیش‌فرض",
+            "category": "فلسفه",
+            "level": "مقدماتی",
+            "price": "رایگان",
+            "price_tomans": 0,
+            "type": "offline",
+            "content_kind": "studio_course",
+        },
+        headers=adm_hdr,
+    )
+    assert res.status_code in (200, 201), res.text
+    course = res.json()["course"]
+    assert course.get("hours") == ""
+    assert course.get("total_duration_hours", 0) == 0
+
+    for rel in (
+        "backend/app/schemas/admin.py",
+        "backend/app/services/admin_service.py",
+        "frontend/src/components/admin/tabs/AdminCoursesTab.tsx",
+        "frontend/src/context/DataContext.tsx",
+    ):
+        assert "۲۰ ساعت" not in (REPO_ROOT / rel).read_text(encoding="utf-8"), f"Found fake 20h default in {rel}"
+
+

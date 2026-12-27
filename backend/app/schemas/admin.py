@@ -72,7 +72,7 @@ class CourseCreateRequest(BaseModel):
     title: str = "دوره جدید"
     instructor: str = "حجت الاسلام دکتر زنجیرزن حسینی"
     level: str = "سطح مقدماتی تا پیشرفته"
-    hours: str = "۲۰ ساعت"
+    hours: str = ""
     price: str = "رایگان"
     original_price: Optional[str] = None
     discount_percent: Optional[int] = 0

@@ -178,9 +178,9 @@ class AdminService:
 
         course_id = data.get("id") or f"course-{uuid.uuid4().hex[:8]}"
         raw_slug = str(data.get("slug") or data.get("title", "new-course")).strip().lower().replace(" ", "-")
-        raw_hours = str(data.get("hours", "۲۰ ساعت"))
+        raw_hours = str(data.get("hours") or "").strip()
         hours_digits = "".join(ch for ch in raw_hours.translate(str.maketrans("۰۱۲۳۴۵۶۷۸۹", "0123456789")) if ch.isdigit())
-        total_hours = int(data.get("total_duration_hours") if data.get("total_duration_hours") is not None else (hours_digits or 20))
+        total_hours = int(data.get("total_duration_hours") if data.get("total_duration_hours") is not None else (hours_digits or 0))
         tags_val = data.get("tags") if isinstance(data.get("tags"), list) else ["حکمت", "فلسفه اسلامی"]
         badge_val = data.get("badge") or "دوره جدید"
         media_type_val = data.get("media_type") or "hybrid"

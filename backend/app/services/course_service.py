@@ -55,7 +55,7 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
         "slug": c.slug,
         "instructor": c.author_name or "حجت الاسلام دکتر زنجیرزن حسینی",
         "level": c.level or "متوسط",
-        "hours": f"{c.total_duration_hours or 0} ساعت",
+        "hours": f"{c.total_duration_hours} ساعت" if c.total_duration_hours else "",
         "sessions_count": len(syllabus),
         "rating": 5.0,
         "students_count": c.enrolled_count or 0,

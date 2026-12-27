@@ -259,9 +259,9 @@ export function AdminCoursesTab() {
           schedule: formType === 'online' ? formSchedule.trim() : '',
           skyroom_url: formType === 'online' ? formSkyroomUrl.trim() : '',
           skyroomUrl: formType === 'online' ? formSkyroomUrl.trim() : '',
-          duration_fa: '۲۰ ساعت',
-          duration_ar: '٢٠ ساعة',
-          duration_en: '20 Hours',
+          duration_fa: '',
+          duration_ar: '',
+          duration_en: '',
           episodes_count: 0,
           chapters: [],
         };
