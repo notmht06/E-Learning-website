@@ -333,6 +333,14 @@ async def _mark_reconciled_failed(
         if res.rowcount != 1:
             await db.rollback()
             return {"authority": authority, "outcome": "skipped_lease_lost"}
+        tx_order_id = (
+            await db.execute(
+                select(PaymentTransaction.order_id).where(PaymentTransaction.authority == authority)
+            )
+        ).scalar_one_or_none()
+        if tx_order_id:
+            from backend.app.services.coupon_service import coupon_service
+            await coupon_service.release_coupon_reservation_tx(db, order_id=tx_order_id)
         await db.commit()
     return {"authority": authority, "outcome": "failed", "gateway_status": gateway_status}
 
@@ -388,6 +396,9 @@ async def reconcile_single_payment(authority: str, *, force: bool = False) -> Di
             if exp_res.rowcount != 1:
                 await db.rollback()
                 return {"authority": authority, "outcome": "skipped_locked"}
+            if order_id:
+                from backend.app.services.coupon_service import coupon_service
+                await coupon_service.release_coupon_reservation_tx(db, order_id=order_id)
             await db.commit()
             return {"authority": authority, "outcome": "initiating_expired"}
 
@@ -727,6 +738,9 @@ async def resolve_payment_manually(
                     code="PAYMENT_CONCURRENT_PROCESSING",
                     status_code=409,
                 )
+            if order_id:
+                from backend.app.services.coupon_service import coupon_service
+                await coupon_service.release_coupon_reservation_tx(db, order_id=order_id)
             await db.commit()
             updated = (
                 await db.execute(select(PaymentTransaction).where(PaymentTransaction.authority == authority))

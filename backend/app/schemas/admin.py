@@ -523,6 +523,6 @@ class CouponCreateRequest(BaseModel):
     code: str
     discount_percent: int
     max_uses: Optional[int] = 100
-    expires_at: Optional[str] = "2027-12-30T23:59:59"
+    expires_at: Optional[str] = None
     is_active: Optional[bool] = True
 

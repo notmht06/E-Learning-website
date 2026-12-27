@@ -633,23 +633,7 @@ async def _seed_cms_data_tx(session: AsyncSession):
                 )
             )
 
-    # 4. Seed default Coupons (non-production only)
-    if settings.ENVIRONMENT != "production":
-        from backend.app.services.coupon_service import coupon_service
-        for code, cdata in coupon_service.coupons.items():
-            res = await session.execute(select(Coupon).where(Coupon.code == code))
-            if not res.scalar_one_or_none():
-                if isinstance(cdata, dict):
-                    session.add(
-                        Coupon(
-                            code=code,
-                            discount_percent=cdata.get("discount_percent", 20),
-                            max_uses=100,
-                            used_count=0,
-                            expires_at=cdata.get("expires_at", "2027-12-30T23:59:59"),
-                            is_active=cdata.get("is_active", True),
-                        )
-                    )
+    # 4. Promotional coupons are created exclusively by administrators in DB (no fake defaults).
 
     # 5. Seed default Articles
     default_articles = [

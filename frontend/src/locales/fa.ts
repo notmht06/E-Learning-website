@@ -1466,4 +1466,8 @@ export const fa = {
   stats_no_session_yet: 'هنوز جلسه‌ای شروع نشده است',
   stats_unit_minute: 'دقیقه',
   quiz_tab_label: 'آزمونک پایان فصل',
+  admin_coupons_field_expires: 'تاریخ انقضا (اختیاری)',
+  admin_coupons_unlimited: 'نامحدود',
+  admin_coupons_reserved: 'رزروشده',
+  admin_coupons_no_expiry: 'بدون انقضا',
 } as const;

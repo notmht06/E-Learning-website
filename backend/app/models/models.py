@@ -483,8 +483,9 @@ class Coupon(Base):
     code = Column(String(50), primary_key=True, index=True)
     discount_percent = Column(Integer, nullable=False)
     max_uses = Column(Integer, default=100)
-    used_count = Column(Integer, default=0)
-    expires_at = Column(String(50), default="2027-12-30T23:59:59")
+    used_count = Column(Integer, default=0, nullable=False, server_default="0")
+    reserved_count = Column(Integer, default=0, nullable=False, server_default="0")
+    expires_at = Column(String(50), nullable=True)
     is_active = Column(Boolean, default=True, index=True)
     created_at = Column(DateTime, default=datetime.utcnow)
 
@@ -493,10 +494,29 @@ class Coupon(Base):
             "code": self.code,
             "discount_percent": self.discount_percent,
             "max_uses": self.max_uses,
-            "used_count": self.used_count,
+            "used_count": int(self.used_count or 0),
+            "reserved_count": int(self.reserved_count or 0),
             "expires_at": self.expires_at,
-            "active": self.is_active,
+            "active": bool(self.is_active),
+            "is_active": bool(self.is_active),
         }
+
+
+class CouponReservation(Base):
+    __tablename__ = "coupon_reservations"
+    __table_args__ = (
+        UniqueConstraint("order_id", name="uq_coupon_res_order"),
+    )
+
+    id = Column(String(64), primary_key=True)
+    coupon_code = Column(String(50), ForeignKey("coupons.code", ondelete="CASCADE"), nullable=False, index=True)
+    order_id = Column(String(50), ForeignKey("orders.id", ondelete="CASCADE"), nullable=False)
+    user_id = Column(String(50), nullable=True)
+    authority = Column(String(120), nullable=True, index=True)
+    status = Column(String(24), nullable=False, default="reserved", index=True)  # reserved | committed | released
+    expires_at = Column(DateTime, nullable=True, index=True)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
 
 
 class Certificate(Base):

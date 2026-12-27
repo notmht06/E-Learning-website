@@ -325,28 +325,7 @@ class OrderService:
         now = datetime.utcnow()
 
         if db is not None:
-            if coupon_code and discount > 0:
-                from sqlalchemy import update, select as sa_select
-                from backend.app.models.models import Coupon
-                code_upper = coupon_code.strip().upper()
-                existing_coupon = (
-                    await db.execute(sa_select(Coupon).where(Coupon.code == code_upper))
-                ).scalar_one_or_none()
-                if existing_coupon is not None:
-                    upd = await db.execute(
-                        update(Coupon)
-                        .where(
-                            Coupon.code == code_upper,
-                            Coupon.is_active == True,
-                            (Coupon.max_uses == None) | (Coupon.used_count < Coupon.max_uses),
-                        )
-                        .values(used_count=Coupon.used_count + 1)
-                    )
-                    if upd.rowcount == 0:
-                        raise InvalidCouponException(
-                            message=f"سقف مجاز استفاده از کد تخفیف «{code_upper}» به پایان رسیده است."
-                        )
-
+            normalized_coupon = coupon_code.strip().upper() if coupon_code else None
             db_order = Order(
                 id=order_id,
                 user_id=user_id,
@@ -359,7 +338,7 @@ class OrderService:
                 recipient_name=recipient_name,
                 recipient_phone=recipient_phone,
                 postal_barcode_24digit=postal_barcode,
-                coupon_code=coupon_code,
+                coupon_code=normalized_coupon,
                 discount_amount=discount,
                 created_at=now,
             )

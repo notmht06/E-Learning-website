@@ -700,11 +700,7 @@ async def get_admin_coupons(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    res = await db.execute(select(Coupon))
-    coupons = res.scalars().all()
-    if coupons:
-        return [c.to_dict() for c in coupons]
-    return coupon_service.list_coupons()
+    return await coupon_service.list_coupons_async(db=db)
 
 
 @admin_router.post("/coupons", summary="Create promotional coupon")
@@ -713,32 +709,16 @@ async def create_coupon(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    code_upper = req.code.strip().upper()
-    coupon_service.add_coupon(
-        code=code_upper,
+    coupon = await coupon_service.add_coupon_async(
+        code=req.code,
         discount_percent=req.discount_percent,
+        max_uses=req.max_uses,
         expires_at=req.expires_at,
         is_active=req.is_active if req.is_active is not None else True,
+        db=db,
     )
-    res = await db.execute(select(Coupon).where(Coupon.code == code_upper))
-    db_c = res.scalar_one_or_none()
-    if db_c:
-        db_c.discount_percent = req.discount_percent
-        db_c.max_uses = req.max_uses or 100
-        db_c.expires_at = req.expires_at or "2027-12-30T23:59:59"
-        db_c.is_active = req.is_active if req.is_active is not None else True
-    else:
-        db_c = Coupon(
-            code=code_upper,
-            discount_percent=req.discount_percent,
-            max_uses=req.max_uses or 100,
-            used_count=0,
-            expires_at=req.expires_at or "2027-12-30T23:59:59",
-            is_active=req.is_active if req.is_active is not None else True,
-        )
-        db.add(db_c)
-    await db.flush()
-    return {"success": True, "coupon": db_c.to_dict()}
+    await db.commit()
+    return {"success": True, "coupon": coupon}
 
 
 @admin_router.put("/coupons/{code}/toggle", summary="Toggle coupon active status")
@@ -747,21 +727,9 @@ async def toggle_coupon(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    code_upper = code.strip().upper()
-    try:
-        mem_res = coupon_service.toggle_coupon(code_upper)
-    except Exception:
-        mem_res = None
-
-    res = await db.execute(select(Coupon).where(Coupon.code == code_upper))
-    db_c = res.scalar_one_or_none()
-    if db_c:
-        db_c.is_active = not db_c.is_active
-        await db.flush()
-        curr = db_c.is_active
-    else:
-        curr = mem_res.get("active", True) if mem_res else True
-    return {"success": True, "code": code_upper, "active": curr}
+    res = await coupon_service.toggle_coupon_async(code=code, db=db)
+    await db.commit()
+    return {"success": True, **res}
 
 
 @admin_router.delete("/coupons/{code}", summary="Delete promotional coupon")
@@ -770,17 +738,9 @@ async def delete_coupon(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    code_upper = code.strip().upper()
-    try:
-        coupon_service.delete_coupon(code_upper)
-    except Exception:
-        pass
-    res = await db.execute(select(Coupon).where(Coupon.code == code_upper))
-    db_c = res.scalar_one_or_none()
-    if db_c:
-        await db.delete(db_c)
-        await db.flush()
-    return {"success": True, "code": code_upper}
+    await coupon_service.delete_coupon_async(code=code, db=db)
+    await db.commit()
+    return {"success": True, "code": code.strip().upper()}
 
 
 # --- Orders Management ---

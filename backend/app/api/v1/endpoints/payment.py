@@ -199,6 +199,15 @@ async def _mark_tx_failed_conditional(
             updated_at=now,
         )
     )
+    if res.rowcount == 1:
+        tx_order_id = (
+            await db.execute(
+                select(PaymentTransaction.order_id).where(PaymentTransaction.authority == authority)
+            )
+        ).scalar_one_or_none()
+        if tx_order_id:
+            from backend.app.services.coupon_service import coupon_service
+            await coupon_service.release_coupon_reservation_tx(db, order_id=tx_order_id)
     await db.commit()
     return res.rowcount == 1
 
@@ -379,6 +388,12 @@ async def _process_order_paid_and_enroll(
 
         if order_obj:
             order_obj.status = "refund_required" if already_owned_courses else "paid"
+            from backend.app.services.coupon_service import coupon_service
+            await coupon_service.confirm_coupon_reservation_tx(
+                db=db,
+                order_id=order_id,
+                coupon_code=getattr(order_obj, "coupon_code", None),
+            )
 
         await OutboxPublisher.record_event(
             db=db,
@@ -560,6 +575,8 @@ async def initiate_payment(
                     status_code=409,
                 )
             await db.flush()
+            from backend.app.services.coupon_service import coupon_service
+            await coupon_service.release_coupon_reservation_tx(db, order_id=active_tx.order_id)
         elif active_tx.status == "pending":
             if int(active_tx.amount or 0) != amount:
                 raise AppException(
@@ -723,8 +740,19 @@ async def initiate_payment(
         items=order_items_for_chk,
     )
 
-    # Free orders settle locally with zero external HTTP calls
+    # Free orders settle locally with zero external HTTP calls (must also reserve/enforce coupon cap atomically!)
     if amount == 0:
+        from backend.app.services.coupon_service import coupon_service
+
+        order_coupon = getattr(locked_order_obj, "coupon_code", None) if locked_order_obj else None
+        if order_coupon:
+            await coupon_service.reserve_coupon_for_init_tx(
+                db,
+                order_id=req.order_id,
+                coupon_code=order_coupon,
+                user_id=user_id,
+                expires_at=now + timedelta(seconds=settings.PAYMENT_AUTHORITY_TTL_SECONDS),
+            )
         token = f"FREE-AUTH-{uuid.uuid4().hex[:12]}"
         db_tx = PaymentTransaction(
             authority=token,
@@ -763,10 +791,22 @@ async def initiate_payment(
             "amount": 0,
         }
 
-    # Paid order: reserve 'initiating' row and COMMIT so no DB lock/connection is held during HTTP
+    # Paid order: reserve coupon capacity + 'initiating' row and COMMIT BEFORE gateway HTTP
+    from backend.app.services.coupon_service import coupon_service
+
     init_authority = f"INIT-{uuid.uuid4().hex}"
     init_lease_token = uuid.uuid4().hex
     init_lease_expires = now + timedelta(seconds=settings.PAYMENT_INIT_LEASE_SECONDS)
+    order_coupon = getattr(locked_order_obj, "coupon_code", None) if locked_order_obj else None
+    if order_coupon:
+        await coupon_service.reserve_coupon_for_init_tx(
+            db,
+            order_id=req.order_id,
+            coupon_code=order_coupon,
+            user_id=user_id,
+            expires_at=now + timedelta(seconds=settings.PAYMENT_AUTHORITY_TTL_SECONDS),
+            authority=init_authority,
+        )
     init_tx = PaymentTransaction(
         authority=init_authority,
         order_id=req.order_id,
@@ -842,6 +882,10 @@ async def initiate_payment(
                 message="مهلت اتصال به درگاه پرداخت به پایان رسید. لطفاً مجدداً اقدام فرمایید.",
                 code="PAYMENT_LEASE_LOST",
                 status_code=409,
+            )
+        if order_coupon:
+            await coupon_service.attach_authority_tx(
+                db, order_id=req.order_id, authority=real_authority
             )
         await db.commit()
     except IntegrityError:
@@ -1013,6 +1057,9 @@ async def verify_payment(
                 code="PAYMENT_CONCURRENT_PROCESSING",
                 status_code=400,
             )
+        if tx_order_id:
+            from backend.app.services.coupon_service import coupon_service
+            await coupon_service.release_coupon_reservation_tx(db, order_id=tx_order_id)
         await db.commit()
         return {
             "success": False,

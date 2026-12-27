@@ -21,6 +21,7 @@ export function AdminCouponsTab() {
   const [code, setCode] = useState('');
   const [percent, setPercent] = useState('20');
   const [maxUses, setMaxUses] = useState('50');
+  const [expiresAt, setExpiresAt] = useState('');
   const [desc, setDesc] = useState('');
 
   const { pending, triggerDelete, undo, expire, isPending } = useUndoDelete();
@@ -35,7 +36,7 @@ export function AdminCouponsTab() {
       discountPercent: Number(percent) || 10,
       maxUses: Math.max(1, parseInt(maxUses, 10) || 50),
       usedCount: 0,
-      expiresAt: '۱۴۰۴/۰۱/۰۱',
+      expiresAt: expiresAt ? `${expiresAt}T23:59:59` : '',
       isActive: true,
     };
 
@@ -44,6 +45,7 @@ export function AdminCouponsTab() {
     setCode('');
     setPercent('20');
     setMaxUses('50');
+    setExpiresAt('');
     setDesc('');
   };
 
@@ -96,9 +98,10 @@ export function AdminCouponsTab() {
                 </div>
                 <div className="flex flex-wrap items-center gap-2 text-[11px] text-zinc-600 dark:text-zinc-400">
                   <span className="font-num whitespace-nowrap">
-                    {toLocale(c.usedCount)} {dict.ongoing_session_of} {toLocale(c.maxUses)}
+                    {toLocale(c.usedCount)} {dict.ongoing_session_of} {c.maxUses > 0 ? toLocale(c.maxUses) : dict.admin_coupons_unlimited}
+                    {(c.reservedCount ?? 0) > 0 ? ` (${toLocale(c.reservedCount ?? 0)} ${dict.admin_coupons_reserved})` : ''}
                   </span>
-                  <span className="font-num whitespace-nowrap">• {c.expiresAt}</span>
+                  <span className="font-num whitespace-nowrap">• {c.expiresAt || dict.admin_coupons_no_expiry}</span>
                   <span
                     className={`ms-auto px-2 py-0.5 rounded-md font-medium whitespace-nowrap ${
                       c.isActive
@@ -167,10 +170,11 @@ export function AdminCouponsTab() {
                       {toLocale(c.discountPercent)}٪
                     </td>
                     <td className="py-3.5 px-4 font-num text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
-                      {toLocale(c.usedCount)} {dict.ongoing_session_of} {toLocale(c.maxUses)}
+                      {toLocale(c.usedCount)} {dict.ongoing_session_of} {c.maxUses > 0 ? toLocale(c.maxUses) : dict.admin_coupons_unlimited}
+                      {(c.reservedCount ?? 0) > 0 ? ` (${toLocale(c.reservedCount ?? 0)} ${dict.admin_coupons_reserved})` : ''}
                     </td>
                     <td className="py-3.5 px-4 font-num text-zinc-600 dark:text-zinc-400 whitespace-nowrap">
-                      {c.expiresAt}
+                      {c.expiresAt || dict.admin_coupons_no_expiry}
                     </td>
                     <td className="py-3.5 px-4 whitespace-nowrap">
                       <span
@@ -296,6 +300,18 @@ export function AdminCouponsTab() {
                   onChange={(e) => setMaxUses(e.target.value)}
                   className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
                   required
+                />
+              </div>
+
+              <div>
+                <label className="text-xs font-medium text-zinc-700 dark:text-zinc-300 block mb-1">
+                  {dict.admin_coupons_field_expires}
+                </label>
+                <input
+                  type="date"
+                  value={expiresAt}
+                  onChange={(e) => setExpiresAt(e.target.value)}
+                  className="w-full px-3.5 py-2.5 rounded-xl bg-zinc-50 dark:bg-zinc-900 border border-zinc-200 dark:border-zinc-800 text-xs outline-none focus:border-[#B85D36] transition-colors"
                 />
               </div>
 

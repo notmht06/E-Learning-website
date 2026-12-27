@@ -110,6 +110,7 @@ export interface CouponRecord {
   discountPercent: number;
   maxUses: number;
   usedCount: number;
+  reservedCount?: number;
   expiresAt: string;
   isActive: boolean;
 }
@@ -424,14 +425,15 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
             if (rawToken && String(parsedUser?.role || '').toUpperCase() === 'ADMIN') {
               apiClient.coupons.getAll()
                 .then((couponsList: any) => {
-                  if (Array.isArray(couponsList) && couponsList.length > 0) {
+                  if (Array.isArray(couponsList)) {
                     setCoupons(couponsList.map((c: any) => ({
                       code: c.code,
                       discountPercent: c.discount_percent,
-                      maxUses: c.max_uses ?? 100,
+                      maxUses: c.max_uses ?? 0,
                       usedCount: c.used_count ?? 0,
-                      expiresAt: c.expires_at ? c.expires_at.split('T')[0] : '۱۴۰۴/۱۲/۲۹',
-                      isActive: c.active !== false,
+                      reservedCount: c.reserved_count ?? 0,
+                      expiresAt: c.expires_at ? c.expires_at.split('T')[0] : '',
+                      isActive: (c.is_active ?? c.active) !== false,
                     })));
                   }
                 })
@@ -1069,8 +1071,12 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         code: coupon.code,
         discount_percent: coupon.discountPercent,
         max_uses: coupon.maxUses,
-        active: coupon.isActive,
-      }).catch(err => console.debug('Backend createCoupon skipped:', err));
+        expires_at: coupon.expiresAt || undefined,
+        is_active: coupon.isActive,
+      }).catch(err => {
+        console.error('Backend createCoupon failed:', err);
+        setCoupons(prev => prev.filter(c => c.code !== coupon.code));
+      });
     });
   };
 
