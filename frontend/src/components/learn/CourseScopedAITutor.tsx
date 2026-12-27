@@ -23,6 +23,7 @@ import {
   Plus,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { useData } from '@/context/DataContext';
 import { apiClient } from '@/services/apiClient';
 import { SCHOLAR_NAME } from '@/lib/constants';
 
@@ -100,6 +101,8 @@ export function CourseScopedAITutor({
   onSeekToSecond,
 }: CourseScopedAITutorProps) {
   const { currentLang, toLocale, dict } = useLanguage();
+  const { siteConfig } = useData();
+  const aiEnabled = Boolean(siteConfig?.ai_enabled);
   const [input, setInput] = useState('');
   const [isLoading, setIsLoading] = useState(false);
   const [copiedMsgId, setCopiedMsgId] = useState<string | null>(null);
@@ -112,6 +115,10 @@ export function CourseScopedAITutor({
   const threadRef = useRef<HTMLDivElement>(null);
 
   const loadThreads = useCallback(async () => {
+    if (!aiEnabled) {
+      setThreads([]);
+      return;
+    }
     const token = typeof window !== 'undefined' ? localStorage.getItem('zanjirzan_token') : null;
     setIsAuthenticated(Boolean(token));
     if (!token) {
@@ -124,7 +131,7 @@ export function CourseScopedAITutor({
     } catch (err) {
       console.warn('Failed to load AI threads:', err);
     }
-  }, [courseId]);
+  }, [courseId, aiEnabled]);
 
   useEffect(() => {
     loadThreads();
@@ -383,6 +390,25 @@ export function CourseScopedAITutor({
       setIsLoading(false);
     }
   };
+
+  if (!aiEnabled) {
+    return (
+      <div className="bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] rounded-3xl p-8 text-center space-y-3">
+        <div className="w-12 h-12 rounded-2xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center mx-auto">
+          <Sparkles className="w-5 h-5" />
+        </div>
+        <span className="inline-block px-3 py-1 rounded-full bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] text-[11px] font-bold">
+          {dict.ai_coming_soon_badge}
+        </span>
+        <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+          {dict.ai_coming_soon_title}
+        </h3>
+        <p className="text-xs text-zinc-500 max-w-md mx-auto leading-relaxed">
+          {dict.ai_coming_soon_desc}
+        </p>
+      </div>
+    );
+  }
 
   return (
     <div className="relative bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#2A2622] rounded-3xl shadow-xs flex flex-col md:flex-row overflow-hidden text-start min-h-[520px] max-h-[680px]">

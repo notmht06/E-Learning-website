@@ -290,10 +290,20 @@ async def get_chapter_ai_summary(
     db: AsyncSession = Depends(get_db),
 ):
     from sqlalchemy import select
+    from backend.app.core.config import settings
     from backend.app.models.models import BackgroundJob
     from backend.app.services.auto_media_pipeline import get_session_summary, get_session_summary_db
     from backend.app.services.course_service import course_service
     from backend.app.services.order_service import order_service
+
+    if not settings.AI_FEATURES_ENABLED:
+        return {
+            "course_id": course_id,
+            "chapter_id": chapter_id,
+            "status": "coming_soon",
+            "summary_fa": None,
+            "auto_indexed": False,
+        }
 
     is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
     if is_paid_course and chapter_id > 1:
@@ -363,8 +373,14 @@ async def get_chapter_subtitles(
     db: AsyncSession = Depends(get_db),
 ):
     from fastapi.responses import PlainTextResponse
+    from backend.app.core.config import settings
     from backend.app.services.auto_media_pipeline import get_session_summary, get_session_summary_db, build_webvtt_from_cues
     from backend.app.services.order_service import order_service
+
+    if not settings.AI_FEATURES_ENABLED:
+        if format.lower() == "vtt":
+            return PlainTextResponse(content="WEBVTT\n\n", media_type="text/vtt; charset=utf-8")
+        return {"course_id": course_id, "chapter_id": chapter_id, "cues": []}
 
     is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
     if is_paid_course and chapter_id > 1:

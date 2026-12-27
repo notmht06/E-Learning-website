@@ -32,11 +32,11 @@ from backend.app.services.ai_service import ai_service
 from backend.app.services.rag_engine import rag_engine
 from backend.app.core.rate_limiter import ai_token_bucket_limiter
 from backend.app.core.config import settings
-from backend.app.api.deps import get_optional_user, get_current_user, get_current_admin
+from backend.app.api.deps import get_optional_user, get_current_user, get_current_admin, require_ai_enabled
 from backend.app.models.database import get_db
 from backend.app.models.models import AIChatThread, AIChatMessage, Order
 
-router = APIRouter()
+router = APIRouter(dependencies=[Depends(require_ai_enabled)])
 
 def _resolve_allowed_courses_for_user(user: Optional[dict], requested_course_id: Optional[str] = None) -> Optional[list]:
     """

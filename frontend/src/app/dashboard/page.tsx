@@ -28,6 +28,7 @@ import {
   DashboardSettingsTab,
 } from '@/components/dashboard/tabs';
 import { CourseScopedAITutor } from '@/components/learn/CourseScopedAITutor';
+import { useData } from '@/context/DataContext';
 
 export type DashboardTab =
   | 'overview'
@@ -109,6 +110,8 @@ export default function UserDashboardPage() {
   const router = useRouter();
   const { user, isLoading, logout } = useAuth();
   const { currentLang, t, dict, localizeHref } = useLanguage();
+  const { siteConfig } = useData();
+  const aiEnabled = Boolean(siteConfig?.ai_enabled);
 
   const [activeTab, setActiveTab] = useState<DashboardTab>('overview');
   const reduceMotion = useReducedMotion() ?? false;
@@ -163,7 +166,7 @@ export default function UserDashboardPage() {
   const navItems: ShellNavItem[] = [
     { id: 'overview', label: t('dash_tab_overview', labels.overview), icon: Compass },
     { id: 'courses', label: t('dash_tab_courses', labels.courses), icon: Headphones },
-    { id: 'ai', label: t('dash_tab_ai', labels.ai), icon: Sparkles },
+    { id: 'ai', label: aiEnabled ? t('dash_tab_ai', labels.ai) : `${t('dash_tab_ai', labels.ai)} (${dict.ai_coming_soon_badge})`, icon: Sparkles },
     { id: 'notes', label: t('dash_tab_notes', labels.notes), icon: BookMarked },
     { id: 'orders', label: t('dash_tab_orders', labels.orders), icon: Package },
     { id: 'certificates', label: t('dash_tab_certificates', labels.certificates), icon: Award },

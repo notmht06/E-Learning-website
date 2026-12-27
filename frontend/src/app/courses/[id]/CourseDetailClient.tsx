@@ -23,7 +23,8 @@ import { CourseScopedAITutor } from '@/components/learn/CourseScopedAITutor';
 export function CourseDetailClient({ courseId }: { courseId: string }) {
   const router = useRouter();
   const { user, isAuthenticated } = useAuth();
-  const { courses } = useData();
+  const { courses, siteConfig } = useData();
+  const aiEnabled = Boolean(siteConfig?.ai_enabled);
   const course = courses[courseId] || courses['course-mantiq-mabadi'] || Object.values(coursesDatabase)[0];
   const { currentLang, dict, toLocale, localizeHref } = useLanguage();
 
@@ -117,37 +118,45 @@ export function CourseDetailClient({ courseId }: { courseId: string }) {
                 }`}
               >
                 <Sparkles className="w-4 h-4 shrink-0" />
-                <span>دستیار هوشمند دوره</span>
+                <span>{aiEnabled ? 'دستیار هوشمند دوره' : `دستیار هوشمند دوره (${dict.ai_coming_soon_badge})`}</span>
               </button>
             </div>
 
             {activeDetailTab === 'ai' ? (
               <div className="space-y-4">
-                {isAuthenticated ? (
+                {aiEnabled ? (
+                  isAuthenticated ? (
+                    <CourseScopedAITutor
+                      courseId={course.id}
+                      courseTitle={title}
+                      subject={course.subject}
+                    />
+                  ) : (
+                    <div className="rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#24262D] p-6 text-center space-y-3">
+                      <div className="w-11 h-11 rounded-2xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center mx-auto">
+                        <Sparkles className="w-5 h-5" />
+                      </div>
+                      <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
+                        گفتگو با دستیار هوشمند دوره
+                      </h3>
+                      <p className="text-xs text-zinc-500 max-w-md mx-auto leading-relaxed">
+                        برای پرسش از دستیار هوشمند درباره سرفصل‌ها، منابع درسی و مفاهیم این دوره، وارد حساب کاربری خود شوید.
+                      </p>
+                      <button
+                        type="button"
+                        onClick={() => handleRequestLogin(0)}
+                        className="px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition cursor-pointer"
+                      >
+                        ورود و شروع گفتگو
+                      </button>
+                    </div>
+                  )
+                ) : (
                   <CourseScopedAITutor
                     courseId={course.id}
                     courseTitle={title}
                     subject={course.subject}
                   />
-                ) : (
-                  <div className="rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#24262D] p-6 text-center space-y-3">
-                    <div className="w-11 h-11 rounded-2xl bg-[#FBF0EB] dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center mx-auto">
-                      <Sparkles className="w-5 h-5" />
-                    </div>
-                    <h3 className="text-sm font-bold text-zinc-900 dark:text-zinc-100">
-                      گفتگو با دستیار هوشمند دوره
-                    </h3>
-                    <p className="text-xs text-zinc-500 max-w-md mx-auto leading-relaxed">
-                      برای پرسش از دستیار هوشمند درباره سرفصل‌ها، منابع درسی و مفاهیم این دوره، وارد حساب کاربری خود شوید.
-                    </p>
-                    <button
-                      type="button"
-                      onClick={() => handleRequestLogin(0)}
-                      className="px-5 py-2.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] text-white text-xs font-bold transition cursor-pointer"
-                    >
-                      ورود و شروع گفتگو
-                    </button>
-                  </div>
                 )}
               </div>
             ) : (

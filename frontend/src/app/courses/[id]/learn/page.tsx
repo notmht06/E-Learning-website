@@ -40,7 +40,8 @@ export default function CourseLearnTheaterPage({
   const router = useRouter();
   const resolvedParams = use(params);
   const courseId = resolvedParams.id || 'course-mantiq-mabadi';
-  const { courses } = useData();
+  const { courses, siteConfig } = useData();
+  const aiEnabled = Boolean(siteConfig?.ai_enabled);
   const { dict, currentLang, localizeHref } = useLanguage();
   const { user, isAuthenticated, isLoading } = useAuth();
 
@@ -340,7 +341,7 @@ export default function CourseLearnTheaterPage({
                 ) : (
                   <>
                     <Sparkles className="w-3.5 h-3.5 shrink-0" />
-                    <span>دستیار هوشمند دوره</span>
+                    <span>{aiEnabled ? 'دستیار هوشمند دوره' : `دستیار هوشمند دوره (${dict.ai_coming_soon_badge})`}</span>
                   </>
                 )}
               </button>

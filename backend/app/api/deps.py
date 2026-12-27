@@ -109,3 +109,12 @@ async def get_current_admin(
             detail="دسترسی به این بخش منحصراً در اختیار مدیر پایگاه است.",
         )
     return user
+
+
+async def require_ai_enabled() -> None:
+    """Blocks all AI and STT endpoints for both users and admins while AI_FEATURES_ENABLED is off."""
+    if not settings.AI_FEATURES_ENABLED:
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="دستیار هوشمند و سرویس تبدیل گفتار به متن به‌زودی فعال می‌شوند.",
+        )

@@ -574,6 +574,11 @@ export function AdminSettingsTab() {
               transition={{ duration: reduceMotion ? 0 : 0.2, ease: [0.16, 1, 0.3, 1] }}
               className="space-y-4"
             >
+            {!Boolean(siteConfig?.ai_enabled) && (
+              <div className="p-4 rounded-2xl bg-[#FBF0EB] dark:bg-[#2A221E] border border-[#B85D36]/25 text-xs text-[#7C3E22] dark:text-[#E5B8A1] leading-relaxed">
+                {dict.ai_coming_soon_admin_notice}
+              </div>
+            )}
             <div>
               <label className="text-xs font-bold text-zinc-700 dark:text-zinc-300 block mb-1">
                 پیام آغازین دستیار هوشمند علمی

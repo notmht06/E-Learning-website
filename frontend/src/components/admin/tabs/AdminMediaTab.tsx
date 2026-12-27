@@ -22,7 +22,8 @@ import { toast } from 'sonner';
 export function AdminMediaTab() {
   const { toLocale, dict } = useLanguage();
   const { user } = useAuth();
-  const { courses } = useData();
+  const { courses, siteConfig } = useData();
+  const aiEnabled = Boolean(siteConfig?.ai_enabled);
   const [tokenResult, setTokenResult] = useState<DRMTokenData | null>(null);
   const [isIssuingToken, setIsIssuingToken] = useState(false);
 
@@ -114,12 +115,14 @@ export function AdminMediaTab() {
   };
 
   useEffect(() => {
-    apiClient.ai
-      .getIndexStats()
-      .then((res) => setRagStats(res))
-      .catch((err) => { console.warn('Failed to load RAG index stats:', err); });
+    if (aiEnabled) {
+      apiClient.ai
+        .getIndexStats()
+        .then((res) => setRagStats(res))
+        .catch((err) => { console.warn('Failed to load RAG index stats:', err); });
+    }
     void loadJobs();
-  }, [loadJobs]);
+  }, [loadJobs, aiEnabled]);
 
   const handleIssueSignedToken = async () => {
     const courseIds = Object.keys(courses);
@@ -272,6 +275,11 @@ export function AdminMediaTab() {
           )}
         </div>
 
+        {!aiEnabled ? (
+          <div className="p-4 rounded-xl bg-[#FBF0EB] dark:bg-[#2A221E] border border-[#B85D36]/25 text-xs text-[#7C3E22] dark:text-[#E5B8A1] leading-relaxed">
+            {dict.ai_coming_soon_admin_notice}
+          </div>
+        ) : (
         <form onSubmit={handleIngestTranscript} className="space-y-3">
           <div className="grid grid-cols-1 sm:grid-cols-3 gap-3">
             <div>
@@ -353,6 +361,7 @@ export function AdminMediaTab() {
             </button>
           </div>
         </form>
+        )}
       </div>
 
       {/* Real Background Processing Queue */}

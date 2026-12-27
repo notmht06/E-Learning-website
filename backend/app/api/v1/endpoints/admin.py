@@ -113,8 +113,11 @@ async def get_public_config(db: AsyncSession = Depends(get_db)):
             stored = {}
         merged = {**DEFAULT_SITE_CONFIG, **stored}
         merged.pop("skyroom_default_url", None)
+        merged["ai_enabled"] = bool(settings.AI_FEATURES_ENABLED)
         return merged
-    return {k: v for k, v in DEFAULT_SITE_CONFIG.items() if k != "skyroom_default_url"}
+    public_defaults = {k: v for k, v in DEFAULT_SITE_CONFIG.items() if k != "skyroom_default_url"}
+    public_defaults["ai_enabled"] = bool(settings.AI_FEATURES_ENABLED)
+    return public_defaults
 
 
 @router.get("/public-articles", summary="List published scholarly articles")
@@ -310,14 +313,15 @@ async def add_chapter(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    try:
-        get_active_queue_mode()
-    except QueueUnavailableError as exc:
-        raise AppException(
-            message="سرویس صف پردازش رسانه در دسترس نیست.",
-            code="QUEUE_UNAVAILABLE",
-            status_code=503,
-        ) from exc
+    if settings.AI_FEATURES_ENABLED:
+        try:
+            get_active_queue_mode()
+        except QueueUnavailableError as exc:
+            raise AppException(
+                message="سرویس صف پردازش رسانه در دسترس نیست.",
+                code="QUEUE_UNAVAILABLE",
+                status_code=503,
+            ) from exc
 
     import copy
     from backend.app.services.course_service import course_service
@@ -329,6 +333,14 @@ async def add_chapter(
             break
 
     new_chapter = await admin_service.add_chapter(course_id=course_id, data=req.dict(), db=db)
+    if not settings.AI_FEATURES_ENABLED:
+        return {
+            "success": True,
+            "chapter": new_chapter,
+            "queued": False,
+            "ai_enabled": False,
+            "message": "جلسه ثبت شد (پردازش خودکار صوت به متن فعلاً غیرفعال است).",
+        }
     try:
         c_obj = await course_service.get_course_by_id_async(course_id=course_id, db=db)
         chapter_id = new_chapter.get("id", 1)
@@ -374,14 +386,15 @@ async def update_chapter(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
-    try:
-        get_active_queue_mode()
-    except QueueUnavailableError as exc:
-        raise AppException(
-            message="سرویس صف پردازش رسانه در دسترس نیست.",
-            code="QUEUE_UNAVAILABLE",
-            status_code=503,
-        ) from exc
+    if settings.AI_FEATURES_ENABLED:
+        try:
+            get_active_queue_mode()
+        except QueueUnavailableError as exc:
+            raise AppException(
+                message="سرویس صف پردازش رسانه در دسترس نیست.",
+                code="QUEUE_UNAVAILABLE",
+                status_code=503,
+            ) from exc
 
     import copy
     from backend.app.services.course_service import course_service
@@ -398,6 +411,14 @@ async def update_chapter(
         data=req.dict(exclude_unset=True),
         db=db,
     )
+    if not settings.AI_FEATURES_ENABLED:
+        return {
+            "success": True,
+            "chapter": updated,
+            "queued": False,
+            "ai_enabled": False,
+            "message": "جلسه به‌روزرسانی شد (پردازش خودکار صوت به متن فعلاً غیرفعال است).",
+        }
     try:
         try:
             c_obj = await course_service.get_course_by_id_async(course_id=course_id, db=db)
@@ -990,6 +1011,12 @@ async def upload_and_index_course_handout(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),
 ):
+    if not settings.AI_FEATURES_ENABLED:
+        raise AppException(
+            message="ایندکس هوشمند جزوات و دستیار هوشمند به‌زودی فعال می‌شوند.",
+            code="AI_COMING_SOON",
+            status_code=503,
+        )
     from backend.app.services.course_service import course_service
     try:
         c_obj = course_service.get_course_by_id(course_id)

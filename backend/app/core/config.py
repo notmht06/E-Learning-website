@@ -63,6 +63,9 @@ class Settings(BaseModel):
     SKYROOM_API_KEY: str = os.getenv("SKYROOM_API_KEY", "")
     SKYROOM_DEFAULT_ROOM_ID: Optional[str] = os.getenv("SKYROOM_DEFAULT_ROOM_ID")
 
+    # AI & Speech-to-Text master feature flag (default OFF until launch readiness)
+    AI_FEATURES_ENABLED: bool = os.getenv("AI_FEATURES_ENABLED", "false").lower() in ("1", "true", "yes")
+
     # AI Multi-Provider Router & Key Pool (Chinese/Open-Weight Priority: OneAI DeepSeek-V4-Flash, OpenRouter Free, AvalAI)
     AI_PROVIDER: str = os.getenv("AI_PROVIDER", "oneai")  # oneai | openrouter | deepseek | avalai | nvidia | groq | gemini | openai | local
     AI_API_KEY: str = os.getenv("AI_API_KEY") or os.getenv("ONEAI_API_KEY") or os.getenv("DEEPSEEK_API_KEY") or os.getenv("OPENROUTER_API_KEY") or ""

@@ -148,6 +148,10 @@ async def transcribe_and_summarize_chapter(
     Media Transcribe Worker: extracts audio, runs Whisper STT, summarizes via LLM,
     and indexes transcript into RAG.
     """
+    from backend.app.core.config import settings
+
+    if not settings.AI_FEATURES_ENABLED:
+        return {"status": "skipped", "reason": "ai_features_disabled"}
     from backend.app.services.auto_media_pipeline import process_uploaded_chapter_in_background
 
     return await process_uploaded_chapter_in_background(
@@ -173,6 +177,10 @@ async def ingest_course_handout(
     raw_text: Optional[str] = None,
 ) -> Dict[str, Any]:
     """Documents Ingest Worker: parses PDF/TXT handouts and indexes pages into RAG."""
+    from backend.app.core.config import settings
+
+    if not settings.AI_FEATURES_ENABLED:
+        return {"status": "skipped", "reason": "ai_features_disabled"}
     from backend.app.services.auto_media_pipeline import ingest_course_handout_in_background
 
     return await ingest_course_handout_in_background(
@@ -190,6 +198,10 @@ async def run_ai_long_task(
     payload: Optional[Dict[str, Any]] = None,
 ) -> Dict[str, Any]:
     """AI Long Tasks Worker: handles heavy batch RAG reindexing or document analysis."""
+    from backend.app.core.config import settings
+
+    if not settings.AI_FEATURES_ENABLED:
+        return {"status": "skipped", "reason": "ai_features_disabled"}
     payload = payload or {}
     if task_subtype == "reindex_corpus":
         from backend.app.services.rag_engine import rag_engine
