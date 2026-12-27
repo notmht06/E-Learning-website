@@ -262,17 +262,8 @@ export function AdminCoursesTab() {
           duration_fa: '۲۰ ساعت',
           duration_ar: '٢٠ ساعة',
           duration_en: '20 Hours',
-          episodes_count: 1,
-          chapters: [
-            {
-              id: 1,
-              title_fa: 'جلسه اول: مدخل و آشنایی با مباحث دوره',
-              duration: '۴۵:۰۰',
-              isFreePreview: true,
-              audioUrl: '',
-              media_type: formMediaType,
-            },
-          ],
+          episodes_count: 0,
+          chapters: [],
         };
         await addCourse(newCourse);
       }

@@ -344,6 +344,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                               isFreePreview: Boolean(s.is_preview ?? existingCh?.isFreePreview),
                               audioUrl: s.audio_stream_url || existingCh?.audioUrl || '',
                               videoUrl: s.video_stream_url ?? existingCh?.videoUrl,
+                              media_type: s.media_type || existingCh?.media_type,
                             };
                           })
                         : prevChapters;
@@ -406,6 +407,7 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
                               isFreePreview: Boolean(s.is_preview),
                               audioUrl: s.audio_stream_url || '',
                               videoUrl: s.video_stream_url || undefined,
+                              media_type: s.media_type || (s.video_stream_url ? 'video' : 'audio'),
                             }))
                           : [],
                       };
@@ -591,6 +593,8 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
         schedule: course.schedule,
         skyroom_url: course.skyroom_url || course.skyroomUrl,
         course_type: course.course_type,
+        content_kind: course.content_kind,
+        media_type: course.media_type,
       });
       const realId = res?.course?.id || res?.id;
       if (realId && realId !== course.id) {
@@ -690,7 +694,27 @@ export const DataProvider: React.FC<{ children: React.ReactNode }> = ({ children
 
     try {
       const { apiClient } = await import('@/services/apiClient');
-      await apiClient.admin.addChapter(courseId, chapter);
+      const res: any = await apiClient.admin.addChapter(courseId, chapter);
+      const dbCh = res?.chapter;
+      if (dbCh && dbCh.id !== undefined) {
+        const realChapter: AudioChapter = {
+          ...chapter,
+          id: Number(dbCh.id),
+          audioUrl: dbCh.audio_stream_url ?? dbCh.audio_url ?? chapter.audioUrl,
+          videoUrl: dbCh.video_stream_url ?? chapter.videoUrl,
+          media_type: dbCh.media_type ?? chapter.media_type,
+        };
+        setCourses((curr) => {
+          const curCourse = curr[courseId];
+          if (!curCourse) return curr;
+          const reconciled = curCourse.chapters.map((c) => (c.id === chapter.id ? realChapter : c));
+          const next = { ...curr, [courseId]: { ...curCourse, episodes_count: reconciled.length, chapters: reconciled } };
+          if (typeof window !== 'undefined') {
+            localStorage.setItem('zan_courses', JSON.stringify(next));
+          }
+          return next;
+        });
+      }
       const { toast } = await import('sonner');
       toast.success(`جلسه «${chapter.title_fa}» به استودیو افزوده شد.`);
     } catch (err: any) {

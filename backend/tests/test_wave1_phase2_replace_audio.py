@@ -20,10 +20,13 @@ def test_admin_upload_and_replace_audio_for_existing_lesson(client, admin_token)
             "price": "رایگان",
             "price_tomans": 0,
             "type": "offline",
+        "content_kind": "studio_course",
         },
         headers=adm_hdr,
     )
     assert c_res.status_code in (200, 201), c_res.text
+    created_course = c_res.json().get("course", {})
+    assert created_course.get("content_kind") == "studio_course"
 
     wav1 = make_test_wav_bytes(num_samples=1000)
     wav2 = make_test_wav_bytes(num_samples=2500)

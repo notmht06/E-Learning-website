@@ -29,7 +29,9 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
             secs = (l.duration_seconds or 0) % 60
             dur_str = f"{mins:02d}:{secs:02d}"
             raw_media_url = l.audio_url or ""
-            is_vid = any(raw_media_url.lower().endswith(ext) for ext in (".mp4", ".webm", ".mkv", ".mov"))
+            low_media = raw_media_url.split("?")[0].lower()
+            is_vid = any(low_media.endswith(ext) for ext in (".mp4", ".webm", ".mkv", ".mov"))
+            is_aud = any(low_media.endswith(ext) for ext in (".wav", ".mp3", ".m4a", ".ogg", ".flac", ".aac"))
             syllabus.append({
                 "id": l.session_number,
                 "title": l.title_fa,
@@ -38,7 +40,7 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
                 "is_preview": bool(l.is_free_sample),
                 "audio_stream_url": raw_media_url,
                 "video_stream_url": raw_media_url if is_vid else None,
-                "media_type": "video" if is_vid else "hybrid",
+                "media_type": "video" if is_vid else ("audio" if is_aud else "hybrid"),
             })
 
     price_tomans = int(getattr(c, "price_tomans", 0) or 0)
