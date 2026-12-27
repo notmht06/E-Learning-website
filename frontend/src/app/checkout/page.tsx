@@ -105,6 +105,14 @@ export default function CheckoutPage() {
     }
   }, [user, currentLang]);
 
+  // Determine whether any item in the cart requires physical postal shipping
+  const hasPhysicalItem = items.some(
+    (item) =>
+      item.itemType === 'book_print' ||
+      item.itemType === 'book_physical' ||
+      (item.type === 'book' && item.itemType !== 'book_digital')
+  );
+
   // Price calculations
   const calculateRawTotal = () => {
     return items.reduce((sum, item) => {
@@ -157,11 +165,13 @@ export default function CheckoutPage() {
     if (!isIranianMobile(shippingData.phone)) {
       errors.phone = dict.ui_valid_mobile_number_required;
     }
-    if (!isPostalCode(shippingData.postalCode)) {
-      errors.postalCode = dict.ui_10_digit_postal_code_required;
-    }
-    if (!shippingData.address.trim() || shippingData.address.length < 8) {
-      errors.address = dict.ui_accurate_address_required;
+    if (hasPhysicalItem) {
+      if (!isPostalCode(shippingData.postalCode)) {
+        errors.postalCode = dict.ui_10_digit_postal_code_required;
+      }
+      if (!shippingData.address.trim() || shippingData.address.length < 8) {
+        errors.address = dict.ui_accurate_address_required;
+      }
     }
 
     setShippingErrors(errors);
@@ -212,8 +222,10 @@ export default function CheckoutPage() {
 
       const order = await apiClient.orders.create({
         items: orderItems,
-        shipping_address: `${shippingData.province}، ${shippingData.city}، ${shippingData.address}`,
-        postal_code: normalizePostalCode(shippingData.postalCode),
+        shipping_address: hasPhysicalItem
+          ? `${shippingData.province}، ${shippingData.city}، ${shippingData.address}`
+          : undefined,
+        postal_code: hasPhysicalItem ? normalizePostalCode(shippingData.postalCode) : undefined,
         recipient_name: shippingData.fullName,
         recipient_phone: normalizeIranianMobile(shippingData.phone),
         coupon_code: appliedCoupon ? appliedCoupon.code : undefined,
@@ -458,10 +470,17 @@ export default function CheckoutPage() {
                       </div>
                     )}
 
-                    <div className="flex justify-between text-book-subtext dark:text-stone-400">
-                      <span>{dict.checkout_shipping_fee}</span>
-                      <span className="font-bold text-[#B85D36] dark:text-[#E08A63]">{dict.checkout_shipping_free}</span>
-                    </div>
+                    {hasPhysicalItem ? (
+                      <div className="flex justify-between text-book-subtext dark:text-stone-400">
+                        <span>{dict.checkout_shipping_fee}</span>
+                        <span className="font-bold text-[#B85D36] dark:text-[#E08A63]">{dict.checkout_shipping_free}</span>
+                      </div>
+                    ) : (
+                      <div className="flex justify-between text-book-subtext dark:text-stone-400">
+                        <span>نحوه تحویل</span>
+                        <span className="font-bold text-[#B85D36] dark:text-[#E08A63]">دسترسی آنی دیجیتال</span>
+                      </div>
+                    )}
 
                     <div className="pt-3 border-t border-book-border dark:border-[#22242A] flex justify-between items-center">
                       <span className="font-bold text-sm sm:text-base text-book-text dark:text-white">
@@ -501,7 +520,7 @@ export default function CheckoutPage() {
                 <div className="flex items-center justify-between border-b border-book-border dark:border-[#22242A] pb-3">
                   <h2 className="text-sm sm:text-base font-bold text-book-text dark:text-white flex items-center gap-2">
                     <Truck className="w-5 h-5 text-[#B85D36]" />
-                    <span>{dict.checkout_step_shipping}</span>
+                    <span>{hasPhysicalItem ? dict.checkout_step_shipping : 'مشخصات خریدار'}</span>
                   </h2>
                   <button
                     onClick={() => setStep(1)}
@@ -526,7 +545,13 @@ export default function CheckoutPage() {
                     {shippingErrors.fullName && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.fullName}</p>}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                  {!hasPhysicalItem && (
+                    <div className="p-3.5 rounded-xl bg-[#FAF8F5] dark:bg-[#141518] border border-[#E6DFD5] dark:border-[#24262D] text-xs text-zinc-600 dark:text-zinc-300 leading-6">
+                      این سفارش تماماً دیجیتال است و نیازی به واردکردن کد پستی یا نشانی نیست. پس از پرداخت موفق، دسترسی آنی در حساب کاربری شما فعال می‌شود.
+                    </div>
+                  )}
+
+                  <div className={hasPhysicalItem ? 'grid grid-cols-1 sm:grid-cols-2 gap-4' : ''}>
                     <div>
                       <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
                         {dict.checkout_shipping_phone}
@@ -543,62 +568,68 @@ export default function CheckoutPage() {
                       {shippingErrors.phone && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.phone}</p>}
                     </div>
 
-                    <div>
-                      <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
-                        {dict.checkout_shipping_postal}
-                      </label>
-                      <input
-                        type="text"
-                        dir="ltr"
-                        inputMode="numeric"
-                        autoComplete="postal-code"
-                        maxLength={11}
-                        value={shippingData.postalCode}
-                        onChange={e => setShippingData({ ...shippingData, postalCode: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm font-num tabular-nums outline-none focus:border-[#B85D36] transition"
-                      />
-                      {shippingErrors.postalCode && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.postalCode}</p>}
-                    </div>
+                    {hasPhysicalItem && (
+                      <div>
+                        <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
+                          {dict.checkout_shipping_postal}
+                        </label>
+                        <input
+                          type="text"
+                          dir="ltr"
+                          inputMode="numeric"
+                          autoComplete="postal-code"
+                          maxLength={11}
+                          value={shippingData.postalCode}
+                          onChange={e => setShippingData({ ...shippingData, postalCode: e.target.value })}
+                          className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm font-num tabular-nums outline-none focus:border-[#B85D36] transition"
+                        />
+                        {shippingErrors.postalCode && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.postalCode}</p>}
+                      </div>
+                    )}
                   </div>
 
-                  <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
-                    <div>
-                      <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
-                        {dict.checkout_shipping_province}
-                      </label>
-                      <input
-                        type="text"
-                        value={shippingData.province}
-                        onChange={e => setShippingData({ ...shippingData, province: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] transition"
-                      />
-                    </div>
+                  {hasPhysicalItem && (
+                    <>
+                      <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
+                        <div>
+                          <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
+                            {dict.checkout_shipping_province}
+                          </label>
+                          <input
+                            type="text"
+                            value={shippingData.province}
+                            onChange={e => setShippingData({ ...shippingData, province: e.target.value })}
+                            className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] transition"
+                          />
+                        </div>
 
-                    <div>
-                      <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
-                        {dict.checkout_shipping_city}
-                      </label>
-                      <input
-                        type="text"
-                        value={shippingData.city}
-                        onChange={e => setShippingData({ ...shippingData, city: e.target.value })}
-                        className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] transition"
-                      />
-                    </div>
-                  </div>
+                        <div>
+                          <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
+                            {dict.checkout_shipping_city}
+                          </label>
+                          <input
+                            type="text"
+                            value={shippingData.city}
+                            onChange={e => setShippingData({ ...shippingData, city: e.target.value })}
+                            className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] transition"
+                          />
+                        </div>
+                      </div>
 
-                  <div>
-                    <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
-                      {dict.checkout_shipping_address}
-                    </label>
-                    <textarea
-                      rows={3}
-                      value={shippingData.address}
-                      onChange={e => setShippingData({ ...shippingData, address: e.target.value })}
-                      className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] resize-none transition"
-                    />
-                    {shippingErrors.address && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.address}</p>}
-                  </div>
+                      <div>
+                        <label className="text-xs sm:text-sm font-bold text-book-text dark:text-white block mb-1.5">
+                          {dict.checkout_shipping_address}
+                        </label>
+                        <textarea
+                          rows={3}
+                          value={shippingData.address}
+                          onChange={e => setShippingData({ ...shippingData, address: e.target.value })}
+                          className="w-full px-4 py-3 rounded-lg border border-book-border dark:border-zinc-700 bg-transparent text-base sm:text-sm outline-none focus:border-[#B85D36] resize-none transition"
+                        />
+                        {shippingErrors.address && <p className="text-xs text-[#B85D36] mt-1">{shippingErrors.address}</p>}
+                      </div>
+                    </>
+                  )}
 
                   <button
                     onClick={handleGoToPayment}
