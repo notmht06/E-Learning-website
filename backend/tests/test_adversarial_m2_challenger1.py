@@ -209,11 +209,12 @@ def test_payment_unknown_authority_and_duplicate_tracking():
     assert res_fake.status_code == 400
     assert res_fake.json().get("error_code") == "PAYMENT_NOT_FOUND" or "یافت نشد" in res_fake.text
 
-    # Duplicate tracking code across different authorities
+    # Duplicate tracking code across different authorities (two distinct students for separate course orders)
+    headers2 = get_student_auth()
     order1 = create_test_order(headers)
-    order2 = create_test_order(headers)
+    order2 = create_test_order(headers2)
     init1 = client.post("/api/v1/payment/init", headers=headers, json={"order_id": order1, "gateway": "sep", "return_url": "url"})
-    init2 = client.post("/api/v1/payment/init", headers=headers, json={"order_id": order2, "gateway": "sep", "return_url": "url"})
+    init2 = client.post("/api/v1/payment/init", headers=headers2, json={"order_id": order2, "gateway": "sep", "return_url": "url"})
     auth1 = init1.json()["payment_token"]
     auth2 = init2.json()["payment_token"]
 
@@ -221,7 +222,7 @@ def test_payment_unknown_authority_and_duplicate_tracking():
     v1 = client.post("/api/v1/payment/verify", headers=headers, json={"authority": auth1, "status": "OK", "tracking_code": fixed_tracking})
     assert v1.status_code == 200
 
-    v2 = client.post("/api/v1/payment/verify", headers=headers, json={"authority": auth2, "status": "OK", "tracking_code": fixed_tracking})
+    v2 = client.post("/api/v1/payment/verify", headers=headers2, json={"authority": auth2, "status": "OK", "tracking_code": fixed_tracking})
     assert v2.status_code == 400
     assert v2.json().get("error_code") == "DUPLICATE_TRACKING_CODE" or "قبلاً ثبت شده" in v2.text
     print("PASS: Vector 1d (Unknown authority and duplicate tracking code rejected with 400).")

@@ -18,8 +18,16 @@ from backend.app.core.config import Settings, settings
 from backend.tests.auth_helpers import register_and_verify_student
 
 
-def test_contract_free_orders_and_payment_ssot(client, student_token):
-    headers = {"Authorization": f"Bearer {student_token}"}
+def test_contract_free_orders_and_payment_ssot(client):
+    fresh_phone = f"0914{uuid.uuid4().int % 9000000 + 1000000}"
+    reg = register_and_verify_student(
+        client,
+        full_name="دانش‌پژوه آزمون پرداخت رایگان",
+        phone=fresh_phone,
+        password="FreeOrderPass#2026",
+    )
+    assert reg.status_code == 200, reg.text
+    headers = {"Authorization": f"Bearer {reg.json()['access_token']}"}
 
     # Create free course order
     order_res = client.post(

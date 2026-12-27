@@ -392,8 +392,16 @@ def test_7_payment_replay_protection_and_locking():
     assert res_unknown.status_code == 400
     assert res_unknown.json().get("error_code") == "PAYMENT_NOT_FOUND"
 
-    # 5. Duplicate tracking code reuse -> HTTP 400 DUPLICATE_TRACKING_CODE
-    order_id2 = _create_order()
+    # 5. Duplicate tracking code reuse -> HTTP 400 DUPLICATE_TRACKING_CODE (using a book order since owned courses cannot be rebought)
+    book_ord_res = client.post("/api/v1/orders/create", headers=student_headers, json={
+        "items": [{"item_id": "book-ishraq-1", "item_type": "book_digital", "title": "کتاب اشراق", "price": 0, "quantity": 1}],
+        "shipping_address": "قم",
+        "postal_code": "3713612345",
+        "recipient_name": "علی",
+        "recipient_phone": "09123456789"
+    })
+    assert book_ord_res.status_code == 200, book_ord_res.text
+    order_id2 = book_ord_res.json()["order_id"]
     res_init2 = client.post("/api/v1/payment/init", headers=student_headers, json={
         "order_id": order_id2,
         "gateway": "shaparak_sep",

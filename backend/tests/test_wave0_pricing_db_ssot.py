@@ -72,10 +72,16 @@ def test_admin_course_price_and_creation_persist_in_db_without_memory_state(clie
         enr = client.post(f"/api/v1/courses/{new_cid}/enroll", headers=student_headers)
         assert enr.status_code == 402, enr.text
 
-        # Tampered client price=0 must still charge exact DB price (890,000)
+        # Tampered client price=0 must still charge exact DB price (890,000) for a student who doesn't own the course yet
+        import uuid
+        from backend.tests.auth_helpers import register_and_verify_student
+        buyer_phone = f"0914{uuid.uuid4().int % 10000000:07d}"
+        buyer_reg = register_and_verify_student(client, "خریدار آزمون قیمت", buyer_phone, "PriceTest#2026")
+        assert buyer_reg.status_code == 200, buyer_reg.text
+        buyer_headers = {"Authorization": f"Bearer {buyer_reg.json()['access_token']}"}
         ord_res = client.post(
             "/api/v1/orders/create",
-            headers=student_headers,
+            headers=buyer_headers,
             json={
                 "items": [
                     {
@@ -86,7 +92,7 @@ def test_admin_course_price_and_creation_persist_in_db_without_memory_state(clie
                         "quantity": 1,
                     }
                 ],
-                "recipient_phone": "09123456789",
+                "recipient_phone": buyer_phone,
             },
         )
         assert ord_res.status_code == 200, ord_res.text

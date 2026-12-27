@@ -268,25 +268,15 @@ def test_3_auto_enrollment_idempotency_and_duplicate_in_same_cart():
         "recipient_phone": phone
     }
     res_second = client.post("/api/v1/orders/create", json=second_order_payload, headers=headers)
-    assert res_second.status_code == 200, f"Second order failed: {res_second.text}"
-
-    p_init2 = client.post("/api/v1/payment/init", headers=headers, json={
-        "order_id": res_second.json()["order_id"],
-        "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
-    })
-    assert p_init2.status_code == 200
-    client.post("/api/v1/payment/verify", headers=headers, json={
-        "authority": p_init2.json()["payment_token"],
-        "status": "OK"
-    })
+    assert res_second.status_code == 409, f"Expected 409 for already-owned course, got {res_second.status_code}: {res_second.text}"
+    assert "COURSE_ALREADY_OWNED" in res_second.text
 
     with sqlite3.connect(DB_PATH) as con:
         enr_count_ishraq = con.execute("SELECT count(*) FROM enrollments WHERE user_id = ? AND course_id = 'course-ishraq'", (uid,)).fetchone()[0]
         assert enr_count_ishraq == 1, "Must not duplicate course-ishraq enrollment!"
         enr_count_mabadi = con.execute("SELECT count(*) FROM enrollments WHERE user_id = ? AND course_id = 'course-mabadi-mantiq'", (uid,)).fetchone()[0]
-        assert enr_count_mabadi == 1, "Must create course-mabadi-mantiq enrollment!"
-    print("✅ Subsequent order with existing course is completely idempotent.")
+        assert enr_count_mabadi == 0, "Rejected order must not enroll course-mabadi-mantiq!"
+    print("✅ Subsequent order containing an already-owned course is rejected with 409 COURSE_ALREADY_OWNED.")
 
 
 def test_4_order_with_unseeded_course_fallback():

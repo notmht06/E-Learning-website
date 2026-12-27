@@ -169,9 +169,25 @@ async def _settle_reconciled_paid(
                 return {"authority": authority, "outcome": "skipped_lease_lost"}
 
             effective_uid = (settled_order.user_id if settled_order else None) or tx_user_id or ""
-            await _process_order_paid_and_enroll(
-                db, order_id, effective_uid, commit=False, locked_order=settled_order
+            dup_courses = await _process_order_paid_and_enroll(
+                db,
+                order_id,
+                effective_uid,
+                commit=False,
+                locked_order=settled_order,
+                paid_amount=tx_amount,
+                authority=authority,
             )
+            needs_refund = bool(dup_courses and tx_amount > 0)
+            if needs_refund:
+                await db.execute(
+                    update(PaymentTransaction)
+                    .where(PaymentTransaction.authority == authority)
+                    .values(
+                        needs_refund=True,
+                        refund_reason=f"DUPLICATE_COURSE_PURCHASE:{','.join(sorted(dup_courses))}",
+                    )
+                )
             await db.commit()
     except Exception as exc:
         logger.error("Reconciliation settlement error for %s: %s", authority, exc)
@@ -184,9 +200,27 @@ async def _settle_reconciled_paid(
             card_mask=card_mask,
         )
 
+    if needs_refund:
+        await create_admin_payment_alert(
+            authority=authority,
+            order_id=order_id,
+            title="هشدار پرداخت تکراری نیازمند بازپرداخت",
+            message=(
+                f"سفارش {order_id} (شناسه {authority}) برای دورهٔ تملک‌شده "
+                f"({', '.join(sorted(dup_courses))}) تطبیق و پرداخت شد و باید بازپرداخت شود."
+            ),
+            event_key=f"payment.refund_alert:{authority}",
+            event_type="payment.refund_alert",
+        )
+
     if order_id in order_service.orders:
-        order_service.orders[order_id]["status"] = "paid"
-    return {"authority": authority, "outcome": "paid", "reference_id": ref_id}
+        order_service.orders[order_id]["status"] = "refund_required" if needs_refund else "paid"
+    return {
+        "authority": authority,
+        "outcome": "paid",
+        "reference_id": ref_id,
+        "needs_refund": needs_refund,
+    }
 
 
 async def _park_needs_reconciliation(

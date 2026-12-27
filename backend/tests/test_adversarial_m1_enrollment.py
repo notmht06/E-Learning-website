@@ -220,29 +220,17 @@ def test_6_orders_with_multiple_courses_and_idempotency():
     assert "course-ishraq" in me_data["enrolled_course_ids"]
     assert me_data["enrolled_courses_count"] == 2
 
-    # Place a SECOND order containing the SAME course: must succeed without crashing or duplicating
+    # Place a SECOND order containing already-owned courses: must be rejected with 409 COURSE_ALREADY_OWNED
     second_order_res = client.post("/api/v1/orders/create", json=order_payload, headers=headers)
-    assert second_order_res.status_code == 200
-    second_order_data = second_order_res.json()
-
-    # Confirm payment for second order
-    p_init2 = client.post("/api/v1/payment/init", headers=headers, json={
-        "order_id": second_order_data["order_id"],
-        "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
-    })
-    assert p_init2.status_code == 200
-    client.post("/api/v1/payment/verify", headers=headers, json={
-        "authority": p_init2.json()["payment_token"],
-        "status": "OK"
-    })
+    assert second_order_res.status_code == 409
+    assert "COURSE_ALREADY_OWNED" in second_order_res.text
 
     # Still exactly 2 enrollments
     with sqlite3.connect(DB_PATH) as con:
         cur = con.cursor()
         total_enr = cur.execute("SELECT count(*) FROM enrollments WHERE user_id = ?", (user_id,)).fetchone()[0]
-        assert total_enr == 2, f"Expected 2 enrollments after re-purchasing, found {total_enr}"
-    print("✅ Order auto-enrollment is idempotent: duplicate course in cart does not violate uniqueness or crash checkout.")
+        assert total_enr == 2, f"Expected 2 enrollments after rejected re-purchase, found {total_enr}"
+    print("✅ Order auto-enrollment rejects re-purchasing already-owned courses with 409 COURSE_ALREADY_OWNED.")
 
 
 def test_7_persian_writing_anti_slop_inspection():

@@ -1105,3 +1105,136 @@ def test_compose_files_schedule_payment_reconciler_automatically():
     cp = Path("docker-compose.prod.yml").read_text(encoding="utf-8")
     assert "payment-reconciler:" in cp
     assert "--payment-reconciler" in cp
+
+
+def test_duplicate_course_orders_blocked_and_double_paid_course_flagged_for_refund(client, admin_token, student_token):
+    """R4 & Refinement 6: Owned course orders blocked (409), two orders for same course cannot both init, and race double-pay flags needs_refund."""
+    import uuid
+    from sqlalchemy import select
+    from backend.app.models.database import async_session
+    from backend.app.models.models import Order, PaymentTransaction
+    from backend.tests.auth_helpers import register_and_verify_student
+
+    admin_headers = {"Authorization": f"Bearer {admin_token}"}
+    student_headers = {"Authorization": f"Bearer {student_token}"}
+
+    # 1. Create a paid course
+    slug = f"course-dup-{uuid.uuid4().hex[:8]}"
+    cr = client.post(
+        "/api/v1/admin/courses/create",
+        headers=admin_headers,
+        json={
+            "id": slug,
+            "title_fa": "دوره آزمون خرید تکراری",
+            "desc_fa": "تست",
+            "category": "فلسفه",
+            "level": "مقدماتی",
+            "price": "210000",
+        },
+    )
+    assert cr.status_code == 200, cr.text
+
+    # Fresh student so no seeded enrollments interfere
+    phone = f"0916{uuid.uuid4().int % 10000000:07d}"
+    reg = register_and_verify_student(client, "دانشجوی آزمون تکرار", phone, "DupPass#2026")
+    assert reg.status_code == 200, reg.text
+    stu_h = {"Authorization": f"Bearer {reg.json()['access_token']}"}
+
+    # 2. Create two separate orders for the SAME course BEFORE either is paid
+    o1 = client.post(
+        "/api/v1/orders/create",
+        headers=stu_h,
+        json={"items": [{"item_id": slug, "item_type": "course", "title": "دوره تست", "price": 0, "quantity": 1}]},
+    )
+    o2 = client.post(
+        "/api/v1/orders/create",
+        headers=stu_h,
+        json={"items": [{"item_id": slug, "item_type": "course", "title": "دوره تست", "price": 0, "quantity": 1}]},
+    )
+    assert o1.status_code == 200 and o2.status_code == 200
+    oid1, oid2 = o1.json()["order_id"], o2.json()["order_id"]
+
+    # 3. Initiating payment on order 1 succeeds; initiating on order 2 MUST be rejected (409)!
+    i1 = client.post(
+        "/api/v1/payment/init",
+        headers=stu_h,
+        json={"order_id": oid1, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    )
+    assert i1.status_code == 200, i1.text
+    a1 = i1.json()["payment_token"]
+
+    i2_blocked = client.post(
+        "/api/v1/payment/init",
+        headers=stu_h,
+        json={"order_id": oid2, "gateway": "zarinpal", "return_url": "http://localhost:3000/checkout/callback"},
+    )
+    assert i2_blocked.status_code == 409, i2_blocked.text
+    assert "COURSE_PAYMENT_ALREADY_IN_PROGRESS" in i2_blocked.text
+
+    # 4. Complete payment on order 1 -> enrolling student
+    v1 = client.post("/api/v1/payment/verify", headers=stu_h, json={"authority": a1, "status": "OK"})
+    assert v1.status_code == 200, v1.text
+    assert v1.json()["success"] is True
+    assert v1.json()["needs_refund"] is False
+
+    # 5. Creating a 3rd order for the already-owned course MUST be blocked at /orders/create (409)
+    o3 = client.post(
+        "/api/v1/orders/create",
+        headers=stu_h,
+        json={"items": [{"item_id": slug, "item_type": "course", "title": "دوره تست", "price": 0, "quantity": 1}]},
+    )
+    assert o3.status_code == 409, o3.text
+    assert "COURSE_ALREADY_OWNED" in o3.text
+
+    # 6. Simulate race where a bank-paid second authority arrives for oid2 after oid1 enrolled the student
+    race_auth2 = f"SBX-AUTH-RACE-{uuid.uuid4().hex[:8]}"
+
+    async def _seed_race_tx():
+        async with async_session() as s:
+            s.add(
+                PaymentTransaction(
+                    authority=race_auth2,
+                    order_id=oid2,
+                    user_id=reg.json()["id"],
+                    gateway="zarinpal",
+                    amount=210000,
+                    return_url="http://localhost:3000/checkout/callback",
+                    status="pending",
+                )
+            )
+            await s.commit()
+
+    asyncio.run(_seed_race_tx())
+    v2 = client.post("/api/v1/payment/verify", headers=stu_h, json={"authority": race_auth2, "status": "OK"})
+    assert v2.status_code == 200, v2.text
+    assert v2.json()["success"] is True
+    assert v2.json()["needs_refund"] is True
+
+    async def _check_refund_flag():
+        async with async_session() as s:
+            tx2 = (await s.execute(select(PaymentTransaction).where(PaymentTransaction.authority == race_auth2))).scalar_one()
+            ord2 = (await s.execute(select(Order).where(Order.id == oid2))).scalar_one()
+            return tx2.status, tx2.needs_refund, tx2.refund_reason, ord2.status
+
+    st, nr, rr, ost = asyncio.run(_check_refund_flag())
+    assert st == "paid"
+    assert nr is True
+    assert slug in (rr or "")
+    assert ost == "refund_required"
+
+    # Admin can mark refunded cleanly
+    res_ref = client.post(
+        f"/api/v1/admin/payments/{race_auth2}/resolve",
+        headers=admin_headers,
+        json={"action": "mark_refunded", "admin_note": "بازپرداخت بانکی انجام شد"},
+    )
+    assert res_ref.status_code == 200, res_ref.text
+    assert res_ref.json()["transaction"]["needs_refund"] is False
+
+    # Seeded student already owning course-ishraq must also be blocked from re-ordering it
+    seeded_dup = client.post(
+        "/api/v1/orders/create",
+        headers=student_headers,
+        json={"items": [{"item_id": "course-ishraq", "item_type": "course", "title": "حکمت اشراق", "price": 0, "quantity": 1}]},
+    )
+    assert seeded_dup.status_code == 409, seeded_dup.text

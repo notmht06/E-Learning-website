@@ -11,7 +11,7 @@ from urllib.parse import urlparse
 
 from fastapi import APIRouter, Depends
 from fastapi.responses import JSONResponse
-from sqlalchemy import select, update
+from sqlalchemy import select, text, update
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import selectinload
@@ -22,7 +22,7 @@ from backend.app.core.exceptions import AppException
 from backend.app.core.queue import OutboxPublisher
 import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
 from backend.app.models.database import async_session, get_db
-from backend.app.models.models import Course, Enrollment, Order, PaymentTransaction
+from backend.app.models.models import Course, Enrollment, Order, OrderItem, PaymentTransaction
 from backend.app.schemas.payment import (
     PaymentInitRequest,
     PaymentInitResponse,
@@ -31,7 +31,11 @@ from backend.app.schemas.payment import (
 )
 from backend.app.services.auth_service import auth_service
 from backend.app.services.course_service import course_service
-from backend.app.services.order_service import order_service
+from backend.app.services.order_service import (
+    canonical_course_id,
+    expand_course_id_aliases,
+    order_service,
+)
 from backend.app.services.payment_gateway_service import payment_gateway
 
 logger = logging.getLogger("platform.payment")
@@ -199,6 +203,90 @@ async def _mark_tx_failed_conditional(
     return res.rowcount == 1
 
 
+def _extract_order_course_ids(items) -> list:
+    out = []
+    for it in items or []:
+        itype = str(getattr(it, "item_type", None) or (it.get("item_type") if isinstance(it, dict) else "")).lower()
+        iid = str(getattr(it, "item_id", None) or (it.get("item_id") if isinstance(it, dict) else "")).strip()
+        if iid and (itype == "course" or iid.startswith("course-")):
+            out.append(iid)
+    return out
+
+
+async def _check_duplicate_course_before_init(
+    db: AsyncSession,
+    *,
+    order_id: str,
+    user_id: str,
+    items,
+) -> None:
+    """
+    Blocks paying for an already-owned course OR a course that already has an active
+    payment transaction on a different order owned by the same user.
+    Uses a short PostgreSQL advisory xact lock (auto-released on commit BEFORE gateway HTTP).
+    """
+    course_ids = _extract_order_course_ids(items)
+    if not course_ids or not user_id:
+        return
+
+    canon_keys = sorted({canonical_course_id(cid) for cid in course_ids})
+    if _is_postgres(db):
+        for ck in canon_keys:
+            await db.execute(
+                text("SELECT pg_advisory_xact_lock(hashtext(:lk))"),
+                {"lk": f"course_pay:{user_id}:{ck}"},
+            )
+
+    all_candidates = set()
+    for cid in course_ids:
+        all_candidates.update(expand_course_id_aliases(cid))
+
+    # 1. Check existing active enrollment
+    existing_enr = (
+        await db.execute(
+            select(Enrollment.course_id).where(
+                Enrollment.user_id == user_id,
+                Enrollment.course_id.in_(list(all_candidates)),
+                Enrollment.status == "active",
+            ).limit(1)
+        )
+    ).scalar_one_or_none()
+    if existing_enr:
+        raise AppException(
+            message="شما پیش از این در این دوره ثبت‌نام کرده‌اید و نیازی به پرداخت مجدد نیست.",
+            code="COURSE_ALREADY_OWNED",
+            status_code=409,
+        )
+
+    # 2. Check OTHER orders owned by this user with active payment transactions for the same course
+    other_res = await db.execute(
+        select(PaymentTransaction.status, PaymentTransaction.order_id, OrderItem.item_id)
+        .join(Order, Order.id == PaymentTransaction.order_id)
+        .join(OrderItem, OrderItem.order_id == Order.id)
+        .where(
+            Order.user_id == user_id,
+            Order.id != order_id,
+            OrderItem.item_id.in_(list(all_candidates)),
+            PaymentTransaction.status.in_(ACTIVE_PAYMENT_STATUSES),
+        )
+        .limit(1)
+    )
+    conflict = other_res.first()
+    if conflict:
+        c_status = conflict[0]
+        if c_status in ("paid", "verified"):
+            raise AppException(
+                message="این دوره در سفارش دیگری خریداری شده است و نیازی به پرداخت مجدد نیست.",
+                code="COURSE_ALREADY_OWNED",
+                status_code=409,
+            )
+        raise AppException(
+            message="برای این دوره هم‌اکنون در سفارش دیگری یک پرداخت در حال انجام یا بررسی است. لطفاً تا پایان بررسی پرداخت مجدد انجام ندهید.",
+            code="COURSE_PAYMENT_ALREADY_IN_PROGRESS",
+            status_code=409,
+        )
+
+
 async def _process_order_paid_and_enroll(
     db: AsyncSession,
     order_id: str,
@@ -206,10 +294,17 @@ async def _process_order_paid_and_enroll(
     *,
     commit: bool = True,
     locked_order: Optional[Order] = None,
-):
-    """Marks order paid in database and enrolls student in all purchased course items."""
+    paid_amount: Optional[int] = None,
+    authority: Optional[str] = None,
+) -> list:
+    """
+    Marks order paid (or 'refund_required' if a paid order duplicates an already-owned course),
+    enrolls student in any newly purchased courses, and records outbox events atomically.
+    Returns list of course_ids that were ALREADY actively owned before this settlement.
+    """
     if not order_id:
-        return
+        return []
+    already_owned_courses = []
     try:
         order_obj = locked_order
         if order_obj is None:
@@ -217,15 +312,16 @@ async def _process_order_paid_and_enroll(
             res = await db.execute(stmt)
             order_obj = res.scalar_one_or_none()
         if order_obj:
-            order_obj.status = "paid"
             if not order_obj.user_id and tx_user_id:
                 order_obj.user_id = tx_user_id
             effective_user_id = order_obj.user_id or tx_user_id
             items_to_process = order_obj.items
+            eff_amount = int(paid_amount if paid_amount is not None else (getattr(order_obj, "total_amount", 0) or 0))
         else:
             effective_user_id = tx_user_id
             mem_order = order_service.orders.get(order_id)
             items_to_process = mem_order.get("items", []) if mem_order else []
+            eff_amount = int(paid_amount or 0)
 
         if effective_user_id and items_to_process:
             now = datetime.utcnow()
@@ -235,14 +331,18 @@ async def _process_order_paid_and_enroll(
                 ).lower()
                 iid = str(getattr(it, "item_id", None) or (it.get("item_id") if isinstance(it, dict) else ""))
                 if itype == "course" or iid.startswith("course-"):
+                    candidates = list(expand_course_id_aliases(iid))
                     enr_chk = await db.execute(
                         select(Enrollment).where(
                             Enrollment.user_id == effective_user_id,
-                            Enrollment.course_id == iid,
+                            Enrollment.course_id.in_(candidates),
                             Enrollment.status == "active",
-                        )
+                        ).limit(1)
                     )
-                    if not enr_chk.scalar_one_or_none():
+                    if enr_chk.scalar_one_or_none():
+                        if eff_amount > 0:
+                            already_owned_courses.append(iid)
+                    else:
                         c_chk = await db.execute(select(Course).where(Course.id == iid))
                         if not c_chk.scalar_one_or_none():
                             try:
@@ -277,17 +377,24 @@ async def _process_order_paid_and_enroll(
                         )
                         db.add(auto_enr)
 
+        if order_obj:
+            order_obj.status = "refund_required" if already_owned_courses else "paid"
+
         await OutboxPublisher.record_event(
             db=db,
-            event_type="order.paid",
+            event_type="payment.refund_required" if already_owned_courses else "order.paid",
             aggregate_type="order",
             aggregate_id=order_id,
             payload={
                 "order_id": order_id,
                 "user_id": effective_user_id,
-                "amount": int(getattr(order_obj, "total_amount", 0) or 0) if order_obj else 0,
+                "amount": eff_amount,
+                "authority": authority,
+                "duplicate_courses": already_owned_courses,
             },
-            idempotency_key=f"order.paid:{order_id}",
+            idempotency_key=(
+                f"payment.refund_required:{order_id}" if already_owned_courses else f"order.paid:{order_id}"
+            ),
         )
         if commit:
             await db.commit()
@@ -298,7 +405,8 @@ async def _process_order_paid_and_enroll(
         raise exc
 
     if commit and order_id in order_service.orders:
-        order_service.orders[order_id]["status"] = "paid"
+        order_service.orders[order_id]["status"] = "refund_required" if already_owned_courses else "paid"
+    return already_owned_courses
 
 
 @router.post("/init", response_model=PaymentInitResponse, summary="Initiate real bank payment")
@@ -589,6 +697,15 @@ async def initiate_payment(
                     code="PAYMENT_NEEDS_RECONCILIATION",
                     status_code=409,
                 )
+
+    # Prevent paying for an already-owned course or a course with an active payment on another order
+    order_items_for_chk = order.get("items", []) if isinstance(order, dict) else getattr(order, "items", [])
+    await _check_duplicate_course_before_init(
+        db,
+        order_id=req.order_id,
+        user_id=user_id,
+        items=order_items_for_chk,
+    )
 
     # Free orders settle locally with zero external HTTP calls
     if amount == 0:
@@ -1201,9 +1318,23 @@ async def verify_payment(
                 code="PAYMENT_CONCURRENT_PROCESSING",
                 status_code=400,
             )
-        await _process_order_paid_and_enroll(
-            db, tx_order_id, tx_user_id, commit=False, locked_order=settled_order
+        dup_courses = await _process_order_paid_and_enroll(
+            db,
+            tx_order_id,
+            tx_user_id,
+            commit=False,
+            locked_order=settled_order,
+            paid_amount=tx_amount,
+            authority=req.authority,
         )
+        needs_refund = bool(dup_courses and tx_amount > 0)
+        if needs_refund:
+            reason = f"DUPLICATE_COURSE_PURCHASE:{','.join(sorted(dup_courses))}"
+            await db.execute(
+                update(PaymentTransaction)
+                .where(PaymentTransaction.authority == req.authority)
+                .values(needs_refund=True, refund_reason=reason)
+            )
         await db.commit()
     except AppException:
         raise
@@ -1242,8 +1373,23 @@ async def verify_payment(
             paid_at=paid_dt,
         )
 
+    if needs_refund:
+        from backend.app.services.payment_reconciliation import create_admin_payment_alert
+
+        await create_admin_payment_alert(
+            authority=req.authority,
+            order_id=tx_order_id,
+            title="هشدار پرداخت تکراری نیازمند بازپرداخت",
+            message=(
+                f"سفارش {tx_order_id} (شناسه {req.authority}) برای دورهٔ تملک‌شده "
+                f"({', '.join(sorted(dup_courses))}) پرداخت شد و باید بازپرداخت شود."
+            ),
+            event_key=f"payment.refund_alert:{req.authority}",
+            event_type="payment.refund_alert",
+        )
+
     if tx_order_id in order_service.orders:
-        order_service.orders[tx_order_id]["status"] = "paid"
+        order_service.orders[tx_order_id]["status"] = "refund_required" if needs_refund else "paid"
 
     return {
         "success": True,
@@ -1253,6 +1399,12 @@ async def verify_payment(
         "order_id": tx_order_id,
         "card_mask": card_mask,
         "paid_at": paid_dt.isoformat(),
+        "needs_refund": needs_refund,
+        "message": (
+            "این پرداخت ثبت شد و به دلیل تکراری‌بودن خرید دوره برای بررسی و بازپرداخت در صف مدیریت قرار گرفت."
+            if needs_refund
+            else None
+        ),
     }
 
 

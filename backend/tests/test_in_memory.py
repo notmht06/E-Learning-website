@@ -551,12 +551,14 @@ def test_orders_checkout_persistence(student_token: str = None):
     6. Confirms student now has access to both courses in GET /enrolled and GET /auth/me.
     """
     import sqlite3
-    if not student_token:
-        res = client.post("/api/v1/auth/login", json={"phone": "09123456789", "password": "pass"})
-        assert res.status_code == 200
-        student_token = res.json()["access_token"]
+    import uuid
+    from backend.tests.auth_helpers import register_and_verify_student
+    fresh_phone = f"0914{uuid.uuid4().int % 10000000:07d}"
+    reg_stu = register_and_verify_student(client, "دانشجوی آزمون سفارش", fresh_phone, "OrderPass#2026")
+    assert reg_stu.status_code == 200, reg_stu.text
+    student_token = reg_stu.json()["access_token"]
 
-    target_user_id = "usr-140301"
+    target_user_id = reg_stu.json()["id"]
     purchased_course_id = "course-bidayat"
 
     # 1. Clean prior enrollment for course-bidayat in SQLite
@@ -636,20 +638,18 @@ def test_orders_checkout_persistence(student_token: str = None):
         assert enr_row[2] == purchased_course_id
         assert enr_row[3] == "active"
 
-    # 4. Verify user can now retrieve both courses from /enrolled
+    # 4. Verify fresh student can retrieve the purchased course from /enrolled
     enrolled_res = client.get("/api/v1/courses/enrolled", headers=headers)
     assert enrolled_res.status_code == 200
     enrolled_ids = [c["id"] for c in enrolled_res.json()]
-    assert "course-mabadi-mantiq" in enrolled_ids
     assert "course-bidayat" in enrolled_ids
 
-    # 5. Verify /auth/me reflects both courses
+    # 5. Verify /auth/me reflects the purchased course
     me_res = client.get("/api/v1/auth/me", headers=headers)
     assert me_res.status_code == 200
     me_data = me_res.json()
     assert "course-bidayat" in me_data["enrolled_course_ids"]
-    assert "course-mabadi-mantiq" in me_data["enrolled_course_ids"]
-    assert me_data["enrolled_courses_count"] >= 2
+    assert me_data["enrolled_courses_count"] >= 1
 
     # 6. Verify anonymous guest order checkout remains supported (backward compatibility)
     guest_res = client.post("/api/v1/orders/create", json={
@@ -756,7 +756,7 @@ def test_payment_replay_attack_prevention():
 
     def _create_order():
         res = client.post("/api/v1/orders/create", headers=s_headers, json={
-            "items": [{"item_id": "course-bidayat", "item_type": "course", "title": "بدایة الحکمة", "price": 100000, "quantity": 1}],
+            "items": [{"item_id": "book-ishraq-1", "item_type": "book_digital", "title": "شرح حکمت اشراق", "price": 100000, "quantity": 1}],
             "shipping_address": "قم",
             "postal_code": "3713612345",
             "recipient_name": "علی",
@@ -893,6 +893,13 @@ def test_server_side_pricing_and_coupon_validation(student_token: str = None):
     assert "غیرفعال" in inact_res.text or "INVALID_COUPON" in inact_res.text
 
     # 4. Server-side price enforcement (client tampering protection)
+    import uuid
+    from backend.tests.auth_helpers import register_and_verify_student
+    fresh_phone = f"0916{uuid.uuid4().int % 10000000:07d}"
+    reg_fresh = register_and_verify_student(client, "دانشجوی آزمون قیمت", fresh_phone, "PricePass#2026")
+    assert reg_fresh.status_code == 200, reg_fresh.text
+    order_headers = {"Authorization": f"Bearer {reg_fresh.json()['access_token']}"}
+
     tampered_order = {
         "items": [
             {
@@ -913,10 +920,10 @@ def test_server_side_pricing_and_coupon_validation(student_token: str = None):
         "shipping_address": "تهران، میدان انقلاب",
         "postal_code": "1417466191",
         "recipient_name": "سید احمد حسینی",
-        "recipient_phone": "09123456789"
+        "recipient_phone": fresh_phone
     }
 
-    order_res = client.post("/api/v1/orders/create", json=tampered_order, headers=headers)
+    order_res = client.post("/api/v1/orders/create", json=tampered_order, headers=order_headers)
     assert order_res.status_code == 200
     odata = order_res.json()
 
@@ -1227,7 +1234,7 @@ def test_phase9_payment_replay_and_coupon_edge_cases():
 
     def _create_order():
         res = client.post("/api/v1/orders/create", headers=s_headers, json={
-            "items": [{"item_id": "course-bidayat", "item_type": "course", "title": "بدایة الحکمة", "price": 100000, "quantity": 1}],
+            "items": [{"item_id": "book-ishraq-1", "item_type": "book_digital", "title": "شرح حکمت اشراق", "price": 100000, "quantity": 1}],
             "shipping_address": "قم",
             "postal_code": "3713612345",
             "recipient_name": "علی",
@@ -1876,9 +1883,9 @@ def test_phase6_payment_gateway_and_certificate_issuance(student_token: str):
     empty_auth_res = asyncio.run(payment_gateway.verify_payment(authority="", amount_tomans=100000))
     assert empty_auth_res["success"] is False
 
-    # 7. Order Status Update on Payment Verification
+    # 7. Order Status Update on Payment Verification (book order since course-asfar-1 is already enrolled above)
     order_create_res = client.post("/api/v1/orders/create", json={
-        "items": [{"item_id": "course-asfar-1", "item_type": "course", "title": "اسفار", "price": 890000, "quantity": 1}],
+        "items": [{"item_id": "book-ishraq-1", "item_type": "book_digital", "title": "شرح حکمت اشراق", "price": 890000, "quantity": 1}],
         "shipping_address": "قم، خیابان صفائیه",
         "postal_code": "3713712345",
         "recipient_name": "دانش‌پژوه آزمون",

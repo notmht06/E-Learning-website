@@ -273,43 +273,29 @@ def test_vector_7_orders_auto_enrollment_idempotency():
     }
 
     order_res = client.post("/api/v1/orders/create", json=order_payload, headers=student["headers"])
-    assert order_res.status_code == 200, f"Checkout failed when containing already-enrolled course: {order_res.text}"
-    order_data = order_res.json()
-    assert "order_id" in order_data and order_data["order_id"].startswith("ORD-")
+    assert order_res.status_code == 409, f"Expected 409 for already-enrolled course, got {order_res.status_code}: {order_res.text}"
+    assert "COURSE_ALREADY_OWNED" in order_res.text
 
-    # Confirm payment to trigger auto-enrollment
-    p_init = client.post("/api/v1/payment/init", headers=student["headers"], json={
-        "order_id": order_data["order_id"],
-        "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
-    })
-    assert p_init.status_code == 200
-    p_ver = client.post("/api/v1/payment/verify", headers=student["headers"], json={
-        "authority": p_init.json()["payment_token"],
-        "status": "OK"
-    })
-    assert p_ver.status_code == 200
-
-    # In SQLite: verify course1 still has exactly 1 enrollment, and course2 was auto-enrolled with 1 enrollment
+    # In SQLite: verify course1 still has exactly 1 enrollment and rejected order did not enroll course2
     with sqlite3.connect(DB_PATH) as con:
         c1_count = con.execute(
             "SELECT count(*) FROM enrollments WHERE user_id = ? AND course_id = ?",
             (student["id"], course1)
         ).fetchone()[0]
-        assert c1_count == 1, f"course1 was duplicated during order checkout! Count: {c1_count}"
+        assert c1_count == 1, f"course1 was duplicated during rejected order! Count: {c1_count}"
 
         c2_count = con.execute(
             "SELECT count(*) FROM enrollments WHERE user_id = ? AND course_id = ?",
             (student["id"], course2)
         ).fetchone()[0]
-        assert c2_count == 1, f"course2 was not auto-enrolled during order checkout! Count: {c2_count}"
+        assert c2_count == 0, f"Rejected order should not auto-enroll course2! Count: {c2_count}"
 
-    # Verify student /auth/me now has both courses
+    # Verify student /auth/me still has only course1
     me_res = client.get("/api/v1/auth/me", headers=student["headers"])
     assert me_res.status_code == 200
     me_data = me_res.json()
-    assert me_data.get("enrolled_courses_count") == 2
-    assert set(me_data.get("enrolled_course_ids")) == {course1, course2}
+    assert me_data.get("enrolled_courses_count") == 1
+    assert set(me_data.get("enrolled_course_ids")) == {course1}
 
 
 def test_vector_8_sqlite_foreign_key_and_constraint_enforcement():

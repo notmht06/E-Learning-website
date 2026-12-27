@@ -213,27 +213,14 @@ def test_orders_checkout_idempotency_and_duplicate_handling():
         count1 = cur.fetchone()[0]
         assert count1 == 1
 
-    # Second order containing the exact same course
+    # Second order containing the exact same already-owned course must be rejected with 409 COURSE_ALREADY_OWNED
     res2 = client.post("/api/v1/orders/create", json=order_payload, headers=headers)
-    assert res2.status_code == 200, f"Second order failed with duplicate course: {res2.text}"
-    order2_id = res2.json()["order_id"]
-    pay_init2 = client.post("/api/v1/payment/init", headers=headers, json={
-        "order_id": order2_id,
-        "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
-    })
-    assert pay_init2.status_code == 200
-    client.post("/api/v1/payment/verify", headers=headers, json={
-        "authority": pay_init2.json()["payment_token"],
-        "status": "OK"
-    })
-
-    # Verify SQLite still has exactly 1 enrollment row (no duplicate row crash)
+    assert res2.status_code == 409, f"Expected 409 for already-owned course, got {res2.status_code}: {res2.text}"
+    assert "COURSE_ALREADY_OWNED" in res2.text
+    # Confirm enrollment count stayed strictly 1
     with sqlite3.connect(DB_PATH) as con:
-        cur = con.cursor()
-        cur.execute("SELECT count(*) FROM enrollments WHERE user_id = ? AND course_id = ?", (user_id, course_id))
-        count2 = cur.fetchone()[0]
-        assert count2 == 1, f"Expected 1 enrollment row after re-ordering, got {count2}"
+        count2 = con.execute("SELECT count(*) FROM enrollments WHERE user_id = ? AND course_id = ?", (user_id, course_id)).fetchone()[0]
+        assert count2 == 1, f"Expected 1 enrollment row after rejected duplicate order, got {count2}"
 
 
 def test_sql_injection_defense_in_enrollment():

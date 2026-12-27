@@ -22,6 +22,33 @@ from backend.app.services.course_service import course_service
 from backend.app.services.coupon_service import coupon_service
 
 
+def expand_course_id_aliases(course_id: str) -> set:
+    """Returns exact course ID plus all forward and reverse aliases from course_service.COURSE_ID_ALIASES."""
+    cid = str(course_id or "").strip()
+    if not cid:
+        return set()
+    aliases = course_service.COURSE_ID_ALIASES
+    result = {cid}
+    queue = [cid]
+    while queue:
+        cur = queue.pop()
+        fwd = aliases.get(cur)
+        if fwd and fwd not in result:
+            result.add(fwd)
+            queue.append(fwd)
+        for k, v in aliases.items():
+            if v == cur and k not in result:
+                result.add(k)
+                queue.append(k)
+    return result
+
+
+def canonical_course_id(course_id: str) -> str:
+    """Maps a course ID (and any alias cluster) to a deterministic canonical lock key."""
+    expanded = expand_course_id_aliases(course_id)
+    return sorted(expanded)[0] if expanded else str(course_id or "").strip()
+
+
 class OrderService:
     def __init__(self):
         self.orders: Dict[str, Dict[str, Any]] = {}
@@ -260,6 +287,35 @@ class OrderService:
         for item in items:
             item["price"] = await self.resolve_server_price_async(db, item)
 
+        # Block re-purchasing a course the authenticated user already actively owns
+        user_id = user.get("id") if user else None
+        if db is not None and user_id:
+            course_items = [
+                it for it in items
+                if str(it.get("item_type", "")).lower() == "course"
+                or str(it.get("item_id", "")).startswith("course-")
+            ]
+            if course_items:
+                for it in course_items:
+                    cid = str(it.get("item_id", "")).strip()
+                    candidates = expand_course_id_aliases(cid)
+                    existing_enr = (
+                        await db.execute(
+                            select(Enrollment.id).where(
+                                Enrollment.user_id == user_id,
+                                Enrollment.course_id.in_(list(candidates)),
+                                Enrollment.status == "active",
+                            ).limit(1)
+                        )
+                    ).scalar_one_or_none()
+                    if existing_enr:
+                        title = str(it.get("title") or cid)
+                        raise AppException(
+                            message=f"شما پیش از این در دوره «{title}» ثبت‌نام کرده‌اید و نیازی به خرید مجدد آن نیست.",
+                            code="COURSE_ALREADY_OWNED",
+                            status_code=409,
+                        )
+
         subtotal = sum(item["price"] * max(1, int(item.get("quantity", 1))) for item in items)
         discount = 0
         if coupon_code:
@@ -274,7 +330,6 @@ class OrderService:
         postal_barcode = "".join([str(random.randint(0, 9)) for _ in range(24)]) if has_physical_book else None
 
         now = datetime.utcnow()
-        user_id = user.get("id") if user else None
 
         if db is not None:
             if coupon_code and discount > 0:
