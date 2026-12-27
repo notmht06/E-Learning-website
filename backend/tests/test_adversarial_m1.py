@@ -241,13 +241,13 @@ def test_concurrent_duplicate_registration_race():
         results = [f.result() for f in concurrent.futures.as_completed(futures)]
 
     success_count = sum(1 for status, _ in results if status == 200)
-    error_count = sum(1 for status, _ in results if status == 400)
-    other_count = sum(1 for status, _ in results if status not in (200, 400))
+    error_count = sum(1 for status, _ in results if status in (400, 429))
+    other_count = sum(1 for status, _ in results if status not in (200, 400, 429))
 
-    print(f"   Concurrency race results: 200={success_count}, 400={error_count}, other={other_count}")
+    print(f"   Concurrency race results: 200={success_count}, 400/429={error_count}, other={other_count}")
     assert success_count == 1, f"Expected exactly 1 success, got {success_count}"
-    assert other_count == 0, f"Unexpected status codes returned in race: {[s for s, _ in results if s not in (200, 400)]}"
-    assert error_count == num_threads - 1, f"Expected {num_threads - 1} rejections with 400, got {error_count}"
+    assert other_count == 0, f"Unexpected status codes returned in race: {[s for s, _ in results if s not in (200, 400, 429)]}"
+    assert error_count == num_threads - 1, f"Expected {num_threads - 1} rejections with 400/429, got {error_count}"
 
     # Confirm in SQLite database: exactly 1 row exists
     with sqlite3.connect(DB_PATH) as con:

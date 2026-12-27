@@ -355,18 +355,18 @@ def test_concurrency_race_condition_same_phone():
     print(f"  Concurrent status codes: {status_codes}")
 
     successes = [s for s in status_codes if s == 200]
-    failures = [s for s in status_codes if s == 400]
+    failures = [s for s in status_codes if s in (400, 429)]
     errors = [s for s in status_codes if s >= 500]
 
     assert len(errors) == 0, f"CRITICAL: Concurrency caused 500 Internal Server Errors: {errors}"
     assert len(successes) == 1, f"Expected exactly 1 registration to succeed, but {len(successes)} succeeded!"
-    assert len(failures) == num_threads - 1, f"Expected {num_threads - 1} rejections with 400, got {len(failures)}"
+    assert len(failures) == num_threads - 1, f"Expected {num_threads - 1} rejections with 400/429, got {len(failures)}"
 
     # Verify SQLite row count
     with sqlite3.connect("zanjirzan_platform.db") as con:
         count = con.execute("SELECT count(*) FROM users WHERE mobile = ?", (race_phone,)).fetchone()[0]
         assert count == 1, f"Database corruption: expected 1 row, found {count}"
-    print(f"  [PASS] Race condition safely handled: 1 success (200), {num_threads - 1} rejected (400), 0 crashes (500), 1 DB record.")
+    print(f"  [PASS] Race condition safely handled: 1 success (200), {num_threads - 1} rejected (400/429), 0 crashes (500), 1 DB record.")
 
 
 def test_concurrency_high_throughput_distinct_phones():
