@@ -584,6 +584,27 @@ function CatalogContent({ mode }: CourseCatalogViewProps) {
                   </nav>
                 )}
               </>
+            ) : !isLectures && uniqueCourses.length === 0 ? (
+              <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-12 text-center space-y-4">
+                <div className="w-12 h-12 rounded-full bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center mx-auto">
+                  <BookOpen className="w-6 h-6" />
+                </div>
+                <div className="space-y-1.5">
+                  <h3 className="text-base font-bold text-zinc-900 dark:text-zinc-100">
+                    {dict.courses_empty_no_studio_title}
+                  </h3>
+                  <p className="text-sm text-zinc-500 dark:text-zinc-400 max-w-md mx-auto">
+                    {dict.courses_empty_no_studio_desc}
+                  </p>
+                </div>
+                <Link
+                  href={localizeHref('/lectures')}
+                  className="px-5 py-2.5 rounded-xl bg-[#B85D36] dark:bg-[#E08A63] text-white text-[13px] font-bold transition shadow-xs inline-flex items-center gap-2 hover:bg-[#9E4B28]"
+                >
+                  <Headphones className="w-4 h-4" />
+                  <span>{dict.courses_empty_go_lectures}</span>
+                </Link>
+              </div>
             ) : (
               <div className="bg-white dark:bg-[#181614] border border-zinc-200 dark:border-zinc-800 rounded-2xl p-12 text-center space-y-4">
                 <div className="w-12 h-12 rounded-full bg-[#B85D36]/10 dark:bg-[#E08A63]/15 text-[#B85D36] dark:text-[#E08A63] flex items-center justify-center mx-auto">

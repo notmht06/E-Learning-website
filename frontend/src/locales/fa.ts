@@ -1472,4 +1472,7 @@ export const fa = {
   admin_coupons_no_expiry: 'بدون انقضا',
   player_no_media_title: 'فایل صوتی یا تصویری این جلسه هنوز بارگذاری نشده است.',
   player_no_media_desc: 'پس از انتشار فایل اصلی توسط استاد، پخش در این بخش فعال می‌شود.',
+  courses_empty_no_studio_title: 'هنوز دورهٔ آموزشی مستقلی منتشر نشده است',
+  courses_empty_no_studio_desc: 'درس‌گفتارها و نشست‌های علمی استاد در بخش درس‌ها و نشست‌ها در دسترس هستند.',
+  courses_empty_go_lectures: 'مشاهدهٔ درس‌ها و نشست‌ها',
 } as const;
