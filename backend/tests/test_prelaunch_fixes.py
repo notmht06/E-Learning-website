@@ -67,3 +67,120 @@ def test_no_default_20_hour_course_duration(client, admin_token):
         assert "۲۰ ساعت" not in (REPO_ROOT / rel).read_text(encoding="utf-8"), f"Found fake 20h default in {rel}"
 
 
+def test_skyroom_ttl_math_and_cache_and_503_and_access_recheck(client, student_token, admin_token):
+    """Skyroom room ID & login URL are cached (< ttl), 503 is handled cleanly, and access is re-checked."""
+    import asyncio
+    from unittest.mock import AsyncMock, MagicMock, patch
+    import uuid
+    import httpx
+    from backend.app.core.config import settings
+    from backend.app.core.redis_client import redis_service
+    from backend.app.services.skyroom_service import compute_login_url_cache_ttl, skyroom_service
+
+    # 1. Cache TTL must always be strictly shorter than Skyroom link TTL
+    for t in (3600, 900, 120, 60, 15, 5):
+        c_ttl = compute_login_url_cache_ttl(t)
+        assert 0 < c_ttl < t, f"Expected 0 < {c_ttl} < {t}"
+    assert compute_login_url_cache_ttl(1) == 0
+
+    # 2. Fake Redis store to verify exact keys & TTLs
+    store: dict[str, tuple[str, int | None]] = {}
+
+    async def fake_get(key: str):
+        return store[key][0] if key in store else None
+
+    async def fake_set(key: str, val: str, ex=None):
+        store[key] = (str(val), ex)
+        return True
+
+    room_slug = f"room-{uuid.uuid4().hex[:6]}"
+    called_actions: list[str] = []
+
+    async def fake_post(url, json=None, headers=None):
+        action = json["action"]
+        called_actions.append(action)
+        resp = MagicMock()
+        resp.status_code = 200
+        resp.headers = {}
+        if action == "getRoom":
+            resp.json.return_value = {"ok": True, "result": {"id": 4242, "name": room_slug}}
+        elif action == "createLoginUrl":
+            resp.json.return_value = {"ok": True, "result": f"https://www.skyroom.online/ch/login?t={len(called_actions)}"}
+        return resp
+
+    fake_client = AsyncMock()
+    fake_client.__aenter__.return_value = fake_client
+    fake_client.post = AsyncMock(side_effect=fake_post)
+
+    with (
+        patch.object(settings, "SKYROOM_API_KEY", "apikey-super-secret-1234567890"),
+        patch.object(redis_service, "get", side_effect=fake_get),
+        patch.object(redis_service, "set", side_effect=fake_set),
+        patch("backend.app.services.skyroom_service.httpx.AsyncClient", return_value=fake_client),
+    ):
+        r1 = asyncio.run(skyroom_service.create_login_url(room_slug, "usr_test1", "دانشجو", ttl=3600))
+        r2 = asyncio.run(skyroom_service.create_login_url(room_slug, "usr_test1", "دانشجو", ttl=3600))
+        assert r1["ok"] is True and r2["ok"] is True
+        assert r2.get("cached") is True
+        assert r2["result"] == r1["result"]
+        assert called_actions == ["getRoom", "createLoginUrl"]
+        assert store[f"skyroom:room_id:{room_slug}"][0] == "4242"
+        login_key = "skyroom:login_url:4242:usr_test1:1:1"
+        assert store[login_key][1] < 3600
+
+        # 3. Unenrolled student must receive 403 even if a login URL is already cached for that room/user
+        adm_hdr = {"Authorization": f"Bearer {admin_token}"}
+        stu_hdr = {"Authorization": f"Bearer {student_token}"}
+        cid = f"course-sky-{uuid.uuid4().hex[:6]}"
+        c_res = client.post(
+            "/api/v1/admin/courses/create",
+            json={
+                "id": cid,
+                "title": "کلاس آنلاین اسکای‌روم",
+                "category": "فلسفه",
+                "level": "مقدماتی",
+                "price": "50000",
+                "price_tomans": 50000,
+                "type": "online",
+                "schedule": "دوشنبه‌ها ساعت ۱۸:۰۰",
+                "skyroom_url": f"https://www.skyroom.online/ch/zanjirzan/{room_slug}",
+            },
+            headers=adm_hdr,
+        )
+        assert c_res.status_code in (200, 201), c_res.text
+
+        # Populate cache via admin call, then verify unenrolled student is STILL denied 403
+        adm_live = client.get(f"/api/v1/courses/{cid}/live-access", headers=adm_hdr)
+        assert adm_live.status_code == 200, adm_live.text
+        stu_denied = client.get(f"/api/v1/courses/{cid}/live-access", headers=stu_hdr)
+        assert stu_denied.status_code == 403, stu_denied.text
+
+    # 4. HTTP 503 rate limit from Skyroom must return structured 503 without leaking API key
+    fake_503_resp = MagicMock()
+    fake_503_resp.status_code = 503
+    fake_503_resp.headers = {"Retry-After": "12"}
+    fake_503_client = AsyncMock()
+    fake_503_client.__aenter__.return_value = fake_503_client
+    fake_503_client.post = AsyncMock(return_value=fake_503_resp)
+
+    secret_key = "apikey-super-secret-1234567890"
+    with (
+        patch.object(settings, "SKYROOM_API_KEY", secret_key),
+        patch.object(redis_service, "get", side_effect=AsyncMock(return_value=None)),
+        patch.object(redis_service, "set", side_effect=AsyncMock(return_value=True)),
+        patch("backend.app.services.skyroom_service.httpx.AsyncClient", return_value=fake_503_client),
+    ):
+        res_503 = asyncio.run(skyroom_service.create_login_url(4242, "usr_rl", "دانشجو", ttl=3600))
+        assert res_503["ok"] is False
+        assert res_503["error_code"] == 503
+        assert res_503.get("rate_limited") is True
+        assert res_503.get("retry_after_seconds") == 12
+        assert secret_key not in str(res_503)
+
+        live_503 = client.get(f"/api/v1/courses/{cid}/live-access", headers=adm_hdr)
+        assert live_503.status_code == 503, live_503.text
+        assert live_503.headers.get("retry-after") == "12"
+        assert secret_key not in live_503.text
+
+
+

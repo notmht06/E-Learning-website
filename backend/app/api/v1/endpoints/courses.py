@@ -202,6 +202,13 @@ async def get_live_course_access(
             )
             if sky_res.get("ok") and sky_res.get("result"):
                 final_entry_url = str(sky_res["result"])
+            elif sky_res.get("rate_limited") or sky_res.get("error_code") == 503:
+                retry_after = str(int(sky_res.get("retry_after_seconds") or 5))
+                raise HTTPException(
+                    status_code=503,
+                    detail="محدودیت نرخ وب‌سرویس اسکای‌روم رخ داد. لطفاً چند لحظه دیگر دوباره تلاش کنید.",
+                    headers={"Retry-After": retry_after},
+                )
             elif settings.ENVIRONMENT == "production":
                 raise HTTPException(
                     status_code=503,
