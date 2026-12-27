@@ -12,16 +12,21 @@ class ReviewCreateRequest(BaseModel):
 
 
 class ReviewResponse(BaseModel):
+    """Public review response strictly stripped of reviewer PII (user_id, user_phone, ban flag)."""
     id: str
     course_id: str
     course_title: Optional[str] = None
-    user_id: str
     user_name: str
-    user_phone: Optional[str] = None
     user_avatar: Optional[str] = None
     rating: int
     comment: str
     created_at: Optional[str] = None
+
+
+class AdminReviewResponse(ReviewResponse):
+    """Admin-only review moderation response including user metadata for ban/unban actions."""
+    user_id: str
+    user_phone: Optional[str] = None
     is_user_banned: bool = False
 
 

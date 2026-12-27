@@ -42,13 +42,16 @@ export interface CourseReview {
   id: string;
   course_id: string;
   course_title?: string;
-  user_id: string;
   user_name: string;
-  user_phone?: string;
   user_avatar?: string;
   rating: number;
   comment: string;
   created_at?: string;
+}
+
+export interface AdminCourseReview extends CourseReview {
+  user_id: string;
+  user_phone?: string;
   is_user_banned?: boolean;
 }
 

@@ -198,7 +198,7 @@ class ReviewService:
         )
         res = await db.execute(stmt)
         reviews = res.scalars().all()
-        return [r.to_dict() for r in reviews]
+        return [r.to_dict(include_pii=True) for r in reviews]
 
     async def ban_user_from_comments(
         self,

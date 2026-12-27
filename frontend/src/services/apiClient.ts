@@ -19,6 +19,7 @@ import {
   QADiscussion,
   AdminKPIAnalytics,
   CourseReview,
+  AdminCourseReview,
   CourseReviewsSummary,
 } from '@/types';
 
@@ -587,7 +588,7 @@ class ApiClient {
       }
       return await res.json();
     },
-    getReviews: () => this.request<CourseReview[]>('/admin/reviews'),
+    getReviews: () => this.request<AdminCourseReview[]>('/admin/reviews'),
     deleteReview: (reviewId: string) =>
       this.request<{ success: boolean; detail: string }>(`/admin/reviews/${reviewId}`, {
         method: 'DELETE',

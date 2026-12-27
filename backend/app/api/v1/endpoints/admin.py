@@ -20,6 +20,7 @@ from backend.app.core.queue import (
     get_active_queue_mode,
 )
 import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
+from backend.app.schemas.review import AdminReviewResponse
 from backend.app.schemas.admin import (
     AdminAnalyticsResponse,
     CourseCreateRequest,
@@ -1095,7 +1096,7 @@ async def trigger_outbox_publish(
     return {"success": True, **result}
 
 
-@router.get("/reviews", summary="List all course reviews for moderation")
+@router.get("/reviews", response_model=List[AdminReviewResponse], summary="List all course reviews for moderation")
 async def list_admin_reviews(
     admin: dict = Depends(get_current_admin),
     db: AsyncSession = Depends(get_db),

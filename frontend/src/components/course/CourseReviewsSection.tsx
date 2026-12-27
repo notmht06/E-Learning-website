@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Star, ShieldAlert, Trash2, CheckCircle2, UserCheck, AlertCircle, Loader2 } from 'lucide-react';
+import { Star, Trash2, CheckCircle2, UserCheck, AlertCircle, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
@@ -72,20 +72,6 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
       await fetchReviews();
     } catch (err: any) {
       alert(err?.response?.data?.detail || 'خطا در حذف دیدگاه');
-    } finally {
-      setActionLoadingId(null);
-    }
-  };
-
-  const handleToggleBanUser = async (userId: string, currentBanned: boolean) => {
-    if (!window.confirm(dict.course_reviews_ban_confirm)) return;
-
-    setActionLoadingId(userId);
-    try {
-      await apiClient.admin.banUserComments(userId, !currentBanned);
-      await fetchReviews();
-    } catch (err: any) {
-      alert(err?.response?.data?.detail || 'خطا در تغییر وضعیت دسترسی کاربر');
     } finally {
       setActionLoadingId(null);
     }
@@ -292,11 +278,6 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
                           <CheckCircle2 className="w-2.5 h-2.5" />
                           <span>{dict.course_reviews_verified_student}</span>
                         </span>
-                        {rev.is_user_banned && (
-                          <span className="px-2 py-0.5 rounded-full bg-red-500/10 text-red-600 dark:text-red-400 text-[10px] font-bold border border-red-500/20">
-                            مسدود از نظردهی
-                          </span>
-                        )}
                       </div>
                       {rev.created_at && (
                         <span className="text-[11px] text-zinc-400 font-num">
@@ -331,20 +312,9 @@ export function CourseReviewsSection({ courseId }: CourseReviewsSectionProps) {
                   {rev.comment}
                 </p>
 
-                {/* Admin Moderation Bar */}
+                {/* Admin Delete Control (ban controls live exclusively in AdminReviewsTab) */}
                 {isAdmin && (
                   <div className="pt-2 border-t border-zinc-100 dark:border-zinc-800/80 flex items-center justify-end gap-2 text-xs">
-                    <button
-                      type="button"
-                      disabled={actionLoadingId === rev.user_id}
-                      onClick={() => handleToggleBanUser(rev.user_id, Boolean(rev.is_user_banned))}
-                      className="px-3 py-1 rounded-lg border border-zinc-300 dark:border-zinc-700 text-zinc-600 dark:text-zinc-400 hover:text-red-600 dark:hover:text-red-400 text-[11px] flex items-center gap-1.5 transition cursor-pointer"
-                    >
-                      <ShieldAlert className="w-3 h-3" />
-                      <span>
-                        {rev.is_user_banned ? dict.course_reviews_admin_unban : dict.course_reviews_admin_ban}
-                      </span>
-                    </button>
                     <button
                       type="button"
                       disabled={actionLoadingId === rev.id}

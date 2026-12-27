@@ -706,7 +706,7 @@ class CourseReview(Base):
     user = relationship("User", back_populates="reviews")
     course = relationship("Course", back_populates="reviews")
 
-    def to_dict(self) -> Dict[str, Any]:
+    def to_dict(self, include_pii: bool = False) -> Dict[str, Any]:
         user_name = "دانشجوی حیات"
         user_phone = ""
         user_avatar = None
@@ -721,19 +721,21 @@ class CourseReview(Base):
         if "course" in self.__dict__ and self.course is not None:
             course_title = self.course.title_fa or course_title
 
-        return {
+        payload: Dict[str, Any] = {
             "id": self.id,
             "course_id": self.course_id,
             "course_title": course_title,
-            "user_id": self.user_id,
             "user_name": user_name,
-            "user_phone": user_phone,
             "user_avatar": user_avatar,
             "rating": self.rating,
             "comment": self.comment,
             "created_at": self.created_at.isoformat() if self.created_at else None,
-            "is_user_banned": is_user_banned,
         }
+        if include_pii:
+            payload["user_id"] = self.user_id
+            payload["user_phone"] = user_phone
+            payload["is_user_banned"] = is_user_banned
+        return payload
 
 
 class StudentNotification(Base):

@@ -14,7 +14,7 @@ import {
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
-import { CourseReview } from '@/types';
+import { AdminCourseReview } from '@/types';
 import { toast } from 'sonner';
 import { AdminConfirmDialog } from '../AdminConfirmDialog';
 import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
@@ -22,7 +22,7 @@ import { UndoDeleteBar, useUndoDelete } from '@/components/ui/UndoDeleteBar';
 export function AdminReviewsTab() {
   const { dict, toLocale } = useLanguage();
 
-  const [reviews, setReviews] = useState<CourseReview[]>([]);
+  const [reviews, setReviews] = useState<AdminCourseReview[]>([]);
   const [isLoading, setIsLoading] = useState(true);
   const [searchQuery, setSearchQuery] = useState('');
   const [actionLoadingId, setActionLoadingId] = useState<string | null>(null);
