@@ -30,6 +30,13 @@ class SkyroomService:
     def is_configured(self) -> bool:
         return bool(self.api_key and len(self.api_key) > 10)
 
+    def _mask_secret(self, text: Any) -> str:
+        raw = str(text or "")
+        key = self.api_key
+        if key:
+            raw = raw.replace(key, "[REDACTED]")
+        return raw
+
     def _get_api_url(self) -> str:
         return f"{self.BASE_URL}/{self.api_key}"
 
@@ -63,7 +70,7 @@ class SkyroomService:
                             "Skyroom action '%s' failed: [%s] %s",
                             action,
                             data.get("error_code"),
-                            data.get("error_message"),
+                            self._mask_secret(data.get("error_message")),
                         )
                     return data
                 else:
@@ -74,11 +81,12 @@ class SkyroomService:
                         "error_message": f"خطای سرور اسکای‌روم (کد وضعیت: {res.status_code})",
                     }
         except Exception as exc:
-            logger.warning("Skyroom API connection error: %s", exc)
+            safe_err = self._mask_secret(exc)
+            logger.warning("Skyroom API connection error: %s", safe_err)
             return {
                 "ok": False,
                 "error_code": 500,
-                "error_message": f"خطا در برقراری ارتباط با وب‌سرویس اسکای‌روم: {exc}",
+                "error_message": f"خطا در برقراری ارتباط با وب‌سرویس اسکای‌روم: {safe_err}",
             }
 
     async def create_login_url(

@@ -153,3 +153,60 @@ def test_item9_upload_magic_bytes_rejects_svg_html_and_serves_nosniff(client, ad
         for key in created_keys:
             storage_service.delete_file(key)
 
+
+def test_item10_skyroom_links_hidden_from_public_and_masked_in_logs(client, student_token, admin_token):
+    """Item 10: no skyroom URL in public endpoints, config, or frontend seed; enrolled-only ticket; key masked in errors."""
+    from pathlib import Path
+    from unittest.mock import patch
+    from backend.app.core.config import settings
+    from backend.app.services.skyroom_service import skyroom_service
+
+    # 1. Public course/lecture/config responses must NOT contain skyroom_url or skyroom.online
+    for ep in ("/api/v1/courses/", "/api/v1/lectures/", "/api/v1/admin/public-config", "/api/v1/courses/site-config"):
+        r = client.get(ep)
+        assert r.status_code == 200, f"{ep} returned {r.status_code}: {r.text}"
+        assert "skyroom_url" not in r.text, f"Leaked skyroom_url in {ep}"
+        assert "skyroom_default_url" not in r.text, f"Leaked skyroom_default_url in {ep}"
+        assert "skyroom.online" not in r.text, f"Leaked skyroom.online URL in {ep}"
+
+    # 2. Single public course detail has has_live_room boolean, no skyroom_url
+    online_id = "course-online-sadra-ishraq"
+    detail = client.get(f"/api/v1/courses/{online_id}")
+    assert detail.status_code == 200, detail.text
+    assert "skyroom_url" not in detail.json()
+    assert detail.json().get("has_live_room") is True
+
+    # 3. Frontend seed & DataContext must not contain hardcoded skyroom.online URLs
+    assert "skyroom.online" not in Path("frontend/src/lib/data.ts").read_text(encoding="utf-8")
+    assert "skyroom.online" not in Path("frontend/src/context/DataContext.tsx").read_text(encoding="utf-8")
+    assert "skyroom.online" not in Path("frontend/src/components/dashboard/OnlineClassesCalendarCard.tsx").read_text(encoding="utf-8")
+
+    # 4. Unauthenticated -> 401; unenrolled student -> 403; enrolled/admin -> 200 (fails closed in prod on Skyroom error)
+    assert client.get(f"/api/v1/courses/{online_id}/live-access").status_code == 401
+    h_stu = {"Authorization": f"Bearer {student_token}"}
+    h_adm = {"Authorization": f"Bearer {admin_token}"}
+    assert client.get(f"/api/v1/courses/{online_id}/live-access", headers=h_stu).status_code == 403
+
+    adm_ticket = client.get(f"/api/v1/courses/{online_id}/live-access", headers=h_adm)
+    assert adm_ticket.status_code == 200, adm_ticket.text
+    assert "skyroom_url" in adm_ticket.json()
+
+    # Production fail-closed when Skyroom API fails
+    async def _fail_skyroom(*_a, **_kw):
+        return {"ok": False, "error_code": 500, "error_message": "boom"}
+
+    with (
+        patch.object(settings, "ENVIRONMENT", "production"),
+        patch.object(settings, "SKYROOM_API_KEY", "super-secret-skyroom-key-123456"),
+        patch.object(skyroom_service, "create_login_url", side_effect=_fail_skyroom),
+    ):
+        fail_res = client.get(f"/api/v1/courses/{online_id}/live-access", headers=h_adm)
+        assert fail_res.status_code == 503, fail_res.text
+
+    # 5. API key masking in SkyroomService error formatter
+    with patch.object(settings, "SKYROOM_API_KEY", "sk_live_SECRET_987654321"):
+        masked = skyroom_service._mask_secret("Request failed for https://www.skyroom.online/skyroom/api/sk_live_SECRET_987654321")
+        assert "sk_live_SECRET_987654321" not in masked
+        assert "[REDACTED]" in masked
+
+

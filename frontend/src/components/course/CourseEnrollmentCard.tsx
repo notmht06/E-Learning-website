@@ -50,15 +50,11 @@ export function CourseEnrollmentCard({
       const ticket = await apiClient.courses.getLiveAccess(courseId);
       if (ticket?.skyroom_url) {
         window.open(ticket.skyroom_url, '_blank', 'noopener,noreferrer');
-        return;
       }
     } catch (err) {
-      console.debug('Failed to fetch authenticated live access ticket, falling back to static URL:', err);
+      console.error('Failed to fetch authenticated live access ticket:', err);
     } finally {
       setIsEnteringLive(false);
-    }
-    if (skyroomUrl) {
-      window.open(skyroomUrl, '_blank', 'noopener,noreferrer');
     }
   };
 

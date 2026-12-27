@@ -75,7 +75,6 @@ DEFAULT_SITE_CONFIG: Dict[str, Any] = {
     "telegram_support": "https://t.me/Hekkmat7",
     "telegram_channel": "https://t.me/AlNajmosageb313",
     "eitaa_channel": "https://eitaa.com/Hekkmat7",
-    "skyroom_default_url": "https://www.skyroom.online/ch/zanjirzan/live",
     "roadmap_title_fa": "سیر مطالعاتی و مراحل اجتهادی علوم عقلی",
     "roadmap_subtitle_fa": "ترتیب منطقی و گام‌به‌گام فراگیری علوم عقلی و نقلی، از مبادی تفکر تا قله‌های حکمت متعالیه و عرفان نظری",
     "footer_copyright_fa": "تمامی حقوق مادی و معنوی متعلق به پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی است.",
@@ -112,8 +111,10 @@ async def get_public_config(db: AsyncSession = Depends(get_db)):
             stored = json.loads(row.value_json)
         except Exception:
             stored = {}
-        return {**DEFAULT_SITE_CONFIG, **stored}
-    return DEFAULT_SITE_CONFIG
+        merged = {**DEFAULT_SITE_CONFIG, **stored}
+        merged.pop("skyroom_default_url", None)
+        return merged
+    return {k: v for k, v in DEFAULT_SITE_CONFIG.items() if k != "skyroom_default_url"}
 
 
 @router.get("/public-articles", summary="List published scholarly articles")

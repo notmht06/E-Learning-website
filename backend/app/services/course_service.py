@@ -70,7 +70,7 @@ def _db_course_to_dict(c: Any) -> Dict[str, Any]:
         "syllabus": syllabus,
         "course_type": c.course_type or "offline",
         "content_kind": getattr(c, "content_kind", None) or "lecture_session",
-        "skyroom_url": c.skyroom_url,
+        "has_live_room": bool(getattr(c, "skyroom_url", None) or (c.course_type or "") == "online"),
         "schedule": c.schedule,
         "capacity": c.capacity or 30,
         "enrolled_count": c.enrolled_count or 0,
@@ -253,7 +253,7 @@ class CourseService:
                     "platform": cdata.get("platform"),
                     "capacity": cdata.get("capacity"),
                     "enrolled_count": cdata.get("enrolledCount"),
-                    "skyroom_url": cdata.get("skyroomUrl"),
+                    "has_live_room": bool(cdata.get("skyroomUrl") or cdata.get("course_type") == "online"),
                     "schedule": cdata.get("schedule"),
                 })
         except Exception as exc:

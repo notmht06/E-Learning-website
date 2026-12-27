@@ -59,7 +59,7 @@ class CourseDetailSchema(BaseModel):
     platform: Optional[str] = Field(None, example="skyroom")
     capacity: Optional[int] = Field(None, example=30)
     enrolled_count: Optional[int] = Field(None, example=22)
-    skyroom_url: Optional[str] = Field(None, example="https://www.skyroom.online/ch/zanjirzan/sadra-ishraq-live")
+    has_live_room: bool = Field(default=False, example=True)
     schedule: Optional[str] = Field(None, example="دوشنبه‌ها ساعت ۱۸:۰۰ الی ۱۹:۳۰")
 
 

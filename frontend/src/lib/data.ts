@@ -2048,7 +2048,6 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     capacity: 30,
     enrolledCount: 22,
     schedule: 'دوشنبه‌ها ساعت ۱۸:۰۰ الی ۱۹:۳۰',
-    skyroomUrl: 'https://www.skyroom.online/ch/zanjirzan/sadra-ishraq-live',
     status: 'registration_open',
     chapters: [
       { id: 1, title_fa: 'جلسه افتتاحیه: نقشه راه سلوک عقلی در متون کهن', duration: '90:00', isFreePreview: true, videoUrl: 'https://www.youtube.com/watch?v=GKjiMYw7g_s', media_type: 'video' },
@@ -2084,7 +2083,6 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     capacity: 25,
     enrolledCount: 21,
     schedule: 'چهارشنبه‌ها ساعت ۱۹:۰۰',
-    skyroomUrl: 'https://www.skyroom.online/ch/zanjirzan/epistemology-live',
     status: 'registration_open',
     chapters: [
       { id: 1, title_fa: 'جلسه اول: گزارش اجمالی از فیزیکالیسم تقلیلی و غیرتقلیلی', duration: '90:00', isFreePreview: true, videoUrl: 'https://www.youtube.com/watch?v=dpwVDaY_yT8', media_type: 'video' },
@@ -2119,7 +2117,6 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     capacity: 35,
     enrolledCount: 35,
     schedule: 'پنجشنبه‌ها ساعت ۱۷:۰۰',
-    skyroomUrl: 'https://www.skyroom.online/ch/zanjirzan/manazil-live',
     status: 'capacity_full',
     chapters: [
       { id: 1, title_fa: 'جلسه ۰۱: صد منزل سلوک و اهمیت استاد راهنما در گذر از ظلمات نفس', duration: '85:00', isFreePreview: true, videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },
@@ -2154,7 +2151,6 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     capacity: 35,
     enrolledCount: 20,
     schedule: 'چهارشنبه‌ها ساعت ۱۶:۰۰',
-    skyroomUrl: 'https://www.skyroom.online/ch/zanjirzan/nihayat-al-dirayah',
     status: 'in_progress',
     chapters: [
       { id: 1, title_fa: 'جلسه ۰۱: حقیقت وضع و نقد دیدگاه‌های تعهد و دلالت ذاتی در نهایة الدرایه', duration: '60:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },
@@ -2190,7 +2186,6 @@ export const coursesDatabase: Record<string, AudioCourse> = {
     capacity: 30,
     enrolledCount: 16,
     schedule: 'دوشنبه‌ها ساعت ۱۷:۰۰',
-    skyroomUrl: 'https://www.skyroom.online/ch/zanjirzan/shifa-live',
     status: 'in_progress',
     chapters: [
       { id: 1, title_fa: 'جلسه ۰۱: موضوع فلسفه اولی و اثبات انیت واجب‌الوجود در مقاله نخست الهیات', duration: '60:00', isFreePreview: true, audioUrl: '/audio/sample_lecture.wav', videoUrl: 'https://www.youtube.com/watch?v=KoOiRI_gt-k', media_type: 'video' },

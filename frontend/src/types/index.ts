@@ -108,7 +108,7 @@ export interface Course {
   course_type?: 'online' | 'offline' | 'hybrid';
   capacity?: number;
   enrolled_count?: number;
-  skyroom_url?: string;
+  has_live_room?: boolean;
   schedule?: string;
 }
 

@@ -577,7 +577,6 @@ async def _seed_cms_data_tx(session: AsyncSession):
             "telegram_support": "https://t.me/Hekkmat7",
             "telegram_channel": "https://t.me/AlNajmosageb313",
             "eitaa_channel": "https://eitaa.com/Hekkmat7",
-            "skyroom_default_url": "https://www.skyroom.online/ch/zanjirzan/live",
             "footer_copyright_fa": "تمامی حقوق مادی و معنوی متعلق به پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی است.",
             "ai_welcome_message": "سلام! من دستیار هوشمند علمی پایگاه حجت الاسلام دکتر زنجیرزن حسینی هستم. می‌توانید هر پرسشی درباره دروس، کتب و مباحث فلسفی و کلامی بپرسید.",
             "suggested_questions": [

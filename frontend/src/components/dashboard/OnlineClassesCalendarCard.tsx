@@ -111,27 +111,22 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
       dayOfWeekIndex: dayIdx,
       dayOfWeekName: dayName,
       timeStr: sched.match(/\d+:\d+/)?.[0] ? toPersianDigits(sched.match(/\d+:\d+/)![0]) : '۱۸:۰۰',
-      skyroomUrl: c.skyroom_url || c.skyroomUrl || 'https://www.skyroom.online/ch/zanjirzan/live',
       isToday,
     };
   });
 
-  const handleEnterSkyroom = async (courseId: string, fallbackUrl?: string) => {
+  const handleEnterSkyroom = async (courseId: string) => {
     setIsEnteringLive(courseId);
     try {
       const { apiClient } = await import('@/services/apiClient');
       const ticket = await apiClient.courses.getLiveAccess(courseId);
       if (ticket?.skyroom_url) {
         window.open(ticket.skyroom_url, '_blank', 'noopener,noreferrer');
-        return;
       }
     } catch (err) {
-      console.debug('Falling back to static live room:', err);
+      console.error('Failed to fetch authenticated live room ticket:', err);
     } finally {
       setIsEnteringLive(null);
-    }
-    if (fallbackUrl) {
-      window.open(fallbackUrl, '_blank', 'noopener,noreferrer');
     }
   };
 
@@ -394,7 +389,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                   ) : (
                     <button
                       type="button"
-                      onClick={() => handleEnterSkyroom(session.courseId, session.skyroomUrl)}
+                      onClick={() => handleEnterSkyroom(session.courseId)}
                       disabled={isEnteringLive === session.courseId}
                       className="w-full sm:w-auto px-4 py-2.5 rounded-xl bg-emerald-700 hover:bg-emerald-800 disabled:opacity-50 text-white font-bold text-xs shadow-xs active:scale-95 transition flex items-center justify-center gap-1.5 cursor-pointer shrink-0"
                     >

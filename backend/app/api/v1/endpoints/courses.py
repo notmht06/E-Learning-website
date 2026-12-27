@@ -145,17 +145,10 @@ async def get_live_course_access(
     """
     course = await course_service.get_course_from_db_tx(db, course_id)
     if not course:
-        try:
-            c_dict = course_service.get_course_by_id(course_id)
-            skyroom_url = c_dict.get("skyroomUrl") or "https://www.skyroom.online/ch/zanjirzan/live"
-            schedule = c_dict.get("schedule") or "طبق تقویم هفتگی"
-            course_title = c_dict.get("title", course_id)
-        except Exception:
-            raise HTTPException(status_code=404, detail="دوره مورد نظر یافت نشد.")
-    else:
-        skyroom_url = course.skyroom_url or "https://www.skyroom.online/ch/zanjirzan/live"
-        schedule = course.schedule or "طبق تقویم هفتگی"
-        course_title = course.title_fa
+        raise HTTPException(status_code=404, detail="دوره مورد نظر یافت نشد.")
+    skyroom_url = (course.skyroom_url or "").strip()
+    schedule = course.schedule or "طبق تقویم هفتگی"
+    course_title = course.title_fa
 
     # Verify student is enrolled across canonical ID & aliases (or is admin)
     if user.get("role") != "admin":
@@ -181,37 +174,52 @@ async def get_live_course_access(
     user_display = user.get("full_name") or f"دانشجو {user.get('phone', '')[-4:]}"
     access_role_val = "admin" if user.get("role") == "admin" else "student"
 
-    # Direct Skyroom One-Click Ticket Integration (per-course room takes priority over global default)
-    final_entry_url = skyroom_url
-    if getattr(settings, "SKYROOM_API_KEY", ""):
-        try:
-            from backend.app.services.skyroom_service import skyroom_service
-            default_fallback_url = "https://www.skyroom.online/ch/zanjirzan/live"
-            clean_sky_url = (skyroom_url or "").split("?")[0].strip().rstrip("/")
-            target_room = ""
-            if clean_sky_url.isdigit():
-                target_room = clean_sky_url
-            elif "skyroom.online/ch/" in clean_sky_url and clean_sky_url != default_fallback_url:
-                target_room = clean_sky_url.split("/")[-1]
-            if not target_room:
-                target_room = (getattr(settings, "SKYROOM_DEFAULT_ROOM_ID", "") or "").strip()
-            if not target_room and "skyroom.online/ch/" in clean_sky_url:
-                target_room = clean_sky_url.split("/")[-1]
+    # Direct Skyroom One-Click Ticket Integration (fail closed in production when API key is configured or room unset)
+    final_entry_url = ""
+    api_key = (getattr(settings, "SKYROOM_API_KEY", "") or "").strip()
+    default_room_id = (getattr(settings, "SKYROOM_DEFAULT_ROOM_ID", "") or "").strip()
+    if api_key:
+        from backend.app.services.skyroom_service import skyroom_service
 
-            if target_room:
-                sky_res = await skyroom_service.create_login_url(
-                    room_id=target_room,
-                    user_id=f"usr_{user['id'].replace('-', '')[:16]}",
-                    nickname=user_display,
-                    access=3 if user.get("role") == "admin" else 1,
-                    concurrent=1,
-                    language="fa",
-                    ttl=3600,
+        clean_sky_url = (skyroom_url or "").split("?")[0].strip().rstrip("/")
+        target_room = ""
+        if clean_sky_url.isdigit():
+            target_room = clean_sky_url
+        elif "skyroom.online/ch/" in clean_sky_url:
+            target_room = clean_sky_url.split("/")[-1]
+        if not target_room:
+            target_room = default_room_id
+
+        if target_room:
+            sky_res = await skyroom_service.create_login_url(
+                room_id=target_room,
+                user_id=f"usr_{user['id'].replace('-', '')[:16]}",
+                nickname=user_display,
+                access=3 if user.get("role") == "admin" else 1,
+                concurrent=1,
+                language="fa",
+                ttl=3600,
+            )
+            if sky_res.get("ok") and sky_res.get("result"):
+                final_entry_url = str(sky_res["result"])
+            elif settings.ENVIRONMENT == "production":
+                raise HTTPException(
+                    status_code=503,
+                    detail="صدور بلیت اختصاصی کلاس آنلاین در حال حاضر ممکن نیست. لطفاً لحظاتی دیگر تلاش فرمایید.",
                 )
-                if sky_res.get("ok") and sky_res.get("result"):
-                    final_entry_url = sky_res["result"]
-        except Exception as sky_exc:
-            logger.debug("Skyroom direct login ticket exception: %s", sky_exc)
+
+    if not final_entry_url:
+        if settings.ENVIRONMENT == "production":
+            raise HTTPException(
+                status_code=503,
+                detail="سرویس ورود امن به کلاس آنلاین هنوز پیکربندی نشده است.",
+            )
+        if not skyroom_url:
+            raise HTTPException(
+                status_code=404,
+                detail="نشانی اتاق آنلاین برای این دوره ثبت نشده است.",
+            )
+        final_entry_url = skyroom_url
 
     return {
         "success": True,
