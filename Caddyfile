@@ -36,6 +36,12 @@
 
     # Serve public RustFS/S3 assets (avatars, covers, public article PDFs) over HTTPS
     handle_path /media/public/* {
+        @unsafe_ext path_regexp unsafe_ext \.(svg|svgz|html|htm|xhtml|xml|js|mjs|cjs|php|sh)$
+        respond @unsafe_ext 403
+        @pdf_asset path_regexp pdf_asset \.pdf$
+        header @pdf_asset Content-Disposition "attachment"
+        header X-Content-Type-Options "nosniff"
+        header Content-Security-Policy "default-src 'none'; sandbox"
         rewrite * /zanjirzan-media/public{path}
         reverse_proxy minio:9000
     }

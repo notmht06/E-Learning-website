@@ -166,6 +166,8 @@ static_dir = Path(__file__).resolve().parent / "static"
 
 @app.middleware("http")
 async def block_private_static_index_files(request: Request, call_next):
+    from backend.app.core.file_validation import BLOCKED_PUBLIC_SERVE_EXTENSIONS
+
     raw_path = unquote(request.url.path)
     collapsed = re.sub(r"/+", "/", raw_path)
     norm_path = posixpath.normpath(collapsed).lower()
@@ -175,9 +177,22 @@ async def block_private_static_index_files(request: Request, call_next):
             status_code=403,
             content={"detail": "دسترسی مستقیم عمومی به فایل‌های آپلودشده مجاز نیست."},
         )
+    if is_public_upload:
+        _, ext = posixpath.splitext(norm_path)
+        if ext in BLOCKED_PUBLIC_SERVE_EXTENSIONS:
+            return JSONResponse(
+                status_code=403,
+                content={"detail": "سرو این نوع فایل از مسیر آپلود عمومی مجاز نیست."},
+            )
     if norm_path.startswith("/static/") and (norm_path.endswith(".json") or "media_transcripts_index" in norm_path):
         return JSONResponse(status_code=403, content={"detail": "دسترسی مستقیم به فایل‌های ایندکس خصوصی مجاز نیست."})
-    return await call_next(request)
+    response = await call_next(request)
+    if norm_path.startswith("/static/uploads/"):
+        response.headers["X-Content-Type-Options"] = "nosniff"
+        response.headers["Content-Security-Policy"] = "default-src 'none'; sandbox"
+        if norm_path.endswith(".pdf"):
+            response.headers["Content-Disposition"] = "attachment"
+    return response
 
 
 if static_dir.exists():

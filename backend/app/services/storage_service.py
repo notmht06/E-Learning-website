@@ -182,6 +182,45 @@ class StorageService:
 
         return filename if private else f"/static/uploads/{filename}"
 
+    def upload_file_path(
+        self,
+        local_source_path: str,
+        filename: str,
+        content_type: str = "application/octet-stream",
+        private: bool = False,
+    ) -> str:
+        """
+        Streams a file from disk directly to S3 or local upload directory without loading it into RAM.
+        """
+        client = self._get_client()
+        if client:
+            try:
+                client.upload_file(
+                    local_source_path,
+                    self.bucket_name,
+                    filename,
+                    ExtraArgs={"ContentType": content_type},
+                )
+                if private:
+                    return filename
+                if self.public_url:
+                    return f"{self.public_url.rstrip('/')}/{filename}"
+                return f"{self.endpoint_url.rstrip('/')}/{self.bucket_name}/{filename}"
+            except Exception as exc:
+                if self._is_production_storage_required():
+                    raise RuntimeError(f"S3 upload failed in production for '{filename}': {exc}") from exc
+                logger.error("S3 streaming upload failed for '%s', falling back to local storage: %s", filename, exc)
+
+        if self._is_production_storage_required():
+            raise RuntimeError(f"S3 client unavailable in production; refusing public static fallback for '{filename}'.")
+
+        local_path = self._safe_local_path(filename)
+        if not local_path:
+            raise ValueError(f"Invalid local upload filename: {filename}")
+        local_path.parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(local_source_path, local_path)
+        return filename if private else f"/static/uploads/{filename}"
+
     def migrate_local_uploads_to_s3(self, delete_local: bool = False) -> dict:
         """
         Migrates legacy files from static/uploads/ to S3/RustFS object storage.

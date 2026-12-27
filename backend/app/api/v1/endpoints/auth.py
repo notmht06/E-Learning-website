@@ -202,7 +202,10 @@ async def upload_avatar(
 ):
     """
     Allows authenticated students to upload and set their personal profile avatar.
+    Validates real magic bytes, rejects SVG/HTML/script payloads, and ignores client Content-Type.
     """
+    from backend.app.core.file_validation import validate_image_upload
+
     ext = os.path.splitext(file.filename)[1].lower() if file.filename else ""
     if ext not in ALLOWED_IMAGE_EXTENSIONS:
         raise AppException(
@@ -210,17 +213,19 @@ async def upload_avatar(
             status_code=400,
         )
 
-    safe_name = f"avatar_{user['id']}_{uuid.uuid4().hex[:8]}{ext}"
     max_bytes = 5 * 1024 * 1024
     chunk_size = 1024 * 1024
     chunks = []
     total_bytes = 0
+    canonical_mime = ""
 
     try:
         while True:
             chunk = await file.read(chunk_size)
             if not chunk:
                 break
+            if total_bytes == 0:
+                ext, canonical_mime = validate_image_upload(file.filename or "", chunk)
             total_bytes += len(chunk)
             if total_bytes > max_bytes:
                 raise AppException(
@@ -230,14 +235,17 @@ async def upload_avatar(
                 )
             chunks.append(chunk)
 
+        if total_bytes == 0:
+            raise AppException("فایل تصویر خالی است.", code="EMPTY_FILE", status_code=400)
+
+        safe_name = f"avatar_{user['id']}_{uuid.uuid4().hex[:8]}{ext}"
         file_bytes = b"".join(chunks)
-        content_type = file.content_type or "image/jpeg"
 
         from backend.app.services.storage_service import storage_service
         file_url = storage_service.upload_file(
             file_bytes=file_bytes,
             filename=f"public/{safe_name}",
-            content_type=content_type,
+            content_type=canonical_mime,
             private=False,
         )
 

@@ -212,7 +212,7 @@ def test_contract_admin_upload_size_limit_and_rbac(client, student_token, admin_
 
         # Oversized file upload returns 413 and unlinks partial file
         settings.MAX_UPLOAD_SIZE_MB = 1  # 1 MB threshold for deterministic verification
-        oversized = ("oversized_lecture.mp3", b"A" * (1024 * 1024 + 50), "audio/mpeg")
+        oversized = ("oversized_lecture.mp3", b"ID3" + b"\x00" * (1024 * 1024 + 50), "audio/mpeg")
         over_res = client.post("/api/v1/admin/upload", files={"file": oversized}, headers=h_admin)
         assert over_res.status_code == 413
     finally:

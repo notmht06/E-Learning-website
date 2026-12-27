@@ -812,6 +812,10 @@ async def upload_media(
     public: bool = Form(default=False),
     admin: dict = Depends(get_current_admin),
 ):
+    import asyncio
+    import tempfile
+    from backend.app.core.file_validation import ALLOWED_IMAGE_EXTENSIONS, validate_media_upload
+
     ext = os.path.splitext(file.filename)[1].lower() if file.filename else ""
     if ext not in ALLOWED_MEDIA_EXTENSIONS:
         raise AppException(
@@ -820,37 +824,47 @@ async def upload_media(
         )
 
     safe_name = f"{uuid.uuid4().hex[:12]}{ext}"
-    image_exts = {".jpg", ".jpeg", ".png", ".webp", ".gif"}
-    is_public = (ext in image_exts) or bool(public)
+    is_public = (ext in ALLOWED_IMAGE_EXTENSIONS) or bool(public)
     object_key = f"{'public' if is_public else 'private'}/{safe_name}"
     max_bytes = settings.MAX_UPLOAD_SIZE_MB * 1024 * 1024
     chunk_size = 1024 * 1024
-    chunks = []
     total_bytes = 0
+    canonical_mime = ""
+    tmp_path = ""
 
     try:
-        while True:
-            chunk = await file.read(chunk_size)
-            if not chunk:
-                break
-            total_bytes += len(chunk)
-            if total_bytes > max_bytes:
-                raise AppException(
-                    f"حجم فایل بیش از سقف مجاز ({settings.MAX_UPLOAD_SIZE_MB} مگابایت) است.",
-                    code="PAYLOAD_TOO_LARGE",
-                    status_code=413,
-                )
-            chunks.append(chunk)
+        fd, tmp_path = tempfile.mkstemp(prefix="hayat_upload_", suffix=ext)
+        try:
+            with os.fdopen(fd, "wb") as tmp_file:
+                while True:
+                    chunk = await file.read(chunk_size)
+                    if not chunk:
+                        break
+                    if total_bytes == 0:
+                        ext, canonical_mime = validate_media_upload(file.filename or "", chunk)
+                    total_bytes += len(chunk)
+                    if total_bytes > max_bytes:
+                        raise AppException(
+                            f"حجم فایل بیش از سقف مجاز ({settings.MAX_UPLOAD_SIZE_MB} مگابایت) است.",
+                            code="PAYLOAD_TOO_LARGE",
+                            status_code=413,
+                        )
+                    tmp_file.write(chunk)
+        except Exception:
+            if tmp_path and os.path.exists(tmp_path):
+                os.unlink(tmp_path)
+            raise
 
-        file_bytes = b"".join(chunks)
-        content_type = file.content_type or "application/octet-stream"
+        if total_bytes == 0:
+            raise AppException("فایل ارسالی خالی است.", code="EMPTY_FILE", status_code=400)
 
-        # Route through Dual Storage Engine (public/* for covers/avatars/article PDFs, private/* for course media)
-        file_url = storage_service.upload_file(
-            file_bytes=file_bytes,
-            filename=object_key,
-            content_type=content_type,
-            private=not is_public,
+        # Route through Dual Storage Engine using streaming file upload (never buffers 500MB in RAM)
+        file_url = await asyncio.to_thread(
+            storage_service.upload_file_path,
+            tmp_path,
+            object_key,
+            canonical_mime,
+            not is_public,
         )
     except AppException:
         raise
@@ -860,11 +874,18 @@ async def upload_media(
             code="FILE_UPLOAD_ERROR",
             status_code=500,
         )
+    finally:
+        if tmp_path and os.path.exists(tmp_path):
+            try:
+                os.unlink(tmp_path)
+            except OSError as rm_exc:
+                logger.warning("Could not remove temp upload file %s: %s", tmp_path, rm_exc)
 
     return {
         "success": True,
         "file_url": file_url,
         "object_key": object_key,
+        "content_type": canonical_mime,
         "is_private": not is_public,
         "filename": safe_name,
         "original_filename": file.filename,
