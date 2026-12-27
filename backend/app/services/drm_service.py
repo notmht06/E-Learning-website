@@ -26,6 +26,8 @@ class DRMService:
         if not decoded:
             raise DRMVerificationException(message="DRM stream session expired or invalid.")
 
+        if user_id and str(decoded["user_id"]) != str(user_id):
+            raise DRMVerificationException(message="DRM stream session expired or invalid.")
         if course_id and str(decoded["course_id"]) != str(course_id):
             raise DRMVerificationException(message="DRM stream session expired or invalid.")
         if chapter_id and str(decoded["chapter_id"]) != str(chapter_id):

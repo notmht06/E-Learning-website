@@ -372,6 +372,46 @@ class CourseService:
         self.user_progress[key] = record
         return record
 
+    def resolve_course_alias_ids(self, course_id: str) -> set[str]:
+        """Returns the transitive closure of course_id aliases without infinite cycles."""
+        visited: set[str] = set()
+        stack = [str(course_id).strip()] if course_id else []
+        while stack:
+            cur = stack.pop()
+            if not cur or cur in visited:
+                continue
+            visited.add(cur)
+            mapped = self.COURSE_ID_ALIASES.get(cur)
+            if mapped and mapped not in visited:
+                stack.append(mapped)
+            for k, v in self.COURSE_ID_ALIASES.items():
+                if v == cur and k not in visited:
+                    stack.append(k)
+        return visited
+
+    async def is_user_enrolled_tx(
+        self,
+        db: AsyncSession,
+        user: Dict[str, Any],
+        course_id: str,
+    ) -> bool:
+        """Checks DB enrollment across course aliases (admins always allowed)."""
+        if str(user.get("role", "")).lower() == "admin":
+            return True
+        from backend.app.models.models import Enrollment
+
+        candidate_ids = list(self.resolve_course_alias_ids(course_id))
+        if not candidate_ids:
+            return False
+        res = await db.execute(
+            select(Enrollment.id).where(
+                Enrollment.user_id == user["id"],
+                Enrollment.course_id.in_(candidate_ids),
+                Enrollment.status == "active",
+            ).limit(1)
+        )
+        return res.scalar_one_or_none() is not None
+
     async def sync_progress_tx(
         self,
         db: AsyncSession,
@@ -380,11 +420,16 @@ class CourseService:
         chapter_id: int,
         progress_percent: int,
         last_pos_sec: int,
+        enforce_realism: bool = True,
     ) -> Dict[str, Any]:
         """Persists student playback progress into SQLite/PostgreSQL LessonProgress table."""
-        from backend.app.models.models import LessonProgress
+        from backend.app.models.models import Lesson, LessonProgress
+        from backend.app.core.exceptions import AppException
 
-        record = self.sync_progress(user_id, course_id, chapter_id, progress_percent, last_pos_sec)
+        clamped_pct = max(0, min(100, int(progress_percent)))
+        clamped_pos = max(0, int(last_pos_sec))
+        candidate_ids = list(self.resolve_course_alias_ids(course_id))
+
         stmt = select(LessonProgress).where(
             LessonProgress.user_id == user_id,
             LessonProgress.course_id == course_id,
@@ -393,6 +438,34 @@ class CourseService:
         res = await db.execute(stmt)
         existing = res.scalar_one_or_none()
         now_dt = datetime.utcnow()
+
+        if enforce_realism:
+            prev_pct = int(existing.progress_percent or 0) if existing else 0
+            if clamped_pct > prev_pct:
+                les_res = await db.execute(
+                    select(Lesson.duration_seconds).where(
+                        Lesson.course_id.in_(candidate_ids),
+                        Lesson.session_number == int(chapter_id),
+                    ).limit(1)
+                )
+                raw_dur = les_res.scalar_one_or_none()
+                duration_sec = float(raw_dur) if raw_dur and raw_dur > 0 else 300.0
+                if existing and existing.updated_at:
+                    elapsed_sec = max(0.0, (now_dt - existing.updated_at).total_seconds())
+                else:
+                    elapsed_sec = 0.0
+                # Allow up to 2.25x playback speed plus 30s jitter/buffer grace
+                max_allowed_sec = elapsed_sec * 2.25 + 30.0
+                max_pct_gain = (max_allowed_sec / max(duration_sec, 60.0)) * 100.0
+                floor_pct = 5.0 if existing is None else 1.0
+                if (clamped_pct - prev_pct) > max(floor_pct, max_pct_gain):
+                    raise AppException(
+                        message="میزان پیشرفت ثبت‌شده با زمان واقعی سپری‌شده هم‌خوانی ندارد.",
+                        code="UNREALISTIC_PROGRESS",
+                        status_code=400,
+                    )
+
+        record = self.sync_progress(user_id, course_id, chapter_id, clamped_pct, clamped_pos)
         if existing:
             existing.progress_percent = record["progress_percent"]
             existing.last_pos_sec = record["last_pos_sec"]

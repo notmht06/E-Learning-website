@@ -271,7 +271,13 @@ async def sync_progress(
 ):
     """
     Syncs the student audio playback position and completed percentage across devices and persists in DB.
+    Requires active enrollment and enforces realistic elapsed-time progression.
     """
+    if not await course_service.is_user_enrolled_tx(db=db, user=user, course_id=course_id):
+        raise HTTPException(
+            status_code=403,
+            detail="ثبت پیشرفت در این دوره نیازمند ثبت‌نام فعال است.",
+        )
     return await course_service.sync_progress_tx(
         db=db,
         user_id=user["id"],
@@ -279,6 +285,7 @@ async def sync_progress(
         chapter_id=req.chapter_id,
         progress_percent=req.progress_percent,
         last_pos_sec=req.last_position_sec,
+        enforce_realism=True,
     )
 
 

@@ -135,17 +135,30 @@ async def issue_stream_token(
 
 
 @router.post("/heartbeat", response_model=DRMHeartbeatResponse, summary="Playback security heartbeat")
-async def verify_heartbeat(req: DRMHeartbeatRequest):
+async def verify_heartbeat(
+    req: DRMHeartbeatRequest,
+    user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
     """
     Verifies active playback session every 30 seconds to prevent concurrent stream abuse.
+    Requires authentication, matching user identity, and active enrollment in the course.
     """
+    if req.user_id and str(req.user_id) != str(user["id"]):
+        raise HTTPException(status_code=403, detail="شناسه کاربر با نشست فعال مطابقت ندارد.")
+
+    from backend.app.services.course_service import course_service
+
+    if not req.course_id or not await course_service.is_user_enrolled_tx(db=db, user=user, course_id=req.course_id):
+        raise HTTPException(status_code=403, detail="دسترسی به این دوره نیازمند ثبت‌نام فعال است.")
+
     try:
         return drm_service.verify_heartbeat(
             token=req.token,
-            user_id=req.user_id,
+            user_id=user["id"],
             course_id=req.course_id,
             chapter_id=req.chapter_id,
-            pos_sec=req.playback_position_sec
+            pos_sec=req.playback_position_sec,
         )
     except Exception as e:
         logger.warning("Heartbeat verification rejected: %s", e)
