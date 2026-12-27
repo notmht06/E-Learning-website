@@ -26,7 +26,12 @@ if config.config_file_name is not None:
 
 
 def _normalize_sync_url(url: str) -> str:
-    return url.replace("+asyncpg", "").replace("+aiosqlite", "").strip()
+    normalized = url.replace("+asyncpg", "").replace("+aiosqlite", "").strip()
+    if normalized.startswith("postgres://"):
+        return "postgresql+psycopg2://" + normalized[len("postgres://"):]
+    if normalized.startswith("postgresql://"):
+        return "postgresql+psycopg2://" + normalized[len("postgresql://"):]
+    return normalized
 
 
 def _resolve_sync_database_url() -> str:

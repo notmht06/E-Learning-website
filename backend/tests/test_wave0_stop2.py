@@ -336,5 +336,27 @@ def test_pyjwt_explicit_algorithm_rejects_tampered_expired_and_alg_none():
     assert decode_access_token(hs384_tok) is None
 
 
+def test_alembic_normalize_sync_url_uses_psycopg2():
+    """Ensure bare postgresql:// URLs normalize to psycopg2 for SQLAlchemy 2.1 compatibility."""
+    import ast
+    from pathlib import Path
+
+    env_path = Path(__file__).resolve().parent.parent / "alembic" / "env.py"
+    tree = ast.parse(env_path.read_text(encoding="utf-8"))
+    func_node = next(
+        n for n in tree.body if isinstance(n, ast.FunctionDef) and n.name == "_normalize_sync_url"
+    )
+    ns: dict = {}
+    exec(compile(ast.Module(body=[func_node], type_ignores=[]), str(env_path), "exec"), ns)
+    normalize = ns["_normalize_sync_url"]
+
+    assert normalize("postgresql://u:p@db:5432/app") == "postgresql+psycopg2://u:p@db:5432/app"
+    assert normalize("postgresql+asyncpg://u:p@db:5432/app") == "postgresql+psycopg2://u:p@db:5432/app"
+    assert normalize("postgres://u:p@db:5432/app") == "postgresql+psycopg2://u:p@db:5432/app"
+    assert normalize("postgresql+psycopg://u:p@db:5432/app") == "postgresql+psycopg://u:p@db:5432/app"
+    assert normalize("sqlite+aiosqlite:///./app.db") == "sqlite:///./app.db"
+
+
+
 
 
