@@ -15,6 +15,11 @@ const nextConfig = {
   },
 
   output: 'standalone',
+  outputFileTracingIncludes: {
+    '/**': [
+      './node_modules/jsdom/node_modules/lru-cache/dist/**/*',
+    ],
+  },
   reactStrictMode: true,
   images: {
     unoptimized: true,
