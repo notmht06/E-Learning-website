@@ -306,3 +306,87 @@ def test_production_env_and_compose_declare_admin_initial_mobile():
         text = Path(compose_file).read_text(encoding="utf-8")
         assert "ADMIN_INITIAL_MOBILE" in text, f"Missing ADMIN_INITIAL_MOBILE in {compose_file}"
         assert "ADMIN_INITIAL_PASSWORD" in text, f"Missing ADMIN_INITIAL_PASSWORD in {compose_file}"
+
+
+def test_otp_attempts_are_atomic_and_not_reset_by_resend_or_sms_failure(client):
+    """R6/R6b/R6d: concurrent wrong guesses on Branch A & B allow strictly 5 attempts; resend & SMS failure never reset."""
+    import httpx
+    from backend.app.core.redis_client import redis_service
+    from backend.app.main import app
+
+    async def _run():
+        orig_ensure = redis_service._ensure_connection
+
+        async def slow_ensure():
+            await asyncio.sleep(0.005)
+
+        redis_service._ensure_connection = slow_ensure
+        try:
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as ac:
+                # Branch B race: 60 concurrent wrong guesses
+                phone_b = _unique_phone("0913")
+                rs = await ac.post("/api/v1/auth/otp/send", json={"phone": phone_b})
+                assert rs.status_code == 200, rs.text
+                real_b = str(rs.json().get("mock_code") or "")
+                wrong_b = [f"{100000 + i}" for i in range(60) if f"{100000 + i}" != real_b][:60]
+                resps_b = await asyncio.gather(
+                    *[ac.post("/api/v1/auth/otp/verify", json={"phone": phone_b, "code": c}) for c in wrong_b]
+                )
+                codes_b = {}
+                for r in resps_b:
+                    codes_b[r.status_code] = codes_b.get(r.status_code, 0) + 1
+                assert codes_b.get(401, 0) == settings.OTP_MAX_ATTEMPTS, f"Branch B race leaked guesses: {codes_b}"
+                assert codes_b.get(429, 0) == 60 - settings.OTP_MAX_ATTEMPTS, f"Branch B race: {codes_b}"
+                assert await redis_service.get(f"otp_attempts:{phone_b}") == str(settings.OTP_MAX_ATTEMPTS)
+
+                # Resend MUST NOT reset attempts
+                re_b = await ac.post("/api/v1/auth/otp/send", json={"phone": phone_b})
+                assert re_b.status_code == 200
+                after_re = await ac.post("/api/v1/auth/otp/verify", json={"phone": phone_b, "code": "000000"})
+                assert after_re.status_code == 429
+                assert await redis_service.get(f"otp_attempts:{phone_b}") == str(settings.OTP_MAX_ATTEMPTS)
+
+                # Branch A race: 60 concurrent wrong guesses on registration_token
+                phone_a = _unique_phone("0918")
+                r_reg = await ac.post(
+                    "/api/v1/auth/register",
+                    json={"full_name": "Race Test", "phone": phone_a, "password": "Password123!"},
+                )
+                assert r_reg.status_code == 200, r_reg.text
+                reg_tok = r_reg.json()["registration_token"]
+                real_a = str(r_reg.json().get("mock_code") or "")
+                wrong_a = [f"{100000 + i}" for i in range(60) if f"{100000 + i}" != real_a][:60]
+                resps_a = await asyncio.gather(
+                    *[
+                        ac.post(
+                            "/api/v1/auth/otp/verify",
+                            json={"phone": phone_a, "code": c, "registration_token": reg_tok},
+                        )
+                        for c in wrong_a
+                    ]
+                )
+                codes_a = {}
+                for r in resps_a:
+                    codes_a[r.status_code] = codes_a.get(r.status_code, 0) + 1
+                assert codes_a.get(401, 0) == settings.OTP_MAX_ATTEMPTS, f"Branch A race leaked guesses: {codes_a}"
+                assert codes_a.get(429, 0) == 60 - settings.OTP_MAX_ATTEMPTS, f"Branch A race: {codes_a}"
+                assert await redis_service.get(f"pending_reg_attempts:{reg_tok}") == str(settings.OTP_MAX_ATTEMPTS)
+
+                # R6d: SMS dispatch failure deletes OTP and keeps attempt counter intact
+                orig_sms = sms_provider.send_otp_sms
+
+                async def fail_sms(_p, _c):
+                    return {"dispatched": False, "provider": "smsir"}
+
+                sms_provider.send_otp_sms = fail_sms
+                try:
+                    r_fail = await ac.post("/api/v1/auth/otp/send", json={"phone": phone_b})
+                    assert r_fail.status_code == 503
+                    assert await redis_service.get(f"otp:{phone_b}") is None
+                    assert await redis_service.get(f"otp_attempts:{phone_b}") == str(settings.OTP_MAX_ATTEMPTS)
+                finally:
+                    sms_provider.send_otp_sms = orig_sms
+        finally:
+            redis_service._ensure_connection = orig_ensure
+
+    asyncio.run(_run())

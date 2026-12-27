@@ -108,17 +108,26 @@ def test_otp_brute_force_shield_and_persian_digits(client):
     })
     assert blocked_res.status_code == 429
 
-    # Re-sending OTP clears attempts
+    # Re-sending OTP MUST NOT clear the attempt counter or bypass lockout
     resend = client.post("/api/v1/auth/otp/send", json={"phone": shield_phone})
     assert resend.status_code == 200
-    code = resend.json().get("mock_code") or sms_provider.last_sent.get(shield_phone)
+    still_locked = client.post("/api/v1/auth/otp/verify", json={
+        "phone": shield_phone,
+        "code": str(resend.json().get("mock_code") or sms_provider.last_sent.get(shield_phone)),
+    })
+    assert still_locked.status_code == 429
 
-    # Convert to Persian digits and verify
+    # Fresh phone verifies Persian digits (۰-۹) normalization
+    persian_phone = f"0991{uuid.uuid4().int % 10000000:07d}"
+    send2 = client.post("/api/v1/auth/otp/send", json={"phone": persian_phone})
+    assert send2.status_code == 200
+    code = send2.json().get("mock_code") or sms_provider.last_sent.get(persian_phone)
+
     trans = str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹")
     persian_code = str(code).translate(trans)
 
     success_res = client.post("/api/v1/auth/otp/verify", json={
-        "phone": shield_phone,
+        "phone": persian_phone,
         "code": persian_code,
     })
     assert success_res.status_code == 200

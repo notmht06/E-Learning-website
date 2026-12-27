@@ -97,10 +97,11 @@ async def send_otp(req: OTPRequest, db: AsyncSession = Depends(get_db)):
     from backend.app.core.redis_client import redis_service
     from backend.app.core.config import settings
     await redis_service.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
-    await redis_service.delete(f"otp_attempts:{clean_phone}")
     from backend.app.core.sms_provider import sms_provider
     sms_res = await sms_provider.send_otp_sms(clean_phone, code)
     if not sms_res.get("dispatched"):
+        await redis_service.delete(f"otp:{clean_phone}")
+        auth_service.pending_otps.pop(clean_phone, None)
         raise HTTPException(
             status_code=503,
             detail="ارسال پیامک کد تأیید با خطا مواجه شد. لطفاً لحظاتی دیگر تلاش فرمایید.",

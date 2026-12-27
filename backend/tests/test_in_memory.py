@@ -1776,15 +1776,21 @@ def test_phase5_security_and_otp_sessions(student_tok: str = None):
     still_blocked = client.post("/api/v1/auth/otp/verify", json={"phone": normalized_phone, "code": "123456"})
     assert still_blocked.status_code == 429
 
-    # 8. Re-requesting OTP resets attempts counter and allows successful login
+    # 8. Re-requesting OTP must NOT reset attempts counter; verify Persian digits on a fresh phone
     re_otp = client.post("/api/v1/auth/otp/send", json={"phone": normalized_phone})
     assert re_otp.status_code == 200
+    still_locked = client.post("/api/v1/auth/otp/verify", json={"phone": normalized_phone, "code": "123456"})
+    assert still_locked.status_code == 429
 
-    # Verify with Persian digits code (۱۲۳۴۵۶) to test code digit normalization
+    # Verify with Persian digits code on a clean number
     from backend.app.services.auth_service import auth_service
-    actual_code = auth_service.get_pending_otp(normalized_phone) or re_otp.json().get("mock_code") or "123456"
+    fresh_phone = "09129998833"
+    fresh_otp = client.post("/api/v1/auth/otp/send", json={"phone": fresh_phone})
+    assert fresh_otp.status_code == 200
+    actual_code = auth_service.get_pending_otp(fresh_phone) or fresh_otp.json().get("mock_code")
+    assert actual_code
     persian_code = str(actual_code).translate(str.maketrans("0123456789", "\u06f0\u06f1\u06f2\u06f3\u06f4\u06f5\u06f6\u06f7\u06f8\u06f9"))
-    verify_res = client.post("/api/v1/auth/otp/verify", json={"phone": normalized_phone, "code": persian_code})
+    verify_res = client.post("/api/v1/auth/otp/verify", json={"phone": fresh_phone, "code": persian_code})
     assert verify_res.status_code == 200
     assert "access_token" in verify_res.json()
 

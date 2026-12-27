@@ -261,14 +261,12 @@ class AuthService:
 
         self.pending_otps[clean_phone] = (code, time.time() + settings.OTP_EXPIRE_SECONDS)
         redis_service._fallback.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
-        redis_service._fallback.delete(f"otp_attempts:{clean_phone}")
 
         # Schedule async redis persistence and SMS dispatch if explicitly requested and an event loop is running
         if dispatch_sms:
             try:
                 loop = asyncio.get_running_loop()
                 loop.create_task(redis_service.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS))
-                loop.create_task(redis_service.delete(f"otp_attempts:{clean_phone}"))
                 from backend.app.core.sms_provider import sms_provider
                 loop.create_task(sms_provider.send_otp_sms(clean_phone, code))
             except RuntimeError as exc:
@@ -390,6 +388,7 @@ class AuthService:
         # Branch A: Token-bound pending registration verification (prevents phone hijacking)
         if actual_reg_token:
             reg_key = f"pending_reg:{actual_reg_token}"
+            reg_attempts_key = f"pending_reg_attempts:{actual_reg_token}"
             entry = await redis_service.get_json(reg_key)
             if not entry or not isinstance(entry, dict):
                 raise AuthenticationException(message="درخواست ثبت‌نام نامعتبر یا منقضی شده است.")
@@ -397,8 +396,12 @@ class AuthService:
             if str(entry.get("phone") or "") != actual_phone:
                 raise AuthenticationException(message="توکن ثبت‌نام با شماره همراه مطابقت ندارد.")
 
-            attempts = int(entry.get("attempts") or 0)
-            if attempts >= settings.OTP_MAX_ATTEMPTS:
+            remaining_ttl = await redis_service.ttl(reg_key)
+            att_ttl = remaining_ttl if remaining_ttl and remaining_ttl > 0 else settings.OTP_EXPIRE_SECONDS
+            allowed, _ = await redis_service.atomic_reserve_attempt(
+                reg_attempts_key, settings.OTP_MAX_ATTEMPTS, att_ttl
+            )
+            if not allowed:
                 raise AppException(
                     message="تعداد تلاش‌های ناموفق بیش از حد مجاز است. لطفاً مجدداً درخواست ثبت‌نام دهید.",
                     code="OTP_MAX_ATTEMPTS_EXCEEDED",
@@ -408,16 +411,13 @@ class AuthService:
             expected_digest = str(entry.get("otp_digest") or "")
             actual_digest = self._compute_reg_otp_digest(actual_reg_token, actual_phone, actual_code)
             if not expected_digest or not hmac.compare_digest(expected_digest, actual_digest):
-                entry["attempts"] = attempts + 1
-                remaining_ttl = await redis_service.ttl(reg_key)
-                ex_ttl = remaining_ttl if remaining_ttl and remaining_ttl > 0 else settings.OTP_EXPIRE_SECONDS
-                await redis_service.set_json(reg_key, entry, expire_seconds=ex_ttl)
                 raise AuthenticationException(message="کد تأیید نامعتبر یا منقضی شده است.")
 
             # Atomic single-use consume before DB write (prevents concurrent token replay)
             consumed = await redis_service.delete(reg_key)
             if not consumed:
                 raise AuthenticationException(message="درخواست ثبت‌نام نامعتبر یا منقضی شده است.")
+            await redis_service.delete(reg_attempts_key)
 
             bound_name = str(entry.get("full_name") or actual_name or "دانشجوی حکمت")
             bound_hashed_password = str(entry.get("hashed_password") or "")
@@ -473,9 +473,10 @@ class AuthService:
 
         # Branch B: Standard OTP login/signup (strictly isolated from pending_reg:*)
         attempts_key = f"otp_attempts:{actual_phone}"
-        raw_attempts = await redis_service.get(attempts_key)
-        attempts = int(raw_attempts) if raw_attempts is not None and str(raw_attempts).isdigit() else 0
-        if attempts >= settings.OTP_MAX_ATTEMPTS:
+        allowed, _ = await redis_service.atomic_reserve_attempt(
+            attempts_key, settings.OTP_MAX_ATTEMPTS, settings.OTP_EXPIRE_SECONDS
+        )
+        if not allowed:
             raise AppException(
                 message="تعداد تلاش‌های ناموفق بیش از حد مجاز است. لطفاً ۲ دقیقه دیگر مجدداً درخواست کد دهید.",
                 code="OTP_MAX_ATTEMPTS_EXCEEDED",
@@ -500,7 +501,6 @@ class AuthService:
             stored = stored[0]
 
         if not stored or not hmac.compare_digest(str(stored), actual_code):
-            await redis_service.set(attempts_key, str(attempts + 1), ex=settings.OTP_EXPIRE_SECONDS)
             raise AuthenticationException(message="کد تأیید نامعتبر یا منقضی شده است.")
 
         consumed_redis = await redis_service.delete(f"otp:{actual_phone}")
