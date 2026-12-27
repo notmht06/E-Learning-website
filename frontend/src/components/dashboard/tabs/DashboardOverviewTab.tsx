@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import Link from 'next/link';
 import {
   Headphones,
@@ -21,7 +21,10 @@ import { MinimalistBarChart } from '@/components/dashboard/shared/MinimalistBarC
 import { OngoingCoursesTable, OngoingCourseItem } from '@/components/dashboard/OngoingCoursesTable';
 import { OnlineClassesCalendarCard } from '@/components/dashboard/OnlineClassesCalendarCard';
 import { LiveClassCountdownCard } from '@/components/dashboard/shared/LiveClassCountdownCard';
-import { overviewText, getChartDataByRange } from './DashboardOverviewConfig';
+import { overviewText } from './DashboardOverviewConfig';
+import { apiClient } from '@/services/apiClient';
+import { StudentOverview } from '@/types';
+import { BarChartDataPoint } from '@/components/dashboard/shared/MinimalistBarChart';
 import { SCHOLAR_NAME } from '@/lib/constants';
 import { toPersianDigits } from '@/lib/jalali';
 
@@ -41,20 +44,42 @@ export function DashboardOverviewTab() {
   const text = overviewText[langKey];
 
   const [activeRange, setActiveRange] = useState<string>('7days');
+  const [overview, setOverview] = useState<StudentOverview | null>(null);
+
+  useEffect(() => {
+    let active = true;
+    apiClient.auth
+      .getOverview()
+      .then((res) => {
+        if (active) setOverview(res);
+      })
+      .catch((err) => {
+        console.error('Failed to load student overview:', err);
+      });
+    return () => {
+      active = false;
+    };
+  }, []);
 
   const enrolledCourseIds = user?.enrolledCourseIds || [];
   const allCourses = Object.values(courses);
   const enrolledCourses = allCourses.filter((c) => isCourseEnrolled(c.id, enrolledCourseIds));
   const firstCourse = enrolledCourses[0] || null;
 
-  // 1. KPI Metric Strip Items
+  const progressMap = new Map((overview?.courses_progress || []).map((item) => [item.course_id, item]));
+  const overallProgress = overview?.overall_progress_percent ?? 0;
+  const notesCount = overview?.notes_count ?? 0;
+  const paidOrdersCount = overview?.paid_orders_count ?? 0;
+  const firstCourseProgress = firstCourse ? (progressMap.get(firstCourse.id)?.progress_percent ?? 0) : 0;
+
+  // 1. KPI Metric Strip Items (strictly from database)
   const metrics: KpiMetricItem[] = [
     {
       id: 'active_courses',
       serial: '[ ۰۱ ]',
       title: t('kpi_active_courses', text.kpi_courses_title),
-      value: `${toLocale(enrolledCourses.length)} ${currentLang === 'en' ? 'Courses' : 'دوره'}`,
-      numericValue: enrolledCourses.length,
+      value: `${toLocale(overview?.enrolled_courses_count ?? enrolledCourses.length)} ${currentLang === 'en' ? 'Courses' : 'دوره'}`,
+      numericValue: overview?.enrolled_courses_count ?? enrolledCourses.length,
       unit: currentLang === 'en' ? 'Courses' : 'دوره',
       sublabel: text.kpi_courses_sub,
       icon: Headphones,
@@ -64,8 +89,8 @@ export function DashboardOverviewTab() {
       id: 'study_progress',
       serial: '[ ۰۲ ]',
       title: t('kpi_study_progress', text.kpi_progress_title),
-      value: `${toLocale(45)}٪`,
-      numericValue: 45,
+      value: `${toLocale(overallProgress)}٪`,
+      numericValue: overallProgress,
       unit: '٪',
       sublabel: text.kpi_progress_sub,
       icon: TrendingUp,
@@ -75,8 +100,8 @@ export function DashboardOverviewTab() {
       id: 'notes_count',
       serial: '[ ۰۳ ]',
       title: t('kpi_notes_count', text.kpi_notes_title),
-      value: `${toLocale(2)} ${currentLang === 'en' ? 'Notes' : 'یادداشت'}`,
-      numericValue: 2,
+      value: `${toLocale(notesCount)} ${currentLang === 'en' ? 'Notes' : 'یادداشت'}`,
+      numericValue: notesCount,
       unit: currentLang === 'en' ? 'Notes' : 'یادداشت',
       sublabel: text.kpi_notes_sub,
       icon: BookMarked,
@@ -86,8 +111,8 @@ export function DashboardOverviewTab() {
       id: 'orders_count',
       serial: '[ ۰۴ ]',
       title: t('kpi_orders_count', text.kpi_orders_title),
-      value: `${toLocale(orders.length)} ${currentLang === 'en' ? 'Invoices' : 'فاکتور'}`,
-      numericValue: orders.length,
+      value: `${toLocale(paidOrdersCount)} ${currentLang === 'en' ? 'Invoices' : 'فاکتور'}`,
+      numericValue: paidOrdersCount,
       unit: currentLang === 'en' ? 'Invoices' : 'فاکتور',
       sublabel: text.kpi_orders_sub,
       icon: Award,
@@ -95,31 +120,43 @@ export function DashboardOverviewTab() {
     },
   ];
 
-  // 2. Chart Dataset & Ranges
-  const chartDataByRange = getChartDataByRange(text.unit_hours, currentLang === 'en');
+  // 2. Real Chart Dataset & Ranges (zero when no activity recorded)
+  const chartDataByRange: Record<string, BarChartDataPoint[]> = {
+    today: (overview?.activity_today || []).map((pt) => ({
+      id: pt.id,
+      label: toLocale(pt.label),
+      value: pt.value,
+      formattedValue: `${toLocale(pt.value)} ${dict.stats_unit_minute}`,
+    })),
+    '7days': (overview?.activity_7days || []).map((pt) => ({
+      id: pt.id,
+      label: pt.label,
+      value: pt.value,
+      formattedValue: `${toLocale(pt.value)} ${text.unit_hours}`,
+    })),
+    '30days': (overview?.activity_30days || []).map((pt) => ({
+      id: pt.id,
+      label: toLocale(pt.label),
+      value: pt.value,
+      formattedValue: `${toLocale(pt.value)} ${text.unit_hours}`,
+    })),
+  };
   const timeRanges = [
     { id: 'today', label: t('chart_today', text.range_today) },
     { id: '7days', label: t('chart_7days', text.range_7days) },
     { id: '30days', label: t('chart_30days', text.range_30days) },
   ];
 
-  // 3. Ongoing Courses Mapped from Real Enrolled Courses
-  const ongoingCourses: OngoingCourseItem[] = enrolledCourses.map((c, idx) => {
-    const chaptersCount = c.chapters?.length || 12;
-    const completed = Math.min(idx === 0 ? 4 : 2, chaptersCount);
-    const progress = Math.round((completed / chaptersCount) * 100);
+  // 3. Ongoing Courses Mapped from Real DB Progress
+  const ongoingCourses: OngoingCourseItem[] = enrolledCourses.map((c) => {
+    const dbProg = progressMap.get(c.id);
+    const chaptersCount = dbProg?.total_chapters ?? (c.chapters?.length || 0);
+    const completed = dbProg?.completed_chapters ?? 0;
+    const progress = dbProg?.progress_percent ?? 0;
 
     const title = currentLang === 'en' && c.title_en ? c.title_en : (currentLang === 'ar' && c.title_ar ? c.title_ar : c.title_fa);
     const subject = dict.ui_rational_sciences;
-    const chapterObj = c.chapters?.[completed - 1];
-    const currentChapter: string =
-      (currentLang === 'en' ? chapterObj?.title_en : currentLang === 'ar' ? chapterObj?.title_ar : chapterObj?.title_fa) ||
-      chapterObj?.title_fa ||
-      (currentLang === 'en'
-        ? `Session ${completed}: Principles`
-        : currentLang === 'ar'
-        ? `الجلسة ٠${completed}: المبادئ`
-        : `جلسه ۰${completed}: مبادی`);
+    const currentChapter: string = dbProg?.last_chapter_title || dict.stats_no_session_yet;
 
     return {
       id: c.id,
@@ -193,11 +230,11 @@ export function DashboardOverviewTab() {
             <div className="flex items-center gap-3 text-[13px] text-[#6E655F] dark:text-[#A89F96]">
               <span>{text.scholar_line}</span>
               <span>•</span>
-              <span className="font-num">پیشرفت کلی: ۴۵٪</span>
+              <span className="font-num">{dict.stats_overall_progress}: {toLocale(firstCourseProgress)}٪</span>
             </div>
             {/* Visual mini progress track */}
             <div className="w-full max-w-md h-2 rounded-full bg-[#EFECE5] dark:bg-[#211E1B] overflow-hidden">
-              <div className="h-full bg-[#B85D36] dark:bg-[#E08A63] rounded-full transition-all duration-500" style={{ width: '45%' }} />
+              <div className="h-full bg-[#B85D36] dark:bg-[#E08A63] rounded-full transition-all duration-500" style={{ width: `${firstCourseProgress}%` }} />
             </div>
           </div>
 

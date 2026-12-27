@@ -19,6 +19,7 @@ from backend.app.schemas.auth import (
     OTPVerifyRequest,
     UserResponse,
     UserProfileUpdate,
+    StudentOverviewResponse,
 )
 from backend.app.services.auth_service import auth_service
 from backend.app.api.deps import get_current_user
@@ -150,6 +151,158 @@ async def get_me(user: dict = Depends(get_current_user)):
     Retrieves the currently authenticated user session.
     """
     return user
+
+
+@router.get("/me/overview", response_model=StudentOverviewResponse, summary="Get real student dashboard overview stats")
+async def get_my_overview(
+    user: dict = Depends(get_current_user),
+    db: AsyncSession = Depends(get_db),
+):
+    """Computes student KPIs, per-course progress, and study activity strictly from DB records."""
+    from datetime import datetime, timedelta
+    from sqlalchemy import select, func
+    from backend.app.models.models import Enrollment, Lesson, LessonProgress, StudyNote, Order, Certificate
+    from backend.app.services.course_service import course_service
+
+    uid = user["id"]
+    enr_res = await db.execute(
+        select(Enrollment.course_id).where(Enrollment.user_id == uid, Enrollment.status == "active")
+    )
+    enrolled_ids = list(dict.fromkeys(enr_res.scalars().all()))
+
+    notes_count = int(await db.scalar(select(func.count(StudyNote.id)).where(StudyNote.user_id == uid)) or 0)
+    paid_orders_count = int(
+        await db.scalar(
+            select(func.count(Order.id)).where(Order.user_id == uid, Order.status == "paid")
+        )
+        or 0
+    )
+    certificates_count = int(
+        await db.scalar(select(func.count(Certificate.id)).where(Certificate.user_id == uid)) or 0
+    )
+
+    prog_res = await db.execute(select(LessonProgress).where(LessonProgress.user_id == uid))
+    all_progress = prog_res.scalars().all()
+
+    courses_progress = []
+    for cid in enrolled_ids:
+        aliases = course_service.resolve_course_alias_ids(cid)
+        les_res = await db.execute(
+            select(Lesson)
+            .where(Lesson.course_id.in_(list(aliases)))
+            .order_by(Lesson.session_number.asc())
+        )
+        lessons = les_res.scalars().all()
+        lessons_by_num = {int(l.session_number): l for l in lessons}
+        total_ch = len(lessons_by_num)
+
+        matching_prog = [p for p in all_progress if p.course_id in aliases]
+        best_by_ch: dict[int, LessonProgress] = {}
+        for p in matching_prog:
+            ch_num = int(p.chapter_id)
+            prev = best_by_ch.get(ch_num)
+            if prev is None or int(p.progress_percent or 0) >= int(prev.progress_percent or 0):
+                best_by_ch[ch_num] = p
+
+        completed_ch = sum(
+            1
+            for ch_num, lp in best_by_ch.items()
+            if (total_ch == 0 or ch_num in lessons_by_num) and int(lp.progress_percent or 0) >= 90
+        )
+        if total_ch > 0:
+            avg_pct = round(
+                sum(min(100, int(best_by_ch[n].progress_percent or 0)) if n in best_by_ch else 0 for n in lessons_by_num)
+                / total_ch
+            )
+        elif best_by_ch:
+            avg_pct = round(sum(int(p.progress_percent or 0) for p in best_by_ch.values()) / len(best_by_ch))
+        else:
+            avg_pct = 0
+
+        latest_lp = max(
+            matching_prog,
+            key=lambda p: p.updated_at or datetime.min,
+            default=None,
+        )
+        last_ch_id = int(latest_lp.chapter_id) if latest_lp else None
+        last_ch_title = (
+            lessons_by_num[last_ch_id].title_fa
+            if last_ch_id is not None and last_ch_id in lessons_by_num
+            else None
+        )
+        courses_progress.append(
+            {
+                "course_id": cid,
+                "total_chapters": total_ch,
+                "completed_chapters": completed_ch,
+                "progress_percent": avg_pct,
+                "last_chapter_id": last_ch_id,
+                "last_chapter_title": last_ch_title,
+                "last_pos_sec": int(latest_lp.last_pos_sec or 0) if latest_lp else 0,
+                "updated_at": latest_lp.updated_at.isoformat() if latest_lp and latest_lp.updated_at else None,
+            }
+        )
+
+    overall_pct = (
+        round(sum(item["progress_percent"] for item in courses_progress) / len(courses_progress))
+        if courses_progress
+        else 0
+    )
+
+    now = datetime.utcnow()
+    start_today = datetime(now.year, now.month, now.day)
+    fa_weekdays = ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه"]
+
+    activity_today = []
+    for hour_slot in range(0, 24, 4):
+        s = start_today + timedelta(hours=hour_slot)
+        e = s + timedelta(hours=4)
+        mins = sum(
+            round((int(p.last_pos_sec or 0)) / 60.0, 1)
+            for p in all_progress
+            if p.updated_at is not None and s <= p.updated_at < e
+        )
+        activity_today.append(
+            {"id": f"h-{hour_slot:02d}", "label": f"{hour_slot:02d}:00", "value": round(mins, 1)}
+        )
+
+    activity_7days = []
+    for offset in range(6, -1, -1):
+        d_start = start_today - timedelta(days=offset)
+        d_end = d_start + timedelta(days=1)
+        hrs = sum(
+            int(p.last_pos_sec or 0) / 3600.0
+            for p in all_progress
+            if p.updated_at is not None and d_start <= p.updated_at < d_end
+        )
+        activity_7days.append(
+            {"id": f"d-{d_start.strftime('%Y%m%d')}", "label": fa_weekdays[d_start.weekday()], "value": round(hrs, 2)}
+        )
+
+    activity_30days = []
+    for w_idx in range(4):
+        w_start = start_today - timedelta(days=(27 - w_idx * 7))
+        w_end = w_start + timedelta(days=7)
+        hrs = sum(
+            int(p.last_pos_sec or 0) / 3600.0
+            for p in all_progress
+            if p.updated_at is not None and w_start <= p.updated_at < w_end
+        )
+        activity_30days.append(
+            {"id": f"w-{w_idx + 1}", "label": f"هفته {w_idx + 1}", "value": round(hrs, 2)}
+        )
+
+    return {
+        "enrolled_courses_count": len(enrolled_ids),
+        "overall_progress_percent": overall_pct,
+        "notes_count": notes_count,
+        "paid_orders_count": paid_orders_count,
+        "certificates_count": certificates_count,
+        "courses_progress": courses_progress,
+        "activity_today": activity_today,
+        "activity_7days": activity_7days,
+        "activity_30days": activity_30days,
+    }
 
 
 @router.post("/logout", summary="Revoke current JWT device session")

@@ -66,31 +66,10 @@ export const overviewText: Record<'fa' | 'ar' | 'en', Record<string, string>> = 
   },
 };
 
-export function getChartDataByRange(unitHours: string, isEn: boolean): Record<string, BarChartDataPoint[]> {
+export function getChartDataByRange(unitHours: string, _isEn: boolean): Record<string, BarChartDataPoint[]> {
   return {
-    today: [
-      { id: 'h1', label: '۰۸:۰۰', value: 1.2, formattedValue: `۱.۲ ${unitHours}` },
-      { id: 'h2', label: '۱۰:۰۰', value: 2.0, formattedValue: `۲.۰ ${unitHours}` },
-      { id: 'h3', label: '۱۲:۰۰', value: 0.8, formattedValue: `۰.۸ ${unitHours}` },
-      { id: 'h4', label: '۱۴:۰۰', value: 1.5, formattedValue: `۱.۵ ${unitHours}` },
-      { id: 'h5', label: '۱۶:۰۰', value: 3.2, formattedValue: `۳.۲ ${unitHours}` },
-      { id: 'h6', label: '۱۸:۰۰', value: 2.4, formattedValue: `۲.۴ ${unitHours}` },
-      { id: 'h7', label: '۲۰:۰۰', value: 1.9, formattedValue: `۱.۹ ${unitHours}` },
-    ],
-    '7days': [
-      { id: 'd1', label: isEn ? 'Sat' : 'شنبه', value: 2.5, formattedValue: `۲.۵ ${unitHours}` },
-      { id: 'd2', label: isEn ? 'Sun' : 'یکشنبه', value: 3.8, formattedValue: `۳.۸ ${unitHours}` },
-      { id: 'd3', label: isEn ? 'Mon' : 'دوشنبه', value: 1.9, formattedValue: `۱.۹ ${unitHours}` },
-      { id: 'd4', label: isEn ? 'Tue' : 'سه‌شنبه', value: 4.2, formattedValue: `۴.۲ ${unitHours}` },
-      { id: 'd5', label: isEn ? 'Wed' : 'چهارشنبه', value: 3.0, formattedValue: `۳.۰ ${unitHours}` },
-      { id: 'd6', label: isEn ? 'Thu' : 'پنجشنبه', value: 5.1, formattedValue: `۵.۱ ${unitHours}` },
-      { id: 'd7', label: isEn ? 'Fri' : 'جمعه', value: 2.1, formattedValue: `۲.۱ ${unitHours}` },
-    ],
-    '30days': [
-      { id: 'w1', label: isEn ? 'Week 1' : 'هفته ۱', value: 18.5, formattedValue: `۱۸.۵ ${unitHours}` },
-      { id: 'w2', label: isEn ? 'Week 2' : 'هفته ۲', value: 24.0, formattedValue: `۲۴.۰ ${unitHours}` },
-      { id: 'w3', label: isEn ? 'Week 3' : 'هفته ۳', value: 21.2, formattedValue: `۲۱.۲ ${unitHours}` },
-      { id: 'w4', label: isEn ? 'Week 4' : 'هفته ۴', value: 29.8, formattedValue: `۲۹.۸ ${unitHours}` },
-    ],
+    today: [],
+    '7days': [],
+    '30days': [],
   };
 }

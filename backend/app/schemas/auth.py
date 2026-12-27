@@ -110,3 +110,32 @@ class TokenResponse(BaseModel):
     access_token: str
     token_type: str = "Bearer"
     expires_in: int = 604800
+
+
+class StudentActivityPoint(BaseModel):
+    id: str
+    label: str
+    value: float
+
+
+class StudentCourseProgressItem(BaseModel):
+    course_id: str
+    total_chapters: int
+    completed_chapters: int
+    progress_percent: int
+    last_chapter_id: Optional[int] = None
+    last_chapter_title: Optional[str] = None
+    last_pos_sec: int = 0
+    updated_at: Optional[str] = None
+
+
+class StudentOverviewResponse(BaseModel):
+    enrolled_courses_count: int = 0
+    overall_progress_percent: int = 0
+    notes_count: int = 0
+    paid_orders_count: int = 0
+    certificates_count: int = 0
+    courses_progress: List[StudentCourseProgressItem] = Field(default_factory=list)
+    activity_today: List[StudentActivityPoint] = Field(default_factory=list)
+    activity_7days: List[StudentActivityPoint] = Field(default_factory=list)
+    activity_30days: List[StudentActivityPoint] = Field(default_factory=list)

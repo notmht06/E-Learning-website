@@ -18,6 +18,7 @@ import {
   StudyNote,
   QADiscussion,
   AdminKPIAnalytics,
+  StudentOverview,
   CourseReview,
   AdminCourseReview,
   CourseReviewsSummary,
@@ -141,6 +142,8 @@ class ApiClient {
       }),
 
     getMe: () => this.request<User>('/auth/me'),
+
+    getOverview: () => this.request<StudentOverview>('/auth/me/overview'),
 
     logout: () =>
       this.request<{ success: boolean }>('/auth/logout', {

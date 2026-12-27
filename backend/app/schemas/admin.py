@@ -46,13 +46,25 @@ class QAMessageResponse(BaseModel):
     created_at: str
 
 
+class TimeSeriesPoint(BaseModel):
+    id: str
+    label: str
+    value: float
+
+
 class AdminAnalyticsResponse(BaseModel):
     total_students: int
     total_revenue_tomans: str
+    total_revenue_value: int = 0
     total_courses_sold: int
     total_books_shipped: int
+    total_orders_count: int = 0
+    total_courses_count: int = 0
+    active_sessions_count: int = 0
     active_streams_today: int
     monthly_sales_growth: str
+    revenue_7days: List[TimeSeriesPoint] = Field(default_factory=list)
+    revenue_30days: List[TimeSeriesPoint] = Field(default_factory=list)
 
 
 class CourseCreateRequest(BaseModel):

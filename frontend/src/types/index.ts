@@ -219,11 +219,46 @@ export interface QADiscussion {
   answered_at?: string;
 }
 
+export interface TimeSeriesPoint {
+  id: string;
+  label: string;
+  value: number;
+}
+
 export interface AdminKPIAnalytics {
   total_students: number;
   total_revenue_tomans: string;
+  total_revenue_value?: number;
   total_courses_sold: number;
   total_books_shipped: number;
+  total_orders_count?: number;
+  total_courses_count?: number;
+  active_sessions_count?: number;
   active_streams_today: number;
   monthly_sales_growth: string;
+  revenue_7days?: TimeSeriesPoint[];
+  revenue_30days?: TimeSeriesPoint[];
+}
+
+export interface StudentCourseProgressItem {
+  course_id: string;
+  total_chapters: number;
+  completed_chapters: number;
+  progress_percent: number;
+  last_chapter_id?: number | null;
+  last_chapter_title?: string | null;
+  last_pos_sec: number;
+  updated_at?: string | null;
+}
+
+export interface StudentOverview {
+  enrolled_courses_count: number;
+  overall_progress_percent: number;
+  notes_count: number;
+  paid_orders_count: number;
+  certificates_count: number;
+  courses_progress: StudentCourseProgressItem[];
+  activity_today: TimeSeriesPoint[];
+  activity_7days: TimeSeriesPoint[];
+  activity_30days: TimeSeriesPoint[];
 }

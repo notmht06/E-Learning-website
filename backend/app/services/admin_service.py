@@ -16,37 +16,149 @@ from backend.app.schemas.admin import to_chapter_dict
 
 class AdminService:
     async def get_analytics(self, db: Optional[AsyncSession] = None) -> Dict[str, Any]:
-        """Calculates real-time platform metrics and analytics from live database tables."""
-        if db is not None:
-            from sqlalchemy import func
-            from backend.app.models.models import User, Order, Enrollment, LessonProgress
-            try:
-                total_students = await db.scalar(select(func.count(User.id)).where(User.role == "student")) or 0
-                total_revenue = await db.scalar(select(func.coalesce(func.sum(Order.total_amount), 0)).where(Order.status == "paid")) or 0
-                total_courses_sold = await db.scalar(select(func.count(Enrollment.id))) or 0
-                total_books_shipped = await db.scalar(select(func.count(Order.id)).where(Order.status.in_(["shipped", "delivered", "paid"]))) or 0
-                active_streams = await db.scalar(select(func.count(LessonProgress.id))) or 0
+        """Calculates real-time platform metrics and revenue series strictly from database tables."""
+        if db is None:
+            raise AppException(
+                message="اتصال پایگاه داده برای محاسبه آمار در دسترس نیست.",
+                code="DB_REQUIRED",
+                status_code=503,
+            )
 
-                rev_formatted = f"{total_revenue:,}" if total_revenue > 0 else "۰"
+        from datetime import datetime, timedelta
+        from sqlalchemy import func, distinct
+        from backend.app.models.models import (
+            User,
+            Order,
+            OrderItem,
+            Enrollment,
+            LessonProgress,
+            Course,
+            UserSession,
+        )
 
-                return {
-                    "total_students": total_students,
-                    "total_revenue_tomans": rev_formatted,
-                    "total_courses_sold": total_courses_sold,
-                    "total_books_shipped": total_books_shipped,
-                    "active_streams_today": max(1, active_streams),
-                    "monthly_sales_growth": "+18.4%"
+        now = datetime.utcnow()
+        start_today = datetime(now.year, now.month, now.day)
+        start_30d = now - timedelta(days=30)
+        start_60d = now - timedelta(days=60)
+
+        total_students = await db.scalar(select(func.count(User.id)).where(User.role == "student")) or 0
+        total_revenue = int(
+            await db.scalar(select(func.coalesce(func.sum(Order.total_amount), 0)).where(Order.status == "paid")) or 0
+        )
+        total_courses_sold = int(
+            await db.scalar(select(func.count(Enrollment.id)).where(Enrollment.status == "active")) or 0
+        )
+        total_books_shipped = int(
+            await db.scalar(
+                select(func.count(distinct(Order.id)))
+                .join(OrderItem, OrderItem.order_id == Order.id)
+                .where(
+                    OrderItem.item_type == "book",
+                    Order.status.in_(["shipped", "delivered"]),
+                )
+            )
+            or 0
+        )
+        total_orders_count = int(await db.scalar(select(func.count(Order.id))) or 0)
+        total_courses_count = int(await db.scalar(select(func.count(Course.id))) or 0)
+        active_sessions_count = int(
+            await db.scalar(select(func.count(UserSession.id)).where(UserSession.is_active == True)) or 0
+        )
+        active_streams_today = int(
+            await db.scalar(
+                select(func.count(distinct(LessonProgress.user_id))).where(
+                    LessonProgress.updated_at >= start_today
+                )
+            )
+            or 0
+        )
+
+        # Monthly sales growth (last 30 days vs previous 30 days) — show "بدون داده" when previous month has no sales
+        current_30d_rev = int(
+            await db.scalar(
+                select(func.coalesce(func.sum(Order.total_amount), 0)).where(
+                    Order.status == "paid",
+                    Order.created_at >= start_30d,
+                )
+            )
+            or 0
+        )
+        prev_30d_rev = int(
+            await db.scalar(
+                select(func.coalesce(func.sum(Order.total_amount), 0)).where(
+                    Order.status == "paid",
+                    Order.created_at >= start_60d,
+                    Order.created_at < start_30d,
+                )
+            )
+            or 0
+        )
+        if prev_30d_rev <= 0:
+            monthly_sales_growth = "بدون داده"
+        else:
+            growth_pct = ((current_30d_rev - prev_30d_rev) / prev_30d_rev) * 100.0
+            sign = "+" if growth_pct > 0 else ""
+            monthly_sales_growth = f"{sign}{growth_pct:.1f}%"
+
+        # Real daily revenue buckets for the last 7 days
+        paid_orders_res = await db.execute(
+            select(Order.total_amount, Order.created_at).where(
+                Order.status == "paid",
+                Order.created_at >= (start_today - timedelta(days=27)),
+            )
+        )
+        paid_rows = paid_orders_res.all()
+
+        fa_weekdays = ["دوشنبه", "سه‌شنبه", "چهارشنبه", "پنجشنبه", "جمعه", "شنبه", "یکشنبه"]
+        revenue_7days = []
+        for offset in range(6, -1, -1):
+            day_start = start_today - timedelta(days=offset)
+            day_end = day_start + timedelta(days=1)
+            day_sum = sum(
+                int(amt or 0)
+                for amt, ts in paid_rows
+                if ts is not None and day_start <= ts < day_end
+            )
+            revenue_7days.append(
+                {
+                    "id": f"d-{day_start.strftime('%Y%m%d')}",
+                    "label": fa_weekdays[day_start.weekday()],
+                    "value": float(day_sum),
                 }
-            except Exception:
-                pass
+            )
+
+        revenue_30days = []
+        for w_idx in range(4):
+            w_start = start_today - timedelta(days=(27 - w_idx * 7))
+            w_end = w_start + timedelta(days=7)
+            w_sum = sum(
+                int(amt or 0)
+                for amt, ts in paid_rows
+                if ts is not None and w_start <= ts < w_end
+            )
+            revenue_30days.append(
+                {
+                    "id": f"w-{w_idx + 1}",
+                    "label": f"هفته {w_idx + 1}",
+                    "value": float(w_sum),
+                }
+            )
+
+        rev_formatted = f"{total_revenue:,}" if total_revenue > 0 else "۰"
 
         return {
-            "total_students": 0,
-            "total_revenue_tomans": "۰",
-            "total_courses_sold": 0,
-            "total_books_shipped": 0,
-            "active_streams_today": 0,
-            "monthly_sales_growth": "0%"
+            "total_students": int(total_students),
+            "total_revenue_tomans": rev_formatted,
+            "total_revenue_value": total_revenue,
+            "total_courses_sold": total_courses_sold,
+            "total_books_shipped": total_books_shipped,
+            "total_orders_count": total_orders_count,
+            "total_courses_count": total_courses_count,
+            "active_sessions_count": active_sessions_count,
+            "active_streams_today": active_streams_today,
+            "monthly_sales_growth": monthly_sales_growth,
+            "revenue_7days": revenue_7days,
+            "revenue_30days": revenue_30days,
         }
 
     async def create_course(self, data: Dict[str, Any], db: Optional[AsyncSession] = None) -> Dict[str, Any]:
