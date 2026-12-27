@@ -39,24 +39,36 @@ async def lifespan(app: FastAPI):
         print(f"[WARNING] Note on database init: {e}")
 
     reconciler_task = None
-    if getattr(settings, "ENABLE_PAYMENT_RECONCILER", False) and not settings.TESTING:
-        from backend.app.core.worker import run_payment_reconciliation_loop
+    outbox_task = None
+    if not settings.TESTING:
+        if getattr(settings, "ENABLE_PAYMENT_RECONCILER", False):
+            from backend.app.core.worker import run_payment_reconciliation_loop
 
-        reconciler_task = asyncio.create_task(
-            run_payment_reconciliation_loop(
-                poll_interval_seconds=float(getattr(settings, "PAYMENT_RECONCILE_INTERVAL_SECONDS", 60))
+            reconciler_task = asyncio.create_task(
+                run_payment_reconciliation_loop(
+                    poll_interval_seconds=float(getattr(settings, "PAYMENT_RECONCILE_INTERVAL_SECONDS", 60))
+                )
             )
-        )
-        print("[INFO] In-process payment reconciliation loop started.")
+            print("[INFO] In-process payment reconciliation loop started.")
+        if getattr(settings, "ENABLE_OUTBOX_RELAY", False):
+            from backend.app.core.worker import run_outbox_relay_loop
+
+            outbox_task = asyncio.create_task(
+                run_outbox_relay_loop(
+                    poll_interval_seconds=float(getattr(settings, "OUTBOX_RELAY_INTERVAL_SECONDS", 5))
+                )
+            )
+            print("[INFO] In-process outbox relay loop started.")
     try:
         yield
     finally:
-        if reconciler_task is not None:
-            reconciler_task.cancel()
-            try:
-                await reconciler_task
-            except asyncio.CancelledError:
-                pass
+        for bg_task in (reconciler_task, outbox_task):
+            if bg_task is not None:
+                bg_task.cancel()
+                try:
+                    await bg_task
+                except asyncio.CancelledError:
+                    pass
 
 
 app = FastAPI(
