@@ -10,6 +10,8 @@ import hmac
 import hashlib
 import time
 import base64
+from pathlib import Path
+from urllib.parse import unquote
 from typing import Optional
 from fastapi import APIRouter, HTTPException, Response, Request, Header, Query, Depends
 from starlette.responses import StreamingResponse
@@ -219,6 +221,31 @@ async def get_stream_key(token: str = Query(..., description="Encrypted DRM play
         raise HTTPException(status_code=403, detail=f"خطا در صدور کلید امنیتی استریم: {str(e)}")
 
 
+def _resolve_confined_path(base_dir: Path, raw_rel: str) -> Optional[Path]:
+    """Safely resolves a user/catalog relative media path strictly inside base_dir."""
+    if not raw_rel:
+        return None
+    decoded = str(raw_rel).split("?")[0].split("#")[0]
+    for _ in range(3):
+        nxt = unquote(decoded)
+        if nxt == decoded:
+            break
+        decoded = nxt
+    if "\x00" in decoded:
+        return None
+    normalized = decoded.replace("\\", "/").lstrip("/")
+    if not normalized or ":" in normalized:
+        return None
+    parts = [p for p in normalized.split("/") if p]
+    if not parts or any(p == ".." for p in parts):
+        return None
+    allowed = base_dir.resolve()
+    cand = (allowed / "/".join(parts)).resolve()
+    if cand.is_relative_to(allowed) and cand.is_file():
+        return cand
+    return None
+
+
 def parse_rfc7233_range(range_header: str, total_len: int) -> tuple[int, int, int]:
     """
     Parses RFC 7233 Range header and returns (start, end, chunk_size).
@@ -407,12 +434,10 @@ async def stream_audio_range(
 
     if media_url_candidate and "/static/uploads/" in str(media_url_candidate):
         fname = str(media_url_candidate).split("/static/uploads/")[-1].split("?")[0]
-        uploads_dir = os.path.abspath(
-            os.path.join(os.path.dirname(__file__), "../../../static/uploads")
-        )
-        cand_path = os.path.join(uploads_dir, fname)
-        if os.path.exists(cand_path):
-            file_path = cand_path
+        uploads_dir = Path(__file__).resolve().parents[3] / "static" / "uploads"
+        cand_path = _resolve_confined_path(uploads_dir, fname)
+        if cand_path is not None:
+            file_path = str(cand_path)
     elif media_url_candidate and _is_remote_or_prefixed_key(media_url_candidate):
         from backend.app.services.storage_service import storage_service
 
@@ -519,18 +544,18 @@ def _resolve_local_video_path(src: str) -> Optional[Path]:
 
     # 1. Check frontend public videos (strictly confined inside allowed directory)
     if "/videos/" in clean_src:
-        fname = clean_src.split("/videos/")[-1].lstrip("/")
-        allowed_dir = (root_dir / "frontend" / "public" / "videos").resolve()
-        cand = (allowed_dir / fname).resolve()
-        if cand.is_relative_to(allowed_dir) and cand.is_file():
+        fname = clean_src.split("/videos/")[-1]
+        allowed_dir = root_dir / "frontend" / "public" / "videos"
+        cand = _resolve_confined_path(allowed_dir, fname)
+        if cand is not None:
             return cand
 
     # 2. Check uploads (strictly confined inside allowed directory)
     if "/static/uploads/" in clean_src:
-        fname = clean_src.split("/static/uploads/")[-1].lstrip("/")
-        allowed_dir = (root_dir / "backend" / "app" / "static" / "uploads").resolve()
-        cand = (allowed_dir / fname).resolve()
-        if cand.is_relative_to(allowed_dir) and cand.is_file():
+        fname = clean_src.split("/static/uploads/")[-1]
+        allowed_dir = root_dir / "backend" / "app" / "static" / "uploads"
+        cand = _resolve_confined_path(allowed_dir, fname)
+        if cand is not None:
             return cand
 
     return None
