@@ -768,6 +768,43 @@ class StudentNotification(Base):
         }
 
 
+class Quiz(Base):
+    __tablename__ = "quizzes"
+    __table_args__ = (
+        UniqueConstraint("course_id", "chapter_id", name="uq_quiz_course_chapter"),
+    )
+
+    id = Column(String(80), primary_key=True, index=True)
+    course_id = Column(String(120), nullable=False, index=True)
+    chapter_id = Column(Integer, nullable=False)
+    title = Column(String(255), nullable=False)
+    pass_threshold = Column(Integer, default=70, nullable=False)
+    created_at = Column(DateTime, default=datetime.utcnow, nullable=False)
+    updated_at = Column(DateTime, default=datetime.utcnow, onupdate=datetime.utcnow, nullable=False)
+
+    questions = relationship(
+        "QuizQuestion",
+        back_populates="quiz",
+        cascade="all, delete-orphan",
+        order_by="QuizQuestion.order_index",
+    )
+
+
+class QuizQuestion(Base):
+    __tablename__ = "quiz_questions"
+
+    id = Column(String(80), primary_key=True, index=True)
+    quiz_id = Column(String(80), ForeignKey("quizzes.id", ondelete="CASCADE"), nullable=False, index=True)
+    question_key = Column(String(64), nullable=False)
+    order_index = Column(Integer, default=0, nullable=False)
+    question_text = Column(Text, nullable=False)
+    options_json = Column(JSON, nullable=False)
+    correct_index = Column(Integer, nullable=False)
+    explanation = Column(Text, default="", nullable=False)
+
+    quiz = relationship("Quiz", back_populates="questions")
+
+
 class QuizSubmission(Base):
     __tablename__ = "quiz_submissions"
     __table_args__ = (

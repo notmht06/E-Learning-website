@@ -94,6 +94,7 @@ class Settings(BaseModel):
 
     # Per-User Daily AI Message Quotas (0 = unlimited)
     AI_FREE_USER_DAILY_LIMIT: int = int(os.getenv("AI_FREE_USER_DAILY_LIMIT", "10"))
+    QUIZ_DAILY_ATTEMPT_LIMIT: int = int(os.getenv("QUIZ_DAILY_ATTEMPT_LIMIT", "5"))
     AI_PAID_USER_DAILY_LIMIT: int = int(os.getenv("AI_PAID_USER_DAILY_LIMIT", "100"))
     AI_MAX_CONCURRENCY: int = int(os.getenv("AI_MAX_CONCURRENCY", "4"))
     STT_MAX_CONCURRENCY: int = int(os.getenv("STT_MAX_CONCURRENCY", "2"))

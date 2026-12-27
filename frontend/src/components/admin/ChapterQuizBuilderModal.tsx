@@ -172,7 +172,7 @@ export function ChapterQuizBuilderModal({
       setPassThreshold(fresh.pass_threshold);
       setIsCustom(false);
       setQuestions(fresh.questions);
-      toast.success('آزمونک به بانک پرسش‌های پیش‌فرض بازنشانی شد.');
+      toast.success('آزمونک این فصل حذف شد.');
     } catch (err: unknown) {
       const msg = err instanceof Error ? err.message : 'خطا در بازنشانی آزمونک';
       toast.error(msg);
@@ -217,7 +217,7 @@ export function ChapterQuizBuilderModal({
                         : 'bg-zinc-100 dark:bg-zinc-800 text-zinc-500'
                     }`}
                   >
-                    {isCustom ? 'سفارشی‌سازی شده' : 'بانک پیش‌فرض'}
+                    {isCustom ? 'ثبت‌شده در پایگاه داده' : 'بدون آزمونک'}
                   </span>
                 </div>
                 <p className="text-xs text-[#6E655F] dark:text-[#A89F96] mt-1">

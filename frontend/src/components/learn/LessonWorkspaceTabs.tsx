@@ -1,8 +1,9 @@
 'use client';
 
-import React, { useState } from 'react';
+import React, { useState, useEffect } from 'react';
 import { FileText, Download, ClipboardCheck } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
+import { apiClient } from '@/services/apiClient';
 import { triggerTactileHaptic } from '@/lib/haptics';
 import { LessonNotesTab } from './LessonNotesTab';
 import { LessonAttachmentsTab } from './LessonAttachmentsTab';
@@ -31,6 +32,34 @@ export function LessonWorkspaceTabs({
 }: LessonWorkspaceTabsProps) {
   const { dict } = useLanguage();
   const [activeTab, setActiveTab] = useState<WorkspaceTabKey>('notes');
+  const [hasQuiz, setHasQuiz] = useState<boolean>(false);
+
+  useEffect(() => {
+    let active = true;
+    setHasQuiz(false);
+    apiClient.quizzes
+      .getChapterQuiz(courseId, chapterId)
+      .then((res) => {
+        if (!active) return;
+        const available = Boolean(res.has_quiz && Array.isArray(res.questions) && res.questions.length > 0);
+        setHasQuiz(available);
+        if (!available) {
+          setActiveTab((prev) => {
+            if (prev === 'quiz') {
+              onActiveTabChange?.('notes');
+              return 'notes';
+            }
+            return prev;
+          });
+        }
+      })
+      .catch(() => {
+        if (active) setHasQuiz(false);
+      });
+    return () => {
+      active = false;
+    };
+  }, [courseId, chapterId, onActiveTabChange]);
 
   const tabs: Array<{ key: WorkspaceTabKey; label: string; icon: React.ComponentType<{ className?: string }> }> = [
     {
@@ -43,11 +72,15 @@ export function LessonWorkspaceTabs({
       label: dict.learn_tab_attachments,
       icon: Download,
     },
-    {
-      key: 'quiz',
-      label: 'آزمونک پایان فصل',
-      icon: ClipboardCheck,
-    },
+    ...(hasQuiz
+      ? [
+          {
+            key: 'quiz' as WorkspaceTabKey,
+            label: dict.quiz_tab_label,
+            icon: ClipboardCheck,
+          },
+        ]
+      : []),
   ];
 
   const handleSelectTab = (key: WorkspaceTabKey) => {
@@ -61,7 +94,7 @@ export function LessonWorkspaceTabs({
       {/* Segmented Tab Navigation Bar */}
       <nav
         aria-label="منوی بخش‌های آموزشی جلسه"
-        className="grid grid-cols-1 sm:grid-cols-3 gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] shadow-xs select-none"
+        className={`grid grid-cols-1 ${hasQuiz ? 'sm:grid-cols-3' : 'sm:grid-cols-2'} gap-1.5 p-1 rounded-2xl bg-white dark:bg-[#181614] border border-[#E6DFD5] dark:border-[#22242A] shadow-xs select-none`}
       >
         {tabs.map((tab) => {
           const Icon = tab.icon;
@@ -111,7 +144,7 @@ export function LessonWorkspaceTabs({
           </div>
         )}
 
-        {activeTab === 'quiz' && (
+        {activeTab === 'quiz' && hasQuiz && (
           <div key="tab-panel-quiz" className="animate-tab-fade">
             <LessonQuizTab courseId={courseId} chapterId={chapterId} />
           </div>

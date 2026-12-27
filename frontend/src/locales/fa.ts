@@ -1465,4 +1465,5 @@ export const fa = {
   stats_overall_progress: 'پیشرفت کلی',
   stats_no_session_yet: 'هنوز جلسه‌ای شروع نشده است',
   stats_unit_minute: 'دقیقه',
+  quiz_tab_label: 'آزمونک پایان فصل',
 } as const;

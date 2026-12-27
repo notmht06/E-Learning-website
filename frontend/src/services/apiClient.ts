@@ -1022,7 +1022,8 @@ class ApiClient {
       this.request<{
         course_id: string;
         chapter_id: number;
-        title?: string;
+        has_quiz?: boolean;
+        title?: string | null;
         pass_threshold: number;
         questions: Array<{
           id: string;
@@ -1044,6 +1045,7 @@ class ApiClient {
         title: string;
         pass_threshold: number;
         is_custom: boolean;
+        has_quiz?: boolean;
         questions: Array<{
           id: string;
           question: string;
@@ -1075,6 +1077,7 @@ class ApiClient {
         title: string;
         pass_threshold: number;
         is_custom: boolean;
+        has_quiz?: boolean;
       }>(`/quizzes/${encodeURIComponent(courseId)}/${chapterId}/admin`, {
         method: 'PUT',
         body: JSON.stringify(data),
@@ -1097,9 +1100,9 @@ class ApiClient {
         results: Array<{
           question_id: string;
           selected_index: number;
-          correct_index: number;
+          correct_index?: number;
           is_correct: boolean;
-          explanation: string;
+          explanation?: string;
         }>;
         certificate_issued: boolean;
         certificate_code?: string | null;

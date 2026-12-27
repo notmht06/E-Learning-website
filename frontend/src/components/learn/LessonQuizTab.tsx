@@ -16,9 +16,9 @@ interface QuizQuestion {
 interface QuizResultItem {
   question_id: string;
   selected_index: number;
-  correct_index: number;
+  correct_index?: number;
   is_correct: boolean;
-  explanation: string;
+  explanation?: string;
 }
 
 interface LessonQuizTabProps {
@@ -192,7 +192,7 @@ export function LessonQuizTab({ courseId, chapterId }: LessonQuizTabProps) {
                 <div className="space-y-2">
                   {q.options.map((opt, optIdx) => {
                     const isSelected = selectedAnswers[qIdx] === optIdx;
-                    const isCorrectOpt = resultItem && resultItem.correct_index === optIdx;
+                    const isCorrectOpt = resultItem && resultItem.correct_index !== undefined && resultItem.correct_index === optIdx;
                     const isWrongSelected =
                       resultItem && resultItem.selected_index === optIdx && !resultItem.is_correct;
 
@@ -226,7 +226,7 @@ export function LessonQuizTab({ courseId, chapterId }: LessonQuizTabProps) {
                   })}
                 </div>
 
-                {resultItem && (
+                {resultItem && resultItem.explanation && (
                   <p className="text-[11px] text-[#6E655F] dark:text-[#A89F96] pt-1 leading-relaxed">
                     <span className="font-bold text-[#B85D36] dark:text-[#E08A63]">توضیح علمی: </span>
                     {resultItem.explanation}
