@@ -38,3 +38,23 @@ def test_summary_and_subtitles_resolve_db_only_course(client, admin_token):
         assert sub_res.json().get("cues") == []
     finally:
         course_service.courses = original_courses
+
+
+def test_dashboard_live_cards_no_catalog_leak_or_fake_topic():
+    """Student live cards must only show enrolled online courses and contain no fake topic/schedule."""
+    from pathlib import Path
+
+    root = Path(__file__).resolve().parents[2]
+    cal_text = (root / "frontend/src/components/dashboard/OnlineClassesCalendarCard.tsx").read_text(encoding="utf-8")
+    cd_text = (root / "frontend/src/components/dashboard/shared/LiveClassCountdownCard.tsx").read_text(encoding="utf-8")
+    adm_text = (root / "frontend/src/components/admin/tabs/AdminCoursesTab.tsx").read_text(encoding="utf-8")
+
+    assert "academyOnline" not in cal_text
+    assert "academyOnline" not in cd_text
+    assert "تبیین برهان امکان و وجوب و قاعده الواحد" not in cal_text
+    assert "سلسله مباحث معرفت‌شناسی و نهایة الحکمة" not in cal_text
+    assert "|| Boolean(c.schedule)" not in cal_text
+    assert "|| Boolean(c.schedule)" not in cd_text
+    assert "useState('دوشنبه‌ها ساعت ۱۸:۰۰ الی ۱۹:۳۰')" not in adm_text
+    assert "useState('https://www.skyroom.online/ch/zanjirzan/live')" not in adm_text
+

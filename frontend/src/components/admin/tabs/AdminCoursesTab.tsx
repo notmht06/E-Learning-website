@@ -130,8 +130,8 @@ export function AdminCoursesTab() {
   const [formMediaType, setFormMediaType] = useState<'video' | 'audio'>('video');
   const [formThumbnail, setFormThumbnail] = useState('/images/ostad_zanjirzan.jpg');
   const [formDesc, setFormDesc] = useState('');
-  const [formSchedule, setFormSchedule] = useState('دوشنبه‌ها ساعت ۱۸:۰۰ الی ۱۹:۳۰');
-  const [formSkyroomUrl, setFormSkyroomUrl] = useState('https://www.skyroom.online/ch/zanjirzan/live');
+  const [formSchedule, setFormSchedule] = useState('');
+  const [formSkyroomUrl, setFormSkyroomUrl] = useState('');
   const coverInputRef = useRef<HTMLInputElement>(null);
 
   const coursesList = Object.values(courses).filter((c) => {
@@ -157,8 +157,8 @@ export function AdminCoursesTab() {
     setFormMediaType('video');
     setFormThumbnail('/images/ostad_zanjirzan.jpg');
     setFormDesc('');
-    setFormSchedule('دوشنبه‌ها ساعت ۱۸:۰۰ الی ۱۹:۳۰');
-    setFormSkyroomUrl('https://www.skyroom.online/ch/zanjirzan/live');
+    setFormSchedule('');
+    setFormSkyroomUrl('');
     setIsCourseModalOpen(true);
   };
 
@@ -173,8 +173,8 @@ export function AdminCoursesTab() {
     setFormMediaType(course.media_type === 'audio' ? 'audio' : 'video');
     setFormThumbnail(course.thumbnail || '/images/ostad_zanjirzan.jpg');
     setFormDesc(course.desc_fa || '');
-    setFormSchedule(course.schedule || 'دوشنبه‌ها ساعت ۱۸:۰۰ الی ۱۹:۳۰');
-    setFormSkyroomUrl(course.skyroom_url || course.skyroomUrl || 'https://www.skyroom.online/ch/zanjirzan/live');
+    setFormSchedule(course.course_type === 'online' ? (course.schedule || '') : '');
+    setFormSkyroomUrl(course.course_type === 'online' ? (course.skyroom_url || course.skyroomUrl || '') : '');
     setIsCourseModalOpen(true);
   };
 
@@ -228,9 +228,9 @@ export function AdminCoursesTab() {
           media_type: formMediaType,
           thumbnail: formThumbnail,
           desc_fa: formDesc,
-          schedule: formSchedule,
-          skyroom_url: formSkyroomUrl,
-          skyroomUrl: formSkyroomUrl,
+          schedule: formType === 'online' ? formSchedule.trim() : '',
+          skyroom_url: formType === 'online' ? formSkyroomUrl.trim() : '',
+          skyroomUrl: formType === 'online' ? formSkyroomUrl.trim() : '',
         });
       } else {
         const id = `course-${Date.now()}`;
@@ -256,9 +256,9 @@ export function AdminCoursesTab() {
           media_type: formMediaType,
           thumbnail: formThumbnail,
           desc_fa: formDesc || `درسگفتار تخصصی در شاخه ${formCategory}.`,
-          schedule: formSchedule,
-          skyroom_url: formSkyroomUrl,
-          skyroomUrl: formSkyroomUrl,
+          schedule: formType === 'online' ? formSchedule.trim() : '',
+          skyroom_url: formType === 'online' ? formSkyroomUrl.trim() : '',
+          skyroomUrl: formType === 'online' ? formSkyroomUrl.trim() : '',
           duration_fa: '۲۰ ساعت',
           duration_ar: '٢٠ ساعة',
           duration_en: '20 Hours',

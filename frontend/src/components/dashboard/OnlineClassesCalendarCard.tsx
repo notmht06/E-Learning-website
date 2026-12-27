@@ -16,7 +16,7 @@ import {
   Play,
 } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { useData } from '@/context/DataContext';
+
 import {
   PERSIAN_WEEKDAY_SHORT,
   toPersianDigits,
@@ -51,7 +51,6 @@ interface OnlineClassesCalendarCardProps {
 
 export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCalendarCardProps) {
   const { dict, toLocale, localizeHref } = useLanguage();
-  const { courses } = useData();
   const todayInfo = gregorianToJalali(new Date());
 
   const [activeYear, setActiveYear] = useState<number>(todayInfo.year);
@@ -62,17 +61,13 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
 
   const monthGrid = generateJalaliMonthGrid(activeYear, activeMonth);
 
-  // Map enrolled online courses (or academy online courses as fallback) into structured upcoming sessions
-  const enrolledOnline = enrolledCourses.filter(
-    (c) => c.course_type === 'online' || Boolean(c.schedule)
+  // Strictly show enrolled online courses that have a real schedule (never leak catalog or offline courses)
+  const onlineCourses = enrolledCourses.filter(
+    (c) => c.course_type === 'online' && Boolean(c.schedule?.trim())
   );
-  const academyOnline = Object.values(courses).filter(
-    (c) => c.course_type === 'online' || Boolean(c.schedule)
-  );
-  const onlineCourses = enrolledOnline.length > 0 ? enrolledOnline : academyOnline;
 
-  const sessions: OnlineClassSession[] = onlineCourses.map((c, idx) => {
-    const sched = c.schedule || 'دوشنبه‌ها ساعت ۱۸:۰۰';
+  const sessions: OnlineClassSession[] = onlineCourses.map((c) => {
+    const sched = (c.schedule || '').trim();
     const schedNorm = sched.replace(/[\s\u200c]+/g, '');
     let dayIdx = 2; // Default Monday (دوشنبه)
     let dayName = 'دوشنبه';
@@ -106,7 +101,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
       id: `session-${c.id}`,
       courseId: c.id,
       courseTitle: c.title_fa,
-      sessionTopic: idx === 0 ? 'تبیین برهان امکان و وجوب و قاعده الواحد' : 'سلسله مباحث معرفت‌شناسی و نهایة الحکمة',
+      sessionTopic: '',
       schedule: sched,
       dayOfWeekIndex: dayIdx,
       dayOfWeekName: dayName,
@@ -317,9 +312,18 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
           {displaySessions.length === 0 ? (
             <div className="p-8 text-center rounded-[20px] surface-inset border border-[#E6DFD5]/60 dark:border-[#2A2622] space-y-3">
               <p className="text-xs text-[#6E655F] dark:text-[#A89F96]">
-                در این تاریخ کلاسی زمان‌بندی نشده است. می‌توانید سایر روزها را انتخاب فرمایید.
+                {onlineCourses.length === 0
+                  ? 'در حال حاضر در هیچ کلاس برخط (اسکای‌روم) زمان‌بندی‌شده‌ای ثبت‌نام نکرده‌اید.'
+                  : 'در این تاریخ کلاسی زمان‌بندی نشده است. می‌توانید سایر روزها را انتخاب فرمایید.'}
               </p>
-              {selectedDateStr && (
+              {onlineCourses.length === 0 ? (
+                <Link
+                  href={localizeHref('/courses')}
+                  className="inline-flex items-center px-3.5 py-1.5 rounded-xl bg-[#FBF0EB] text-[#B85D36] text-xs font-bold hover:bg-[#F3E1D7] transition"
+                >
+                  مشاهده دوره‌های آموزشی
+                </Link>
+              ) : selectedDateStr ? (
                 <button
                   type="button"
                   onClick={() => setSelectedDateStr(null)}
@@ -327,7 +331,7 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                 >
                   مشاهده همه جلسات
                 </button>
-              )}
+              ) : null}
             </div>
           ) : (
             displaySessions.map((session) => (
@@ -360,9 +364,11 @@ export function OnlineClassesCalendarCard({ enrolledCourses }: OnlineClassesCale
                       </span>
                     </div>
 
-                    <p className="text-xs text-zinc-600 dark:text-zinc-300 font-medium line-clamp-1">
-                      موضوع: {session.sessionTopic}
-                    </p>
+                    {session.sessionTopic ? (
+                      <p className="text-xs text-zinc-600 dark:text-zinc-300 font-medium line-clamp-1">
+                        موضوع: {session.sessionTopic}
+                      </p>
+                    ) : null}
 
                     <div className="flex flex-wrap items-center gap-3 text-[11px] text-zinc-500 dark:text-zinc-400 font-num">
                       <span className="flex items-center gap-1">

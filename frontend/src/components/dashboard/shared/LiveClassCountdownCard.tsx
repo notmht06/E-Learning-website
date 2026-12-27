@@ -4,7 +4,7 @@ import React, { useEffect, useMemo, useState } from 'react';
 import Link from 'next/link';
 import { Radio, Clock, ArrowLeft, ExternalLink } from 'lucide-react';
 import { useLanguage } from '@/context/LanguageContext';
-import { useData } from '@/context/DataContext';
+
 import { SCHOLAR_NAME } from '@/lib/constants';
 import { normalizeIranianDigits } from '@/lib/iranValidation';
 import { IRAN_TIMEZONE } from '@/lib/jalali';
@@ -23,7 +23,7 @@ interface LiveClassCountdownCardProps {
 }
 
 function resolveTargetWeekdayAndHour(schedule?: string): { jsDay: number; hour: number; minute: number } {
-  const sched = schedule || 'چهارشنبه‌ها ساعت ۱۸:۰۰';
+  const sched = (schedule || '').trim();
   const schedNorm = sched.replace(/[\s\u200c]+/g, '');
   // JS getDay(): 0=Sun, 1=Mon, 2=Tue, 3=Wed, 4=Thu, 5=Fri, 6=Sat
   let jsDay = 3; // default Wednesday (چهارشنبه)
@@ -99,12 +99,11 @@ function getNextOccurrenceMs(jsDay: number, hour: number, minute: number): numbe
 
 export function LiveClassCountdownCard({ enrolledCourses }: LiveClassCountdownCardProps) {
   const { toLocale, localizeHref } = useLanguage();
-  const { courses } = useData();
 
   const nextCourse = useMemo(() => {
-    const enrolledOnline = enrolledCourses.filter((c) => c.course_type === 'online' || Boolean(c.schedule));
-    const academyOnline = Object.values(courses).filter((c) => c.course_type === 'online' || Boolean(c.schedule));
-    const candidates = enrolledOnline.length > 0 ? enrolledOnline : academyOnline;
+    const candidates = enrolledCourses.filter(
+      (c) => c.course_type === 'online' && Boolean(c.schedule?.trim())
+    );
 
     if (candidates.length > 0) {
       let best = candidates[0];
@@ -121,7 +120,7 @@ export function LiveClassCountdownCard({ enrolledCourses }: LiveClassCountdownCa
     }
 
     return null;
-  }, [enrolledCourses, courses]);
+  }, [enrolledCourses]);
 
   const { jsDay, hour, minute } = useMemo(
     () => resolveTargetWeekdayAndHour(nextCourse?.schedule),
@@ -176,7 +175,7 @@ export function LiveClassCountdownCard({ enrolledCourses }: LiveClassCountdownCa
         <div className="flex flex-wrap items-center gap-x-3 gap-y-1 text-xs text-[#6E655F] dark:text-[#D5CEC6]">
           <span className="inline-flex items-center gap-1.5 leading-none">
             <Clock className="w-3.5 h-3.5 text-[#B85D36] dark:text-[#E08A63] shrink-0" />
-            <span>{nextCourse.schedule || 'چهارشنبه‌ها ساعت ۱۸:۰۰'}</span>
+            <span>{nextCourse.schedule}</span>
           </span>
           <span>•</span>
           <span>با حضور {SCHOLAR_NAME}</span>
