@@ -11,8 +11,10 @@ import { GlobalOverlays } from '@/components/shell/GlobalOverlays';
 import { Toaster } from 'sonner';
 import { SupportedLang } from '@/locales';
 
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zanjirzanhosseini.ir').replace(/\/$/, '');
+
 export const metadata: Metadata = {
-  metadataBase: new URL('https://zanjirzan.ir'),
+  metadataBase: new URL(SITE_URL),
   title: {
     default: 'پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی | دروس و معارف علوم عقلی و نقلی',
     template: '%s | پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی',
@@ -21,7 +23,7 @@ export const metadata: Metadata = {
   openGraph: {
     type: 'website',
     locale: 'fa_IR',
-    url: 'https://zanjirzan.ir',
+    url: SITE_URL,
     siteName: 'پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی',
     title: 'پایگاه رسمی حجت الاسلام دکتر زنجیرزن حسینی | دروس و معارف علوم عقلی و نقلی',
     description: 'پلتفرم تخصصی نشر کتب فلسفی، رسالات تحلیلی و دوره‌های آموزشی منقح حجت الاسلام دکتر زنجیرزن حسینی',

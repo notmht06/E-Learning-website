@@ -11,7 +11,7 @@ interface Props {
 
 export const dynamic = 'force-dynamic';
 
-const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zanjirzan.ir').replace(/\/$/, '');
+const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zanjirzanhosseini.ir').replace(/\/$/, '');
 const BACKEND_BASE = (
   process.env.BACKEND_INTERNAL_URL ||
   (process.env.NEXT_PUBLIC_API_URL ? process.env.NEXT_PUBLIC_API_URL.replace(/\/api\/v1\/?$/, '') : '') ||
@@ -112,23 +112,23 @@ export default async function ArticleDetailPage({ params }: Props) {
     '@type': 'ScholarlyArticle',
     headline: article.title_fa || article.title,
     description: article.abstract_fa || article.abstract,
-    image: 'https://zanjirzan.ir/images/ostad_zanjirzan.jpg',
+    image: `${SITE_URL}/images/ostad_zanjirzan.jpg`,
     datePublished: article.publishDate_en || article.publishDate,
     inLanguage: 'fa-IR',
     author: {
       '@type': 'Person',
       name: 'حجت الاسلام دکتر زنجیرزن حسینی',
       jobTitle: 'استاد سطوح عالی و خارج حوزه علمیه، پژوهشگر علوم عقلی و نقلی',
-      url: 'https://zanjirzan.ir',
+      url: SITE_URL,
     },
     publisher: {
       '@type': 'Organization',
       name: 'پایگاه علمی و پژوهشی حیات',
-      url: 'https://zanjirzan.ir',
+      url: SITE_URL,
     },
     mainEntityOfPage: {
       '@type': 'WebPage',
-      '@id': `https://zanjirzan.ir/articles/${article.slug}`,
+      '@id': `${SITE_URL}/articles/${article.slug}`,
     },
   };
 
@@ -140,19 +140,19 @@ export default async function ArticleDetailPage({ params }: Props) {
         '@type': 'ListItem',
         position: 1,
         name: 'صفحه نخست',
-        item: 'https://zanjirzan.ir',
+        item: SITE_URL,
       },
       {
         '@type': 'ListItem',
         position: 2,
         name: 'مقالات علمی',
-        item: 'https://zanjirzan.ir/articles',
+        item: `${SITE_URL}/articles`,
       },
       {
         '@type': 'ListItem',
         position: 3,
         name: article.title_fa || article.title,
-        item: `https://zanjirzan.ir/articles/${article.slug}`,
+        item: `${SITE_URL}/articles/${article.slug}`,
       },
     ],
   };

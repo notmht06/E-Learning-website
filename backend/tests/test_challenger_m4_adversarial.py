@@ -314,7 +314,7 @@ def challenge_payment_replay_attacks():
     init_res = client.post("/api/v1/payment/init", headers=student_headers, json={
         "order_id": _create_order(),
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init_res.status_code == 200
     auth = init_res.json()["payment_token"]
@@ -350,7 +350,7 @@ def challenge_payment_replay_attacks():
     init_race = client.post("/api/v1/payment/init", headers=student_headers, json={
         "order_id": _create_order(),
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init_race.status_code == 200
     race_auth = init_race.json()["payment_token"]
@@ -382,7 +382,7 @@ def challenge_payment_replay_attacks():
     init_fail = client.post("/api/v1/payment/init", headers=student_headers, json={
         "order_id": _create_order(),
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     fail_auth = init_fail.json()["payment_token"]
 

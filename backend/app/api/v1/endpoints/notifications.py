@@ -165,7 +165,7 @@ async def send_class_reminder(
 
     reminder_body = req.custom_message.strip() if req.custom_message else (
         f"یادآوری کلاس «{course_title}» در زمان {req.session_time_label} با حضور حجت الاسلام دکتر زنجیرزن حسینی.\n"
-        f"ورود به جلسه: https://zanjirzan.ir/courses/{req.course_id}"
+        f"ورود به جلسه: {settings.SITE_URL.rstrip('/')}/courses/{req.course_id}"
     )
 
     sms_recipients: List[str] = [

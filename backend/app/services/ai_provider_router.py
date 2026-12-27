@@ -112,7 +112,7 @@ def _make_candidate(
         "Content-Type": "application/json",
     }
     if provider == "openrouter":
-        headers["HTTP-Referer"] = "https://zanjirzan.ir"
+        headers["HTTP-Referer"] = settings.SITE_URL
         headers["X-Title"] = "Dr. Zanjirzan Philosophy Academy"
 
     return {

@@ -79,7 +79,7 @@ class UserProfileUpdate(BaseModel):
     current_password: Optional[str] = Field(None, description="کلمه عبور فعلی")
     full_name: Optional[str] = Field(None, example="Ali Mousavi")
     email: Optional[str] = Field(None, example="ali@example.com")
-    avatar_url: Optional[str] = Field(None, example="https://api.zanjirzan.ir/avatars/user.jpg")
+    avatar_url: Optional[str] = Field(None, example="https://zanjirzanhosseini.ir/media/public/avatars/user.jpg")
 
 
 class UserResponse(BaseModel):
@@ -93,7 +93,7 @@ class UserResponse(BaseModel):
     enrolled_course_ids: List[str] = Field(default_factory=list, example=["course-mabadi-mantiq"])
     access_token: Optional[str] = None
     is_comment_banned: bool = Field(default=False)
-    avatar_url: Optional[str] = Field(None, example="https://api.zanjirzan.ir/avatars/user.jpg")
+    avatar_url: Optional[str] = Field(None, example="https://zanjirzanhosseini.ir/media/public/avatars/user.jpg")
 
 
 class RegisterInitResponse(BaseModel):

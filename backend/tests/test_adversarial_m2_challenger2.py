@@ -361,7 +361,7 @@ def test_7_payment_replay_protection_and_locking():
     res_init = client.post("/api/v1/payment/init", headers=student_headers, json={
         "order_id": order_id,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert res_init.status_code == 200, f"Payment init failed: {res_init.text}"
     data_init = res_init.json()
@@ -411,7 +411,7 @@ def test_7_payment_replay_protection_and_locking():
     res_init2 = client.post("/api/v1/payment/init", headers=student_headers, json={
         "order_id": order_id2,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert res_init2.status_code == 200
     auth2 = res_init2.json()["payment_token"]

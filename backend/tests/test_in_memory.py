@@ -629,7 +629,7 @@ def test_orders_checkout_persistence(student_token: str = None):
     pay_init = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": new_order_id,
         "gateway": "zarinpal",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert pay_init.status_code == 200
     authority = pay_init.json()["payment_token"]
@@ -783,7 +783,7 @@ def test_payment_replay_attack_prevention():
     init_res = client.post("/api/v1/payment/init", headers=s_headers, json={
         "order_id": _create_order(),
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init_res.status_code == 200
     authority = init_res.json()["payment_token"]
@@ -822,7 +822,7 @@ def test_payment_replay_attack_prevention():
     init_res2 = client.post("/api/v1/payment/init", headers=s_headers, json={
         "order_id": _create_order(),
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init_res2.status_code == 200
     auth2 = init_res2.json()["payment_token"]
@@ -839,7 +839,7 @@ def test_payment_replay_attack_prevention():
     init_res3 = client.post("/api/v1/payment/init", headers=s_headers, json={
         "order_id": _create_order(),
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init_res3.status_code == 200
     auth3 = init_res3.json()["payment_token"]
@@ -1282,7 +1282,7 @@ def test_phase9_payment_replay_and_coupon_edge_cases():
     init1 = client.post("/api/v1/payment/init", headers=s_headers, json={
         "order_id": _create_order(),
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init1.status_code == 200
     auth1 = init1.json()["payment_token"]
@@ -1307,7 +1307,7 @@ def test_phase9_payment_replay_and_coupon_edge_cases():
     init2 = client.post("/api/v1/payment/init", headers=s_headers, json={
         "order_id": _create_order(),
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init2.status_code == 200
     auth2 = init2.json()["payment_token"]
@@ -1878,7 +1878,7 @@ def test_phase6_payment_gateway_and_certificate_issuance(student_token: str):
     # 1. Direct Payment Gateway Service check
     req_res = asyncio.run(payment_gateway.request_payment(
         amount_tomans=500000,
-        callback_url="https://zanjirzan.ir/checkout/callback",
+        callback_url="https://zanjirzanhosseini.ir/checkout/callback",
         description="تست درگاه شاپرک فاز ۶"
     ))
     assert req_res["success"] is True
@@ -1955,7 +1955,7 @@ def test_phase6_payment_gateway_and_certificate_issuance(student_token: str):
     init_res = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": created_order_id,
         "gateway": "zarinpal",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init_res.status_code == 200
     pay_tok = init_res.json()["payment_token"]

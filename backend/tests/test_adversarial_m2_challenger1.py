@@ -99,7 +99,7 @@ def test_payment_replay_sequential():
     init_res = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": order_id,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert init_res.status_code == 200
     authority = init_res.json()["payment_token"]
@@ -135,7 +135,7 @@ def test_payment_replay_concurrent_on_paid_tx():
     init_res = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": order_id,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     authority = init_res.json()["payment_token"]
 
@@ -175,7 +175,7 @@ def test_payment_concurrent_race_on_fresh_authority():
     init_res = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": order_id,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     authority = init_res.json()["payment_token"]
 

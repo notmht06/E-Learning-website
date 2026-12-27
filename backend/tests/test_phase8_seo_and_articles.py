@@ -57,7 +57,7 @@ def test_phase8_seo_and_articles():
     assert "scholarlyArticlesDatabase" in sitemap_code
     assert "coursesDatabase" in sitemap_code
     assert "booksDatabase" in sitemap_code
-    assert "baseUrl = 'https://zanjirzan.ir'" in sitemap_code
+    assert "process.env.NEXT_PUBLIC_SITE_URL || 'https://zanjirzanhosseini.ir'" in sitemap_code
     assert "/articles/${article.slug}" in sitemap_code
 
     # 5. Check opengraph-image.tsx

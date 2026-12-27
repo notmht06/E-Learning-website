@@ -17,6 +17,8 @@ class Settings(BaseModel):
     SCHOLAR_NAME_FA: str = "حجت الاسلام دکتر زنجیرزن حسینی"
     VERSION: str = "3.0.0"
     ENVIRONMENT: str = os.getenv("ENVIRONMENT", "development")  # development | production
+    DOMAIN: str = os.getenv("DOMAIN", "zanjirzanhosseini.ir").strip()
+    SITE_URL: str = os.getenv("SITE_URL", f"https://{os.getenv('DOMAIN', 'zanjirzanhosseini.ir').strip()}").rstrip("/")
     API_V1_STR: str = "/api/v1"
     SECRET_KEY: str = os.getenv("SECRET_KEY") or os.getenv("JWT_SECRET") or ""
     ALGORITHM: str = "HS256"
@@ -134,7 +136,7 @@ class Settings(BaseModel):
         origin.strip()
         for origin in os.getenv(
             "ALLOWED_ORIGINS",
-            "http://localhost:3000,http://127.0.0.1:3000,https://zanjirzan.ir,https://www.zanjirzan.ir",
+            f"http://localhost:3000,http://127.0.0.1:3000,https://{os.getenv('DOMAIN', 'zanjirzanhosseini.ir').strip()},https://www.{os.getenv('DOMAIN', 'zanjirzanhosseini.ir').strip()}",
         ).split(",")
         if origin.strip()
     ]

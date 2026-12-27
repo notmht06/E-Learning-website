@@ -204,7 +204,7 @@ def test_6_orders_with_multiple_courses_and_idempotency():
     p_init1 = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": order_data["order_id"],
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert p_init1.status_code == 200
     client.post("/api/v1/payment/verify", headers=headers, json={

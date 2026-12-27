@@ -198,7 +198,7 @@ def test_orders_checkout_idempotency_and_duplicate_handling():
     pay_init1 = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": order1_id,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert pay_init1.status_code == 200
     client.post("/api/v1/payment/verify", headers=headers, json={

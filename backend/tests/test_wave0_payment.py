@@ -56,7 +56,7 @@ def test_zarinpal_v4_uses_card_pan_not_64char_card_hash_and_official_urls():
         ):
             req_res = await gw.request_payment(
                 amount_tomans=50000,
-                callback_url="https://zanjirzan.ir/checkout/verify",
+                callback_url="https://zanjirzanhosseini.ir/checkout/verify",
                 description="تست خرید دوره",
                 mobile="",
             )
@@ -114,17 +114,17 @@ def test_zarinpal_v4_4xx_and_list_data_are_not_retried_and_min_amount_enforced()
             patch.object(httpx.AsyncClient, "post", new=fake_post_list_error),
         ):
             assert gw.api_base_url == "https://sandbox.zarinpal.com/pg/v4/payment"
-            assert gw.build_start_pay_url("S00000000000000000000000000000001234", "https://zanjirzan.ir/cb").startswith(
+            assert gw.build_start_pay_url("S00000000000000000000000000000001234", "https://zanjirzanhosseini.ir/cb").startswith(
                 "https://sandbox.zarinpal.com/pg/StartPay/S"
             )
 
             with pytest.raises(AppException) as low_exc:
-                await gw.request_payment(500, "https://zanjirzan.ir/cb", "کمتر از حداقل")
+                await gw.request_payment(500, "https://zanjirzanhosseini.ir/cb", "کمتر از حداقل")
             assert low_exc.value.code == "PAYMENT_AMOUNT_TOO_LOW"
             assert low_exc.value.status_code == 400
 
             with pytest.raises(AppException) as req_exc:
-                await gw.request_payment(10000, "https://zanjirzan.ir/cb", "خطای ساختار")
+                await gw.request_payment(10000, "https://zanjirzanhosseini.ir/cb", "خطای ساختار")
             assert req_exc.value.code == "PAYMENT_GATEWAY_REJECTED"
             assert calls[-1] == "https://sandbox.zarinpal.com/pg/v4/payment/request.json"
 
@@ -461,7 +461,7 @@ def test_live_postgresql_concurrent_payment_init_and_partial_unique_index():
                         order_id=oid,
                         gateway="zarinpal",
                         amount=150000,
-                        return_url="https://zanjirzan.ir/checkout/verify",
+                        return_url="https://zanjirzanhosseini.ir/checkout/verify",
                         status="pending",
                     )
                 )
@@ -474,7 +474,7 @@ def test_live_postgresql_concurrent_payment_init_and_partial_unique_index():
                         order_id=oid,
                         gateway="zarinpal",
                         amount=150000,
-                        return_url="https://zanjirzan.ir/checkout/verify",
+                        return_url="https://zanjirzanhosseini.ir/checkout/verify",
                         status="pending",
                     )
                 )
@@ -489,7 +489,7 @@ def test_live_postgresql_concurrent_payment_init_and_partial_unique_index():
                         order_id=oid,
                         gateway="zarinpal",
                         amount=150000,
-                        return_url="https://zanjirzan.ir/checkout/verify",
+                        return_url="https://zanjirzanhosseini.ir/checkout/verify",
                         status="failed",
                     )
                 )
@@ -884,10 +884,10 @@ def test_production_return_url_requires_https_and_rejects_localhost():
     import backend.app.api.v1.endpoints.payment as pay_mod
 
     with patch.object(settings, "ENVIRONMENT", "production"):
-        with patch.object(settings, "ALLOWED_ORIGINS", ["https://zanjirzan.ir", "http://localhost:3000"]):
-            assert pay_mod._validate_return_url("https://zanjirzan.ir/checkout/callback") == "https://zanjirzan.ir/checkout/callback"
+        with patch.object(settings, "ALLOWED_ORIGINS", ["https://zanjirzanhosseini.ir", "http://localhost:3000"]):
+            assert pay_mod._validate_return_url("https://zanjirzanhosseini.ir/checkout/callback") == "https://zanjirzanhosseini.ir/checkout/callback"
             for bad in (
-                "http://zanjirzan.ir/checkout/callback",
+                "http://zanjirzanhosseini.ir/checkout/callback",
                 "http://localhost:3000/checkout/callback",
                 "https://localhost:3000/checkout/callback",
                 "https://evil.example/checkout/callback",

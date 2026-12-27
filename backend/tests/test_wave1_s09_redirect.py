@@ -11,7 +11,7 @@ def test_middleware_normalizes_legacy_prefix_without_open_redirect():
     assert "cleanUrl.origin === request.nextUrl.origin" in src
 
     js = r"""
-const origin = 'https://zanjirzan.ir';
+const origin = 'https://zanjirzanhosseini.ir';
 for (const pathname of ['/fa//evil.com', '/en///evil.com/x', '/ar/\\evil.com', '/fa/courses', '/en/']) {
   const segments = pathname.split('/');
   const rawStripped = '/' + segments.slice(2).join('/');
@@ -26,6 +26,6 @@ for (const pathname of ['/fa//evil.com', '/en///evil.com/x', '/ar/\\evil.com', '
 }
 """
     proc = subprocess.run(["node", "-e", js], capture_output=True, text=True, check=True)
-    assert "/fa//evil.com -> https://zanjirzan.ir/evil.com" in proc.stdout
-    assert "/en///evil.com/x -> https://zanjirzan.ir/evil.com/x" in proc.stdout
-    assert "/fa/courses -> https://zanjirzan.ir/courses" in proc.stdout
+    assert "/fa//evil.com -> https://zanjirzanhosseini.ir/evil.com" in proc.stdout
+    assert "/en///evil.com/x -> https://zanjirzanhosseini.ir/evil.com/x" in proc.stdout
+    assert "/fa/courses -> https://zanjirzanhosseini.ir/courses" in proc.stdout

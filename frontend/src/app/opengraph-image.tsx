@@ -8,6 +8,14 @@ export const size = {
 };
 export const contentType = 'image/png';
 
+const SITE_HOST = (() => {
+  try {
+    return new URL(process.env.NEXT_PUBLIC_SITE_URL || 'https://zanjirzanhosseini.ir').hostname;
+  } catch {
+    return 'zanjirzanhosseini.ir';
+  }
+})();
+
 export default async function Image() {
   return new ImageResponse(
     (
@@ -56,7 +64,7 @@ export default async function Image() {
               fontWeight: 700,
             }}
           >
-            zanjirzan.ir
+            {SITE_HOST}
           </div>
         </div>
 

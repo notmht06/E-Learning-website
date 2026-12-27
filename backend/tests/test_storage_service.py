@@ -56,10 +56,10 @@ def test_s3_storage_mocked_upload_and_presigned_url():
     storage.secret_key = "test-secret-key"
     storage.bucket_name = "zanjirzan-media"
     storage.region_name = "ir-thr-at1"
-    storage.public_url = "https://media.zanjirzan.ir"
+    storage.public_url = "https://media.zanjirzanhosseini.ir"
 
     mock_client = MagicMock()
-    mock_client.generate_presigned_url.return_value = "https://media.zanjirzan.ir/lecture1.mp4?sign=xyz"
+    mock_client.generate_presigned_url.return_value = "https://media.zanjirzanhosseini.ir/lecture1.mp4?sign=xyz"
     storage._s3_client = mock_client
     storage._initialized = True
 
@@ -68,12 +68,12 @@ def test_s3_storage_mocked_upload_and_presigned_url():
 
     # 1. Upload to S3
     url = storage.upload_file(test_bytes, filename, content_type="video/mp4")
-    assert url == f"https://media.zanjirzan.ir/{filename}"
+    assert url == f"https://media.zanjirzanhosseini.ir/{filename}"
     mock_client.upload_fileobj.assert_called_once()
 
     # 2. Presigned URL from S3
     presigned = storage.generate_presigned_url(filename, expiration_seconds=900)
-    assert presigned == "https://media.zanjirzan.ir/lecture1.mp4?sign=xyz"
+    assert presigned == "https://media.zanjirzanhosseini.ir/lecture1.mp4?sign=xyz"
     mock_client.generate_presigned_url.assert_called_once_with(
         "get_object",
         Params={"Bucket": "zanjirzan-media", "Key": "lecture1.mp4"},

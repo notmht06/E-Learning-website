@@ -106,7 +106,7 @@ def test_1_order_guest_vs_authenticated():
     p_init = client.post("/api/v1/payment/init", headers=auth_headers, json={
         "order_id": auth_order_id,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert p_init.status_code == 200
     client.post("/api/v1/payment/verify", headers=auth_headers, json={
@@ -179,7 +179,7 @@ def test_2_mixed_order_multiple_courses_and_books():
     p_init = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": order_id,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert p_init.status_code == 200
     client.post("/api/v1/payment/verify", headers=headers, json={
@@ -242,7 +242,7 @@ def test_3_auto_enrollment_idempotency_and_duplicate_in_same_cart():
     p_init = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": order_id,
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert p_init.status_code == 200
     client.post("/api/v1/payment/verify", headers=headers, json={
@@ -303,7 +303,7 @@ def test_4_order_with_unseeded_course_fallback():
     p_init = client.post("/api/v1/payment/init", headers=headers, json={
         "order_id": res.json()["order_id"],
         "gateway": "shaparak_sep",
-        "return_url": "https://zanjirzan.ir/checkout/callback"
+        "return_url": "https://zanjirzanhosseini.ir/checkout/callback"
     })
     assert p_init.status_code == 200
     client.post("/api/v1/payment/verify", headers=headers, json={

@@ -4,7 +4,7 @@
 ## مشخصات استاد و صاحب اثر
 - نام رسمی: حجت الاسلام دکتر زنجیرزن حسینی
 - جایگاه علمی: استاد سطوح عالی و خارج حوزه علمیه، پژوهشگر علوم عقلی و نقلی
-- وب‌سایت رسمی: https://zanjirzan.ir
+- وب‌سایت رسمی: https://zanjirzanhosseini.ir
 - کانال رسمی تلگرام: https://t.me/AlNajmosageb313
 - شناسه ارتباطی در پیام‌رسان‌ها: @Hekkmat7
 
@@ -20,28 +20,28 @@
 
 ## دوره‌های آموزشی فعال
 - دوره مدخل برهان و مبادی منطق (شناسه: `course-mantiq-mabadi`)
-  پیوند: https://zanjirzan.ir/courses/course-mantiq-mabadi
+  پیوند: https://zanjirzanhosseini.ir/courses/course-mantiq-mabadi
 - دوره شرح حکمت اشراق شیخ شهاب‌الدین سهروردی (شناسه: `course-ishraq`)
-  پیوند: https://zanjirzan.ir/courses/course-ishraq
+  پیوند: https://zanjirzanhosseini.ir/courses/course-ishraq
 - دوره شرح منظومه حکیم ملاهادی سبزواری (شناسه: `course-manzumeh`)
-  پیوند: https://zanjirzan.ir/courses/course-manzumeh
+  پیوند: https://zanjirzanhosseini.ir/courses/course-manzumeh
 - دوره کفایه الاصول آخوند خراسانی (شناسه: `course-kefayah`)
-  پیوند: https://zanjirzan.ir/courses/course-kefayah
+  پیوند: https://zanjirzanhosseini.ir/courses/course-kefayah
 
 ## کتب و رسالات تحلیلی
 - کتاب رساله در عقل و عاقل و معقول (شناسه: `book1`)
-  پیوند: https://zanjirzan.ir/books/book1
+  پیوند: https://zanjirzanhosseini.ir/books/book1
   مشخصات: قطع وزیری سلطانی، گالینگور نفیس طلاکوب، نشر انتشارات حیات
 
 ## مقالات و جستارهای علمی
 - اصالت وجود و برهان صدیقین: بازخوانی استدلال ملاصدرا در تراز معرفت‌شناسی تطبیقی
-  پیوند: https://zanjirzan.ir/articles/aslat-vojood-seddiqin
+  پیوند: https://zanjirzanhosseini.ir/articles/aslat-vojood-seddiqin
 - نورالانوار و مراتب اشراق: تحلیل هندسه وجودی شیخ شهاب‌الدین سهروردی
-  پیوند: https://zanjirzan.ir/articles/noor-al-anwar-ishraq
+  پیوند: https://zanjirzanhosseini.ir/articles/noor-al-anwar-ishraq
 - روش‌شناسی صناعت برهان در منطق صوری و تفکیک آن از مغالطات رایج معاصر
-  پیوند: https://zanjirzan.ir/articles/mantiq-borhan-maghaleteh
+  پیوند: https://zanjirzanhosseini.ir/articles/mantiq-borhan-maghaleteh
 - حقیقت سلوک در منازل السائرین: مراتب توبه، انابت و تفکر در عرفان عملی
-  پیوند: https://zanjirzan.ir/articles/manazil-al-saereen-solouk
+  پیوند: https://zanjirzanhosseini.ir/articles/manazil-al-saereen-solouk
 
 ## شیوه دسترسی و استماع دروس
 - صوت کامل جلسات در پوشه رسمی گوگل‌درایو بارگذاری شده است.

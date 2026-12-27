@@ -5,10 +5,16 @@ from typing import Optional
 from pydantic import BaseModel, Field
 
 
+from backend.app.core.config import settings
+
+
 class PaymentInitRequest(BaseModel):
     order_id: str = Field(..., example="ORD-1710000000-1234")
     gateway: str = Field(default="shaparak_sep", example="shaparak_sep")
-    return_url: str = Field(default="https://zanjirzan.ir/checkout/callback", example="https://zanjirzan.ir/checkout/callback")
+    return_url: str = Field(
+        default_factory=lambda: f"{settings.SITE_URL.rstrip('/')}/checkout/callback",
+        example="https://zanjirzanhosseini.ir/checkout/callback",
+    )
 
 
 class PaymentInitResponse(BaseModel):

@@ -12,9 +12,11 @@ COPY --from=deps /app/node_modules ./node_modules
 COPY . .
 
 ENV NEXT_TELEMETRY_DISABLED=1
-ARG NEXT_PUBLIC_API_URL=https://zanjirzan.ir/api/v1
+ARG NEXT_PUBLIC_API_URL=https://zanjirzanhosseini.ir/api/v1
+ARG NEXT_PUBLIC_SITE_URL=https://zanjirzanhosseini.ir
 ARG NEXT_PUBLIC_DEMO_MODE=false
 ENV NEXT_PUBLIC_API_URL=${NEXT_PUBLIC_API_URL}
+ENV NEXT_PUBLIC_SITE_URL=${NEXT_PUBLIC_SITE_URL}
 ENV NEXT_PUBLIC_DEMO_MODE=${NEXT_PUBLIC_DEMO_MODE}
 
 RUN npm run build

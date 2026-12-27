@@ -83,7 +83,7 @@ def test_02_auth_sessions_and_newsletter_subscription():
 
     sub_resp = client.post(
         "/api/v1/auth/subscribe",
-        json={"contact": "scholar_test@zanjirzan.ir"},
+        json={"contact": "scholar_test@zanjirzanhosseini.ir"},
     )
     assert sub_resp.status_code == 200
     assert sub_resp.json()["success"] is True

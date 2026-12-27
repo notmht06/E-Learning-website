@@ -426,7 +426,7 @@ async def dispatch_email_notification(
     smtp_port = int(os.getenv("SMTP_PORT") or getattr(settings, "SMTP_PORT", 587) or 587)
     smtp_user = (os.getenv("SMTP_USER") or getattr(settings, "SMTP_USER", "") or "").strip()
     smtp_pass = (os.getenv("SMTP_PASSWORD") or getattr(settings, "SMTP_PASSWORD", "") or "").strip()
-    smtp_from = (os.getenv("SMTP_FROM") or smtp_user or "noreply@zanjirzan.ir").strip()
+    smtp_from = (os.getenv("SMTP_FROM") or smtp_user or f"noreply@{settings.DOMAIN}").strip()
     is_test = os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"
 
     if settings.ENVIRONMENT == "production" and not is_test and not smtp_host:

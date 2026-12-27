@@ -83,15 +83,16 @@ export function ArticleDetailClient({ slug }: ArticleDetailClientProps) {
     return (matched.length > 0 ? matched : all).slice(0, 2);
   }, [courses, rawArticle.category]);
 
+  const siteUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zanjirzanhosseini.ir').replace(/\/$/, '');
   const citationString = useMemo(() => {
     if (currentLang === 'en') {
-      return `${authorName}. (${publishDate}). "${title}". Hayat Academic Platform. https://zanjirzan.ir/articles/${rawArticle.slug}`;
+      return `${authorName}. (${publishDate}). "${title}". Hayat Academic Platform. ${siteUrl}/articles/${rawArticle.slug}`;
     }
     if (currentLang === 'ar') {
-      return `${authorName}. (${publishDate}). «${title}». بوابة حياة العلمية. https://zanjirzan.ir/articles/${rawArticle.slug}`;
+      return `${authorName}. (${publishDate}). «${title}». بوابة حياة العلمية. ${siteUrl}/articles/${rawArticle.slug}`;
     }
-    return `${authorName}. (${publishDate}). «${title}». پایگاه علمی و پژوهشی حیات. https://zanjirzan.ir/articles/${rawArticle.slug}`;
-  }, [authorName, publishDate, title, rawArticle.slug, currentLang]);
+    return `${authorName}. (${publishDate}). «${title}». پایگاه علمی و پژوهشی حیات. ${siteUrl}/articles/${rawArticle.slug}`;
+  }, [authorName, publishDate, title, rawArticle.slug, currentLang, siteUrl]);
 
   const handleCopyCitation = () => {
     triggerTactileHaptic('tick');

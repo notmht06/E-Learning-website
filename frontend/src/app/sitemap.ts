@@ -2,7 +2,7 @@ import { MetadataRoute } from 'next';
 import { coursesDatabase, booksDatabase, scholarlyArticlesDatabase } from '@/lib/data';
 
 export default function sitemap(): MetadataRoute.Sitemap {
-  const baseUrl = 'https://zanjirzan.ir';
+  const baseUrl = (process.env.NEXT_PUBLIC_SITE_URL || 'https://zanjirzanhosseini.ir').replace(/\/$/, '');
 
   const staticRoutes: MetadataRoute.Sitemap = [
     {
