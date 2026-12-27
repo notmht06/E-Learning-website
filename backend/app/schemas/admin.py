@@ -363,6 +363,8 @@ class ChapterUpdateRequest(BaseModel):
                 data["is_preview"] = bool(data["isFreePreview"])
             if "audio_stream_url" not in data and "audioUrl" in data:
                 data["audio_stream_url"] = str(data["audioUrl"]).strip()
+            if "video_stream_url" not in data and "videoUrl" in data:
+                data["video_stream_url"] = str(data["videoUrl"]).strip()
         return data
 
 

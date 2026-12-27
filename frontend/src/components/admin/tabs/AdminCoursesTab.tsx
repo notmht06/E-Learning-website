@@ -58,6 +58,7 @@ export function AdminCoursesTab() {
   const [editingCourseId, setEditingCourseId] = useState<string | null>(null);
   const [selectedCourseForStudio, setSelectedCourseForStudio] = useState<string | null>(null);
   const [isMediaUploaderOpen, setIsMediaUploaderOpen] = useState(false);
+  const [editingChapterForMedia, setEditingChapterForMedia] = useState<AudioChapter | null>(null);
   const handoutFileInputRef = useRef<HTMLInputElement | null>(null);
   const [isUploadingHandout, setIsUploadingHandout] = useState(false);
   const [handoutUploadItem, setHandoutUploadItem] = useState<UploadProgressItem | null>(null);
@@ -886,6 +887,19 @@ export function AdminCoursesTab() {
                                     <ClipboardCheck className="w-3.5 h-3.5" />
                                     <span className="hidden sm:inline">آزمونک</span>
                                   </button>
+                                  {!isQuiz && (
+                                    <button
+                                      type="button"
+                                      onClick={() => {
+                                        setEditingChapterForMedia(ch);
+                                        setIsMediaUploaderOpen(true);
+                                      }}
+                                      className="p-1.5 rounded-lg text-zinc-500 hover:text-[#B85D36] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
+                                      title="آپلود و جایگزینی فایل صوتی یا ویدیویی این جلسه"
+                                    >
+                                      <Upload className="w-4 h-4" />
+                                    </button>
+                                  )}
                                   <button
                                     type="button"
                                     onClick={() => {
@@ -964,6 +978,17 @@ export function AdminCoursesTab() {
                           >
                             <ClipboardCheck className="w-3.5 h-3.5" />
                             <span className="hidden sm:inline">آزمونک</span>
+                          </button>
+                          <button
+                            type="button"
+                            onClick={() => {
+                              setEditingChapterForMedia(ch);
+                              setIsMediaUploaderOpen(true);
+                            }}
+                            className="p-1.5 rounded-lg text-zinc-500 hover:text-[#B85D36] hover:bg-zinc-100 dark:hover:bg-zinc-800 active:scale-95 transition cursor-pointer"
+                            title="آپلود و جایگزینی فایل صوتی یا ویدیویی این جلسه"
+                          >
+                            <Upload className="w-4 h-4" />
                           </button>
                           <button
                             type="button"
@@ -1347,13 +1372,30 @@ export function AdminCoursesTab() {
       )}
       </AnimatePresence>
 
-      {/* Real Video + Audio Uploader Modal */}
+      {/* Real Video + Audio Uploader / Replacer Modal */}
       {isMediaUploaderOpen && activeStudioCourse && (
         <AudioUploaderModal
           isOpen={isMediaUploaderOpen}
           courseTitle={activeStudioCourse.title_fa}
-          onClose={() => setIsMediaUploaderOpen(false)}
+          editingChapter={editingChapterForMedia}
+          onClose={() => {
+            setEditingChapterForMedia(null);
+            setIsMediaUploaderOpen(false);
+          }}
           onUploadSuccess={async (data) => {
+            if (editingChapterForMedia) {
+              await updateEpisode(activeStudioCourse.id, editingChapterForMedia.id, {
+                title_fa: data.title_fa,
+                duration: data.duration,
+                isFreePreview: data.isFreePreview,
+                audioUrl: data.audioUrl,
+                videoUrl: data.videoUrl,
+                media_type: data.media_type || (data.videoUrl ? 'video' : 'audio'),
+              });
+              setEditingChapterForMedia(null);
+              setIsMediaUploaderOpen(false);
+              return;
+            }
             const nextId = (activeStudioCourse.chapters?.length || 0) + 1;
             const ch: AudioChapter = {
               id: nextId,

@@ -1,6 +1,6 @@
 'use client';
 
-import React, { useState, useRef } from 'react';
+import React, { useState, useRef, useEffect } from 'react';
 import {
   UploadCloud,
   FileAudio,
@@ -20,6 +20,15 @@ import { FileUploadProgress, type UploadProgressItem } from '@/components/ui/Fil
 interface AudioUploaderModalProps {
   isOpen: boolean;
   courseTitle: string;
+  editingChapter?: {
+    id: number;
+    title_fa: string;
+    duration: string;
+    isFreePreview: boolean;
+    audioUrl?: string;
+    videoUrl?: string;
+    media_type?: 'audio' | 'video' | 'quiz';
+  } | null;
   onClose: () => void;
   onUploadSuccess: (chapterData: {
     title_fa: string;
@@ -34,19 +43,36 @@ interface AudioUploaderModalProps {
 export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
   isOpen,
   courseTitle,
+  editingChapter,
   onClose,
   onUploadSuccess,
 }) => {
-  const [title, setTitle] = useState('');
-  const [duration, setDuration] = useState('۴۵:۰۰');
-  const [isFreePreview, setIsFreePreview] = useState(false);
-  const [mediaKind, setMediaKind] = useState<'video' | 'audio'>('video');
+  const [title, setTitle] = useState(editingChapter?.title_fa || '');
+  const [duration, setDuration] = useState(editingChapter?.duration || '۴۵:۰۰');
+  const [isFreePreview, setIsFreePreview] = useState(Boolean(editingChapter?.isFreePreview));
+  const [mediaKind, setMediaKind] = useState<'video' | 'audio'>(
+    editingChapter?.videoUrl || editingChapter?.media_type === 'video' ? 'video' : 'audio'
+  );
   const [selectedFile, setSelectedFile] = useState<File | null>(null);
   const [uploadRow, setUploadRow] = useState<UploadProgressItem | null>(null);
-  const [directUrl, setDirectUrl] = useState('');
+  const [directUrl, setDirectUrl] = useState(editingChapter?.audioUrl || editingChapter?.videoUrl || '');
   const [isUploading, setIsUploading] = useState(false);
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  useEffect(() => {
+    if (!isOpen) return;
+    setTitle(editingChapter?.title_fa || '');
+    setDuration(editingChapter?.duration || '۴۵:۰۰');
+    setIsFreePreview(Boolean(editingChapter?.isFreePreview));
+    setMediaKind(
+      editingChapter?.videoUrl || editingChapter?.media_type === 'video' ? 'video' : 'audio'
+    );
+    setDirectUrl(editingChapter?.audioUrl || editingChapter?.videoUrl || '');
+    setSelectedFile(null);
+    setUploadRow(null);
+    setErrorMsg(null);
+  }, [isOpen, editingChapter]);
 
   if (!isOpen) return null;
 
@@ -161,7 +187,7 @@ export const AudioUploaderModal: React.FC<AudioUploaderModalProps> = ({
               استودیو آپلود واقعی ویدیو و صوت جلسات
             </span>
             <h3 className="text-base font-bold text-zinc-900 dark:text-white mt-0.5">
-              افزودن جلسه به: {courseTitle}
+              {editingChapter ? `جایگزینی رسانه و ویرایش: ${editingChapter.title_fa}` : `افزودن جلسه به: ${courseTitle}`}
             </h3>
           </div>
           <button
