@@ -1776,7 +1776,10 @@ def test_phase5_security_and_otp_sessions(student_tok: str = None):
     still_blocked = client.post("/api/v1/auth/otp/verify", json={"phone": normalized_phone, "code": "123456"})
     assert still_blocked.status_code == 429
 
-    # 8. Re-requesting OTP must NOT reset attempts counter; verify Persian digits on a fresh phone
+    # 8. Simulate cooldown elapsed; re-requesting OTP must NOT reset attempts counter; verify Persian digits on a fresh phone
+    import asyncio as _asyncio
+    from backend.app.core.redis_client import redis_service as _redis_service
+    _asyncio.run(_redis_service.delete(f"otp_cd:{normalized_phone}"))
     re_otp = client.post("/api/v1/auth/otp/send", json={"phone": normalized_phone})
     assert re_otp.status_code == 200
     still_locked = client.post("/api/v1/auth/otp/verify", json={"phone": normalized_phone, "code": "123456"})

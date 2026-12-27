@@ -74,6 +74,11 @@ async def send_otp(req: OTPRequest, db: AsyncSession = Depends(get_db)):
     from backend.app.models.models import User
 
     clean_phone = auth_service.normalize_phone(req.phone)
+    try:
+        await auth_service.enforce_otp_send_limit(clean_phone)
+    except AppException as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
+
     user_res = await db.execute(select(User.role, User.is_active).where(User.mobile == clean_phone))
     user_row = user_res.first()
     if user_row:

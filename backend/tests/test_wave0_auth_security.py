@@ -120,7 +120,9 @@ def test_register_prevents_phone_hijacking_account_takeover(client):
 
     assert asyncio.run(_get_user()) is None
 
-    # 2. Victim independently requests login OTP and verifies it
+    # 2. Simulate resend cooldown elapsed; victim independently requests login OTP and verifies it
+    from backend.app.core.redis_client import redis_service
+    asyncio.run(redis_service.delete(f"otp_cd:{victim_phone}"))
     send_res = client.post("/api/v1/auth/otp/send", json={"phone": victim_phone})
     assert send_res.status_code == 200, send_res.text
     victim_code = send_res.json().get("mock_code") or sms_provider.last_sent.get(victim_phone)
@@ -174,6 +176,8 @@ def test_inactive_user_cannot_bypass_deactivation_via_otp(client):
             await s.commit()
 
     asyncio.run(_deactivate())
+    from backend.app.core.redis_client import redis_service
+    asyncio.run(redis_service.delete(f"otp_cd:{phone}"))
 
     send2 = client.post("/api/v1/auth/otp/send", json={"phone": phone})
     if send2.status_code == 200:
@@ -265,6 +269,62 @@ def test_production_seed_skips_admin_without_env_mobile_and_rejects_hardcoded_pl
     asyncio.run(_run())
 
 
+def test_per_phone_otp_cooldown_and_daily_cap_shared_across_register_and_send(client):
+    """R6b: /register and /otp/send share atomic IP-independent cooldown and daily cap per phone."""
+    bomb_phone = _unique_phone("0912")
+    before = sms_provider.send_count.get(bomb_phone, 0)
+
+    # 1. /register consumes slot #1; immediate /otp/send from a DIFFERENT IP must be 429
+    r1 = client.post(
+        "/api/v1/auth/register",
+        headers={"X-Real-IP": "10.0.0.1"},
+        json={"full_name": "Spam Test", "phone": bomb_phone, "password": "Password123!"},
+    )
+    assert r1.status_code == 200, r1.text
+    r_cd_send = client.post(
+        "/api/v1/auth/otp/send",
+        headers={"X-Real-IP": "10.0.0.2"},
+        json={"phone": bomb_phone},
+    )
+    assert r_cd_send.status_code == 429, f"Expected cooldown 429 across /register->/otp/send, got {r_cd_send.status_code}"
+
+    # 2. Immediate /register from another IP also returns 429
+    r_cd_reg = client.post(
+        "/api/v1/auth/register",
+        headers={"X-Real-IP": "10.0.0.3"},
+        json={"full_name": "Spam Test", "phone": bomb_phone, "password": "Password123!"},
+    )
+    assert r_cd_reg.status_code == 429
+
+    # 3. Exhaust remaining daily quota across alternating /otp/send and /register (different IPs)
+    from backend.app.core.redis_client import redis_service
+    limit = settings.OTP_DAILY_LIMIT_PER_PHONE
+    for idx in range(2, limit + 1):
+        asyncio.run(redis_service.delete(f"otp_cd:{bomb_phone}"))
+        hdrs = {"X-Real-IP": f"10.0.1.{idx}"}
+        if idx % 2 == 0:
+            rx = client.post("/api/v1/auth/otp/send", headers=hdrs, json={"phone": bomb_phone})
+        else:
+            rx = client.post(
+                "/api/v1/auth/register",
+                headers=hdrs,
+                json={"full_name": "Spam Test", "phone": bomb_phone, "password": "Password123!"},
+            )
+        assert rx.status_code == 200, f"Slot {idx}/{limit} failed: {rx.status_code} {rx.text}"
+
+    # 4. Next attempt AFTER cooldown expires must STILL be rejected with 429 (daily cap reached)
+    asyncio.run(redis_service.delete(f"otp_cd:{bomb_phone}"))
+    r_cap_send = client.post("/api/v1/auth/otp/send", headers={"X-Real-IP": "10.0.2.1"}, json={"phone": bomb_phone})
+    r_cap_reg = client.post(
+        "/api/v1/auth/register",
+        headers={"X-Real-IP": "10.0.2.2"},
+        json={"full_name": "Spam Test", "phone": bomb_phone, "password": "Password123!"},
+    )
+    assert r_cap_send.status_code == 429, r_cap_send.text
+    assert r_cap_reg.status_code == 429, r_cap_reg.text
+    assert sms_provider.send_count.get(bomb_phone, 0) - before == limit
+
+
 def test_admin_otp_login_is_blocked_on_send_and_verify(client):
     """Admin accounts must be rejected with 403 on BOTH /otp/send and auth_service._verify_otp_tx."""
     import pytest
@@ -339,7 +399,8 @@ def test_otp_attempts_are_atomic_and_not_reset_by_resend_or_sms_failure(client):
                 assert codes_b.get(429, 0) == 60 - settings.OTP_MAX_ATTEMPTS, f"Branch B race: {codes_b}"
                 assert await redis_service.get(f"otp_attempts:{phone_b}") == str(settings.OTP_MAX_ATTEMPTS)
 
-                # Resend MUST NOT reset attempts
+                # Simulate cooldown elapsed; resend MUST NOT reset attempts
+                await redis_service.delete(f"otp_cd:{phone_b}")
                 re_b = await ac.post("/api/v1/auth/otp/send", json={"phone": phone_b})
                 assert re_b.status_code == 200
                 after_re = await ac.post("/api/v1/auth/otp/verify", json={"phone": phone_b, "code": "000000"})
@@ -380,6 +441,7 @@ def test_otp_attempts_are_atomic_and_not_reset_by_resend_or_sms_failure(client):
 
                 sms_provider.send_otp_sms = fail_sms
                 try:
+                    await redis_service.delete(f"otp_cd:{phone_b}")
                     r_fail = await ac.post("/api/v1/auth/otp/send", json={"phone": phone_b})
                     assert r_fail.status_code == 503
                     assert await redis_service.get(f"otp:{phone_b}") is None
@@ -390,3 +452,59 @@ def test_otp_attempts_are_atomic_and_not_reset_by_resend_or_sms_failure(client):
             redis_service._ensure_connection = orig_ensure
 
     asyncio.run(_run())
+
+
+def test_per_phone_otp_cooldown_and_daily_cap_shared_across_register_and_send(client):
+    """R6b: /register and /otp/send share atomic IP-independent cooldown and daily cap per phone."""
+    bomb_phone = _unique_phone("0912")
+    before = sms_provider.send_count.get(bomb_phone, 0)
+
+    # 1. /register consumes slot #1; immediate /otp/send from a DIFFERENT IP must be 429
+    r1 = client.post(
+        "/api/v1/auth/register",
+        headers={"X-Real-IP": "10.0.0.1"},
+        json={"full_name": "Spam Test", "phone": bomb_phone, "password": "Password123!"},
+    )
+    assert r1.status_code == 200, r1.text
+    r_cd_send = client.post(
+        "/api/v1/auth/otp/send",
+        headers={"X-Real-IP": "10.0.0.2"},
+        json={"phone": bomb_phone},
+    )
+    assert r_cd_send.status_code == 429, f"Expected cooldown 429 across /register->/otp/send, got {r_cd_send.status_code}"
+
+    # 2. Immediate /register from another IP also returns 429
+    r_cd_reg = client.post(
+        "/api/v1/auth/register",
+        headers={"X-Real-IP": "10.0.0.3"},
+        json={"full_name": "Spam Test", "phone": bomb_phone, "password": "Password123!"},
+    )
+    assert r_cd_reg.status_code == 429
+
+    # 3. Exhaust remaining daily quota across alternating /otp/send and /register (different IPs)
+    from backend.app.core.redis_client import redis_service
+    limit = settings.OTP_DAILY_LIMIT_PER_PHONE
+    for idx in range(2, limit + 1):
+        asyncio.run(redis_service.delete(f"otp_cd:{bomb_phone}"))
+        hdrs = {"X-Real-IP": f"10.0.1.{idx}"}
+        if idx % 2 == 0:
+            rx = client.post("/api/v1/auth/otp/send", headers=hdrs, json={"phone": bomb_phone})
+        else:
+            rx = client.post(
+                "/api/v1/auth/register",
+                headers=hdrs,
+                json={"full_name": "Spam Test", "phone": bomb_phone, "password": "Password123!"},
+            )
+        assert rx.status_code == 200, f"Slot {idx}/{limit} failed: {rx.status_code} {rx.text}"
+
+    # 4. Next attempt AFTER cooldown expires must STILL be rejected with 429 (daily cap reached)
+    asyncio.run(redis_service.delete(f"otp_cd:{bomb_phone}"))
+    r_cap_send = client.post("/api/v1/auth/otp/send", headers={"X-Real-IP": "10.0.2.1"}, json={"phone": bomb_phone})
+    r_cap_reg = client.post(
+        "/api/v1/auth/register",
+        headers={"X-Real-IP": "10.0.2.2"},
+        json={"full_name": "Spam Test", "phone": bomb_phone, "password": "Password123!"},
+    )
+    assert r_cap_send.status_code == 429, r_cap_send.text
+    assert r_cap_reg.status_code == 429, r_cap_reg.text
+    assert sms_provider.send_count.get(bomb_phone, 0) - before == limit

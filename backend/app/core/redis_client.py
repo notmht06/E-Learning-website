@@ -27,6 +27,27 @@ end
 return {1, next_v}
 """
 
+_ACQUIRE_OTP_SLOT_LUA = """
+local cd_ttl = redis.call('TTL', KEYS[1])
+if cd_ttl > 0 then
+  return {0, 'COOLDOWN', cd_ttl}
+end
+local daily_cur = tonumber(redis.call('GET', KEYS[2]) or '0')
+local daily_max = tonumber(ARGV[2])
+local daily_ttl = tonumber(ARGV[3])
+if daily_cur >= daily_max then
+  local rem = redis.call('TTL', KEYS[2])
+  if rem < 0 then rem = daily_ttl end
+  return {0, 'DAILY_LIMIT', rem}
+end
+local next_daily = redis.call('INCR', KEYS[2])
+if next_daily == 1 or redis.call('TTL', KEYS[2]) < 0 then
+  redis.call('EXPIRE', KEYS[2], daily_ttl)
+end
+redis.call('SET', KEYS[1], '1', 'EX', tonumber(ARGV[1]))
+return {1, 'OK', next_daily}
+"""
+
 
 class InMemoryFallbackCache:
     """
@@ -97,6 +118,51 @@ class InMemoryFallbackCache:
                 expires_at = now + ttl_seconds
             self._store[key] = (str(next_v), expires_at)
             return True, next_v
+
+    def acquire_otp_send_slot(
+        self,
+        cooldown_key: str,
+        daily_key: str,
+        cooldown_seconds: int,
+        daily_limit: int,
+        daily_window_seconds: int = 86400,
+    ) -> Tuple[bool, str, int]:
+        """Atomically enforces per-phone resend cooldown and rolling daily OTP send cap."""
+        with self._lock:
+            now = time.time()
+            cd_entry = self._store.get(cooldown_key)
+            if cd_entry is not None:
+                _, cd_exp = cd_entry
+                if cd_exp is None:
+                    return False, "COOLDOWN", int(cooldown_seconds)
+                rem = int(cd_exp - now)
+                if rem > 0:
+                    return False, "COOLDOWN", rem
+                del self._store[cooldown_key]
+
+            daily_entry = self._store.get(daily_key)
+            daily_cur = 0
+            daily_exp: Optional[float] = None
+            if daily_entry is not None:
+                raw_val, exp = daily_entry
+                if exp is not None and now > exp:
+                    del self._store[daily_key]
+                else:
+                    try:
+                        daily_cur = int(raw_val)
+                    except (TypeError, ValueError):
+                        daily_cur = 0
+                    daily_exp = exp
+            if daily_cur >= daily_limit:
+                rem = int(daily_exp - now) if daily_exp is not None else int(daily_window_seconds)
+                return False, "DAILY_LIMIT", max(rem, 1)
+
+            next_daily = daily_cur + 1
+            if daily_exp is None or next_daily == 1:
+                daily_exp = now + daily_window_seconds
+            self._store[daily_key] = (str(next_daily), daily_exp)
+            self._store[cooldown_key] = ("1", now + cooldown_seconds)
+            return True, "OK", next_daily
 
 
 class ResilientRedisService:
@@ -177,6 +243,38 @@ class ResilientRedisService:
             except Exception:
                 self._is_connected = False
         return self._fallback.atomic_reserve_attempt(key, int(max_attempts), int(ttl_seconds))
+
+    async def acquire_otp_send_slot(
+        self,
+        phone: str,
+        cooldown_seconds: int,
+        daily_limit: int,
+        daily_window_seconds: int = 86400,
+    ) -> Tuple[bool, str, int]:
+        cooldown_key = f"otp_cd:{phone}"
+        daily_key = f"otp_daily:{phone}"
+        await self._ensure_connection()
+        if self._is_connected and self._redis:
+            try:
+                res = await self._redis.eval(
+                    _ACQUIRE_OTP_SLOT_LUA,
+                    2,
+                    cooldown_key,
+                    daily_key,
+                    int(cooldown_seconds),
+                    int(daily_limit),
+                    int(daily_window_seconds),
+                )
+                return bool(int(res[0])), str(res[1]), int(res[2])
+            except Exception:
+                self._is_connected = False
+        return self._fallback.acquire_otp_send_slot(
+            cooldown_key,
+            daily_key,
+            int(cooldown_seconds),
+            int(daily_limit),
+            int(daily_window_seconds),
+        )
 
     async def get_json(self, key: str) -> Optional[Any]:
         import json

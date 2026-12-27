@@ -108,7 +108,10 @@ def test_otp_brute_force_shield_and_persian_digits(client):
     })
     assert blocked_res.status_code == 429
 
-    # Re-sending OTP MUST NOT clear the attempt counter or bypass lockout
+    # Simulate resend cooldown elapsed; re-sending OTP MUST NOT clear the attempt counter or bypass lockout
+    import asyncio
+    from backend.app.core.redis_client import redis_service
+    asyncio.run(redis_service.delete(f"otp_cd:{shield_phone}"))
     resend = client.post("/api/v1/auth/otp/send", json={"phone": shield_phone})
     assert resend.status_code == 200
     still_locked = client.post("/api/v1/auth/otp/verify", json={

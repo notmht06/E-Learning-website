@@ -35,6 +35,8 @@ class Settings(BaseModel):
     OTP_MODE: str = "production" if os.getenv("ENVIRONMENT", "development") == "production" else os.getenv("OTP_MODE", "development")  # development | production
     OTP_EXPIRE_SECONDS: int = int(os.getenv("OTP_EXPIRE_SECONDS", "120"))
     OTP_MAX_ATTEMPTS: int = int(os.getenv("OTP_MAX_ATTEMPTS", "5"))
+    OTP_RESEND_COOLDOWN_SECONDS: int = int(os.getenv("OTP_RESEND_COOLDOWN_SECONDS", "60"))
+    OTP_DAILY_LIMIT_PER_PHONE: int = int(os.getenv("OTP_DAILY_LIMIT_PER_PHONE", "10"))
     SMS_PROVIDER: str = os.getenv("SMS_PROVIDER", "console")  # console | kavenegar | smsir
     KAVENEGAR_API_KEY: str = os.getenv("KAVENEGAR_API_KEY", "")
     KAVENEGAR_TEMPLATE: str = os.getenv("KAVENEGAR_TEMPLATE", "daralhikmah-verify")

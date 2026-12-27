@@ -283,6 +283,31 @@ class AuthService:
             response["mock_code"] = code
         return response
 
+    async def enforce_otp_send_limit(self, clean_phone: str) -> None:
+        """Enforces IP-independent per-phone OTP cooldown and rolling 24h cap shared by /register and /otp/send."""
+        from backend.app.core.config import settings
+        from backend.app.core.redis_client import redis_service
+
+        allowed, reason, meta = await redis_service.acquire_otp_send_slot(
+            clean_phone,
+            cooldown_seconds=settings.OTP_RESEND_COOLDOWN_SECONDS,
+            daily_limit=settings.OTP_DAILY_LIMIT_PER_PHONE,
+            daily_window_seconds=86400,
+        )
+        if not allowed:
+            if reason == "DAILY_LIMIT":
+                raise AppException(
+                    message="سقف مجاز روزانهٔ ارسال کد تأیید برای این شماره همراه به پایان رسیده است.",
+                    code="OTP_DAILY_LIMIT_EXCEEDED",
+                    status_code=429,
+                )
+            fa_digits = str(max(1, meta)).translate(str.maketrans("0123456789", "۰۱۲۳۴۵۶۷۸۹"))
+            raise AppException(
+                message=f"لطفاً پیش از درخواست مجدد کد تأیید، {fa_digits} ثانیه صبر فرمایید.",
+                code="OTP_COOLDOWN",
+                status_code=429,
+            )
+
     @staticmethod
     def _compute_reg_otp_digest(registration_token: str, phone: str, code: str) -> str:
         from backend.app.core.config import settings
@@ -314,6 +339,8 @@ class AuthService:
                 code="USER_ALREADY_EXISTS",
                 status_code=400,
             )
+
+        await self.enforce_otp_send_limit(clean_phone)
 
         hashed_pwd = await asyncio.to_thread(hash_password, password)
         registration_token = f"reg_{secrets.token_urlsafe(24)}"
