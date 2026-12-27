@@ -245,22 +245,36 @@ class AuthService:
             cleaned = "0" + cleaned[4:]
         return cleaned
 
+    def create_otp_response(self, phone: str) -> tuple[Dict[str, Any], str]:
+        """Generates a CSPRNG 6-digit OTP and response payload without touching memory fallbacks in production."""
+        from backend.app.core.config import settings
+
+        clean_phone = self.normalize_phone(phone)
+        code = str(secrets.randbelow(900000) + 100000)
+        response: Dict[str, Any] = {
+            "success": True,
+            "phone": clean_phone,
+            "expires_in_seconds": settings.OTP_EXPIRE_SECONDS,
+            "message": "کد تأیید با موفقیت ارسال شد.",
+        }
+        # Only expose OTP in response inside automated pytest runs (never in development or production)
+        if os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test":
+            response["mock_code"] = code
+        return response, code
+
     def request_otp(self, phone: str, dispatch_sms: bool = False) -> Dict[str, Any]:
         """
-        Generates a 6-digit OTP code using CSPRNG in production (or deterministic test code in dev)
-        and stores it with TTL in Redis and fallback store.
+        Generates a 6-digit OTP code using CSPRNG and stores it in Redis (and in-memory ONLY outside production).
         """
-        import secrets
         from backend.app.core.config import settings
         from backend.app.core.redis_client import redis_service
 
         clean_phone = self.normalize_phone(phone)
+        response, code = self.create_otp_response(clean_phone)
 
-        # Always generate a cryptographic 6-digit OTP (never hardcode "123456")
-        code = str(secrets.randbelow(900000) + 100000)
-
-        self.pending_otps[clean_phone] = (code, time.time() + settings.OTP_EXPIRE_SECONDS)
-        redis_service._fallback.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
+        if settings.ENVIRONMENT != "production":
+            self.pending_otps[clean_phone] = (code, time.time() + settings.OTP_EXPIRE_SECONDS)
+            redis_service._fallback.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
 
         # Schedule async redis persistence and SMS dispatch if explicitly requested and an event loop is running
         if dispatch_sms:
@@ -272,15 +286,6 @@ class AuthService:
             except RuntimeError as exc:
                 logger.debug("No running asyncio event loop in thread; deferred background task: %s", exc)
 
-        response: Dict[str, Any] = {
-            "success": True,
-            "phone": clean_phone,
-            "expires_in_seconds": settings.OTP_EXPIRE_SECONDS,
-            "message": "کد تأیید با موفقیت ارسال شد.",
-        }
-        # Only expose OTP in response inside automated pytest runs (never in development or production)
-        if os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test":
-            response["mock_code"] = code
         return response
 
     async def enforce_otp_send_limit(self, clean_phone: str) -> None:

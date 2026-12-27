@@ -54,15 +54,25 @@ def test_register_creates_no_user_and_returns_no_token_until_otp_verified(client
     )
     assert without_tok.status_code == 401
 
-    # Confirm mock_code is never returned in production mode
+    # Confirm mock_code is never returned in production mode (with simulated healthy Redis)
+    from backend.app.core.redis_client import redis_service
+
     async def _fake_send_ok(_phone, _code):
         return {"dispatched": True}
+
+    async def _fake_slot_ok(*_a, **_kw):
+        return True, "OK", 1
+
+    async def _fake_set_json_ok(*_a, **_kw):
+        return True
 
     prod_phone = _unique_phone("0916")
     with (
         patch.object(settings, "ENVIRONMENT", "production"),
         patch.dict("os.environ", {"TESTING": "0"}),
         patch.object(sms_provider, "send_otp_sms", new=_fake_send_ok),
+        patch.object(redis_service, "acquire_otp_send_slot", new=_fake_slot_ok),
+        patch.object(redis_service, "set_json", new=_fake_set_json_ok),
     ):
         prod_reg = client.post(
             "/api/v1/auth/register",
@@ -366,6 +376,71 @@ def test_production_env_and_compose_declare_admin_initial_mobile():
         text = Path(compose_file).read_text(encoding="utf-8")
         assert "ADMIN_INITIAL_MOBILE" in text, f"Missing ADMIN_INITIAL_MOBILE in {compose_file}"
         assert "ADMIN_INITIAL_PASSWORD" in text, f"Missing ADMIN_INITIAL_PASSWORD in {compose_file}"
+        assert "redis:" in text, f"Missing redis service in {compose_file}"
+        assert "redis-cli" in text and "ping" in text, f"Missing redis healthcheck in {compose_file}"
+        assert "REDIS_URL: redis://redis:6379/0" in text, f"Missing REDIS_URL on backend in {compose_file}"
+        assert "condition: service_healthy" in text, f"Missing healthy depends_on in {compose_file}"
+
+
+def test_production_without_redis_fails_closed_for_otp_and_sessions(client):
+    """R6c: In production without Redis, OTP and sessions fail closed (503) and never use per-worker memory."""
+    import pytest
+    from backend.app.core.redis_client import RedisUnavailableError, ResilientRedisService, redis_service
+
+    # Grab a valid authenticated student token while in dev/test mode
+    stu_login = client.post("/api/v1/auth/login", json={"phone": "09123456789", "password": "pass"})
+    assert stu_login.status_code == 200, stu_login.text
+    stu_token = stu_login.json()["access_token"]
+
+    async def _check_workers():
+        w1 = ResilientRedisService()
+        w2 = ResilientRedisService()
+        w1._is_connected = False
+        w1._redis = None
+        w1._last_connect_attempt = 1e18
+        w2._is_connected = False
+        w2._redis = None
+        w2._last_connect_attempt = 1e18
+        with patch.object(settings, "ENVIRONMENT", "production"):
+            for fn in (
+                lambda: w1.set("otp:09135550077", "654321", ex=120),
+                lambda: w1.get("otp:09135550077"),
+                lambda: w1.delete("otp:09135550077"),
+                lambda: w1.ttl("otp:09135550077"),
+                lambda: w1.atomic_reserve_attempt("otp_attempts:09135550077", 5, 120),
+                lambda: w1.acquire_otp_send_slot("09135550077", 60, 10),
+                lambda: w2.get("sess:jti-x"),
+            ):
+                with pytest.raises(RedisUnavailableError) as exc:
+                    await fn()
+                assert exc.value.status_code == 503
+            assert w1._fallback.get("otp:09135550077") is None
+            assert w2._fallback.get("sess:jti-x") is None
+
+    asyncio.run(_check_workers())
+
+    # HTTP endpoints in production with unreachable Redis MUST return 503
+    orig_conn, orig_red, orig_att = redis_service._is_connected, redis_service._redis, redis_service._last_connect_attempt
+    redis_service._is_connected = False
+    redis_service._redis = None
+    redis_service._last_connect_attempt = 1e18
+    try:
+        with patch.object(settings, "ENVIRONMENT", "production"):
+            p = _unique_phone("0919")
+            assert client.post("/api/v1/auth/otp/send", json={"phone": p}).status_code == 503
+            assert client.post("/api/v1/auth/otp/verify", json={"phone": p, "code": "123456"}).status_code == 503
+            assert client.post(
+                "/api/v1/auth/register",
+                json={"full_name": "Redis Down", "phone": p, "password": "Password123!"},
+            ).status_code == 503
+            assert client.get(
+                "/api/v1/auth/me",
+                headers={"Authorization": f"Bearer {stu_token}"},
+            ).status_code == 503
+    finally:
+        redis_service._is_connected = orig_conn
+        redis_service._redis = orig_red
+        redis_service._last_connect_attempt = orig_att
 
 
 def test_otp_attempts_are_atomic_and_not_reset_by_resend_or_sms_failure(client):

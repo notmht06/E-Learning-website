@@ -10,8 +10,16 @@ import threading
 import logging
 from typing import Optional, Any, Dict, Tuple
 from backend.app.core.config import settings
+from backend.app.core.exceptions import AppException
 
 logger = logging.getLogger("platform.redis")
+
+
+class RedisUnavailableError(AppException):
+    """Raised in production when Redis is unreachable (fail-closed; never falls back to worker memory)."""
+
+    def __init__(self, message: str = "سرویس نشست و کد تأیید موقتاً در دسترس نیست. لطفاً لحظاتی دیگر تلاش فرمایید."):
+        super().__init__(message=message, code="REDIS_UNAVAILABLE", status_code=503)
 
 _RESERVE_ATTEMPT_LUA = """
 local cur = tonumber(redis.call('GET', KEYS[1]) or '0')
@@ -197,13 +205,20 @@ class ResilientRedisService:
             self._redis = None
             logger.info("Redis not active (%s). Operating in high-performance in-memory fallback mode.", str(e))
 
+    def _require_redis_in_production(self, reason: str) -> None:
+        if settings.ENVIRONMENT == "production":
+            logger.error("Redis unavailable in production (%s); failing closed without memory fallback.", reason)
+            raise RedisUnavailableError()
+
     async def get(self, key: str) -> Optional[str]:
         await self._ensure_connection()
         if self._is_connected and self._redis:
             try:
                 return await self._redis.get(key)
-            except Exception:
+            except Exception as exc:
                 self._is_connected = False
+                self._require_redis_in_production(f"get failed: {exc}")
+        self._require_redis_in_production("not connected on get")
         return self._fallback.get(key)
 
     async def set(self, key: str, value: str, ex: Optional[int] = None) -> bool:
@@ -212,8 +227,10 @@ class ResilientRedisService:
             try:
                 await self._redis.set(key, value, ex=ex)
                 return True
-            except Exception:
+            except Exception as exc:
                 self._is_connected = False
+                self._require_redis_in_production(f"set failed: {exc}")
+        self._require_redis_in_production("not connected on set")
         return self._fallback.set(key, value, ex=ex)
 
     async def delete(self, key: str) -> bool:
@@ -221,8 +238,10 @@ class ResilientRedisService:
         if self._is_connected and self._redis:
             try:
                 return bool(await self._redis.delete(key))
-            except Exception:
+            except Exception as exc:
                 self._is_connected = False
+                self._require_redis_in_production(f"delete failed: {exc}")
+        self._require_redis_in_production("not connected on delete")
         return self._fallback.delete(key)
 
     async def ttl(self, key: str) -> int:
@@ -230,8 +249,10 @@ class ResilientRedisService:
         if self._is_connected and self._redis:
             try:
                 return int(await self._redis.ttl(key))
-            except Exception:
+            except Exception as exc:
                 self._is_connected = False
+                self._require_redis_in_production(f"ttl failed: {exc}")
+        self._require_redis_in_production("not connected on ttl")
         return self._fallback.ttl(key)
 
     async def atomic_reserve_attempt(self, key: str, max_attempts: int, ttl_seconds: int) -> Tuple[bool, int]:
@@ -240,8 +261,10 @@ class ResilientRedisService:
             try:
                 res = await self._redis.eval(_RESERVE_ATTEMPT_LUA, 1, key, int(max_attempts), int(ttl_seconds))
                 return bool(int(res[0])), int(res[1])
-            except Exception:
+            except Exception as exc:
                 self._is_connected = False
+                self._require_redis_in_production(f"atomic_reserve_attempt failed: {exc}")
+        self._require_redis_in_production("not connected on atomic_reserve_attempt")
         return self._fallback.atomic_reserve_attempt(key, int(max_attempts), int(ttl_seconds))
 
     async def acquire_otp_send_slot(
@@ -266,8 +289,10 @@ class ResilientRedisService:
                     int(daily_window_seconds),
                 )
                 return bool(int(res[0])), str(res[1]), int(res[2])
-            except Exception:
+            except Exception as exc:
                 self._is_connected = False
+                self._require_redis_in_production(f"acquire_otp_send_slot failed: {exc}")
+        self._require_redis_in_production("not connected on acquire_otp_send_slot")
         return self._fallback.acquire_otp_send_slot(
             cooldown_key,
             daily_key,

@@ -94,19 +94,26 @@ async def send_otp(req: OTPRequest, db: AsyncSession = Depends(get_db)):
                 detail="حساب کاربری شما غیرفعال شده است.",
             )
 
-    res = auth_service.request_otp(phone=clean_phone)
-    raw_code = auth_service.get_pending_otp(clean_phone)
-    if not raw_code:
-        raise HTTPException(status_code=500, detail="خطا در تولید کد تأیید")
-    code = str(raw_code)
     from backend.app.core.redis_client import redis_service
     from backend.app.core.config import settings
-    await redis_service.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
     from backend.app.core.sms_provider import sms_provider
+    import time
+
+    res, code = auth_service.create_otp_response(clean_phone)
+    try:
+        await redis_service.set(f"otp:{clean_phone}", code, ex=settings.OTP_EXPIRE_SECONDS)
+    except AppException as e:
+        raise HTTPException(status_code=e.status_code, detail=e.message)
+    if settings.ENVIRONMENT != "production":
+        auth_service.pending_otps[clean_phone] = (code, time.time() + settings.OTP_EXPIRE_SECONDS)
     sms_res = await sms_provider.send_otp_sms(clean_phone, code)
     if not sms_res.get("dispatched"):
-        await redis_service.delete(f"otp:{clean_phone}")
-        auth_service.pending_otps.pop(clean_phone, None)
+        try:
+            await redis_service.delete(f"otp:{clean_phone}")
+        except AppException as cleanup_exc:
+            logger.warning("Could not delete OTP key after SMS failure for %s: %s", clean_phone, cleanup_exc)
+        if settings.ENVIRONMENT != "production":
+            auth_service.pending_otps.pop(clean_phone, None)
         raise HTTPException(
             status_code=503,
             detail="ارسال پیامک کد تأیید با خطا مواجه شد. لطفاً لحظاتی دیگر تلاش فرمایید.",
