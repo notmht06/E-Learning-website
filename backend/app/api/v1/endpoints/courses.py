@@ -303,15 +303,6 @@ async def get_chapter_ai_summary(
     from backend.app.services.course_service import course_service
     from backend.app.services.order_service import order_service
 
-    if not settings.AI_FEATURES_ENABLED:
-        return {
-            "course_id": course_id,
-            "chapter_id": chapter_id,
-            "status": "coming_soon",
-            "summary_fa": None,
-            "auto_indexed": False,
-        }
-
     is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
     if is_paid_course and chapter_id > 1:
         if not user:
@@ -326,6 +317,15 @@ async def get_chapter_ai_summary(
                 status_code=403,
                 detail="دسترسی به خلاصه جلسات این دوره نیازمند ثبت‌نام در دوره است.",
             )
+
+    if not settings.AI_FEATURES_ENABLED:
+        return {
+            "course_id": course_id,
+            "chapter_id": chapter_id,
+            "status": "coming_soon",
+            "summary_fa": None,
+            "auto_indexed": False,
+        }
 
     saved = await get_session_summary_db(course_id, chapter_id) or get_session_summary(course_id, chapter_id)
     if saved:
@@ -384,11 +384,6 @@ async def get_chapter_subtitles(
     from backend.app.services.auto_media_pipeline import get_session_summary, get_session_summary_db, build_webvtt_from_cues
     from backend.app.services.order_service import order_service
 
-    if not settings.AI_FEATURES_ENABLED:
-        if format.lower() == "vtt":
-            return PlainTextResponse(content="WEBVTT\n\n", media_type="text/vtt; charset=utf-8")
-        return {"course_id": course_id, "chapter_id": chapter_id, "cues": []}
-
     is_paid_course = order_service.resolve_server_price({"item_type": "course", "item_id": course_id}) > 0
     if is_paid_course and chapter_id > 1:
         if not user:
@@ -400,6 +395,11 @@ async def get_chapter_subtitles(
         enrolled_ids = list(user.get("enrolled_course_ids") or [])
         if not is_admin and course_id not in enrolled_ids:
             raise HTTPException(status_code=403, detail="دسترسی به زیرنویس جلسات این دوره نیازمند ثبت‌نام است.")
+
+    if not settings.AI_FEATURES_ENABLED:
+        if format.lower() == "vtt":
+            return PlainTextResponse(content="WEBVTT\n\n", media_type="text/vtt; charset=utf-8")
+        return {"course_id": course_id, "chapter_id": chapter_id, "cues": []}
 
     saved = await get_session_summary_db(course_id, chapter_id) or get_session_summary(course_id, chapter_id)
     cues = (saved or {}).get("subtitles") or []

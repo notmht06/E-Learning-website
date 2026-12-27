@@ -738,9 +738,9 @@ async def resolve_payment_manually(
                     code="PAYMENT_CONCURRENT_PROCESSING",
                     status_code=409,
                 )
-            if order_id:
+            if cur_order_id:
                 from backend.app.services.coupon_service import coupon_service
-                await coupon_service.release_coupon_reservation_tx(db, order_id=order_id)
+                await coupon_service.release_coupon_reservation_tx(db, order_id=cur_order_id)
             await db.commit()
             updated = (
                 await db.execute(select(PaymentTransaction).where(PaymentTransaction.authority == authority))

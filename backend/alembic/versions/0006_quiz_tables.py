@@ -10,7 +10,7 @@ import uuid
 from datetime import datetime
 from typing import Sequence, Union
 
-from alembic import op
+from alembic import context, op
 import sqlalchemy as sa
 
 revision: str = "0006_quiz_tables"
@@ -20,6 +20,38 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    if context.is_offline_mode():
+        op.create_table(
+            "quizzes",
+            sa.Column("id", sa.String(length=80), primary_key=True),
+            sa.Column("course_id", sa.String(length=120), nullable=False),
+            sa.Column("chapter_id", sa.Integer(), nullable=False),
+            sa.Column("title", sa.String(length=255), nullable=False),
+            sa.Column("pass_threshold", sa.Integer(), nullable=False, server_default="70"),
+            sa.Column("created_at", sa.DateTime(), nullable=False),
+            sa.Column("updated_at", sa.DateTime(), nullable=False),
+            sa.UniqueConstraint("course_id", "chapter_id", name="uq_quiz_course_chapter"),
+        )
+        op.create_index("ix_quizzes_course_id", "quizzes", ["course_id"])
+        op.create_table(
+            "quiz_questions",
+            sa.Column("id", sa.String(length=80), primary_key=True),
+            sa.Column(
+                "quiz_id",
+                sa.String(length=80),
+                sa.ForeignKey("quizzes.id", ondelete="CASCADE"),
+                nullable=False,
+            ),
+            sa.Column("question_key", sa.String(length=64), nullable=False),
+            sa.Column("order_index", sa.Integer(), nullable=False, server_default="0"),
+            sa.Column("question_text", sa.Text(), nullable=False),
+            sa.Column("options_json", sa.JSON(), nullable=False),
+            sa.Column("correct_index", sa.Integer(), nullable=False),
+            sa.Column("explanation", sa.Text(), nullable=False, server_default=""),
+        )
+        op.create_index("ix_quiz_questions_quiz_id", "quiz_questions", ["quiz_id"])
+        return
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     existing_tables = set(inspector.get_table_names())
@@ -173,6 +205,13 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if context.is_offline_mode():
+        op.drop_index("ix_quiz_questions_quiz_id", table_name="quiz_questions")
+        op.drop_table("quiz_questions")
+        op.drop_index("ix_quizzes_course_id", table_name="quizzes")
+        op.drop_table("quizzes")
+        return
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     existing_tables = set(inspector.get_table_names())

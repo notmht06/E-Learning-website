@@ -7,7 +7,7 @@ Create Date: 2026-12-27 18:20:00.000000
 """
 from typing import Sequence, Union
 
-from alembic import op
+from alembic import context, op
 import sqlalchemy as sa
 
 revision: str = "0009_clear_sample_media"
@@ -17,6 +17,10 @@ depends_on: Union[str, Sequence[str], None] = None
 
 
 def upgrade() -> None:
+    if context.is_offline_mode():
+        op.execute("UPDATE lessons SET audio_url = '' WHERE audio_url LIKE '%sample_lecture%'")
+        return
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     existing_tables = set(inspector.get_table_names())

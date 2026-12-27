@@ -19,6 +19,10 @@ UQ_NAME = "uq_cert_user_course"
 
 
 def upgrade() -> None:
+    if context.is_offline_mode():
+        op.create_unique_constraint(UQ_NAME, "certificates", ["user_id", "course_id"])
+        return
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     if "certificates" not in inspector.get_table_names():
@@ -53,6 +57,10 @@ def upgrade() -> None:
 
 
 def downgrade() -> None:
+    if context.is_offline_mode():
+        op.drop_constraint(UQ_NAME, "certificates", type_="unique")
+        return
+
     bind = op.get_bind()
     inspector = sa.inspect(bind)
     if "certificates" not in inspector.get_table_names():
