@@ -52,13 +52,13 @@ def test_phase8_seo_and_articles():
     assert "حجت الاسلام دکتر زنجیرزن حسینی" in archive_code
     assert "می‌باشد" not in archive_code
 
-    # 4. Check sitemap.ts
+    # 4. Check dynamic sitemap.ts
     sitemap_code = (frontend_app / "sitemap.ts").read_text(encoding="utf-8")
-    assert "scholarlyArticlesDatabase" in sitemap_code
-    assert "coursesDatabase" in sitemap_code
-    assert "booksDatabase" in sitemap_code
+    assert "export const dynamic = 'force-dynamic';" in sitemap_code
+    assert "/api/v1/courses/" in sitemap_code
+    assert "/api/v1/admin/public-articles" in sitemap_code
     assert "process.env.NEXT_PUBLIC_SITE_URL || 'https://zanjirzanhosseini.ir'" in sitemap_code
-    assert "/articles/${article.slug}" in sitemap_code
+    assert "/articles/${encodeURIComponent(slug)}" in sitemap_code
 
     # 5. Check opengraph-image.tsx
     og_code = (frontend_app / "opengraph-image.tsx").read_text(encoding="utf-8")
