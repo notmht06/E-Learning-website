@@ -230,9 +230,9 @@ def test_contract_admin_upload_size_limit_and_rbac(client, student_token, admin_
                     os.rmdir(parent_dir)
                 except OSError:
                     pass
-        # Assert no partial or stray files leaked
+        # Assert no partial or stray files leaked (ignoring removal of an already-empty private dir)
         post_files = set(os.listdir(up_dir)) if os.path.exists(up_dir) else set()
-        assert post_files == pre_files, f"Leaked upload files found: {post_files - pre_files}"
+        assert not (post_files - pre_files), f"Leaked upload files found: {post_files - pre_files}"
 
 
 def test_contract_drm_preview_and_range_streaming(client, student_token):

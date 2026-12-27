@@ -223,8 +223,8 @@ class OrderService:
                      postal_code: Optional[str], recipient_name: Optional[str],
                      recipient_phone: Optional[str], coupon_code: Optional[str]) -> Dict[str, Any]:
         """Creates a new order with optional physical postal shipping barcode."""
-        order_id = f"ORD-{int(time.time())}-{random.randint(1000, 9999)}"
-        tracking_number = f"TRK-{int(time.time())}-{uuid.uuid4().hex[:6].upper()}"
+        order_id = f"ORD-{int(time.time())}-{uuid.uuid4().hex[:8].upper()}"
+        tracking_number = f"TRK-{int(time.time())}-{uuid.uuid4().hex[:8].upper()}"
         
         # Enforce 100% server-side pricing
         for item in items:
@@ -276,8 +276,8 @@ class OrderService:
         """
         Submits order with persistent SQLite storage and automatic course enrollment.
         """
-        order_id = f"ORD-{int(time.time())}-{random.randint(1000, 9999)}"
-        tracking_number = f"TRK-{int(time.time())}-{uuid.uuid4().hex[:6].upper()}"
+        order_id = f"ORD-{int(time.time())}-{uuid.uuid4().hex[:8].upper()}"
+        tracking_number = f"TRK-{int(time.time())}-{uuid.uuid4().hex[:8].upper()}"
 
         # Enforce 100% server-side pricing from DB SSOT
         for item in items:
