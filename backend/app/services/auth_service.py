@@ -718,6 +718,8 @@ class AuthService:
                 raise AppException(message="برای تغییر کلمه عبور، وارد کردن کلمه عبور فعلی الزامی است.", code="CURRENT_PASSWORD_REQUIRED", status_code=400)
             from backend.app.core.security import hash_password
             user.hashed_password = hash_password(clean_pass)
+            from backend.app.services.session_service import session_service
+            await session_service.revoke_all_user_sessions(db=db, user_id=user.id)
         await db.flush()
 
         return user.to_dict()

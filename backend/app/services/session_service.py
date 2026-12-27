@@ -146,6 +146,23 @@ class SessionService:
         await db.flush()
         return True
 
+    async def revoke_all_user_sessions(self, db: AsyncSession, user_id: str) -> int:
+        """Revokes every active session for a user in both PostgreSQL/SQLite and Redis."""
+        stmt = select(UserSession).where(
+            UserSession.user_id == user_id,
+            UserSession.is_active == True,
+        )
+        res = await db.execute(stmt)
+        sessions = res.scalars().all()
+        ttl = settings.ACCESS_TOKEN_EXPIRE_MINUTES * 60
+        now_dt = datetime.utcnow()
+        for sess in sessions:
+            sess.is_active = False
+            sess.last_active_at = now_dt
+            await redis_service.set(f"sess:{sess.token_jti}", "revoked", ex=ttl)
+        await db.flush()
+        return len(sessions)
+
 
 # Global Singleton
 session_service = SessionService()
