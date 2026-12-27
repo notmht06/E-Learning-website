@@ -21,7 +21,9 @@ def test_unknown_item_price_raises_404_instead_of_fail_open_zero():
         assert exc_info2.value.status_code == 404
 
 
-def test_ai_chat_rejects_client_system_role_prompt_injection(client):
+def test_ai_chat_rejects_client_system_role_prompt_injection(client, monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     _, _, student_token = create_fresh_student("sec_prompt_inj")
     res = client.post(
         "/api/v1/ai/chat",

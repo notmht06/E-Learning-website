@@ -202,7 +202,9 @@ def test_transactional_outbox_record_and_publish():
     asyncio.run(_run())
 
 
-def test_admin_handout_and_jobs_endpoints():
+def test_admin_handout_and_jobs_endpoints(monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     # Auth required
     assert client.get("/api/v1/admin/jobs").status_code == 401
 
@@ -576,13 +578,15 @@ def test_course_summary_and_subtitles_read_from_db_across_containers():
 
     asyncio.run(_seed())
 
-    res_sum = client.get(f"/api/v1/courses/{course_id}/chapters/{chapter_id}/summary")
-    assert res_sum.status_code == 200, res_sum.text
-    assert res_sum.json()["summary_fa"] == "این خلاصه از دیتابیس مشترک خوانده شده است."
+    from backend.app.core.config import settings
+    with __import__("unittest.mock", fromlist=["patch"]).patch.object(settings, "AI_FEATURES_ENABLED", True):
+        res_sum = client.get(f"/api/v1/courses/{course_id}/chapters/{chapter_id}/summary")
+        assert res_sum.status_code == 200, res_sum.text
+        assert res_sum.json()["summary_fa"] == "این خلاصه از دیتابیس مشترک خوانده شده است."
 
-    res_sub = client.get(f"/api/v1/courses/{course_id}/chapters/{chapter_id}/subtitles")
-    assert res_sub.status_code == 200, res_sub.text
-    assert res_sub.json()["cues"][0]["text"]["fa"] == "زیرنویس دیتابیس"
+        res_sub = client.get(f"/api/v1/courses/{course_id}/chapters/{chapter_id}/subtitles")
+        assert res_sub.status_code == 200, res_sub.text
+        assert res_sub.json()["cues"][0]["text"]["fa"] == "زیرنویس دیتابیس"
 
 
 def test_pdf_zero_pages_does_not_fallback_to_raw_binary_text(tmp_path, monkeypatch):
@@ -918,7 +922,9 @@ def test_enqueue_job_persists_outbox_event_and_recovers_after_crash(monkeypatch)
 
 def test_admin_chapter_fails_fast_when_queue_unavailable(monkeypatch):
     import backend.app.api.v1.endpoints.admin as admin_ep
+    from backend.app.core.config import settings
     from backend.app.core.queue import QueueUnavailableError
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
 
     admin_tok = _login_admin()
     headers = {"Authorization": f"Bearer {admin_tok}"}
@@ -945,8 +951,10 @@ def test_admin_chapter_fails_fast_when_queue_unavailable(monkeypatch):
 
 def test_admin_chapter_rollback_restores_in_memory_and_db_when_enqueue_fails(monkeypatch):
     import backend.app.api.v1.endpoints.admin as admin_ep
+    from backend.app.core.config import settings
     from backend.app.core.queue import QueueUnavailableError
     from backend.app.services.course_service import course_service
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
 
     admin_tok = _login_admin()
     headers = {"Authorization": f"Bearer {admin_tok}"}
@@ -1035,7 +1043,7 @@ def test_paid_course_summary_requires_auth_and_enrollment_and_no_fake_summary():
     body = res_missing.json()
     assert body["auto_indexed"] is False
     assert body["summary_fa"] is None
-    assert body["status"] in ("not_available", "processing")
+    assert body["status"] in ("not_available", "processing", "coming_soon")
 
 
 def test_send_class_reminder_sms_idempotency():

@@ -73,6 +73,9 @@ def _create_paid_course(client, admin_token, price_tomans: int = 100000) -> str:
 
 
 def test_no_fake_seeded_coupons_and_admin_db_crud(client, admin_token):
+    from backend.tests.wave1_test_helpers import delete_coupon_db
+    for fake_code in ("HEKMAT1403", "TALABE50", "ZANJIRZAN20"):
+        delete_coupon_db(fake_code)
     for fake_code in ("HEKMAT1403", "TALABE50", "ZANJIRZAN20"):
         r = client.post("/api/v1/coupons/validate", json={"code": fake_code, "cart_total": 100000})
         assert r.status_code == 400, f"Fake coupon {fake_code} should not exist: {r.text}"

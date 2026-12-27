@@ -140,6 +140,8 @@ def test_1_order_guest_vs_authenticated():
 
 def test_2_mixed_order_multiple_courses_and_books():
     run_test("2. Mixed Order: Multiple Courses, Physical Books, Digital Books & Coupon")
+    from backend.tests.wave1_test_helpers import seed_coupon_db
+    seed_coupon_db("HEKMAT1403", discount_percent=20, max_uses=100, is_active=True)
     uid, phone, token = create_fresh_student("mixed_cart")
     headers = {"Authorization": f"Bearer {token}"}
 

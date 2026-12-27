@@ -111,10 +111,21 @@ def test_vector_1_drm_token_tampering():
     assert res_cross_cr.status_code == 403, f"Expected 403 for cross-course reuse, got {res_cross_cr.status_code}"
     print("  ✅ [PASS] Cross-course token reuse strictly rejected with 403.")
 
-    # G. Heartbeat validation: valid vs tampered vs expired
-    hb_valid = client.post("/api/v1/stream/heartbeat", json={
+    # G. Heartbeat validation: unauthenticated rejected (401); authenticated enrolled valid vs tampered vs expired
+    hb_unauth = client.post("/api/v1/stream/heartbeat", json={
         "token": valid_token,
         "user_id": "usr-test-1",
+        "course_id": "course-asfar",
+        "chapter_id": 1,
+        "playback_position_sec": 120
+    })
+    assert hb_unauth.status_code == 401
+
+    adm_tok_res = client.post("/api/v1/stream/token", headers=admin_headers, json={"user_id": "adm-001", "course_id": "course-asfar", "chapter_id": 1})
+    adm_drm_tok = adm_tok_res.json()["token"]
+    hb_valid = client.post("/api/v1/stream/heartbeat", headers=admin_headers, json={
+        "token": adm_drm_tok,
+        "user_id": "adm-001",
         "course_id": "course-asfar",
         "chapter_id": 1,
         "playback_position_sec": 120
@@ -123,18 +134,18 @@ def test_vector_1_drm_token_tampering():
     assert hb_valid.json()["valid"] is True
     assert "watermark" in hb_valid.json()
 
-    hb_forged = client.post("/api/v1/stream/heartbeat", json={
+    hb_forged = client.post("/api/v1/stream/heartbeat", headers=admin_headers, json={
         "token": forged_token,
-        "user_id": "usr-test-1",
+        "user_id": "adm-001",
         "course_id": "course-asfar",
         "chapter_id": 1,
         "playback_position_sec": 120
     })
     assert hb_forged.status_code == 403
 
-    hb_expired = client.post("/api/v1/stream/heartbeat", json={
+    hb_expired = client.post("/api/v1/stream/heartbeat", headers=admin_headers, json={
         "token": expired_token,
-        "user_id": "usr-test-1",
+        "user_id": "adm-001",
         "course_id": "course-asfar",
         "chapter_id": 1,
         "playback_position_sec": 120
@@ -155,10 +166,17 @@ def test_vector_2_rfc7233_range_streaming():
     assert tok_res.status_code == 200
     token = tok_res.json()["token"]
 
-    # Read physical audio file to use as gold ground-truth oracle
-    assert os.path.exists(AUDIO_FILE_PATH), f"Audio file not found: {AUDIO_FILE_PATH}"
-    with open(AUDIO_FILE_PATH, "rb") as f:
-        ground_truth_bytes = f.read()
+    # Attach a real temporary ~2.1MB WAV file to course-asfar chapter 1 for the entire vector
+    from backend.tests.wave1_test_helpers import attach_temp_wav_to_lesson, restore_lesson_media
+    wav_path, _, prev_url = attach_temp_wav_to_lesson("course-asfar", 1, num_samples=1_050_000)
+    try:
+        _run_vector_2_range_checks(token, wav_path)
+    finally:
+        restore_lesson_media(wav_path, "course-asfar", 1, prev_url)
+
+
+def _run_vector_2_range_checks(token: str, wav_path):
+    ground_truth_bytes = wav_path.read_bytes()
     total_len = len(ground_truth_bytes)
     print(f"  Physical ground-truth audio size: {total_len:,} bytes")
 
@@ -459,8 +477,13 @@ def test_vector_4_sqlite_wal_concurrency():
             r = client.get("/api/v1/auth/me", headers=h)
             return "get_me", r.status_code
 
-    with ThreadPoolExecutor(max_workers=10) as ex:
-        mixed_results = list(ex.map(mixed_worker, range(20)))
+    from backend.tests.wave1_test_helpers import attach_temp_wav_to_lesson, restore_lesson_media
+    wav_path, _, prev_url = attach_temp_wav_to_lesson("course-asfar", 1, num_samples=4096)
+    try:
+        with ThreadPoolExecutor(max_workers=10) as ex:
+            mixed_results = list(ex.map(mixed_worker, range(20)))
+    finally:
+        restore_lesson_media(wav_path, "course-asfar", 1, prev_url)
 
     # All expected status codes: 200 for reads, 206 for stream, 200 for favorites
     for task_name, code in mixed_results:

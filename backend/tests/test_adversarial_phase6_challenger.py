@@ -41,6 +41,16 @@ def test_rfc7233_audio_range_comprehensive():
     assert tok_res.status_code == 200, f"Failed to get DRM token: {tok_res.text}"
     drm_token = tok_res.json()["token"]
 
+    # 1. Attach real WAV file for RFC 7233 range streaming assertions
+    from backend.tests.wave1_test_helpers import attach_temp_wav_to_lesson, restore_lesson_media
+    _wav_path, _, _prev_url = attach_temp_wav_to_lesson(course_id, chapter_id, num_samples=22050)
+    try:
+        _run_rfc7233_assertions(course_id, chapter_id, drm_token)
+    finally:
+        restore_lesson_media(_wav_path, course_id, chapter_id, _prev_url)
+
+
+def _run_rfc7233_assertions(course_id: str, chapter_id: int, drm_token: str):
     # 1. Full content request (No Range header) -> 200 OK
     full_res = client.get(f"/api/v1/stream/audio/{course_id}/{chapter_id}?token={drm_token}")
     assert full_res.status_code == 200, f"Expected 200, got {full_res.status_code}"

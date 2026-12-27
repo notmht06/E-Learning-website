@@ -300,6 +300,10 @@ def test_server_side_pricing_tamper_defense():
 
 def test_coupon_expiration_and_anti_slop():
     """Vector 2b: Expired, inactive, and invalid coupons return 400; valid coupon uses «منظور شد»."""
+    from backend.tests.wave1_test_helpers import seed_coupon_db
+    seed_coupon_db("EXPIRED1402", discount_percent=15, expires_at="2020-01-01T00:00:00", is_active=True)
+    seed_coupon_db("INACTIVE10", discount_percent=10, is_active=False)
+    seed_coupon_db("DARALHIKMAH", discount_percent=30, is_active=True)
     # 1. Expired coupon (EXPIRED1402)
     exp_res = client.post("/api/v1/coupons/validate", json={"code": "EXPIRED1402", "cart_total": 500000})
     assert exp_res.status_code == 400, f"Expired coupon accepted! status={exp_res.status_code}"
@@ -333,8 +337,10 @@ def test_coupon_expiration_and_anti_slop():
 # 3. AI SSE STREAMING & PROMPT LENGTH CAPPING VECTORS
 # ============================================================================
 
-def test_ai_prompt_length_capping():
+def test_ai_prompt_length_capping(monkeypatch):
     """Vector 3a: Prompts exceeding 2000 characters rejected with HTTP 400; exactly 2000 accepted."""
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     # Reset rate limit for this test IP
     ai_token_bucket_limiter.reset("ip:127.0.0.1")
 
@@ -357,8 +363,10 @@ def test_ai_prompt_length_capping():
     print("PASS: Vector 3a (Prompt length capping at 2000 chars & boundary verification).")
 
 
-def test_ai_sse_stream_parsing_and_citations():
+def test_ai_sse_stream_parsing_and_citations(monkeypatch):
     """Vector 3b: Verify SSE chunk stream format, token assembly, and citations."""
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     ai_token_bucket_limiter.reset("ip:127.0.0.1")
 
     stream_req = {
@@ -405,8 +413,10 @@ def test_ai_sse_stream_parsing_and_citations():
     print("PASS: Vector 3b (AI SSE chunk parsing, token stream reassembly, and citation accuracy).")
 
 
-def test_ai_rate_limiter_burst_enforcement():
+def test_ai_rate_limiter_burst_enforcement(monkeypatch):
     """Vector 3c: TokenBucketRateLimiter allows 10 burst calls, then returns HTTP 429 with Retry-After."""
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     test_ip = "10.20.30.40"
     bucket_key = f"ip:{test_ip}"
     ai_token_bucket_limiter.reset(bucket_key)

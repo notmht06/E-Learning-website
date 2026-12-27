@@ -198,7 +198,9 @@ def test_3_admin_rbac_legitimate_admin_access():
     print("✅ Verified legitimate admin access functions with HTTP 200 and preserves scholar identity.")
 
 
-def test_4_ai_token_bucket_burst_rate_limiting():
+def test_4_ai_token_bucket_burst_rate_limiting(monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     run_test("4. AI TokenBucket Rate Limiting: Burst of 15 Requests Exceeds Limit (HTTP 429)")
     
     # Reset the limiter bucket to guarantee predictable initial capacity
@@ -258,7 +260,9 @@ def test_4_ai_token_bucket_burst_rate_limiting():
     print("✅ Verified AI TokenBucket strictly enforces capacity 10 and returns HTTP 429 with Retry-After.")
 
 
-def test_5_ai_token_bucket_user_and_ip_isolation():
+def test_5_ai_token_bucket_user_and_ip_isolation(monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     run_test("5. AI TokenBucket Isolation: Multi-User Isolation and Anonymous IP Limiting")
     
     ai_token_bucket_limiter.reset()
@@ -304,7 +308,9 @@ def test_5_ai_token_bucket_user_and_ip_isolation():
     print("✅ Verified per-user and per-IP isolation on TokenBucket rate limiter.")
 
 
-def test_6_ai_prompt_length_validation():
+def test_6_ai_prompt_length_validation(monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     run_test("6. AI Prompt Boundary Validation: Max Length 2000 Chars vs 2001 Chars")
     
     # Reset limiter to avoid rate limit collisions
@@ -463,6 +469,10 @@ def test_8_server_side_pricing_and_coupon_lifecycle():
     )
     
     # 2. Coupon Expiration check: EXPIRED1402 must be rejected with HTTP 400
+    from backend.tests.wave1_test_helpers import seed_coupon_db
+    seed_coupon_db("EXPIRED1402", discount_percent=15, expires_at="2020-01-01T00:00:00", is_active=True)
+    seed_coupon_db("INACTIVE10", discount_percent=10, is_active=False)
+    seed_coupon_db("HEKMAT1403", discount_percent=20, is_active=True)
     res_expired = client.post("/api/v1/coupons/validate", json={
         "code": "EXPIRED1402",
         "cart_total": 500000

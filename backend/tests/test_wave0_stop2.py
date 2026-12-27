@@ -210,7 +210,7 @@ def test_item10_skyroom_links_hidden_from_public_and_masked_in_logs(client, stud
         assert "[REDACTED]" in masked
 
 
-def test_item11_ai_stt_concurrency_limits_audio_size_and_nonblocking_thread(client, student_token):
+def test_item11_ai_stt_concurrency_limits_audio_size_and_nonblocking_thread(client, student_token, monkeypatch):
     """Item 11: AI/STT concurrency capped (429), audio payload capped (413), history capped (422), offloaded from event loop."""
     import base64
     import threading
@@ -222,6 +222,7 @@ def test_item11_ai_stt_concurrency_limits_audio_size_and_nonblocking_thread(clie
     from backend.app.main import app
     from backend.app.services import langgraph_tutor
 
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     h_stu = {"Authorization": f"Bearer {student_token}"}
 
     # 1. Oversized audio payload rejected with 413

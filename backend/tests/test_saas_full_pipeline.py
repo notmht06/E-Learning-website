@@ -107,8 +107,17 @@ def test_03_full_21_courses_catalog_and_aliases():
 
 
 def test_04_course_progress_sync_and_hydration():
-    """Verifies Phase 2 & 4 progress sync fix (no 500 error) and DB hydration."""
+    """Verifies Phase 2 & 4 progress sync fix (no 500 error) and DB hydration with enrollment."""
     headers = get_student_auth_headers()
+    client.post("/api/v1/courses/course-falsafe-asfar-1/enroll", headers=headers)
+    stu_id = client.get("/api/v1/auth/me", headers=headers).json()["id"]
+    client.post(
+        "/api/v1/courses/course-falsafe-asfar-1/progress",
+        headers=headers,
+        json={"chapter_id": 2, "progress_percent": 1, "last_position_sec": 10},
+    )
+    from backend.tests.wave1_test_helpers import backdate_progress_updated_at
+    backdate_progress_updated_at(stu_id, "course-falsafe-asfar-1", 2, seconds_ago=3600)
 
     sync_resp = client.post(
         "/api/v1/courses/course-falsafe-asfar-1/progress",
@@ -256,11 +265,16 @@ def test_06_isolated_cart_order_and_zarinpal_payment():
 
 def test_07_drm_shield_and_http_range_audio_stream():
     """Verifies DRM token generation, heartbeat, and RFC 7233 206 Partial Content streaming."""
+    stu_hdr = get_student_auth_headers()
+    me = client.get("/api/v1/auth/me", headers=stu_hdr).json()
+    uid = me["id"]
+    client.post("/api/v1/courses/course-ishraq/enroll", headers=stu_hdr)
+
     tok_resp = client.post(
         "/api/v1/stream/token",
-        headers=get_student_auth_headers(),
+        headers=stu_hdr,
         json={
-            "user_id": "usr-140301",
+            "user_id": uid,
             "course_id": "course-ishraq",
             "chapter_id": 1,
         },
@@ -270,10 +284,10 @@ def test_07_drm_shield_and_http_range_audio_stream():
 
     hb_resp = client.post(
         "/api/v1/stream/heartbeat",
-        headers=get_student_auth_headers(),
+        headers=stu_hdr,
         json={
             "token": token,
-            "user_id": "usr-140301",
+            "user_id": uid,
             "course_id": "course-ishraq",
             "chapter_id": 1,
             "playback_position_sec": 120,
@@ -282,16 +296,23 @@ def test_07_drm_shield_and_http_range_audio_stream():
     assert hb_resp.status_code == 200
     assert hb_resp.json()["valid"] is True
 
-    stream_resp = client.get(
-        f"/api/v1/stream/audio/course-ishraq/1?token={token}",
-        headers={"Range": "bytes=0-127"},
-    )
-    assert stream_resp.status_code == 206
-    assert "bytes 0-127/" in stream_resp.headers.get("Content-Range", "")
+    from backend.tests.wave1_test_helpers import attach_temp_wav_to_lesson, restore_lesson_media
+    wav_path, _, prev_url = attach_temp_wav_to_lesson("course-ishraq", 1, num_samples=2048)
+    try:
+        stream_resp = client.get(
+            f"/api/v1/stream/audio/course-ishraq/1?token={token}",
+            headers={"Range": "bytes=0-127"},
+        )
+        assert stream_resp.status_code == 206
+        assert "bytes 0-127/" in stream_resp.headers.get("Content-Range", "")
+    finally:
+        restore_lesson_media(wav_path, "course-ishraq", 1, prev_url)
 
 
-def test_08_multimedia_vector_rag_and_strict_grounding():
+def test_08_multimedia_vector_rag_and_strict_grounding(monkeypatch):
     """Verifies Phase 7 Audio/Video Vector RAG, timestamped citations, and strict closed-book mode."""
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     stats_resp = client.get("/api/v1/ai/index-stats")
     assert stats_resp.status_code == 200
     stats = stats_resp.json()

@@ -59,6 +59,32 @@ def test_chapter_quiz_auto_certificate_and_class_reminder_flow():
     enroll_res = client.post("/api/v1/courses/course-ishraq/enroll", headers=headers)
     assert enroll_res.status_code == 200, enroll_res.text
 
+    # Seed DB quiz for course-ishraq/1 (Wave 1 removed fake hardcoded quiz bank)
+    admin_login = client.post(
+        "/api/v1/auth/login",
+        json={"phone": "09120000000", "password": "admin_secret_2026"},
+    )
+    assert admin_login.status_code == 200, admin_login.text
+    admin_token = admin_login.json()["access_token"]
+    adm_hdr = {"Authorization": f"Bearer {admin_token}"}
+    assert client.put(
+        "/api/v1/quizzes/course-ishraq/1/admin",
+        json={
+            "title": "آزمونک حکمت اشراق",
+            "pass_threshold": 70,
+            "questions": [
+                {"id": "q1", "question": "سؤال ۱؟", "options": ["الف", "ب"], "correct_index": 1, "explanation": "توضیح ۱"},
+                {"id": "q2", "question": "سؤال ۲؟", "options": ["الف", "ب"], "correct_index": 1, "explanation": "توضیح ۲"},
+                {"id": "q3", "question": "سؤال ۳؟", "options": ["الف", "ب"], "correct_index": 1, "explanation": "توضیح ۳"},
+            ],
+        },
+        headers=adm_hdr,
+    ).status_code == 200
+
+    # Complete all lessons >=90% so certificate auto-issuance succeeds under S-14
+    from backend.tests.wave1_test_helpers import complete_course_lessons_and_quizzes_for_user
+    complete_course_lessons_and_quizzes_for_user(user_id, "course-ishraq")
+
     # 1. Fetch chapter quiz (correct_index must NOT be leaked)
     quiz_res = client.get("/api/v1/quizzes/course-ishraq/1", headers=headers)
     assert quiz_res.status_code == 200, quiz_res.text
@@ -80,12 +106,6 @@ def test_chapter_quiz_auto_certificate_and_class_reminder_flow():
     assert sub_data["certificate_code"]
 
     # 3. Admin sends class reminder notification + sandbox SMS
-    admin_login = client.post(
-        "/api/v1/auth/login",
-        json={"phone": "09120000000", "password": "admin_secret_2026"},
-    )
-    assert admin_login.status_code == 200, admin_login.text
-    admin_token = admin_login.json()["access_token"]
     rem_res = client.post(
         "/api/v1/notifications/send-class-reminder",
         json={
@@ -180,14 +200,14 @@ def test_admin_custom_chapter_quiz_builder_lifecycle():
     assert len(admin_get.json()["questions"]) == 2
     assert admin_get.json()["questions"][1]["correct_index"] == 1
 
-    # 4. Student GET receives custom questions without correct_index
+    # 4. Enroll student first (Wave 1 requires active enrollment to view quiz)
+    assert client.post(f"/api/v1/courses/{test_course_id}/enroll", headers=student_headers).status_code == 200
     stu_get = client.get(f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}", headers=student_headers)
     assert stu_get.status_code == 200, stu_get.text
     assert len(stu_get.json()["questions"]) == 2
     assert "correct_index" not in stu_get.json()["questions"][0]
 
-    # 5. Enroll student and submit custom quiz answers [0, 1] -> 100%
-    assert client.post(f"/api/v1/courses/{test_course_id}/enroll", headers=student_headers).status_code == 200
+    # 5. Submit custom quiz answers [0, 1] -> 100%
     sub_res = client.post(
         f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/submit",
         json={"answers": [0, 1]},
@@ -197,10 +217,10 @@ def test_admin_custom_chapter_quiz_builder_lifecycle():
     assert sub_res.json()["score_percent"] == 100
     assert sub_res.json()["passed"] is True
 
-    # 6. Admin resets to default
+    # 6. Admin deletes quiz -> empty DB state (no fake fallback bank)
     del_res = client.delete(f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/admin", headers=admin_headers)
     assert del_res.status_code == 200, del_res.text
     after_reset = client.get(f"/api/v1/quizzes/{test_course_id}/{test_chapter_id}/admin", headers=admin_headers)
     assert after_reset.status_code == 200
     assert after_reset.json()["is_custom"] is False
-    assert len(after_reset.json()["questions"]) == 3
+    assert len(after_reset.json()["questions"]) == 0

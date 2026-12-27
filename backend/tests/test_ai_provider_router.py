@@ -59,9 +59,11 @@ def test_stt_cascade_falls_back_from_deepgram_429_to_gemini():
         assert mock_client.post.call_count == 2
 
 
-def test_admin_ai_observability_auth_and_feedback_promotion(client, admin_token):
+def test_admin_ai_observability_auth_and_feedback_promotion(client, admin_token, monkeypatch):
+    from backend.app.core.config import settings
     from backend.app.services.rag_engine import rag_engine
     from backend.tests.test_adversarial_m2_challenger2 import create_fresh_student
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
 
     # 1. Anonymous rejected with 401
     r_anon = client.get("/api/v1/ai/admin/observability")

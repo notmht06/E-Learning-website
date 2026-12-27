@@ -117,33 +117,20 @@ def test_contract_certificate_in_progress_and_completion_rules(client):
     # Enroll in course
     client.post("/api/v1/courses/course-ishraq/enroll", headers=headers)
 
-    # Issue certificate while course is in progress (0% progress)
+    # Wave 1 (S-14): Certificate while course is in progress (0% progress) MUST be rejected with 400
     cert0_res = client.post(
         "/api/v1/certificates/issue",
         json={"course_id": "course-ishraq", "score": "عالی (۱۰۰ از ۱۰۰)"},
         headers=headers
     )
-    assert cert0_res.status_code == 200
-    cert0_data = cert0_res.json()
-    assert cert0_data["score"].startswith("در حال گذراندن")
-    code = cert0_data["certificate_code"]
+    assert cert0_res.status_code == 400
 
-    # Public QR verification for in-progress certificate must return valid: False and status: in_progress
-    v0_res = client.get(f"/api/v1/certificates/verify/{code}")
-    assert v0_res.status_code == 200
-    v0_data = v0_res.json()
-    assert v0_data["valid"] is False
-    assert v0_data["status"] == "in_progress"
+    # Complete all syllabus chapters to >=90% and pass any active quizzes in DB
+    from backend.tests.wave1_test_helpers import complete_course_lessons_and_quizzes_for_user
+    user_id = client.get("/api/v1/auth/me", headers=headers).json()["id"]
+    complete_course_lessons_and_quizzes_for_user(user_id, "course-ishraq")
 
-    # Complete all syllabus chapters to 100%
-    for ch in (1, 2):
-        client.post(
-            "/api/v1/courses/course-ishraq/progress",
-            json={"chapter_id": ch, "progress_percent": 100, "last_position_sec": 2700},
-            headers=headers
-        )
-
-    # Re-issue certificate after full completion
+    # Issue certificate after full completion
     cert1_res = client.post(
         "/api/v1/certificates/issue",
         json={"course_id": "course-ishraq", "score": "عالی (۱۰۰ از ۱۰۰)"},
@@ -151,7 +138,8 @@ def test_contract_certificate_in_progress_and_completion_rules(client):
     )
     assert cert1_res.status_code == 200
     cert1_data = cert1_res.json()
-    assert cert1_data["score"].startswith("عالی")
+    assert cert1_data["score"].startswith("تکمیل کامل") or cert1_data["score"].startswith("عالی")
+    code = cert1_data["certificate_code"]
 
     # Public QR verification now returns valid: True and status: verified
     v1_res = client.get(f"/api/v1/certificates/verify/{code}")
@@ -162,7 +150,9 @@ def test_contract_certificate_in_progress_and_completion_rules(client):
     assert "حجت الاسلام دکتر زنجیرزن حسینی" in v1_data["institute"]
 
 
-def test_contract_ai_index_stats_sanitization(client):
+def test_contract_ai_index_stats_sanitization(client, monkeypatch):
+    from backend.app.core.config import settings
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
     # Public endpoint without authorization
     stats_res = client.get("/api/v1/ai/index-stats")
     assert stats_res.status_code == 200
@@ -247,10 +237,15 @@ def test_contract_drm_preview_and_range_streaming(client, student_token):
     npv = client.post("/api/v1/stream/token", json={"course_id": "course-asfar", "chapter_id": 90}, headers=headers)
     assert npv.status_code == 403
 
-    # Audio range request -> HTTP 206 Partial Content
-    stream_res = client.get(f"/api/v1/stream/audio/course-asfar/1?token={token}", headers={"Range": "bytes=0-99"})
-    assert stream_res.status_code == 206
-    assert "bytes 0-99/" in stream_res.headers.get("content-range", "")
+    # Audio range request against a real uploaded WAV -> HTTP 206 Partial Content
+    from backend.tests.wave1_test_helpers import attach_temp_wav_to_lesson, restore_lesson_media
+    wav_path, _, prev_url = attach_temp_wav_to_lesson("course-asfar", 1)
+    try:
+        stream_res = client.get(f"/api/v1/stream/audio/course-asfar/1?token={token}", headers={"Range": "bytes=0-99"})
+        assert stream_res.status_code == 206
+        assert "bytes 0-99/" in stream_res.headers.get("content-range", "")
+    finally:
+        restore_lesson_media(wav_path, "course-asfar", 1, prev_url)
 
 
 def test_contract_config_production_secret_key_rigor():

@@ -5,9 +5,15 @@ Tests for Persistent AI Chat History Threads, Hybrid Vector DB, and LangGraph /b
 import json
 import pytest
 from sqlalchemy import select
+from backend.app.core.config import settings
 from backend.app.models.models import AIChatThread, AIChatMessage, VectorDocument
 from backend.app.models.database import async_session
 from backend.app.services.rag_engine import rag_engine
+
+
+@pytest.fixture(autouse=True)
+def _enable_ai_for_ai_module(monkeypatch):
+    monkeypatch.setattr(settings, "AI_FEATURES_ENABLED", True)
 
 
 def test_ai_threads_require_authentication(client):

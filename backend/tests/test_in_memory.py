@@ -89,17 +89,26 @@ def test_drm_stream_shield(token: Optional[str] = None):
     auth_headers = {"Authorization": f"Bearer {token}"}
 
     # 1. Generate valid DRM token
-    res = client.post("/api/v1/stream/token", headers=auth_headers, json={"user_id": "usr-101", "course_id": "c1", "chapter_id": 1})
+    res = client.post("/api/v1/stream/token", headers=auth_headers, json={"user_id": "adm-001", "course_id": "c1", "chapter_id": 1})
     assert res.status_code == 200
     data = res.json()
     assert "token" in data
     assert "stream_url" in data
     valid_token = data["token"]
 
-    # 2. Heartbeat verification with valid token
-    hb_res = client.post("/api/v1/stream/heartbeat", json={
+    # 2. Heartbeat without auth must be 401; with auth+enrollment valid -> 200
+    hb_anon = client.post("/api/v1/stream/heartbeat", json={
         "token": valid_token,
-        "user_id": "usr-101",
+        "user_id": "adm-001",
+        "course_id": "c1",
+        "chapter_id": 1,
+        "playback_position_sec": 45
+    })
+    assert hb_anon.status_code == 401
+
+    hb_res = client.post("/api/v1/stream/heartbeat", headers=auth_headers, json={
+        "token": valid_token,
+        "user_id": "adm-001",
         "course_id": "c1",
         "chapter_id": 1,
         "playback_position_sec": 45
@@ -108,9 +117,9 @@ def test_drm_stream_shield(token: Optional[str] = None):
     assert hb_res.json()["valid"] is True
 
     # 3. Tampered token rejection
-    tampered_res = client.post("/api/v1/stream/heartbeat", json={
+    tampered_res = client.post("/api/v1/stream/heartbeat", headers=auth_headers, json={
         "token": valid_token + "fake",
-        "user_id": "usr-101",
+        "user_id": "adm-001",
         "course_id": "c1",
         "chapter_id": 1,
         "playback_position_sec": 45
@@ -140,37 +149,42 @@ def test_audio_range_streaming(drm_token: str):
     tamper_res = client.get("/api/v1/stream/audio/c1/1?token=invalid.token")
     assert tamper_res.status_code == 403
 
-    # 3. Stream with valid DRM token and HTTP Range header (RFC 7233)
-    range_headers = {"Range": "bytes=0-1023"}
-    res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers=range_headers)
-    assert res.status_code == 206, f"Expected 206 Partial Content, got {res.status_code}"
-    assert "Content-Range" in res.headers
-    assert res.headers["Content-Range"].startswith("bytes 0-1023/")
-    assert res.headers["Accept-Ranges"] == "bytes"
-    assert len(res.content) == 1024
+    # 3. Stream with valid DRM token and real WAV file -> HTTP Range (RFC 7233)
+    from backend.tests.wave1_test_helpers import attach_temp_wav_to_lesson, restore_lesson_media
+    wav_path, _, prev_url = attach_temp_wav_to_lesson("c1", 1, num_samples=22050)
+    try:
+        range_headers = {"Range": "bytes=0-1023"}
+        res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers=range_headers)
+        assert res.status_code == 206, f"Expected 206 Partial Content, got {res.status_code}"
+        assert "Content-Range" in res.headers
+        assert res.headers["Content-Range"].startswith("bytes 0-1023/")
+        assert res.headers["Accept-Ranges"] == "bytes"
+        assert len(res.content) == 1024
 
-    # 4. Suffix Range: bytes=-500 -> returns last 500 bytes
-    suffix_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers={"Range": "bytes=-500"})
-    assert suffix_res.status_code == 206, f"Expected 206 for suffix range, got {suffix_res.status_code}"
-    assert "Content-Range" in suffix_res.headers
-    assert suffix_res.headers["Accept-Ranges"] == "bytes"
-    assert len(suffix_res.content) == 500
+        # 4. Suffix Range: bytes=-500 -> returns last 500 bytes
+        suffix_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers={"Range": "bytes=-500"})
+        assert suffix_res.status_code == 206, f"Expected 206 for suffix range, got {suffix_res.status_code}"
+        assert "Content-Range" in suffix_res.headers
+        assert suffix_res.headers["Accept-Ranges"] == "bytes"
+        assert len(suffix_res.content) == 500
 
-    # 5. Out-of-bounds Range: bytes=9999999- -> must return HTTP 416 Range Not Satisfiable
-    out_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers={"Range": "bytes=9999999-"})
-    assert out_res.status_code == 416, f"Expected 416 Range Not Satisfiable, got {out_res.status_code}"
-    assert "Content-Range" in out_res.headers
-    assert out_res.headers["Content-Range"].startswith("bytes */")
+        # 5. Out-of-bounds Range: bytes=9999999- -> must return HTTP 416 Range Not Satisfiable
+        out_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers={"Range": "bytes=9999999-"})
+        assert out_res.status_code == 416, f"Expected 416 Range Not Satisfiable, got {out_res.status_code}"
+        assert "Content-Range" in out_res.headers
+        assert out_res.headers["Content-Range"].startswith("bytes */")
 
-    # 6. Inverted Range: bytes=500-200 -> must return HTTP 416
-    inv_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers={"Range": "bytes=500-200"})
-    assert inv_res.status_code == 416, f"Expected 416 for inverted range, got {inv_res.status_code}"
+        # 6. Inverted Range: bytes=500-200 -> must return HTTP 416
+        inv_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers={"Range": "bytes=500-200"})
+        assert inv_res.status_code == 416, f"Expected 416 for inverted range, got {inv_res.status_code}"
 
-    # 7. Full stream without Range header -> must return HTTP 200 with Accept-Ranges: bytes
-    full_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}")
-    assert full_res.status_code == 200
-    assert full_res.headers["Accept-Ranges"] == "bytes"
-    assert int(full_res.headers["Content-Length"]) > 10000
+        # 7. Full stream without Range header -> must return HTTP 200 with Accept-Ranges: bytes
+        full_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}")
+        assert full_res.status_code == 200
+        assert full_res.headers["Accept-Ranges"] == "bytes"
+        assert int(full_res.headers["Content-Length"]) > 10000
+    finally:
+        restore_lesson_media(wav_path, "c1", 1, prev_url)
 
     print("✅ Audio Range Streaming passed: RFC 7233 206 Partial Content, suffix ranges, 416 handling, seek buffer.")
 
@@ -186,31 +200,31 @@ def test_courses_catalog():
 
 
 def test_ai_chat_assistant():
-    # Test RAG query on Asfar and Asalat al-Wujud
-    res = client.post("/api/v1/ai/chat", json={
-        "message": "براهین اصالت وجود در اسفار اربعه چیست؟",
-        "subject_filter": "حکمت متعالیه"
-    })
-    assert res.status_code == 200
-    data = res.json()
-    assert "reply" in data
-    assert "حجت الاسلام دکتر زنجیرزن حسینی" in data["scholar_identity"]
-    assert len(data["citations"]) > 0
-    assert len(data["suggested_followups"]) > 0
-    print("✅ AI Scholarly Assistant RAG Chat passed.")
+    from unittest.mock import patch
+    from backend.app.core.config import settings
+    with patch.object(settings, "AI_FEATURES_ENABLED", True):
+        # Test RAG query on Asfar and Asalat al-Wujud
+        res = client.post("/api/v1/ai/chat", json={
+            "message": "براهین اصالت وجود در اسفار اربعه چیست؟",
+            "subject_filter": "حکمت متعالیه"
+        })
+        assert res.status_code == 200
+        data = res.json()
+        assert "reply" in data
+        assert "حجت الاسلام دکتر زنجیرزن حسینی" in data["scholar_identity"]
+        assert len(data["citations"]) > 0
+        assert len(data["suggested_followups"]) > 0
+        print("✅ AI Scholarly Assistant RAG Chat passed.")
 
-    # Test document analysis
-    login_res = client.post("/api/v1/auth/login", json={"phone": "09123456789", "password": "pass"})
-    auth_hdr = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
-    doc_res = client.post("/api/v1/ai/analyze-document", json={
-        "document_text": "رساله در باب ماهیت و وجود و انوار سهروردی",
-        "title": "رساله نور"
-    }, headers=auth_hdr)
-    assert doc_res.status_code == 200
-    doc_data = doc_res.json()
-    assert "dialectic_theses" in doc_data
-    assert len(doc_data["dialectic_theses"]) > 0
-    print("✅ AI Document Analysis passed.")
+        # B-12: Document analysis never returns fabricated hardcoded theses -> 503
+        login_res = client.post("/api/v1/auth/login", json={"phone": "09123456789", "password": "pass"})
+        auth_hdr = {"Authorization": f"Bearer {login_res.json()['access_token']}"}
+        doc_res = client.post("/api/v1/ai/analyze-document", json={
+            "document_text": "رساله در باب ماهیت و وجود و انوار سهروردی",
+            "title": "رساله نور"
+        }, headers=auth_hdr)
+        assert doc_res.status_code == 503
+    print("✅ AI Document Analysis fail-closed verified.")
 
 
 def test_admin_course_management(admin_token: str):
@@ -872,7 +886,11 @@ def test_server_side_pricing_and_coupon_validation(student_token: str = None):
         student_token = res.json()["access_token"]
     headers = {"Authorization": f"Bearer {student_token}"}
 
-    # 1. Valid coupon
+    # 1. Valid coupon (seed strictly in DB per S-06)
+    from backend.tests.wave1_test_helpers import seed_coupon_db
+    seed_coupon_db("HEKMAT1403", discount_percent=20, is_active=True)
+    seed_coupon_db("EXPIRED1402", discount_percent=15, expires_at="2020-01-01T00:00:00", is_active=True)
+    seed_coupon_db("INACTIVE10", discount_percent=10, is_active=False)
     valid_res = client.post("/api/v1/coupons/validate", json={"code": "HEKMAT1403", "cart_total": 200000})
     assert valid_res.status_code == 200
     vdata = valid_res.json()
@@ -948,6 +966,8 @@ def test_ai_token_by_token_sse_and_rate_limiter():
     3. Per-user TokenBucketRateLimiter rejects requests beyond capacity with HTTP 429.
     """
     import json
+    from unittest.mock import patch
+    from backend.app.core.config import settings
     from backend.app.core.rate_limiter import ai_token_bucket_limiter
 
     test_user_key = "user:usr-ai-test"
@@ -958,6 +978,15 @@ def test_ai_token_by_token_sse_and_rate_limiter():
         "message": "براهین اصالت وجود در حکمت متعالیه چیست؟",
         "subject_filter": "حکمت متعالیه"
     }
+    _ai_patch = patch.object(settings, "AI_FEATURES_ENABLED", True)
+    _ai_patch.start()
+    try:
+        _run_ai_sse_assertions(stream_payload, json, ai_token_bucket_limiter)
+    finally:
+        _ai_patch.stop()
+
+
+def _run_ai_sse_assertions(stream_payload, json, ai_token_bucket_limiter):
     res = client.post("/api/v1/ai/chat/stream", json=stream_payload)
     assert res.status_code == 200, f"Expected 200, got {res.status_code}: {res.text}"
     assert "text/event-stream" in res.headers.get("content-type", "")
@@ -1159,10 +1188,16 @@ def test_phase9_audio_range_streaming_edge_cases(drm_token: str):
     7. All 206 responses strictly include Accept-Ranges: bytes.
     8. DRM priority: Tampered token returns 403 Forbidden regardless of Range header.
     """
-    import os
-    audio_path = os.path.abspath("frontend/public/audio/sample_lecture.wav")
-    total_size = os.path.getsize(audio_path) if os.path.exists(audio_path) else 2822444
+    from backend.tests.wave1_test_helpers import attach_temp_wav_to_lesson, restore_lesson_media
+    wav_path, _, prev_url = attach_temp_wav_to_lesson("c1", 1, num_samples=22050)
+    total_size = wav_path.stat().st_size
+    try:
+        _run_phase9_range_assertions(drm_token, total_size)
+    finally:
+        restore_lesson_media(wav_path, "c1", 1, prev_url)
 
+
+def _run_phase9_range_assertions(drm_token: str, total_size: int):
     # 1. Prefix range (0-1023)
     p_res = client.get(f"/api/v1/stream/audio/c1/1?token={drm_token}", headers={"Range": "bytes=0-1023"})
     assert p_res.status_code == 206
@@ -1299,7 +1334,11 @@ def test_phase9_payment_replay_and_coupon_edge_cases():
     })
     assert v2_re_fail.status_code == 400
 
-    # 3. Expired Coupon Rejection
+    # 3. Expired Coupon Rejection (seed strictly in DB per S-06)
+    from backend.tests.wave1_test_helpers import seed_coupon_db
+    seed_coupon_db("EXPIRED1402", discount_percent=15, expires_at="2020-01-01T00:00:00", is_active=True)
+    seed_coupon_db("INACTIVE10", discount_percent=10, is_active=False)
+    seed_coupon_db("HEKMAT1403", discount_percent=20, is_active=True)
     exp_res = client.post("/api/v1/coupons/validate", json={"code": "EXPIRED1402", "cart_total": 500000})
     assert exp_res.status_code == 400, f"Expected 400 for expired coupon, got {exp_res.status_code}"
     assert "منقضی" in exp_res.text or "INVALID_COUPON" in exp_res.text
@@ -1634,6 +1673,21 @@ def test_phase2_progress_sync_db_persistence(student_tok: str = None):
     login_stu = client.post("/api/v1/auth/login", json={"phone": "09123456789", "password": "pass"})
     student_tok = login_stu.json()["access_token"]
     headers = {"Authorization": f"Bearer {student_tok}"}
+    client.post("/api/v1/courses/course-mantiq-mabadi/enroll", headers=headers)
+    # Initial unrealistic jump (0 -> 85% instantaneously) must be rejected; seed elapsed time then sync
+    assert client.post(
+        "/api/v1/courses/course-mantiq-mabadi/progress",
+        headers=headers,
+        json={"chapter_id": 1, "progress_percent": 85, "last_position_sec": 1940},
+    ).status_code == 400
+    assert client.post(
+        "/api/v1/courses/course-mantiq-mabadi/progress",
+        headers=headers,
+        json={"chapter_id": 1, "progress_percent": 1, "last_position_sec": 10},
+    ).status_code == 200
+    from backend.tests.wave1_test_helpers import backdate_progress_updated_at
+    stu_id = client.get("/api/v1/auth/me", headers=headers).json()["id"]
+    backdate_progress_updated_at(stu_id, "course-mantiq-mabadi", 1, seconds_ago=3600)
     res = client.post(
         "/api/v1/courses/course-mantiq-mabadi/progress",
         headers=headers,
@@ -1845,14 +1899,9 @@ def test_phase6_payment_gateway_and_certificate_issuance(student_token: str):
     fresh_token = login_res.json()["access_token"]
     headers = {"Authorization": f"Bearer {fresh_token}"}
     client.post("/api/v1/courses/course-asfar-1/enroll", headers=headers)
-    c_detail = client.get("/api/v1/courses/course-asfar-1").json()
-    syllabus = c_detail.get("syllabus") or [{"id": 1}, {"id": 2}]
-    for ch in syllabus:
-        client.post("/api/v1/courses/course-asfar-1/progress", json={
-            "chapter_id": ch.get("id", 1),
-            "progress_percent": 100,
-            "last_position_sec": 2700
-        }, headers=headers)
+    from backend.tests.wave1_test_helpers import complete_course_lessons_and_quizzes_for_user
+    stu_id = client.get("/api/v1/auth/me", headers=headers).json()["id"]
+    complete_course_lessons_and_quizzes_for_user(stu_id, "course-asfar-1")
     issue_res = client.post("/api/v1/certificates/issue", json={
         "course_id": "course-asfar-1",
         "score": "عالی (۱۰۰ از ۱۰۰)"
@@ -1950,7 +1999,14 @@ def test_phase7_multimedia_rag_and_router(student_token: str, admin_token: str):
     admin_headers = {"Authorization": f"Bearer {admin_token}"}
     student_headers = {"Authorization": f"Bearer {student_token}"}
 
-    # 1. Index stats
+    # 1. Index stats (with AI feature flag temporarily enabled for legacy AI test)
+    from unittest.mock import patch
+    from backend.app.core.config import settings
+    with patch.object(settings, "AI_FEATURES_ENABLED", True):
+        _run_phase7_rag_assertions(student_headers, admin_headers)
+
+
+def _run_phase7_rag_assertions(student_headers, admin_headers):
     stats_res = client.get("/api/v1/ai/index-stats")
     assert stats_res.status_code == 200
     sdata = stats_res.json()

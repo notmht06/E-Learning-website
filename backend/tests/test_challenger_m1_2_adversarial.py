@@ -51,8 +51,11 @@ def test_scholar_identity_preservation():
         assert row[0] == expected_name, f"Admin full_name in SQLite is '{row[0]}', expected '{expected_name}'"
         print("  [PASS] SQLite adm-001 has exact scholar name.")
 
-    # 3. AI chat assistant scholar identity
-    res_ai = client.post("/api/v1/ai/chat", json={"message": "سلام استاد", "subject_filter": "حکمت متعالیه"})
+    # 3. AI chat assistant scholar identity (with AI flag temporarily enabled)
+    from unittest.mock import patch
+    from backend.app.core.config import settings
+    with patch.object(settings, "AI_FEATURES_ENABLED", True):
+        res_ai = client.post("/api/v1/ai/chat", json={"message": "سلام استاد", "subject_filter": "حکمت متعالیه"})
     assert res_ai.status_code == 200
     assert res_ai.json()["scholar_identity"] == expected_name, f"AI scholar identity mismatch: {res_ai.json()}"
     print("  [PASS] AI chat returns exact scholar identity.")
