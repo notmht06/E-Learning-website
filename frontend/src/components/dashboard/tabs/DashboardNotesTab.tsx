@@ -15,52 +15,15 @@ interface LocalNoteItem {
   date: string;
 }
 
-const getInitialNotes = (lang: string): LocalNoteItem[] => {
-  if (lang === 'en') {
-    return [
-      {
-        id: 'note-1',
-        courseTitle: 'Explanation of the Four Journeys (Asfar) - Vol 1',
-        title: 'Distinction between the concept and reality of existence',
-        content:
-          'The concept of existence by primary essential predication is the most self-evident concept, whereas the reality of existence by secondary technical predication is simple and cannot be delimited by definition.',
-        date: '2024-09-11',
-      },
-    ];
-  }
-  if (lang === 'ar') {
-    return [
-      {
-        id: 'note-1',
-        courseTitle: 'شرح الأسفار الأربعة (السفر الأول)',
-        title: 'التمايز بين مفهوم الوجود وحقيقته في مدخل الأسفار',
-        content:
-          'مفهوم الوجود بالحمل الأولي الذاتي أعرف الأشياء وبديهي، أما حقيقته بالحمل الشائع الصناعي فبسيطة ولا تُعرَّف بالحد والرسم.',
-        date: '2024-09-11',
-      },
-    ];
-  }
-  return [
-    {
-      id: 'note-1',
-      courseTitle: 'شرح اسفار اربعه (سفر اول)',
-      title: 'تمایز مفهوم و حقیقت وجود در مدخل اسفار',
-      content:
-        'مفهوم وجود به حمل اولی ذاتی، اعرف الاشیاء و بدیهی است؛ اما حقیقت وجود به حمل شایع صناعی، غایة الغایات و بسیط است و تعریف‌پذیر نیست.',
-      date: '2024-09-11',
-    },
-  ];
-};
-
 export function DashboardNotesTab() {
   const { dict, currentLang, toLocale } = useLanguage();
   const reduceMotion = useReducedMotion() ?? false;
-  const [notes, setNotes] = useState<LocalNoteItem[]>(() => getInitialNotes(currentLang));
+  const [notes, setNotes] = useState<LocalNoteItem[]>([]);
   const [isLoading, setIsLoading] = useState<boolean>(true);
   const [isModalOpen, setIsModalOpen] = useState(false);
   const [isSaving, setIsSaving] = useState(false);
   const [newTitle, setNewTitle] = useState('');
-  const [newCourse, setNewCourse] = useState('course-falsafe-asfar-1');
+  const [newCourse, setNewCourse] = useState('');
   const [newContent, setNewContent] = useState('');
 
 function jalaliToGregorian(jy: number, jm: number, jd: number): Date {
@@ -126,7 +89,7 @@ function parseSolarDate(str: string): Date | null {
     apiClient.notes
       .getAll()
       .then((serverNotes) => {
-        if (mounted && Array.isArray(serverNotes) && serverNotes.length > 0) {
+        if (mounted && Array.isArray(serverNotes)) {
           setNotes(
             serverNotes.map((n) => ({
               id: n.id,

@@ -120,21 +120,18 @@ export function LiveClassCountdownCard({ enrolledCourses }: LiveClassCountdownCa
       return best;
     }
 
-    return {
-      id: 'course-falsafe-asfar-1',
-      title_fa: 'دوره خارج شرح اسفار اربعه ملاصدرا',
-      schedule: 'چهارشنبه‌ها ساعت ۱۸:۰۰',
-    };
+    return null;
   }, [enrolledCourses, courses]);
 
   const { jsDay, hour, minute } = useMemo(
-    () => resolveTargetWeekdayAndHour(nextCourse.schedule),
-    [nextCourse.schedule]
+    () => resolveTargetWeekdayAndHour(nextCourse?.schedule),
+    [nextCourse?.schedule]
   );
 
   const [remaining, setRemaining] = useState({ days: 0, hours: 0, minutes: 0, seconds: 0 });
 
   useEffect(() => {
+    if (!nextCourse) return;
     const update = () => {
       const targetMs = getNextOccurrenceMs(jsDay, hour, minute);
       const diff = Math.max(0, targetMs - Date.now());
@@ -150,7 +147,11 @@ export function LiveClassCountdownCard({ enrolledCourses }: LiveClassCountdownCa
     update();
     const timer = setInterval(update, 1000);
     return () => clearInterval(timer);
-  }, [jsDay, hour, minute]);
+  }, [nextCourse, jsDay, hour, minute]);
+
+  if (!nextCourse) {
+    return null;
+  }
 
   const skyroom = nextCourse.skyroom_url || nextCourse.skyroomUrl;
   const countdownItems = [
