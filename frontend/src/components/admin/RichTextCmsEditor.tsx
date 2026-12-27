@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useRef, useState, useEffect, useCallback } from 'react';
-import { sanitizeHtml } from '@/lib/sanitizeHtml';
+import { sanitizeHtml, isSafeLinkUrl } from '@/lib/sanitizeHtml';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import {
   Bold,
@@ -117,7 +117,7 @@ export default function RichTextCmsEditor({
     const el = editorRef.current;
     if (!el) return;
 
-    const incoming = value || '';
+    const incoming = sanitizeHtml(value || '');
     if (!isFocusedRef.current && el.innerHTML !== incoming) {
       el.innerHTML = incoming;
       lastHtmlRef.current = incoming;
@@ -194,7 +194,7 @@ export default function RichTextCmsEditor({
       requestAnimationFrame(() => {
         const el = editorRef.current;
         if (el) {
-          const incoming = value || '';
+          const incoming = sanitizeHtml(value || '');
           if (el.innerHTML !== incoming) {
             el.innerHTML = incoming;
             lastHtmlRef.current = incoming;
@@ -221,7 +221,7 @@ export default function RichTextCmsEditor({
       const range = sel.getRangeAt(0);
       range.deleteContents();
       const div = document.createElement('div');
-      div.innerHTML = htmlSnippet;
+      div.innerHTML = sanitizeHtml(htmlSnippet);
       const frag = document.createDocumentFragment();
       let node: ChildNode | null;
       let lastNode: ChildNode | null = null;
@@ -238,7 +238,7 @@ export default function RichTextCmsEditor({
         savedRangeRef.current = newRange.cloneRange();
       }
     } else {
-      el.innerHTML += htmlSnippet;
+      el.innerHTML += sanitizeHtml(htmlSnippet);
     }
     syncContent();
   };
@@ -396,11 +396,14 @@ export default function RichTextCmsEditor({
 
   const handleConfirmLink = (e: React.FormEvent) => {
     e.preventDefault();
-    if (linkUrl.trim()) {
+    const cleaned = linkUrl.trim();
+    if (cleaned && isSafeLinkUrl(cleaned)) {
       restoreSelection();
-      exec('createLink', linkUrl.trim());
+      exec('createLink', cleaned);
       setIsLinkDialogOpen(false);
       setLinkUrl('https://');
+    } else if (cleaned) {
+      toast.error('فقط نشانی‌های http، https، mailto یا مسیر نسبی مجاز هستند.');
     }
   };
 

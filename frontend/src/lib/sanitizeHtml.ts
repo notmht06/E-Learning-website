@@ -16,9 +16,15 @@ export function sanitizeHtml(input: string | null | undefined): string {
     ],
     ALLOWED_ATTR: [
       'href', 'src', 'alt', 'title', 'class', 'dir', 'target', 'rel',
-      'download', 'controls', 'contenteditable',
+      'download', 'controls',
     ],
     ALLOW_DATA_ATTR: false,
     ALLOWED_URI_REGEXP: /^(?:(?:https?|mailto):|\/[^/])/i,
   });
+}
+
+export function isSafeLinkUrl(rawUrl: string): boolean {
+  const trimmed = String(rawUrl || '').trim();
+  if (!trimmed) return false;
+  return /^(?:(?:https?|mailto):|\/[^/])/i.test(trimmed);
 }

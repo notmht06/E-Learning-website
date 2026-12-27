@@ -1,6 +1,7 @@
 "use client";
 
 import React, { useEffect, useRef, useState, useCallback } from "react";
+import { sanitizeHtml, isSafeLinkUrl } from "@/lib/sanitizeHtml";
 import {
   Bold,
   Italic,
@@ -61,7 +62,7 @@ export function RichTextEditor({
     const el = editorRef.current;
     if (!el) return;
 
-    const incoming = value || "";
+    const incoming = sanitizeHtml(value || "");
     if (!isFocusedRef.current && el.innerHTML !== incoming) {
       el.innerHTML = incoming;
       lastHtmlRef.current = incoming;
@@ -130,9 +131,10 @@ export function RichTextEditor({
   const handleInsertLink = () => {
     restoreSelection();
     const url = window.prompt("آدرس لینک (URL) را وارد کنید:", "https://");
-    if (url && url.trim() && url !== "https://") {
+    const cleaned = url ? url.trim() : "";
+    if (cleaned && cleaned !== "https://" && isSafeLinkUrl(cleaned)) {
       restoreSelection();
-      exec("createLink", url.trim());
+      exec("createLink", cleaned);
     }
   };
 
