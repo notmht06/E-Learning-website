@@ -19,8 +19,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends \
 # Install Python dependencies
 COPY backend/requirements.txt /app/backend/requirements.txt
 RUN pip install --no-cache-dir --upgrade pip && \
-    pip install --no-cache-dir -r /app/backend/requirements.txt && \
-    pip install --no-cache-dir uvicorn[standard] gunicorn asyncpg redis
+    pip install --no-cache-dir -r /app/backend/requirements.txt
 
 # Copy backend source code
 COPY backend /app/backend
