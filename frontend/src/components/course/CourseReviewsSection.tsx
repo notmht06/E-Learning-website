@@ -1,7 +1,7 @@
 'use client';
 
 import React, { useState, useEffect, useCallback } from 'react';
-import { Star, Trash2, CheckCircle2, UserCheck, AlertCircle, Loader2 } from 'lucide-react';
+import { Star, Trash2, CheckCircle2, UserCheck, AlertCircle, ShieldAlert, Loader2 } from 'lucide-react';
 import { useAuth } from '@/context/AuthContext';
 import { useLanguage } from '@/context/LanguageContext';
 import { apiClient } from '@/services/apiClient';
