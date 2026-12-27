@@ -494,7 +494,8 @@ class AIScholarlyService:
             from backend.app.services.langgraph_tutor import run_agentic_chat
             history_dicts = [{"role": h.role, "content": h.content} for h in (req.history or [])[-8:]]
             t0 = time.perf_counter()
-            tutor_res = run_agentic_chat(
+            tutor_res = await asyncio.to_thread(
+                run_agentic_chat,
                 raw_query=user_msg,
                 course_id=course_id,
                 subject_filter=req.subject_filter,
@@ -700,7 +701,8 @@ class AIScholarlyService:
             from backend.app.services.langgraph_tutor import run_agentic_chat
             history_dicts = [{"role": h.role, "content": h.content} for h in (req.history or [])[-8:]]
             t0 = time.perf_counter()
-            tutor_res = run_agentic_chat(
+            tutor_res = await asyncio.to_thread(
+                run_agentic_chat,
                 raw_query=user_msg,
                 course_id=course_id,
                 subject_filter=req.subject_filter,
@@ -946,12 +948,37 @@ class AIScholarlyService:
         Falls back cleanly during hermetic unit tests if no API key is configured.
         """
         import base64
+        from backend.app.core.exceptions import AppException
+
+        max_audio_bytes = max(1024, int(settings.STT_MAX_AUDIO_BYTES))
+        raw_b64 = audio_base64 or ""
+        clean_b64 = raw_b64.split(",")[-1].strip() if "," in raw_b64[:128] else raw_b64.strip()
+        # Reject before decoding if base64 length clearly exceeds the byte ceiling
+        max_b64_chars = ((max_audio_bytes * 4) // 3) + 64
+        if len(clean_b64) > max_b64_chars:
+            raise AppException(
+                message="حجم فایل صوتی بیش از سقف مجاز است.",
+                code="AUDIO_TOO_LARGE",
+                status_code=413,
+            )
 
         is_test_env = os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test"
-        if not is_test_env and len(audio_base64 or "") > 64:
+        if not is_test_env and len(clean_b64) > 64:
             try:
-                clean_b64 = audio_base64.split(",")[-1].strip()
-                audio_bytes = base64.b64decode(clean_b64)
+                audio_bytes = base64.b64decode(clean_b64, validate=False)
+            except Exception as exc:
+                raise AppException(
+                    message="قالب فایل صوتی ارسالی نامعتبر است.",
+                    code="INVALID_AUDIO_PAYLOAD",
+                    status_code=400,
+                ) from exc
+            if len(audio_bytes) > max_audio_bytes:
+                raise AppException(
+                    message="حجم فایل صوتی بیش از سقف مجاز است.",
+                    code="AUDIO_TOO_LARGE",
+                    status_code=413,
+                )
+            try:
                 transcribed_text = transcribe_with_stt_cascade(audio_bytes, mime_type="audio/webm")
                 if transcribed_text:
                     return AITranscribeResponse(text=transcribed_text, confidence=0.99)

@@ -4,13 +4,13 @@ from pydantic import BaseModel, Field
 
 class ChatMessage(BaseModel):
     role: Literal["user", "assistant"] = Field(..., description="Role: 'user' or 'assistant'")
-    content: str = Field(..., description="Message text content")
+    content: str = Field(..., max_length=4000, description="Message text content")
     timestamp: Optional[str] = None
 
 
 class AIChatRequest(BaseModel):
     message: str = Field(..., description="User philosophical or course inquiry")
-    history: Optional[List[ChatMessage]] = Field(default=[], description="Prior multi-turn chat history")
+    history: Optional[List[ChatMessage]] = Field(default=[], max_length=20, description="Prior multi-turn chat history")
     subject_filter: Optional[str] = Field(default=None, description="Optional discipline filter (e.g. حکمت متعالیه, فلسفه اشراق)")
     course_id: Optional[str] = Field(default=None, description="Optional course identifier for scoped tutoring")
     thread_id: Optional[str] = Field(default=None, description="Persistent chat thread ID")
@@ -75,7 +75,7 @@ class AIMessageFeedbackRequest(BaseModel):
 
 class AITranscribeRequest(BaseModel):
     audio_base64: str = Field(..., description="Base64 encoded voice snippet")
-    format: Optional[str] = Field(default="webm", description="Audio format")
+    format: Optional[str] = Field(default="webm", max_length=16, description="Audio format")
 
 
 class AITranscribeResponse(BaseModel):

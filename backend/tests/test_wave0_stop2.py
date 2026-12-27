@@ -210,3 +210,81 @@ def test_item10_skyroom_links_hidden_from_public_and_masked_in_logs(client, stud
         assert "[REDACTED]" in masked
 
 
+def test_item11_ai_stt_concurrency_limits_audio_size_and_nonblocking_thread(client, student_token):
+    """Item 11: AI/STT concurrency capped (429), audio payload capped (413), history capped (422), offloaded from event loop."""
+    import base64
+    import threading
+    import time
+    from unittest.mock import patch
+    import httpx
+    from backend.app.api.v1.endpoints import ai as ai_ep
+    from backend.app.core.config import settings
+    from backend.app.main import app
+    from backend.app.services import langgraph_tutor
+
+    h_stu = {"Authorization": f"Bearer {student_token}"}
+
+    # 1. Oversized audio payload rejected with 413
+    with patch.object(settings, "STT_MAX_AUDIO_BYTES", 2048):
+        oversized_b64 = base64.b64encode(b"\x00" * 4096).decode("ascii")
+        res_big = client.post("/api/v1/ai/transcribe", headers=h_stu, json={"audio_base64": oversized_b64})
+        assert res_big.status_code == 413, res_big.text
+
+    # 2. Oversized history list rejected with 422
+    too_many_msgs = [{"role": "user", "content": "hi"} for _ in range(25)]
+    assert client.post("/api/v1/ai/chat", headers=h_stu, json={"message": "سلام", "history": too_many_msgs}).status_code == 422
+
+    # 3. AI concurrency limit returns 429 immediately when saturated, and releases afterwards
+    assert ai_ep._acquire_concurrency_slot("ai") is True
+    try:
+        with patch.object(settings, "AI_MAX_CONCURRENCY", 1):
+            r_chat_429 = client.post("/api/v1/ai/chat", headers=h_stu, json={"message": "اصالت وجود چیست؟"})
+            assert r_chat_429.status_code == 429, r_chat_429.text
+            r_stream_429 = client.post("/api/v1/ai/chat/stream", headers=h_stu, json={"message": "اصالت وجود چیست؟"})
+            assert r_stream_429.status_code == 429, r_stream_429.text
+    finally:
+        ai_ep._release_concurrency_slot("ai")
+
+    # 4. STT concurrency limit returns 429 immediately when saturated
+    assert ai_ep._acquire_concurrency_slot("stt") is True
+    try:
+        with patch.object(settings, "STT_MAX_CONCURRENCY", 1):
+            small_b64 = base64.b64encode(b"\x00" * 100).decode("ascii")
+            r_stt_429 = client.post("/api/v1/ai/transcribe", headers=h_stu, json={"audio_base64": small_b64})
+            assert r_stt_429.status_code == 429, r_stt_429.text
+    finally:
+        ai_ep._release_concurrency_slot("stt")
+
+    # 5. Confirm run_agentic_chat runs off the asyncio event loop thread (non-blocking)
+    loop_thread_id = []
+    worker_thread_id = []
+
+    def _fake_agentic(**_kw):
+        worker_thread_id.append(threading.get_ident())
+        time.sleep(0.02)
+        return {
+            "final_reply": "پاسخ آزمونی",
+            "citations": [],
+            "suggested_followups": [],
+            "scholar_identity": "حجت الاسلام دکتر زنجیرزن حسینی",
+            "mode": "standard",
+            "agent_trace": [],
+        }
+
+    async def _call_chat():
+        loop_thread_id.append(threading.get_ident())
+        with patch.object(langgraph_tutor, "run_agentic_chat", side_effect=_fake_agentic):
+            async with httpx.AsyncClient(transport=httpx.ASGITransport(app=app), base_url="http://test") as ac:
+                r = await ac.post(
+                    "/api/v1/ai/chat",
+                    headers=h_stu,
+                    json={"message": "پرسش آزمایشی", "course_id": "course-ishraq"},
+                )
+                assert r.status_code == 200, r.text
+
+    asyncio.run(_call_chat())
+    assert loop_thread_id and worker_thread_id
+    assert loop_thread_id[0] != worker_thread_id[0], "run_agentic_chat blocked the asyncio event loop thread!"
+
+
+

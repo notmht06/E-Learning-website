@@ -357,11 +357,19 @@ async def chat_with_assistant(
     await _check_daily_ai_quota(db, user)
     allowed_courses = _resolve_allowed_courses_for_user(user, getattr(req, "course_id", None))
 
-    thread = await _resolve_or_create_thread(db, user, req)
-    if thread and not req.history:
-        req.history = await _load_thread_history(db, thread.id)
+    if not _acquire_concurrency_slot("ai"):
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد درخواست‌های هم‌زمان دستیار هوشمند به سقف مجاز رسیده است. لطفاً لحظاتی دیگر تلاش فرمایید.",
+        )
+    try:
+        thread = await _resolve_or_create_thread(db, user, req)
+        if thread and not req.history:
+            req.history = await _load_thread_history(db, thread.id)
 
-    res = await ai_service.chat(req, allowed_course_ids=allowed_courses)
+        res = await ai_service.chat(req, allowed_course_ids=allowed_courses)
+    finally:
+        _release_concurrency_slot("ai")
 
     if thread:
         clean_user_text = re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", req.message).strip() or req.message
@@ -425,63 +433,72 @@ async def stream_chat_with_assistant(
         if not req.history:
             req.history = await _load_thread_history(db, existing_thread.id)
 
+    if not _acquire_concurrency_slot("ai"):
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد درخواست‌های هم‌زمان دستیار هوشمند به سقف مجاز رسیده است. لطفاً لحظاتی دیگر تلاش فرمایید.",
+        )
+
     async def _stream_and_persist():
-        async for chunk_sse in ai_service.stream_chat(req, allowed_course_ids=allowed_courses):
-            if chunk_sse.startswith("data: "):
-                try:
-                    parsed = json.loads(chunk_sse[6:].strip())
-                    if parsed.get("done") is True:
-                        if user_id:
-                            from backend.app.models.database import async_session
-                            async with async_session() as save_db:
-                                thr = None
-                                if req.thread_id:
-                                    thr_res = await save_db.execute(select(AIChatThread).where(AIChatThread.id == req.thread_id))
-                                    thr = thr_res.scalar_one_or_none()
-                                if thr is None:
-                                    thr = AIChatThread(
-                                        id=f"thr-{uuid.uuid4().hex[:12]}",
-                                        user_id=user_id,
-                                        course_id=req.course_id,
-                                        title=_derive_thread_title(req.message),
+        try:
+            async for chunk_sse in ai_service.stream_chat(req, allowed_course_ids=allowed_courses):
+                if chunk_sse.startswith("data: "):
+                    try:
+                        parsed = json.loads(chunk_sse[6:].strip())
+                        if parsed.get("done") is True:
+                            if user_id:
+                                from backend.app.models.database import async_session
+                                async with async_session() as save_db:
+                                    thr = None
+                                    if req.thread_id:
+                                        thr_res = await save_db.execute(select(AIChatThread).where(AIChatThread.id == req.thread_id))
+                                        thr = thr_res.scalar_one_or_none()
+                                    if thr is None:
+                                        thr = AIChatThread(
+                                            id=f"thr-{uuid.uuid4().hex[:12]}",
+                                            user_id=user_id,
+                                            course_id=req.course_id,
+                                            title=_derive_thread_title(req.message),
+                                            mode=parsed.get("mode", "standard"),
+                                        )
+                                        save_db.add(thr)
+                                        await save_db.flush()
+
+                                    clean_user_text = re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", req.message).strip() or req.message
+                                    u_msg = AIChatMessage(
+                                        id=f"msg-{uuid.uuid4().hex[:12]}",
+                                        thread_id=thr.id,
+                                        role="user",
+                                        content=clean_user_text,
                                         mode=parsed.get("mode", "standard"),
                                     )
-                                    save_db.add(thr)
-                                    await save_db.flush()
-
-                                clean_user_text = re.sub(r"^\[دوره فعلی دانشجو:[^\]]+\]\s*(پرسش:)?\s*", "", req.message).strip() or req.message
-                                u_msg = AIChatMessage(
-                                    id=f"msg-{uuid.uuid4().hex[:12]}",
-                                    thread_id=thr.id,
-                                    role="user",
-                                    content=clean_user_text,
-                                    mode=parsed.get("mode", "standard"),
-                                )
-                                a_msg = AIChatMessage(
-                                    id=f"msg-{uuid.uuid4().hex[:12]}",
-                                    thread_id=thr.id,
-                                    role="assistant",
-                                    content=parsed.get("reply", ""),
-                                    citations_json=parsed.get("citations", []),
-                                    followups_json=parsed.get("suggested_followups", []),
-                                    mode=parsed.get("mode", "standard"),
-                                    agent_trace_json=parsed.get("agent_trace", []),
-                                )
-                                save_db.add(u_msg)
-                                save_db.add(a_msg)
-                                if thr.title == "گفتگوی جدید":
-                                    thr.title = _derive_thread_title(req.message)
-                                thr.mode = parsed.get("mode", "standard")
-                                thr.updated_at = datetime.utcnow()
-                                await save_db.commit()
-                                parsed["thread_id"] = thr.id
-                                parsed["message_id"] = a_msg.id
-                        yield f"data: {json.dumps(parsed, ensure_ascii=False)}\n\n"
-                        continue
-                except Exception as exc:
-                    import logging
-                    logging.getLogger("platform.ai").warning("SSE terminal persistence error: %s", exc)
-            yield chunk_sse
+                                    a_msg = AIChatMessage(
+                                        id=f"msg-{uuid.uuid4().hex[:12]}",
+                                        thread_id=thr.id,
+                                        role="assistant",
+                                        content=parsed.get("reply", ""),
+                                        citations_json=parsed.get("citations", []),
+                                        followups_json=parsed.get("suggested_followups", []),
+                                        mode=parsed.get("mode", "standard"),
+                                        agent_trace_json=parsed.get("agent_trace", []),
+                                    )
+                                    save_db.add(u_msg)
+                                    save_db.add(a_msg)
+                                    if thr.title == "گفتگوی جدید":
+                                        thr.title = _derive_thread_title(req.message)
+                                    thr.mode = parsed.get("mode", "standard")
+                                    thr.updated_at = datetime.utcnow()
+                                    await save_db.commit()
+                                    parsed["thread_id"] = thr.id
+                                    parsed["message_id"] = a_msg.id
+                            yield f"data: {json.dumps(parsed, ensure_ascii=False)}\n\n"
+                            continue
+                    except Exception as exc:
+                        import logging
+                        logging.getLogger("platform.ai").warning("SSE terminal persistence error: %s", exc)
+                yield chunk_sse
+        finally:
+            _release_concurrency_slot("ai")
 
     return StreamingResponse(
         _stream_and_persist(),
@@ -494,6 +511,25 @@ async def stream_chat_with_assistant(
     )
 
 
+import threading as _threading
+_concurrency_lock = _threading.Lock()
+_inflight_counts = {"ai": 0, "stt": 0}
+
+
+def _acquire_concurrency_slot(kind: str) -> bool:
+    limit = max(1, int(settings.STT_MAX_CONCURRENCY if kind == "stt" else settings.AI_MAX_CONCURRENCY))
+    with _concurrency_lock:
+        if _inflight_counts[kind] >= limit:
+            return False
+        _inflight_counts[kind] += 1
+        return True
+
+
+def _release_concurrency_slot(kind: str) -> None:
+    with _concurrency_lock:
+        _inflight_counts[kind] = max(0, _inflight_counts[kind] - 1)
+
+
 @router.post("/transcribe", response_model=AITranscribeResponse, summary="Transcribe Persian voice queries")
 async def transcribe_voice(
     req: AITranscribeRequest,
@@ -502,10 +538,29 @@ async def transcribe_voice(
 ):
     """
     Transcribes audio speech to text for hands-free scholarly inquiries.
-    Requires authenticated user and enforces AI rate limits.
+    Requires authenticated user, enforces audio byte ceiling, concurrency cap, and AI rate limits.
     """
+    import asyncio
+    from backend.app.core.exceptions import AppException
+
     _check_ai_rate_limit(request, user)
-    return ai_service.transcribe_audio(req.audio_base64)
+    max_audio_bytes = max(1024, int(settings.STT_MAX_AUDIO_BYTES))
+    raw_b64 = req.audio_base64 or ""
+    clean_b64 = raw_b64.split(",")[-1].strip() if "," in raw_b64[:128] else raw_b64.strip()
+    if len(clean_b64) > ((max_audio_bytes * 4) // 3) + 64:
+        raise HTTPException(status_code=413, detail="حجم فایل صوتی بیش از سقف مجاز است.")
+
+    if not _acquire_concurrency_slot("stt"):
+        raise HTTPException(
+            status_code=429,
+            detail="تعداد درخواست‌های هم‌زمان تبدیل گفتار به متن به سقف مجاز رسیده است. لطفاً لحظاتی دیگر تلاش فرمایید.",
+        )
+    try:
+        return await asyncio.to_thread(ai_service.transcribe_audio, req.audio_base64)
+    except AppException as exc:
+        raise HTTPException(status_code=exc.status_code, detail=exc.message)
+    finally:
+        _release_concurrency_slot("stt")
 
 
 @router.post("/analyze-document", response_model=AIDocumentAnalysisResponse, summary="Analyze uploaded treatise or document")

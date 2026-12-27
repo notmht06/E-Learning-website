@@ -92,6 +92,9 @@ class Settings(BaseModel):
     # Per-User Daily AI Message Quotas (0 = unlimited)
     AI_FREE_USER_DAILY_LIMIT: int = int(os.getenv("AI_FREE_USER_DAILY_LIMIT", "10"))
     AI_PAID_USER_DAILY_LIMIT: int = int(os.getenv("AI_PAID_USER_DAILY_LIMIT", "100"))
+    AI_MAX_CONCURRENCY: int = int(os.getenv("AI_MAX_CONCURRENCY", "4"))
+    STT_MAX_CONCURRENCY: int = int(os.getenv("STT_MAX_CONCURRENCY", "2"))
+    STT_MAX_AUDIO_BYTES: int = int(os.getenv("STT_MAX_AUDIO_BYTES", str(10 * 1024 * 1024)))
 
     AI_TEMPERATURE: float = float(os.getenv("AI_TEMPERATURE", "0.1"))  # Low temperature for zero hallucination
     AI_STRICT_CORPUS_ONLY: bool = os.getenv("AI_STRICT_CORPUS_ONLY", "true").lower() == "true"
