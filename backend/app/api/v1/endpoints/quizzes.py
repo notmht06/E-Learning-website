@@ -421,18 +421,41 @@ async def submit_chapter_quiz(
             )
         await db.flush()
 
-        db.add(
-            StudentNotification(
-                id=f"notif-{uuid.uuid4().hex[:10]}",
-                user_id=user["id"],
-                course_id=course_id,
-                title=f"قبولی در آزمونک فصل {chapter_id}",
-                message=f"آزمونک فصل {chapter_id} با نمره {score_percent}٪ با موفقیت ثبت شد.",
-                channel="in_app",
-                is_read=False,
-                created_at=datetime.utcnow(),
-            )
+        from backend.app.services.certificate_service import certificate_service
+
+        issued, cert_dict, _ = await certificate_service.issue_if_eligible_tx(
+            db=db,
+            user_id=user["id"],
+            course_id=course_id,
         )
+        if issued and cert_dict:
+            certificate_issued = True
+            certificate_code = cert_dict.get("certificate_code")
+            db.add(
+                StudentNotification(
+                    id=f"notif-{uuid.uuid4().hex[:10]}",
+                    user_id=user["id"],
+                    course_id=course_id,
+                    title="صدور گواهی‌نامه رسمی دوره",
+                    message=f"با تکمیل جلسات و قبولی در آزمونک‌های دوره، گواهی‌نامه شما به شماره {certificate_code} صادر شد.",
+                    channel="in_app",
+                    is_read=False,
+                    created_at=datetime.utcnow(),
+                )
+            )
+        else:
+            db.add(
+                StudentNotification(
+                    id=f"notif-{uuid.uuid4().hex[:10]}",
+                    user_id=user["id"],
+                    course_id=course_id,
+                    title=f"قبولی در آزمونک فصل {chapter_id}",
+                    message=f"آزمونک فصل {chapter_id} با نمره {score_percent}٪ با موفقیت ثبت شد.",
+                    channel="in_app",
+                    is_read=False,
+                    created_at=datetime.utcnow(),
+                )
+            )
 
     await db.commit()
 
