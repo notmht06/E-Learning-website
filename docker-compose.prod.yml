@@ -1,8 +1,15 @@
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: hayat-postgres
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 1536m
     command:
       - "postgres"
@@ -32,6 +39,7 @@ services:
     image: redis:7-alpine
     container_name: hayat-redis
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 384m
     command: redis-server --appendonly yes --maxmemory 256mb --maxmemory-policy allkeys-lru
     volumes:
@@ -48,6 +56,7 @@ services:
     image: rabbitmq:3.13-alpine
     container_name: hayat-rabbitmq
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 512m
     environment:
       RABBITMQ_DEFAULT_USER: ${RABBITMQ_USER:-hikmat_mq}
@@ -72,6 +81,7 @@ services:
     # Start local RustFS only with: docker compose -f docker-compose.prod.yml --profile local-s3 up -d
     profiles: ["local-s3"]
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 512m
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set}
@@ -100,6 +110,7 @@ services:
       dockerfile: backend/Dockerfile
     container_name: hayat-backend
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 1536m
     env_file:
       - path: .env
@@ -148,6 +159,7 @@ services:
       dockerfile: backend/Dockerfile
     container_name: hayat-worker
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 1024m
     command:
       - "dramatiq"
@@ -208,6 +220,7 @@ services:
       dockerfile: backend/Dockerfile
     container_name: hayat-outbox-relay
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 256m
     command: ["python", "-m", "backend.app.core.worker", "--outbox-relay", "--interval", "2.0"]
     healthcheck:
@@ -243,6 +256,7 @@ services:
       dockerfile: backend/Dockerfile
     container_name: hayat-payment-reconciler
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 256m
     command: ["python", "-m", "backend.app.core.worker", "--payment-reconciler", "--interval", "60"]
     healthcheck:
@@ -282,6 +296,7 @@ services:
         NEXT_PUBLIC_DEMO_MODE: "false"
     container_name: hayat-frontend
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 768m
     environment:
       NODE_ENV: production
@@ -298,9 +313,11 @@ services:
     image: caddy:2-alpine
     container_name: hayat-caddy
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 256m
     environment:
       DOMAIN: ${DOMAIN:-zanjirzan.ir}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-zanjirzan-media}
     ports:
       - "80:80"
       - "443:443"

@@ -7,11 +7,18 @@
 #   docker compose -f docker-compose.4gb.yml up -d --build
 # ============================================================================
 
+x-logging: &default-logging
+  driver: json-file
+  options:
+    max-size: "10m"
+    max-file: "3"
+
 services:
   postgres:
     image: pgvector/pgvector:pg16
     container_name: hayat-postgres
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 512m
     command:
       - "postgres"
@@ -41,6 +48,7 @@ services:
     image: redis:7-alpine
     container_name: hayat-redis
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 192m
     command: redis-server --appendonly yes --maxmemory 128mb --maxmemory-policy allkeys-lru
     volumes:
@@ -58,6 +66,7 @@ services:
     container_name: hayat-minio
     # Active by default on irVPS4-Linux (4GB) so no external S3 bucket is required.
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 256m
     environment:
       RUSTFS_ACCESS_KEY: ${S3_ACCESS_KEY:?S3_ACCESS_KEY must be set}
@@ -85,6 +94,7 @@ services:
       dockerfile: backend/Dockerfile
     container_name: hayat-backend
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 768m
     env_file:
       - path: .env
@@ -140,6 +150,7 @@ services:
         NEXT_PUBLIC_DEMO_MODE: "false"
     container_name: hayat-frontend
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 512m
     environment:
       NODE_ENV: production
@@ -157,9 +168,11 @@ services:
     image: caddy:2-alpine
     container_name: hayat-caddy
     restart: unless-stopped
+    logging: *default-logging
     mem_limit: 128m
     environment:
       DOMAIN: ${DOMAIN:-zanjirzan.ir}
+      S3_BUCKET_NAME: ${S3_BUCKET_NAME:-zanjirzan-media}
     ports:
       - "80:80"
       - "443:443"
