@@ -287,4 +287,54 @@ def test_item11_ai_stt_concurrency_limits_audio_size_and_nonblocking_thread(clie
     assert loop_thread_id[0] != worker_thread_id[0], "run_agentic_chat blocked the asyncio event loop thread!"
 
 
+def test_pyjwt_explicit_algorithm_rejects_tampered_expired_and_alg_none():
+    """PyJWT migration: valid HS256 token passes; tampered, expired, missing-exp, and alg=none are rejected."""
+    import base64
+    import json
+    import time
+    import jwt
+    from backend.app.core.config import settings
+    from backend.app.core.security import create_access_token, decode_access_token
+
+    # 1. Valid token round-trips
+    valid_tok = create_access_token({"sub": "usr-test", "role": "student", "jti": "jti-1"}, expires_delta_minutes=5)
+    claims = decode_access_token(valid_tok)
+    assert claims is not None
+    assert claims["sub"] == "usr-test"
+    assert claims["role"] == "student"
+
+    # 2. Tampered signature / payload rejected
+    header_b64, payload_b64, sig_b64 = valid_tok.split(".")
+    forged_payload = base64.urlsafe_b64encode(
+        json.dumps({"sub": "adm-001", "role": "admin", "exp": int(time.time()) + 3600}).encode()
+    ).decode().rstrip("=")
+    assert decode_access_token(f"{header_b64}.{forged_payload}.{sig_b64}") is None
+    assert decode_access_token(f"{header_b64}.{payload_b64}.tamperedsignature") is None
+
+    # 3. Expired token rejected
+    expired_tok = create_access_token({"sub": "usr-test", "role": "student"}, expires_delta_minutes=-1)
+    assert decode_access_token(expired_tok) is None
+
+    # 4. Token missing 'exp' claim rejected
+    no_exp_tok = jwt.encode({"sub": "usr-test", "role": "student"}, settings.SECRET_KEY, algorithm=settings.ALGORITHM)
+    assert decode_access_token(no_exp_tok) is None
+
+    # 5. alg=none token rejected (both unsigned and forged)
+    none_header = base64.urlsafe_b64encode(json.dumps({"alg": "none", "typ": "JWT"}).encode()).decode().rstrip("=")
+    none_payload = base64.urlsafe_b64encode(
+        json.dumps({"sub": "adm-001", "role": "admin", "exp": int(time.time()) + 3600}).encode()
+    ).decode().rstrip("=")
+    assert decode_access_token(f"{none_header}.{none_payload}.") is None
+    assert decode_access_token(f"{none_header}.{none_payload}.fakesig") is None
+
+    # 6. Wrong algorithm (HS384 when server expects HS256) rejected
+    hs384_tok = jwt.encode(
+        {"sub": "adm-001", "role": "admin", "exp": int(time.time()) + 3600},
+        settings.SECRET_KEY,
+        algorithm="HS384",
+    )
+    assert decode_access_token(hs384_tok) is None
+
+
+
 

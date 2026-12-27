@@ -9,7 +9,8 @@ import base64
 from datetime import datetime, timedelta
 from typing import Optional, Dict, Any
 import bcrypt
-from jose import jwt, JWTError
+import jwt
+from jwt import InvalidTokenError
 
 from backend.app.core.config import settings
 
@@ -52,13 +53,24 @@ def create_access_token(data: Dict[str, Any], expires_delta_minutes: Optional[in
 
 def decode_access_token(token: str) -> Optional[Dict[str, Any]]:
     """
-    Decodes and cryptographically validates a JWT token.
-    Returns claims dict or None if invalid or expired.
+    Decodes and cryptographically validates a JWT token with an explicit algorithm allowlist.
+    Rejects tampered signatures, expired tokens, missing exp, and alg=none.
     """
     try:
-        payload = jwt.decode(token, settings.SECRET_KEY, algorithms=[settings.ALGORITHM])
+        allowed_alg = settings.ALGORITHM
+        if not allowed_alg or allowed_alg.lower() == "none":
+            return None
+        header = jwt.get_unverified_header(token)
+        if str(header.get("alg") or "") != allowed_alg:
+            return None
+        payload = jwt.decode(
+            token,
+            settings.SECRET_KEY,
+            algorithms=[allowed_alg],
+            options={"require": ["exp"]},
+        )
         return payload
-    except JWTError:
+    except (InvalidTokenError, Exception):
         return None
 
 

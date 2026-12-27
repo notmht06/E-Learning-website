@@ -23,7 +23,7 @@ from concurrent.futures import ThreadPoolExecutor
 sys.path.insert(0, os.path.abspath("."))
 
 from fastapi.testclient import TestClient
-from jose import jwt
+import jwt
 import httpx
 
 from backend.app.main import app
