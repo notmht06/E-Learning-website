@@ -350,20 +350,24 @@ async def stream_audio_range(
     try:
         from backend.app.models.models import Lesson
         from backend.app.services.course_service import course_service
+        candidate_ids = course_service.resolve_course_alias_ids(course_id)
         res_l = await db.execute(
-            select(Lesson).where(Lesson.course_id == course_id, Lesson.session_number == chapter_id)
+            select(Lesson).where(Lesson.course_id.in_(candidate_ids), Lesson.session_number == chapter_id)
         )
-        lesson_row = res_l.scalar_one_or_none()
-        if lesson_row and lesson_row.audio_url:
-            media_url_candidate = lesson_row.audio_url
+        lesson_rows = res_l.scalars().all()
+        exact_match = next((lr for lr in lesson_rows if lr.course_id == course_id and lr.audio_url), None)
+        any_match = next((lr for lr in lesson_rows if lr.audio_url), None)
+        chosen = exact_match or any_match
+        if chosen and chosen.audio_url:
+            media_url_candidate = chosen.audio_url
         if not media_url_candidate:
             c_dict = course_service.get_course_by_id(course_id)
             for ch in c_dict.get("syllabus", []):
                 if int(ch.get("id", 0)) == int(chapter_id):
                     media_url_candidate = ch.get("audio_stream_url") or ch.get("video_stream_url")
                     break
-    except Exception:
-        pass
+    except Exception as exc:
+        logger.warning("Failed resolving lesson media URL for %s ch=%s: %s", course_id, chapter_id, exc)
 
     def _infer_media_type(name_or_key: str) -> str:
         ext = os.path.splitext(name_or_key.split("?")[0])[1].lower()
