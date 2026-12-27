@@ -79,25 +79,24 @@ async def send_otp(req: OTPRequest, db: AsyncSession = Depends(get_db)):
     except AppException as e:
         raise HTTPException(status_code=e.status_code, detail=e.message)
 
-    user_res = await db.execute(select(User.role, User.is_active).where(User.mobile == clean_phone))
-    user_row = user_res.first()
-    if user_row:
-        role_val, is_active_val = user_row[0], user_row[1]
-        if role_val == "admin":
-            raise HTTPException(
-                status_code=403,
-                detail="ورود مدیران با کد یکبارمصرف مجاز نیست. لطفاً با رمز عبور وارد شوید.",
-            )
-        if not is_active_val:
-            raise HTTPException(
-                status_code=403,
-                detail="حساب کاربری شما غیرفعال شده است.",
-            )
-
     from backend.app.core.redis_client import redis_service
     from backend.app.core.config import settings
     from backend.app.core.sms_provider import sms_provider
     import time
+
+    user_res = await db.execute(select(User.role, User.is_active).where(User.mobile == clean_phone))
+    user_row = user_res.first()
+    if user_row:
+        role_val, is_active_val = user_row[0], user_row[1]
+        if role_val == "admin" or not is_active_val:
+            # Uniform response prevents enumerating admin or deactivated accounts.
+            # No OTP is stored and no SMS is dispatched; _verify_otp_tx still enforces 403.
+            return {
+                "success": True,
+                "phone": clean_phone,
+                "expires_in_seconds": settings.OTP_EXPIRE_SECONDS,
+                "message": auth_service.GENERIC_OTP_MESSAGE,
+            }
 
     res, code = auth_service.create_otp_response(clean_phone)
     try:

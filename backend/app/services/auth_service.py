@@ -245,6 +245,8 @@ class AuthService:
             cleaned = "0" + cleaned[4:]
         return cleaned
 
+    GENERIC_OTP_MESSAGE = "در صورت مجاز بودن حساب برای ورود با کد یکبارمصرف، کد تأیید ارسال خواهد شد."
+
     def create_otp_response(self, phone: str) -> tuple[Dict[str, Any], str]:
         """Generates a CSPRNG 6-digit OTP and response payload without touching memory fallbacks in production."""
         from backend.app.core.config import settings
@@ -255,7 +257,7 @@ class AuthService:
             "success": True,
             "phone": clean_phone,
             "expires_in_seconds": settings.OTP_EXPIRE_SECONDS,
-            "message": "کد تأیید با موفقیت ارسال شد.",
+            "message": self.GENERIC_OTP_MESSAGE,
         }
         # Only expose OTP in response inside automated pytest runs (never in development or production)
         if os.getenv("TESTING") == "1" or settings.ENVIRONMENT == "test":

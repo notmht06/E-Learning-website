@@ -186,16 +186,21 @@ def test_inactive_user_cannot_bypass_deactivation_via_otp(client):
             await s.commit()
 
     asyncio.run(_deactivate())
+    # Deactivated account: /otp/send returns generic 200 without dispatching SMS or issuing OTP
     from backend.app.core.redis_client import redis_service
     asyncio.run(redis_service.delete(f"otp_cd:{phone}"))
-
+    sms_before = sms_provider.send_count.get(phone, 0)
     send2 = client.post("/api/v1/auth/otp/send", json={"phone": phone})
-    if send2.status_code == 200:
-        code2 = send2.json().get("mock_code") or sms_provider.last_sent.get(phone)
-        ver2 = client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": str(code2)})
-        assert ver2.status_code == 403
-    else:
-        assert send2.status_code == 403
+    assert send2.status_code == 200, send2.text
+    assert send2.json().get("mock_code") is None
+    assert sms_provider.send_count.get(phone, 0) == sms_before
+    assert asyncio.run(redis_service.get(f"otp:{phone}")) is None
+    # Defense-in-depth: even if an OTP exists, /otp/verify must reject with 403
+    from backend.app.services.auth_service import auth_service
+    auth_service.request_otp(phone)
+    forced_code = auth_service.get_pending_otp(phone)
+    ver2 = client.post("/api/v1/auth/otp/verify", json={"phone": phone, "code": str(forced_code)})
+    assert ver2.status_code == 403
 
 
 def test_production_seed_skips_admin_without_env_mobile_and_rejects_hardcoded_placeholder():
@@ -432,16 +437,30 @@ def test_per_phone_otp_cooldown_and_daily_cap_shared_across_register_and_send(cl
 
 
 def test_admin_otp_login_is_blocked_on_send_and_verify(client):
-    """Admin accounts must be rejected with 403 on BOTH /otp/send and auth_service._verify_otp_tx."""
+    """R5: /otp/send returns identical generic 200 (no SMS, no OTP, no leak); verify & _verify_otp_tx enforce 403."""
     import pytest
     from backend.app.core.exceptions import AppException
+    from backend.app.core.redis_client import redis_service
     from backend.app.services.auth_service import auth_service
 
     admin_mobile = "09120000000"
+    unreg_mobile = _unique_phone("0919")
+    asyncio.run(redis_service.delete(f"otp_cd:{admin_mobile}"))
+    asyncio.run(redis_service.delete(f"otp_cd:{unreg_mobile}"))
+    adm_sms_before = sms_provider.send_count.get(admin_mobile, 0)
 
-    # 1. /otp/send must return 403 before dispatching any OTP
-    send_res = client.post("/api/v1/auth/otp/send", json={"phone": admin_mobile})
-    assert send_res.status_code == 403, send_res.text
+    # 1. /otp/send must return identical status, keys, and message without dispatching SMS or storing OTP
+    with patch.dict("os.environ", {"TESTING": "0"}), patch.object(settings, "ENVIRONMENT", "development"):
+        adm_send = client.post("/api/v1/auth/otp/send", json={"phone": admin_mobile})
+        unreg_send = client.post("/api/v1/auth/otp/send", json={"phone": unreg_mobile})
+    assert adm_send.status_code == 200, adm_send.text
+    assert unreg_send.status_code == 200, unreg_send.text
+    assert set(adm_send.json().keys()) == set(unreg_send.json().keys())
+    assert adm_send.json()["message"] == unreg_send.json()["message"]
+    assert adm_send.json()["success"] is True
+    assert "mock_code" not in adm_send.json()
+    assert sms_provider.send_count.get(admin_mobile, 0) == adm_sms_before
+    assert asyncio.run(redis_service.get(f"otp:{admin_mobile}")) is None
 
     # 2. Defense-in-depth: even if an OTP exists, /otp/verify must return 403
     auth_service.request_otp(admin_mobile)
