@@ -13,6 +13,7 @@ from sqlalchemy import select, desc
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from backend.app.api.deps import get_current_user, get_current_admin
+from backend.app.core.config import settings
 from backend.app.core.exceptions import AppException
 from backend.app.core.queue import QUEUE_NOTIFICATIONS_SMS, enqueue_job
 import backend.app.core.worker  # noqa: F401 - ensure task handlers are registered
