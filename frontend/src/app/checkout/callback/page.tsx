@@ -75,7 +75,7 @@ function CallbackContent() {
   const isBankOk = rawStatus.trim().toUpperCase() === 'OK';
 
   const [isLoading, setIsLoading] = useState<boolean>(true);
-  const [viewState, setViewState] = useState<'loading' | 'paid' | 'pending' | 'failed'>('loading');
+  const [viewState, setViewState] = useState<'loading' | 'paid' | 'already_paid' | 'pending' | 'failed'>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
   const [needsRefund, setNeedsRefund] = useState<boolean>(false);
   const [receipt, setReceipt] = useState<ReceiptData | null>(null);
@@ -130,7 +130,15 @@ function CallbackContent() {
       console.error('Payment verification error:', err);
       const code = String(err?.error_code || '');
       const status = Number(err?.status || 0);
-      if (
+      if (code === 'PAYMENT_REPLAY_ATTACK') {
+        clearCart();
+        if (typeof window !== 'undefined') {
+          localStorage.removeItem('zan_cart');
+          localStorage.removeItem('zan_cart_items');
+        }
+        setViewState('already_paid');
+        setErrorMessage(dict.checkout_already_paid_desc);
+      } else if (
         code === 'PAYMENT_CONCURRENT_PROCESSING' ||
         code === 'PAYMENT_NEEDS_RECONCILIATION' ||
         code === 'PAYMENT_GATEWAY_NETWORK_ERROR' ||
@@ -302,6 +310,40 @@ function CallbackContent() {
             >
               <span>صفحه اصلی</span>
             </Link>
+          </div>
+        </div>
+      )}
+
+      {!isLoading && viewState === 'already_paid' && (
+        <div className="space-y-6">
+          <div className="p-6 sm:p-8 bg-white dark:bg-[#181614] rounded-2xl border border-emerald-200 dark:border-emerald-900/60 shadow-sm text-center space-y-4">
+            <div className="w-14 h-14 rounded-full bg-emerald-50 dark:bg-emerald-950/40 text-emerald-700 dark:text-emerald-300 flex items-center justify-center mx-auto border border-emerald-200 dark:border-emerald-800/60">
+              <CheckCircle2 className="w-8 h-8" />
+            </div>
+
+            <div className="space-y-1.5">
+              <h1 className="text-lg sm:text-xl font-bold text-book-text dark:text-white">
+                {dict.checkout_already_paid_title}
+              </h1>
+              <p className="text-xs sm:text-sm text-book-subtext dark:text-stone-300 max-w-md mx-auto leading-relaxed">
+                {errorMessage || dict.checkout_already_paid_desc}
+              </p>
+            </div>
+
+            <div className="flex flex-col sm:flex-row gap-3 pt-3">
+              <Link
+                href={localizeHref('/dashboard')}
+                className="flex-1 py-3.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] dark:bg-[#E08A63] dark:text-[#1F1A17] dark:hover:bg-[#EA9B76] text-white text-xs sm:text-sm font-bold shadow-xs transition text-center"
+              >
+                {dict.checkout_already_paid_dashboard}
+              </Link>
+              <Link
+                href={localizeHref('/')}
+                className="flex-1 py-3.5 rounded-xl border border-book-border dark:border-[#22242A] hover:bg-stone-100 dark:hover:bg-zinc-800 text-book-text dark:text-white text-xs sm:text-sm font-bold transition text-center"
+              >
+                صفحه اصلی
+              </Link>
+            </div>
           </div>
         </div>
       )}

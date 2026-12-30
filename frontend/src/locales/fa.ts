@@ -1485,4 +1485,7 @@ export const fa = {
   not_found_link_lectures: 'دروس و نشست‌ها',
   not_found_link_articles: 'مقالات علمی',
   not_found_link_contact: 'تماس با ما',
+  checkout_already_paid_title: 'پرداخت قبلاً تأیید شده است',
+  checkout_already_paid_desc: 'این تراکنش قبلاً تأیید شده و ثبت‌نام شما در سامانه انجام شده است. برای مشاهدهٔ دوره‌ها و رسید پرداخت به پنل کاربری بروید.',
+  checkout_already_paid_dashboard: 'ورود به پنل کاربری و مشاهده دوره‌ها',
 } as const;
