@@ -46,7 +46,7 @@ function LoginContent() {
           <div className="space-y-4">
             <Link
               href={localizeHref('/')}
-              className="inline-flex items-center gap-2 text-xs font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline"
+              className="inline-flex items-center gap-2 text-xs font-bold text-[#B85D36] dark:text-[#E08A63] rounded-xl border border-[#B85D36]/20 dark:border-[#E08A63]/20 bg-white/60 dark:bg-[#181614]/60 px-3 py-1.5 transition-colors duration-200 hover:border-[#B85D36]/55 hover:bg-white dark:hover:border-[#E08A63]/55 dark:hover:bg-[#181614] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
             >
               <ArrowRight className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />
               <span>بازگشت به صفحه اصلی</span>

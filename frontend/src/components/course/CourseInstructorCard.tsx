@@ -126,7 +126,7 @@ export function CourseInstructorCard({ className = '' }: CourseInstructorCardPro
         <Link
           href={localizeHref('/courses')}
           onClick={() => triggerTactileHaptic('tick')}
-          className="inline-flex items-center gap-2 text-xs font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline cursor-pointer"
+          className="inline-flex items-center gap-2 text-xs font-bold text-[#B85D36] dark:text-[#E08A63] rounded-xl border border-[#E6DFD5] dark:border-[#2A2622] bg-white/80 dark:bg-[#181614] px-3 py-1.5 transition-colors duration-200 hover:border-[#B85D36]/55 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/55 dark:hover:bg-[#241B16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 cursor-pointer"
         >
           <span>{t.btn_courses}</span>
           {currentLang === 'en' ? (

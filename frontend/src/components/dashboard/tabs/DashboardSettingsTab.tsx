@@ -914,7 +914,7 @@ export function DashboardSettingsTab() {
                   <button
                     type="button"
                     onClick={() => setIsAddressModalOpen(true)}
-                    className="text-xs text-[#B85D36] dark:text-[#E08A63] font-bold underline cursor-pointer active:scale-95 transition-transform"
+                    className="inline-flex items-center text-xs text-[#B85D36] dark:text-[#E08A63] font-bold rounded-xl border border-[#E6DFD5] dark:border-[#2A2622] bg-white/80 dark:bg-[#181614] px-3 py-1.5 transition-[color,background-color,border-color,transform] duration-200 hover:border-[#B85D36]/55 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/55 dark:hover:bg-[#241B16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 cursor-pointer active:scale-95"
                   >
                     ثبت نخستین آدرس پستی
                   </button>

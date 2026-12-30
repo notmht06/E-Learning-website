@@ -386,7 +386,7 @@ export function HeroInstantSearch({ onSelectCategory }: HeroInstantSearchProps) 
             <button
               type="button"
               onClick={() => handleSelect(`/courses?search=${encodeURIComponent(query.trim())}`)}
-              className="text-xs text-[#B85D36] dark:text-[#E08A63] hover:underline font-medium inline-flex items-center gap-1 cursor-pointer"
+              className="text-xs text-[#B85D36] dark:text-[#E08A63] font-medium inline-flex items-center gap-1 rounded-lg border border-transparent px-2.5 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 cursor-pointer"
             >
               <span>{dict.hero_search_view_all_results}</span>
               <ArrowIcon className="w-3 h-3" />

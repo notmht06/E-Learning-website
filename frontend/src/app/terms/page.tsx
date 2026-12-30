@@ -72,11 +72,17 @@ export default function TermsPage() {
           )}
         </section>
 
-        <div className="flex flex-wrap items-center gap-4 text-xs sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63]">
-          <Link href={localizeHref('/contact')} className="hover:underline">
+        <div className="flex flex-wrap items-center gap-3 text-xs sm:text-sm font-bold text-[#B85D36] dark:text-[#E08A63]">
+          <Link
+            href={localizeHref('/contact')}
+            className="inline-flex items-center rounded-xl border border-[#E6DFD5] dark:border-[#2A2622] bg-white/80 dark:bg-[#181614] px-3.5 py-2 transition-colors duration-200 hover:border-[#B85D36]/55 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/55 dark:hover:bg-[#241B16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
+          >
             تماس با ما
           </Link>
-          <Link href={localizeHref('/about')} className="hover:underline">
+          <Link
+            href={localizeHref('/about')}
+            className="inline-flex items-center rounded-xl border border-[#E6DFD5] dark:border-[#2A2622] bg-white/80 dark:bg-[#181614] px-3.5 py-2 transition-colors duration-200 hover:border-[#B85D36]/55 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/55 dark:hover:bg-[#241B16] focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
+          >
             درباره استاد و پایگاه
           </Link>
         </div>

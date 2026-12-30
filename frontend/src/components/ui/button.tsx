@@ -18,7 +18,7 @@ const buttonVariants = cva(
           'bg-[#EFECE5] text-[#1F1A17] hover:bg-[#E6DFD5] dark:bg-[#211E1B] dark:text-[#FAF7F2] dark:hover:bg-[#2A2622]',
         ghost:
           'hover:bg-[#FBF0EB] hover:text-[#B85D36] dark:hover:bg-[#211E1B] dark:hover:text-[#E08A63]',
-        link: 'text-[#B85D36] dark:text-[#E08A63] underline-offset-4 hover:underline',
+        link: 'text-[#B85D36] dark:text-[#E08A63] border border-transparent hover:border-[#B85D36]/35 hover:bg-[#FBF0EB]/80 dark:hover:border-[#E08A63]/35 dark:hover:bg-[#E08A63]/10',
       },
       size: {
         default: 'h-9 px-4 py-2',

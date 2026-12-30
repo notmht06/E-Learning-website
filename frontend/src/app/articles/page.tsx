@@ -356,7 +356,7 @@ export default function ArticlesPage() {
 
             <button
               onClick={handleClearAllFilters}
-              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] hover:underline cursor-pointer ms-2"
+              className="inline-flex items-center gap-1 text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 cursor-pointer ms-2"
             >
               <RotateCcw className="w-3 h-3" />
               <span>{dict.catalog_filter_clear_all || 'پاک کردن فیلترها'}</span>

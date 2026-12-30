@@ -136,7 +136,7 @@ export const NavbarCoursesMegaMenu: React.FC<NavbarCoursesMegaMenuProps> = ({
           <Link
             href={toUrl('/courses')}
             onClick={onClose}
-            className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline flex items-center gap-1.5 transition-colors"
+            className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] flex items-center gap-1.5 rounded-lg border border-transparent px-2.5 py-1.5 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
           >
             <span>{dict.nav_view_all}</span>
             <ArrowLeft className="w-3.5 h-3.5 rtl:rotate-0 ltr:rotate-180" />

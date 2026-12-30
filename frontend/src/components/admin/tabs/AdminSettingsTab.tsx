@@ -242,7 +242,7 @@ export function AdminSettingsTab() {
                     href="/"
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="text-[11px] text-[#B85D36] dark:text-[#E08A63] hover:underline flex items-center gap-1 font-bold"
+                    className="text-[11px] text-[#B85D36] dark:text-[#E08A63] flex items-center gap-1 font-bold rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
                   >
                     <span>مشاهده زنده روی سایت اصلی</span>
                     <ArrowUpRight className="w-3 h-3" />

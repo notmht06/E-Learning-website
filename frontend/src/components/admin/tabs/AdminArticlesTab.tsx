@@ -252,7 +252,7 @@ export function AdminArticlesTab() {
                       href={art.pdf_url}
                       target="_blank"
                       rel="noreferrer"
-                      className="inline-flex items-center gap-1 text-[#B85D36] hover:underline font-bold whitespace-nowrap ms-auto"
+                      className="inline-flex items-center gap-1 text-[#B85D36] dark:text-[#E08A63] font-bold whitespace-nowrap ms-auto rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
                     >
                       <FileText className="w-3.5 h-3.5" />
                       <span>دریافت PDF</span>
@@ -350,7 +350,7 @@ export function AdminArticlesTab() {
                           href={art.pdf_url}
                           target="_blank"
                           rel="noreferrer"
-                          className="inline-flex items-center gap-1.5 text-[#B85D36] hover:underline font-bold whitespace-nowrap"
+                          className="inline-flex items-center gap-1.5 text-[#B85D36] dark:text-[#E08A63] font-bold whitespace-nowrap rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
                         >
                           <FileText className="w-3.5 h-3.5 shrink-0" />
                           <span>دریافت PDF</span>
@@ -551,7 +551,7 @@ export function AdminArticlesTab() {
                         href={pdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs font-mono text-[#B85D36] hover:underline truncate"
+                        className="text-xs font-mono text-[#B85D36] dark:text-[#E08A63] truncate rounded-md border border-transparent px-1.5 py-0.5 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
                         title={pdfUrl}
                       >
                         {pdfUrl}
@@ -759,7 +759,7 @@ export function AdminArticlesTab() {
                         href={pdfUrl}
                         target="_blank"
                         rel="noreferrer"
-                        className="text-xs font-mono text-[#B85D36] hover:underline truncate"
+                        className="text-xs font-mono text-[#B85D36] dark:text-[#E08A63] truncate rounded-md border border-transparent px-1.5 py-0.5 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35"
                         title={pdfUrl}
                       >
                         {pdfUrl}

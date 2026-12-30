@@ -793,7 +793,7 @@ export default function CheckoutPage() {
                     {isPendingReview && (
                       <Link
                         href={localizeHref('/dashboard')}
-                        className="inline-flex items-center gap-1.5 font-bold text-[#8A532B] dark:text-[#C58B43] hover:underline pt-1 text-xs"
+                        className="inline-flex items-center gap-1.5 font-bold text-[#8A532B] dark:text-[#C58B43] rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#8A532B]/40 hover:bg-[#8A532B]/10 dark:hover:border-[#C58B43]/40 dark:hover:bg-[#C58B43]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#8A532B]/35 text-xs"
                       >
                         <span>{dict.checkout_pending_dashboard}</span>
                       </Link>
@@ -801,7 +801,7 @@ export default function CheckoutPage() {
                     {!user && !isAuthenticated && (
                       <Link
                         href={localizeHref('/login?redirect=/checkout')}
-                        className="inline-flex items-center gap-1.5 font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline pt-1 text-xs"
+                        className="inline-flex items-center gap-1.5 font-bold text-[#B85D36] dark:text-[#E08A63] rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 text-xs"
                       >
                         <LogIn className="w-3.5 h-3.5" />
                         <span>ورود به حساب کاربری و بازگشت به پرداخت</span>

@@ -189,7 +189,7 @@ export function OtpVerificationForm({
         <button
           type="button"
           onClick={onBack}
-          className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline flex items-center gap-1 shrink-0 pt-1 cursor-pointer"
+          className="text-xs font-bold text-[#B85D36] dark:text-[#E08A63] flex items-center gap-1 shrink-0 rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 cursor-pointer"
         >
           <span>{dict.auth_otp_change_phone}</span>
           <ArrowRight className="w-3.5 h-3.5 rotate-180" />
@@ -250,7 +250,7 @@ export function OtpVerificationForm({
             type="button"
             onClick={handleResendClick}
             disabled={isResending || isSubmitting}
-            className="text-[#B85D36] dark:text-[#E08A63] hover:underline font-bold flex items-center gap-1 cursor-pointer disabled:opacity-50"
+            className="text-[#B85D36] dark:text-[#E08A63] font-bold flex items-center gap-1 rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 cursor-pointer disabled:opacity-50"
           >
             {isResending ? (
               <>

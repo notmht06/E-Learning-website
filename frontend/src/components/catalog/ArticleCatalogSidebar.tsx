@@ -88,7 +88,7 @@ export const ArticleCatalogSidebar: React.FC<ArticleCatalogSidebarProps> = ({
               triggerTactileHaptic('tick');
               onClearFilters();
             }}
-            className="flex items-center gap-1 text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] hover:underline cursor-pointer transition"
+            className="flex items-center gap-1 text-[11px] font-mono text-[#B85D36] dark:text-[#E08A63] rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 cursor-pointer"
           >
             <RotateCcw className="w-3 h-3" />
             <span>{t.clear_all}</span>

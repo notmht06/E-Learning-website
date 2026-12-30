@@ -579,7 +579,7 @@ export function CourseScopedAITutor({
                                       [msg.id]: !prev[msg.id],
                                     }))
                                   }
-                                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] hover:underline cursor-pointer"
+                                  className="inline-flex items-center gap-1.5 text-[11px] font-bold text-[#B85D36] dark:text-[#E08A63] rounded-lg border border-transparent px-2 py-1 transition-colors duration-200 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#B85D36]/35 cursor-pointer"
                                 >
                                   <GitBranch className="w-3 h-3" />
                                   <span>{dict.ai_tutor_trace_title}</span>
