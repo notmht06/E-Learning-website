@@ -363,6 +363,10 @@ def test_enamad_contact_terms_about_no_defaults_and_llms_no_gdrive(client, admin
     for fake in ("+۱۵ سال", "+۲۰۰۰ فایل", "۲۱ دوره", "+۱,۴۰۰"):
         assert fake not in data_ctx
 
+    db_py = (REPO_ROOT / "backend/app/models/database.py").read_text(encoding="utf-8")
+    for fake in ("+۱۵ سال", "+۲۰۰۰ فایل", "۲۱ دوره", "+۱,۴۰۰"):
+        assert fake not in db_py
+
     llms = (REPO_ROOT / "frontend/public/llms.txt").read_text(encoding="utf-8")
     assert "گوگل‌درایو" not in llms
 

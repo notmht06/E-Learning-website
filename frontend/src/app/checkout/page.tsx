@@ -506,7 +506,7 @@ export default function CheckoutPage() {
                       disabled={items.length === 0}
                       className="w-full py-3.5 rounded-xl bg-[#B85D36] hover:bg-[#9E4B28] disabled:opacity-40 text-white text-xs sm:text-sm font-bold shadow-xs active:scale-95 transition cursor-pointer flex items-center justify-center gap-2"
                     >
-                      <span>{dict.checkout_btn_continue_shipping}</span>
+                      <span>{hasPhysicalItem ? dict.checkout_btn_continue_shipping : 'ادامه و ثبت مشخصات خریدار'}</span>
                       <ChevronLeft className="w-4 h-4 rtl:rotate-0 ltr:rotate-180" />
                     </button>
                   )}
