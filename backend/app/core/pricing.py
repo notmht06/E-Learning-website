@@ -76,11 +76,11 @@ def parse_toman_price(raw: Any) -> int:
 
 
 def format_toman_price_fa(amount_tomans: int) -> str:
-    """Formats integer Tomans for UI display with Persian digits ('رایگان' if 0)."""
+    """Formats integer Tomans for UI display with Persian digits and unit ('رایگان' if 0)."""
     value = int(amount_tomans or 0)
     if value <= 0:
         return "رایگان"
-    return f"{value:,}".translate(ASCII_TO_PERSIAN)
+    return f"{value:,} تومان".translate(ASCII_TO_PERSIAN)
 
 
 def format_original_price_fa(amount_tomans: int) -> str:

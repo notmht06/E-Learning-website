@@ -2,7 +2,7 @@
 """Wave 0 regression tests for strict Toman pricing parsing and DB SSOT."""
 import pytest
 
-from backend.app.core.pricing import PriceParseError, parse_toman_price
+from backend.app.core.pricing import PriceParseError, format_toman_price_fa, parse_toman_price
 from backend.app.services.book_service import book_service
 from backend.app.services.course_service import course_service
 
@@ -17,6 +17,9 @@ def test_parse_toman_price_persian_digits_units_and_rejects_unknown():
     assert parse_toman_price("Free Access") == 0
     assert parse_toman_price(0) == 0
     assert parse_toman_price(250000) == 250000
+    assert format_toman_price_fa(0) == "رایگان"
+    assert format_toman_price_fa(20000) == "۲۰,۰۰۰ تومان"
+    assert format_toman_price_fa(890000) == "۸۹۰,۰۰۰ تومان"
 
     for bad in ("توافقی", "نامشخص", "", "   ", None, "-500", -1, "100 ریال", "500 IRR", True, 12.5):
         with pytest.raises(PriceParseError):
@@ -63,10 +66,12 @@ def test_admin_course_price_and_creation_persist_in_db_without_memory_state(clie
         get_new = client.get(f"/api/v1/courses/{new_cid}")
         assert get_new.status_code == 200, get_new.text
         assert get_new.json()["price_tomans"] == 450000
+        assert get_new.json()["price"] == "۴۵۰,۰۰۰ تومان"
 
         get_ish = client.get("/api/v1/courses/course-ishraq")
         assert get_ish.status_code == 200, get_ish.text
         assert get_ish.json()["price_tomans"] == 890000
+        assert get_ish.json()["price"] == "۸۹۰,۰۰۰ تومان"
 
         # Direct free enrollment must be blocked with 402 PAYMENT_REQUIRED
         enr = client.post(f"/api/v1/courses/{new_cid}/enroll", headers=student_headers)
