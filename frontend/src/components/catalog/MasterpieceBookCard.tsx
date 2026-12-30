@@ -72,7 +72,7 @@ export function MasterpieceBookCard({
             size="icon"
             onClick={handleBookmarkClick}
             aria-label={dict.action_bookmark}
-            className="h-7 w-7 text-zinc-400 hover:text-[#B85D36] dark:hover:text-[#E08A63]"
+            className="h-8 w-8 rounded-lg border border-transparent text-zinc-500 hover:border-[#B85D36]/40 hover:bg-[#FBF0EB] hover:text-[#B85D36] dark:hover:border-[#E08A63]/40 dark:hover:bg-[#E08A63]/10 dark:hover:text-[#E08A63] transition-[color,background-color,border-color,transform] duration-200"
           >
             <Bookmark className={`h-4 w-4 ${bookmarked ? 'fill-[#B85D36] text-[#B85D36] dark:fill-[#E08A63] dark:text-[#E08A63]' : ''}`} />
           </Button>

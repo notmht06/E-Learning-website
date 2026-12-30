@@ -216,14 +216,18 @@ export function CourseCard({
         <button
           type="button"
           onClick={handleBookmarkClick}
-          className="absolute top-2.5 end-2.5 z-20 flex h-7 w-7 items-center justify-center rounded-md bg-black/60 text-white backdrop-blur-md border border-white/15 transition-transform duration-150 active:scale-90 [@media(hover:hover)]:hover:bg-black/80 cursor-pointer"
+          className={`absolute top-2.5 end-2.5 z-20 flex h-8 w-8 items-center justify-center rounded-lg backdrop-blur-md border shadow-sm transition-[background-color,border-color,color,transform,box-shadow] duration-200 ease-out active:scale-90 focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[#E08A63] cursor-pointer ${
+            bookmarked
+              ? 'bg-[#1F1A17]/85 border-[#E08A63]/75 text-[#E08A63] [@media(hover:hover)]:hover:bg-[#1F1A17]/95 [@media(hover:hover)]:hover:border-[#E08A63]'
+              : 'bg-[#1F1A17]/65 border-white/25 text-white [@media(hover:hover)]:hover:bg-[#1F1A17]/90 [@media(hover:hover)]:hover:border-[#E08A63]/80 [@media(hover:hover)]:hover:text-[#E08A63] [@media(hover:hover)]:hover:shadow-md'
+          }`}
           title={bookmarkLabel}
           aria-label={bookmarkLabel}
           aria-pressed={bookmarked}
         >
           <Bookmark
-            className={`h-3.5 w-3.5 ${
-              bookmarked ? 'fill-[#E08A63] text-[#E08A63]' : 'text-white/90'
+            className={`h-4 w-4 transition-colors duration-200 ${
+              bookmarked ? 'fill-[#E08A63] text-[#E08A63]' : 'text-current'
             }`}
           />
         </button>
